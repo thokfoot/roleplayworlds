@@ -1,0 +1,112 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
+
+dotenv.config();
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const serverRoot = path.resolve(__dirname, '..');
+const isProduction = process.env.NODE_ENV === 'production';
+
+function optionalBoolean(name, defaultValue) {
+  const raw = process.env[name];
+  if (raw === undefined || raw === '') return defaultValue;
+  return raw === 'true';
+}
+
+function parseTrustProxy(raw) {
+  if (raw === undefined || raw === '' || raw === 'false') return false;
+  if (raw === 'true') return true;
+  if (/^\d+$/.test(raw)) return Number(raw);
+  return raw;
+}
+
+function parseAuthMode(demoOtpMode, otpWebhookUrl) {
+  const raw = String(process.env.AUTH_MODE || '').trim().toLowerCase();
+  if (raw) return raw;
+  if (demoOtpMode) return 'demo';
+  if (otpWebhookUrl) return 'otp_webhook';
+  return isProduction ? 'otp_webhook' : 'demo';
+}
+
+const demoOtpMode = optionalBoolean('DEMO_OTP_MODE', !isProduction);
+const otpWebhookUrl = process.env.OTP_WEBHOOK_URL || '';
+
+export const config = {
+  isProduction,
+  allowTestHooks: !isProduction,
+  port: Number(process.env.PORT || 4000),
+  jwtSecret: process.env.JWT_SECRET || 'dev-roleplay-worlds-secret-change-in-prod',
+  dbPath: process.env.DB_PATH || path.join(serverRoot, 'data', 'roleplay.sqlite'),
+  tempUploadDir: process.env.TEMP_UPLOAD_DIR || path.join(serverRoot, 'storage', 'temp'),
+  approvedMediaDir: process.env.APPROVED_MEDIA_DIR || path.join(serverRoot, 'storage', 'approved'),
+  clientOrigin: process.env.CLIENT_ORIGIN || '*',
+  trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
+  authMode: parseAuthMode(demoOtpMode, otpWebhookUrl),
+  demoOtpMode,
+  otpWebhookUrl,
+  otpWebhookToken: process.env.OTP_WEBHOOK_TOKEN || '',
+  paymentMode: process.env.PAYMENT_MODE || 'disabled',
+  mediaUploadsEnabled: optionalBoolean('MEDIA_UPLOADS_ENABLED', false),
+  maskAlertThreshold: Number(process.env.MASK_ALERT_THRESHOLD || 5),
+  maskAlertWindowSeconds: Number(process.env.MASK_ALERT_WINDOW_SECONDS || 300),
+  mediaScannerMode: process.env.MEDIA_SCANNER_MODE || 'local_heuristic',
+  roomExpiryCheckMs: Number(process.env.ROOM_EXPIRY_CHECK_MS || 30_000),
+  aiTypingMinMs: Number(process.env.AI_TYPING_MIN_MS || 2200),
+  aiTypingMaxMs: Number(process.env.AI_TYPING_MAX_MS || 5200),
+  backupDir: process.env.BACKUP_DIR || '',
+  backupKeep: Number(process.env.BACKUP_KEEP || 14),
+  backupIntervalMs: Number(process.env.BACKUP_INTERVAL_MS || 6 * 60 * 60 * 1000),
+  backupS3Endpoint: process.env.BACKUP_S3_ENDPOINT || '',
+  backupS3Bucket: process.env.BACKUP_S3_BUCKET || '',
+  backupS3AccessKeyId: process.env.BACKUP_S3_ACCESS_KEY_ID || '',
+  backupS3SecretAccessKey: process.env.BACKUP_S3_SECRET_ACCESS_KEY || '',
+  backupS3Region: process.env.BACKUP_S3_REGION || 'auto',
+  backupEncryptionKey: process.env.BACKUP_ENCRYPTION_KEY || ''
+};
+
+export function validateProductionConfig(cfg = config) {
+  const errors = [];
+  if (!cfg.isProduction) return errors;
+
+  const effectiveAuthMode = cfg.authMode || (cfg.demoOtpMode ? 'demo' : 'otp_webhook');
+  if (cfg.demoOtpMode || effectiveAuthMode === 'demo') {
+    errors.push('DEMO_OTP_MODE must be false in production.');
+  }
+  if (!['invite_only', 'otp_webhook', 'demo'].includes(effectiveAuthMode)) {
+    errors.push('AUTH_MODE must be invite_only or otp_webhook in production.');
+  }
+  if (effectiveAuthMode === 'otp_webhook' && !cfg.demoOtpMode && !cfg.otpWebhookUrl) {
+    errors.push('OTP_WEBHOOK_URL is required when DEMO_OTP_MODE=false in production.');
+  }
+  if (!cfg.jwtSecret || cfg.jwtSecret === 'dev-roleplay-worlds-secret-change-in-prod' || cfg.jwtSecret.length < 32) {
+    errors.push('JWT_SECRET must be a unique secret of at least 32 characters in production.');
+  }
+  if (!cfg.clientOrigin || cfg.clientOrigin === '*') {
+    errors.push('CLIENT_ORIGIN must be an explicit origin in production.');
+  }
+  if (cfg.paymentMode === 'sandbox') {
+    errors.push('PAYMENT_MODE=sandbox is not allowed in production.');
+  }
+  if (cfg.mediaUploadsEnabled && cfg.mediaScannerMode === 'local_heuristic') {
+    errors.push('MEDIA_SCANNER_MODE must be a real provider when MEDIA_UPLOADS_ENABLED=true in production.');
+  }
+  const hasAnyBackupS3 = Boolean(cfg.backupS3Endpoint || cfg.backupS3Bucket || cfg.backupS3AccessKeyId || cfg.backupS3SecretAccessKey);
+  if (hasAnyBackupS3) {
+    if (!cfg.backupS3Endpoint || !cfg.backupS3Bucket || !cfg.backupS3AccessKeyId || !cfg.backupS3SecretAccessKey) {
+      errors.push('Complete BACKUP_S3_* credentials are required when configuring off-site backups.');
+    }
+    if (!cfg.backupEncryptionKey || !/^[0-9a-fA-F]{64}$/.test(String(cfg.backupEncryptionKey))) {
+      errors.push('BACKUP_ENCRYPTION_KEY (64 hex chars) is required when off-site backups are configured.');
+    }
+  }
+
+  return errors;
+}
+
+export function assertProductionConfig(cfg = config) {
+  const errors = validateProductionConfig(cfg);
+  if (errors.length) {
+    throw new Error(`Unsafe production configuration:\n- ${errors.join('\n- ')}`);
+  }
+}

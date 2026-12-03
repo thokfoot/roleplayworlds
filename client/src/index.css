@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #07040f;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 15% -10%, rgba(192, 38, 211, 0.14), transparent 60%),
+      radial-gradient(ellipse 70% 45% at 88% 5%, rgba(79, 70, 229, 0.16), transparent 60%);
+    color: #f8fafc;
+    font-family: "Plus Jakarta Sans", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@layer utilities {
+  .cinematic-vignette {
+    background:
+      linear-gradient(180deg, rgba(7, 4, 15, 0.18) 0%, rgba(7, 4, 15, 0.08) 35%, rgba(7, 4, 15, 0.72) 100%),
+      radial-gradient(ellipse at center, rgba(7, 4, 15, 0) 35%, rgba(7, 4, 15, 0.45) 100%);
+  }
+
+  .cinematic-surface {
+    box-shadow:
+      0 24px 80px rgba(2, 6, 23, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .portrait-frame {
+    box-shadow:
+      0 0 0 2px rgba(251, 191, 36, 0.45),
+      0 12px 30px rgba(245, 158, 11, 0.18);
+  }
+}

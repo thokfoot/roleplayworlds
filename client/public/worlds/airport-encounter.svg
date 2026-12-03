@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#06192e"/>
+      <stop offset="55%" stop-color="#0e365e"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <radialGradient id="orb" cx="50%" cy="42%" r="58%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="blur24" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="24"/></filter>
+    <filter id="blur12" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="12"/></filter>
+    <filter id="blur8" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>
+  </defs>
+  <rect width="800" height="420" fill="url(#bg)"/>
+  <rect width="800" height="420" fill="url(#orb)"/>
+  <circle cx="115" cy="48" r="1.8" fill="#fff" opacity="0.6"/>
+  <circle cx="290" cy="36" r="1.4" fill="#fff" opacity="0.45"/>
+  <circle cx="535" cy="44" r="1.8" fill="#e879f9" opacity="0.65"/>
+  
+      <ellipse cx="520" cy="155" rx="165" ry="70" fill="#38bdf8" opacity="0.26" filter="url(#blur24)"/>
+      <line x1="190" y1="0" x2="190" y2="300" stroke="#7dd3fc" stroke-opacity="0.2" stroke-width="2"/>
+      <line x1="400" y1="0" x2="400" y2="300" stroke="#7dd3fc" stroke-opacity="0.2" stroke-width="2"/>
+      <line x1="610" y1="0" x2="610" y2="300" stroke="#7dd3fc" stroke-opacity="0.2" stroke-width="2"/>
+      <path d="M225 186 L495 148 L595 104 L625 110 L565 154 L650 166 L610 182 L492 178 L325 224 L292 216 L362 182 Z" fill="#e0f2fe" opacity="0.9"/>
+      <path d="M0 296 L800 296 L800 420 L0 420 Z" fill="#050c1a"/>
+      <circle cx="290" cy="306" r="5" fill="#38bdf8"/><circle cx="650" cy="306" r="5" fill="#fb7185"/>
+    
+</svg>

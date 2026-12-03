@@ -1,0 +1,49 @@
+# Deployment Guide (Server + Cloudflare Pages + GitHub)
+
+This repo supports two topologies. Both are automated by the workflows in `.github/workflows/`.
+
+## Option A: Single-Server Container (Simplest — Render / Railway / Fly.io / VPS)
+1. Push this folder to a GitHub repository.
+2. Deploy using the included `Dockerfile` on Render, Railway, Fly.io, or any Docker VPS.
+3. Attach a persistent volume to `/app/server/data` and `/app/server/storage`.
+4. Set environment variables (see `server/.env.example`):
+   - `NODE_ENV=production` (startup refuses unsafe production values)
+   - `JWT_SECRET` = strong random 64-char secret
+   - `DEMO_OTP_MODE=false` (real OTP delivery is configured via `OTP_WEBHOOK_URL` below — no code edits needed)
+   - `OTP_WEBHOOK_URL=https://...` (required when demo OTP is off; the server POSTs `{phone, code, message}` and fails closed on non-2xx)
+   - `PAYMENT_MODE=disabled` for the text-only pilot (sandbox is rejected in production; a real gateway integration is still required before enabling payments)
+   - `MEDIA_UPLOADS_ENABLED=false` for the text-only pilot
+   - `CLIENT_ORIGIN=https://yourdomain.com`
+   - `PORT` (default 4000)
+5. Schedule `npm run backup` (or call `node server/scripts/backup-db.mjs`) on the host daily; snapshots go to `server/data/backups/` with retention `BACKUP_KEEP` (default 14).
+
+## Option B: Cloudflare Pages (Frontend PWA) + API Server + Supabase
+1. **Frontend on Cloudflare Pages** — automated by `.github/workflows/deploy-pages.yml`:
+   - Repo secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
+   - Repo variable: `VITE_API_BASE=https://your-api-server.com` (optional `CLOUDFLARE_PAGES_PROJECT`, default `roleplay-worlds`)
+   - Build: `client/` → `npm run build` → `client/dist` (also configured in `client/wrangler.toml`)
+   - Manual/dashboard alternative: root dir `client`, build `npm run build`, output `dist`.
+2. **Backend API + WebSockets:**
+   - Host `server/` on Render/Railway/Fly.io (Pages is static; WebSockets + upload scanning run on Node).
+   - Set repo variable `API_HEALTH_URL` so `.github/workflows/keep-alive.yml` pings it every 10 min and prevents free-tier idle/pause.
+3. **Database Migration to Supabase:**
+   - Run `supabase/schema.sql` in the Supabase SQL Editor when moving beyond single-instance SQLite. Note: the runtime currently uses SQLite; the Supabase schema is the documented migration path, not yet wired into `server/src/db.js`.
+
+## Production Pre-Launch Checklist
+- [ ] Set `DEMO_OTP_MODE=false` and point `OTP_WEBHOOK_URL` at a real SMS OTP provider (or leave demo OTP off and startup will refuse to run without it).
+- [ ] Obtain written payment-gateway approval (Razorpay/Cashfree) for the Bold Romantic Non-Explicit Roleplay category — otherwise keep `PAYMENT_MODE=disabled` and hide paid seats.
+- [ ] Plug AWS Rekognition / Sightengine into `server/src/mediaModeration.js` (default is `local_heuristic`); set `MEDIA_UPLOADS_ENABLED=true` only after that.
+- [ ] Verify gateway webhook signatures before unlocking seats.
+- [ ] Enable and monitor the daily `npm run backup` job; confirm restore works.
+- [ ] Legal review of Terms, Privacy Policy, Community Guidelines, IT Rules 2021 grievance officer, DPDP Act notices, and CA confirmation of GST + Section 194-O TDS.
+
+## Credentials only you can supply (code is ready)
+| Item | Where | Status |
+|---|---|---|
+| `JWT_SECRET`, `CLIENT_ORIGIN` | host env / `server/.env` | set at deploy |
+| Cloudflare `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | GitHub repo secrets | create in Cloudflare dashboard |
+| `VITE_API_BASE`, `API_HEALTH_URL` | GitHub repo variables | set after API host exists |
+| SMS OTP provider | `OTP_WEBHOOK_URL` env | set at deploy (webhook receives `{phone, code, message}`) |
+| Razorpay/Cashfree keys + approval | `paymentRoutes.js` | integrate + webhook verify |
+| Rekognition/Sightengine key | `mediaModeration.js` | integrate + env |
+| Supabase project URL/key | runtime data layer | only after SQLite→Supabase migration |

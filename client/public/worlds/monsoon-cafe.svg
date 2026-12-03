@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#041b1b"/>
+      <stop offset="55%" stop-color="#0f2842"/>
+      <stop offset="100%" stop-color="#2b0f54"/>
+    </linearGradient>
+    <radialGradient id="orb" cx="50%" cy="42%" r="58%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="blur24" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="24"/></filter>
+    <filter id="blur12" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="12"/></filter>
+    <filter id="blur8" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>
+  </defs>
+  <rect width="800" height="420" fill="url(#bg)"/>
+  <rect width="800" height="420" fill="url(#orb)"/>
+  <circle cx="115" cy="48" r="1.8" fill="#fff" opacity="0.6"/>
+  <circle cx="290" cy="36" r="1.4" fill="#fff" opacity="0.45"/>
+  <circle cx="535" cy="44" r="1.8" fill="#34d399" opacity="0.65"/>
+  
+      <!-- Warm candlelit Mumbai cafe interior vs rainy neon glass outside -->
+      <ellipse cx="535" cy="200" rx="170" ry="110" fill="#fbbf24" opacity="0.26" filter="url(#blur24)"/>
+      <rect x="64" y="48" width="672" height="296" rx="22" fill="#091321" stroke="#34d399" stroke-opacity="0.38" stroke-width="2.5"/>
+      <!-- Rain-streaked glass panes (left) -->
+      <rect x="92" y="76" width="292" height="240" rx="12" fill="#0d2236"/>
+      <circle cx="170" cy="165" r="34" fill="#f472b6" opacity="0.35" filter="url(#blur12)"/>
+      <circle cx="285" cy="145" r="38" fill="#38bdf8" opacity="0.32" filter="url(#blur12)"/>
+      <circle cx="230" cy="230" r="24" fill="#34d399" opacity="0.28" filter="url(#blur12)"/>
+      <g stroke="#bae6fd" stroke-width="1.6" opacity="0.36">
+        <line x1="138" y1="90" x2="112" y2="180"/><line x1="218" y1="88" x2="192" y2="185"/>
+        <line x1="308" y1="96" x2="282" y2="190"/><line x1="185" y1="200" x2="158" y2="295"/>
+        <line x1="335" y1="190" x2="308" y2="285"/>
+      </g>
+      <!-- Cozy amber espresso table (right) -->
+      <rect x="408" y="76" width="300" height="240" rx="12" fill="#2c1406" opacity="0.92"/>
+      <line x1="558" y1="76" x2="558" y2="132" stroke="#fde68a" stroke-width="2"/>
+      <path d="M518 132 L598 132 L578 162 L538 162 Z" fill="#fbbf24"/>
+      <ellipse cx="558" cy="215" rx="95" ry="65" fill="#f59e0b" opacity="0.28" filter="url(#blur24)"/>
+      <!-- Wooden corner table + two steaming cups + candle -->
+      <rect x="456" y="276" width="204" height="14" rx="7" fill="#78350f"/>
+      <path d="M492 246 L532 246 L526 276 L498 276 Z" fill="#fef3c7"/>
+      <path d="M586 246 L626 246 L620 276 L592 276 Z" fill="#fde68a"/>
+      <ellipse cx="558" cy="264" rx="7" ry="12" fill="#fef08a"/>
+      <path d="M506 234 Q498 214 510 198 M602 234 Q610 214 598 198" stroke="#fde68a" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.82"/>
+    
+</svg>

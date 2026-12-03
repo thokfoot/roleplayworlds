@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="s1bg" cx="50%" cy="48%" r="54%">
+      <stop offset="0%" stop-color="#c026d3" stop-opacity="0.34"/>
+      <stop offset="65%" stop-color="#31105c" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#0b091d" stop-opacity="1"/>
+    </radialGradient>
+    <linearGradient id="maskL" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f472b6"/>
+      <stop offset="100%" stop-color="#9333ea"/>
+    </linearGradient>
+    <linearGradient id="maskR" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+    <filter id="s1blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="20"/></filter>
+  </defs>
+  <rect width="512" height="512" fill="#0b091d"/>
+  <rect width="512" height="512" fill="url(#s1bg)"/>
+  <circle cx="256" cy="250" r="120" fill="#d946ef" opacity="0.22" filter="url(#s1blur)"/>
+  <!-- Floating character role medallion back -->
+  <g transform="translate(216 146) rotate(12)">
+    <path d="M0 32 Q74 0 148 32 L140 128 Q132 192 74 214 Q16 192 8 128 Z" fill="#170f30" stroke="url(#maskR)" stroke-width="4" opacity="0.88"/>
+    <ellipse cx="48" cy="96" rx="18" ry="10" fill="#fde68a" opacity="0.85"/>
+    <ellipse cx="100" cy="96" rx="18" ry="10" fill="#fde68a" opacity="0.85"/>
+  </g>
+  <!-- Hero foreground role mask -->
+  <g transform="translate(132 152) rotate(-8)">
+    <path d="M0 36 Q82 0 164 36 L154 140 Q144 208 82 232 Q20 208 10 140 Z" fill="#140c29" stroke="url(#maskL)" stroke-width="5"/>
+    <path d="M32 102 Q54 88 72 102 Q54 114 32 102 Z" fill="#f9a8d4"/>
+    <path d="M92 102 Q114 88 132 102 Q114 114 92 102 Z" fill="#f9a8d4"/>
+    <path d="M56 158 Q82 174 108 158" fill="none" stroke="#f472b6" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <circle cx="122" cy="148" r="4" fill="#fde047" opacity="0.85"/>
+  <circle cx="388" cy="156" r="3.5" fill="#f472b6" opacity="0.9"/>
+  <circle cx="370" cy="364" r="3" fill="#c084fc" opacity="0.75"/>
+</svg>

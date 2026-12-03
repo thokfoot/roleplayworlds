@@ -1,0 +1,96 @@
+// Secure initial Admin provisioning CLI for INVITE_ONLY deployments.
+// Usage:
+//   npm run admin:invite
+//   node scripts/provision-admin-invite.mjs --username owner_admin --phone 9876543210 --hours 1
+import crypto from 'node:crypto';
+import { pathToFileURL } from 'node:url';
+import { config } from '../src/config.js';
+import { createUserWithStarterCharacter, getDb, logAdminAudit } from '../src/db.js';
+
+export function provisionInitialAdminInvite(db, { username = 'admin_arya', phone = '', displayName = 'Platform Owner', expiresInHours = 1 } = {}) {
+  const cleanUsername = String(username || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20);
+  if (!cleanUsername) {
+    throw new Error('Valid admin username is required.');
+  }
+
+  let adminUser = db.prepare('SELECT * FROM users WHERE username = ?').get(cleanUsername);
+  if (!adminUser) {
+    const cleanPhone = String(phone || '').replace(/\D/g, '').slice(-10);
+    if (cleanPhone.length !== 10) {
+      throw new Error(`Admin "${cleanUsername}" not found. Pass --phone <10-digits> to create initial admin.`);
+    }
+    const existingPhone = db.prepare('SELECT * FROM users WHERE phone = ?').get(cleanPhone);
+    adminUser = existingPhone || createUserWithStarterCharacter(db, {
+      phone: cleanPhone,
+      username: cleanUsername,
+      displayName: displayName || cleanUsername,
+      role: 'admin'
+    });
+  }
+
+  if (adminUser.role !== 'admin') {
+    db.prepare("UPDATE users SET role = 'admin', account_status = 'active' WHERE id = ?").run(adminUser.id);
+    adminUser = db.prepare('SELECT * FROM users WHERE id = ?').get(adminUser.id);
+  }
+
+  const hours = Math.max(1, Math.min(24, Number(expiresInHours || 1)));
+  const expiresAt = new Date(Date.now() + hours * 3600 * 1000).toISOString();
+  const rawToken = `rwbp_${crypto.randomBytes(16).toString('hex')}`;
+  const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+  const tokenPrefix = `${rawToken.slice(0, 12)}...`;
+
+  db.prepare(`
+    INSERT INTO admin_bypass_tokens (token_hash, token_prefix, label, target_user_id, issued_by_admin_id, max_uses, expires_at)
+    VALUES (?, ?, ?, ?, ?, 1, ?)
+  `).run(tokenHash, tokenPrefix, 'CLI Admin Bootstrap (1x)', adminUser.id, adminUser.id, expiresAt);
+
+  logAdminAudit(db, {
+    moderatorId: adminUser.id,
+    eventType: 'admin_bootstrap_invite',
+    oldValue: adminUser.username,
+    newValue: `${tokenPrefix} (1x, ${hours}h)`,
+    reason: 'Initial admin CLI provisioning'
+  });
+
+  return {
+    adminUsername: adminUser.username,
+    tokenPrefix,
+    rawToken,
+    loginPath: `/?bypass_token=${rawToken}`,
+    expiresAt
+  };
+}
+
+function parseCliArgs(argv) {
+  const out = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    const key = argv[i];
+    if (key.startsWith('--') && i + 1 < argv.length) {
+      out[key.slice(2)] = argv[i + 1];
+      i += 1;
+    }
+  }
+  return out;
+}
+
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isMain) {
+  const args = parseCliArgs(process.argv.slice(2));
+  const db = getDb(config.dbPath);
+  try {
+    const res = provisionInitialAdminInvite(db, {
+      username: args.username || 'admin_arya',
+      phone: args.phone || '',
+      displayName: args['display-name'] || 'Platform Admin',
+      expiresInHours: Number(args.hours || 1)
+    });
+    const baseUrl = config.clientOrigin && config.clientOrigin !== '*'
+      ? config.clientOrigin.replace(/\/+$/, '')
+      : `http://localhost:${config.port}`;
+    console.log(`Initial 1-time Admin invite created for @${res.adminUsername} (${res.tokenPrefix}, expires ${res.expiresAt}).`);
+    console.log('Open this URL once on the operator browser (do NOT commit or share publicly):');
+    console.log(`${baseUrl}${res.loginPath}`);
+  } finally {
+    db.close();
+  }
+}

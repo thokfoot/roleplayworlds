@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#08060d"/>
+      <stop offset="55%" stop-color="#2b0916"/>
+      <stop offset="100%" stop-color="#520c14"/>
+    </linearGradient>
+    <radialGradient id="orb" cx="50%" cy="42%" r="58%">
+      <stop offset="0%" stop-color="#ef4444" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#ef4444" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="blur24" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="24"/></filter>
+    <filter id="blur12" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="12"/></filter>
+    <filter id="blur8" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>
+  </defs>
+  <rect width="800" height="420" fill="url(#bg)"/>
+  <rect width="800" height="420" fill="url(#orb)"/>
+  <circle cx="115" cy="48" r="1.8" fill="#fff" opacity="0.6"/>
+  <circle cx="290" cy="36" r="1.4" fill="#fff" opacity="0.45"/>
+  <circle cx="535" cy="44" r="1.8" fill="#fbbf24" opacity="0.65"/>
+  
+      <circle cx="640" cy="84" r="36" fill="#fef2f2" opacity="0.9"/>
+      <circle cx="640" cy="84" r="78" fill="#ef4444" opacity="0.2" filter="url(#blur24)"/>
+      <!-- Swirling courtyard night fog -->
+      <ellipse cx="400" cy="322" rx="340" ry="38" fill="#f87171" opacity="0.14" filter="url(#blur24)"/>
+      <!-- Ornate sandstone palace facade & chhatri domes -->
+      <path d="M110 340 L110 158 L175 112 L240 158 L240 132 L400 66 L560 132 L560 158 L625 112 L690 158 L690 340 Z" fill="#0c0612" stroke="#f87171" stroke-opacity="0.38" stroke-width="2"/>
+      <!-- Glowing crimson arched entrance & warm jharokha lanterns -->
+      <path d="M336 340 L336 226 Q400 162 464 226 L464 340 Z" fill="#b91c1c" opacity="0.55"/>
+      <path d="M352 340 L352 238 Q400 184 448 238 L448 340 Z" fill="#ef4444" opacity="0.48" filter="url(#blur8)"/>
+      <path d="M168 226 Q196 188 224 226 L224 270 L168 270 Z" fill="#fbbf24" opacity="0.88"/>
+      <path d="M576 226 Q604 188 632 226 L632 270 L576 270 Z" fill="#fbbf24" opacity="0.62"/>
+      <!-- Mystery figure standing in archway mist -->
+      <circle cx="400" cy="268" r="12" fill="#09050e"/>
+      <path d="M380 340 Q386 286 400 286 Q414 286 420 340 Z" fill="#09050e"/>
+    
+</svg>
