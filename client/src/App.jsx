@@ -61,6 +61,7 @@ export default function App() {
   const [worldCategoryFilter, setWorldCategoryFilter] = useState('All');
   const [showAllThemesGrid, setShowAllThemesGrid] = useState(false);
   const [showAllMobileRooms, setShowAllMobileRooms] = useState(false);
+  const [focusMobileSearchAfterNavigation, setFocusMobileSearchAfterNavigation] = useState(false);
   const worldsCarouselRef = useRef(null);
 
   useEffect(() => {
@@ -118,7 +119,7 @@ export default function App() {
   const paymentsEnabled = systemStatus.payment_mode !== 'disabled';
   const mediaUploadsEnabled = Boolean(systemStatus.media_uploads_enabled);
   const mobileBottomNavVisible = !activeRoomId && nav === 'lobby';
-  const mobileLanguages = registry.filter((language) => Boolean(messages[language.code]?._meta?.complete)).slice(0, 6);
+  const mobileLanguages = registry.filter((language) => Boolean(messages[language.code]?._meta?.complete));
   const languageFlags = {
     en: '🇬🇧', hi: '🇮🇳', bn: '🇧🇩', de: '🇩🇪', es: '🇪🇸', fr: '🇫🇷',
     id: '🇮🇩', ja: '🇯🇵', ko: '🇰🇷', 'pt-BR': '🇧🇷', ar: '🇸🇦', ta: '🇮🇳'
@@ -161,6 +162,12 @@ export default function App() {
       window.removeEventListener('resize', updateActiveLobbySection);
     };
   }, []);
+
+  useEffect(() => {
+    if (!focusMobileSearchAfterNavigation || activeRoomId || nav !== 'lobby') return;
+    document.getElementById('mobile-room-search')?.focus();
+    setFocusMobileSearchAfterNavigation(false);
+  }, [focusMobileSearchAfterNavigation, activeRoomId, nav]);
 
   const loadAccount = useCallback(async () => {
     if (!getStoredToken()) {
@@ -416,7 +423,7 @@ export default function App() {
   }
 
   return (
-    <div className={`min-h-screen overflow-x-clip text-slate-100 ${mobileBottomNavVisible ? 'pb-[calc(9rem+env(safe-area-inset-bottom))] sm:pb-0' : 'pb-0'}`}>
+    <div className={`min-h-screen overflow-x-clip text-slate-100 ${mobileBottomNavVisible ? 'pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-0' : 'pb-0'}`}>
       {/* Polished Glassmorphic Header */}
       <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#07040f]/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 py-3.5">
@@ -479,7 +486,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => {
-                document.getElementById('mobile-room-search')?.focus();
+                setFocusMobileSearchAfterNavigation(true);
                 scrollToSection('live-rooms');
               }}
               aria-label={t('rooms.search')}
@@ -489,7 +496,14 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => currentUser ? setNav('notifications') : setAuthOpen(true)}
+              onClick={() => {
+                if (!currentUser) {
+                  setAuthOpen(true);
+                  return;
+                }
+                setActiveRoomId(null);
+                setNav('notifications');
+              }}
               aria-label={t('menu.notifications')}
               className="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-fuchsia-200 sm:hidden"
             >
@@ -598,6 +612,24 @@ export default function App() {
                     className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-slate-500"
                   />
                 </label>
+
+                <div className="no-scrollbar -mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4 pb-1">
+                  {roomCategories.map((category) => (
+                    <button
+                      key={category}
+                      type="button"
+                      onClick={() => setRoomCategoryFilter(category)}
+                      aria-pressed={roomCategoryFilter === category}
+                      className={`min-h-8 shrink-0 rounded-full border px-3 text-[10px] font-semibold ${
+                        roomCategoryFilter === category
+                          ? 'border-fuchsia-400/40 bg-fuchsia-500/20 text-fuchsia-100'
+                          : 'border-white/10 bg-white/[0.03] text-slate-400'
+                      }`}
+                    >
+                      {category === 'All' ? t('rooms.filterAll') : category}
+                    </button>
+                  ))}
+                </div>
 
                 {publicStatus === 'loading' && rooms.length === 0 ? (
                   <div role="status" className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-center text-xs text-slate-400">
@@ -1966,7 +1998,7 @@ export default function App() {
 
       {/* Mobile Bottom Nav */}
       {mobileBottomNavVisible && (
-        <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#100b1b]/95 px-4 pt-2 backdrop-blur-xl sm:hidden">
+        <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#100b1b]/95 px-4 pt-2 backdrop-blur-xl md:hidden">
           <button
             type="button"
             onClick={() => currentUser ? setNav('studio') : setAuthOpen(true)}
