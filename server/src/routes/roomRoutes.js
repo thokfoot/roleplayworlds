@@ -477,6 +477,67 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     return res.json({ ok: true, seats });
   });
 
+  // Participant self-vacate: only the account occupying a cast seat can vacate it.
+  router.post('/:id/leave', requireAuth, (req, res) => {
+    const roomId = Number(req.params.id);
+    const room = getLiveRoomOrRespond(roomId, res);
+    if (!room) return;
+
+    const seat = db.prepare(`
+      SELECT * FROM room_seats
+      WHERE room_id = ? AND user_id = ? AND seat_number > 1 AND occupant_type = 'participant'
+    `).get(roomId, req.user.id);
+    if (!seat) {
+      return res.status(404).json({ error: 'You are not occupying a cast seat in this room.' });
+    }
+
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const roomNow = db.prepare('SELECT * FROM rooms WHERE id = ?').get(roomId);
+      if (!roomNow || isRoomExpired(roomNow)) {
+        db.exec('ROLLBACK');
+        expireElapsedRooms(db, broadcastToRoom);
+        return res.status(410).json({ error: 'Live room not found or episode has ended.' });
+      }
+
+      const vacated = db.prepare(`
+        UPDATE room_seats
+        SET occupant_type = 'empty', user_id = NULL, character_id = NULL,
+            character_name_snapshot = '', character_avatar_snapshot = '', is_muted = 0, joined_at = NULL
+        WHERE id = ? AND user_id = ? AND occupant_type = 'participant' AND seat_number > 1
+      `).run(seat.id, req.user.id);
+      if (vacated.changes !== 1) {
+        db.exec('ROLLBACK');
+        return res.status(409).json({ error: 'This cast seat is no longer occupied by you.' });
+      }
+
+      const characterName = String(seat.character_name_snapshot || 'A participant').trim();
+      db.prepare(`
+        INSERT INTO room_messages (
+          room_id, sender_user_id, sender_character_id, sender_type,
+          character_name_snapshot, character_avatar_snapshot, role_name_snapshot,
+          masked_content, original_content
+        )
+        VALUES (?, ?, NULL, 'system', ?, ?, ?, ?, ?)
+      `).run(
+        roomId,
+        req.user.id,
+        characterName,
+        String(seat.character_avatar_snapshot || ''),
+        String(seat.role_name || ''),
+        `${characterName} left the cast seat.`,
+        `${characterName} left the cast seat.`
+      );
+      db.exec('COMMIT');
+    } catch (err) {
+      try { db.exec('ROLLBACK'); } catch {}
+      throw err;
+    }
+
+    broadcastToRoom(roomId, 'room_updated', { roomId });
+    return res.json({ ok: true, seat_number: seat.seat_number });
+  });
+
   router.post('/:id/ws-ticket', requireAuth, (req, res) => {
     const roomId = Number(req.params.id);
     const room = getLiveRoomOrRespond(roomId, res);

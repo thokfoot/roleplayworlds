@@ -63,6 +63,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const [freeJoinCharName, setFreeJoinCharName] = useState('');
   const [selectedSeatForAiFill, setSelectedSeatForAiFill] = useState(null);
   const [aiFillName, setAiFillName] = useState('');
+  const [showLeaveSeatConfirm, setShowLeaveSeatConfirm] = useState(false);
+  const [leavingSeat, setLeavingSeat] = useState(false);
   const [aiTyping, setAiTyping] = useState(null);
   const [autoTranslate, setAutoTranslate] = useState(false);
   const [translationStatus, setTranslationStatus] = useState('');
@@ -71,6 +73,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const [originalMessageIds, setOriginalMessageIds] = useState(() => new Set());
   const freeJoinDialogRef = useDialogA11y(Boolean(selectedSeatForFreeJoin), () => setSelectedSeatForFreeJoin(null));
   const aiFillDialogRef = useDialogA11y(Boolean(selectedSeatForAiFill), () => setSelectedSeatForAiFill(null));
+  const leaveSeatDialogRef = useDialogA11y(showLeaveSeatConfirm, () => setShowLeaveSeatConfirm(false));
 
   const chatContainerRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -364,6 +367,20 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     }
   }
 
+  async function confirmLeaveSeat() {
+    if (leavingSeat) return;
+    setLeavingSeat(true);
+    try {
+      await apiFetch(`/api/rooms/${roomId}/leave`, { method: 'POST' });
+      setShowLeaveSeatConfirm(false);
+      await fetchRoom();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLeavingSeat(false);
+    }
+  }
+
   async function handleVote(pollId, optionIndex) {
     if (!currentUser) return onRequireAuth();
     try {
@@ -629,6 +646,19 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                       {t('room.kick')}
                     </button>
                   </div>
+                )}
+
+                {isSelf && isParticipant && (
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setShowLeaveSeatConfirm(true);
+                    }}
+                    className="mt-1.5 rounded-md border border-rose-400/30 bg-rose-500/15 px-2 py-1 text-[9px] font-semibold text-rose-200 hover:bg-rose-500/25"
+                  >
+                    Leave Seat
+                  </button>
                 )}
 
                 {isMaster && isAi && (
@@ -1216,6 +1246,39 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               </button>
               <button onClick={confirmAiFill} className="flex-1 rounded-xl bg-cyan-600 py-2 text-xs font-semibold text-white hover:bg-cyan-500">
                 Add to Story
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showLeaveSeatConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-4">
+          <div
+            ref={leaveSeatDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="leave-seat-dialog-title"
+            tabIndex={-1}
+            className="w-full max-w-sm rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-3"
+          >
+            <h3 id="leave-seat-dialog-title" className="font-semibold text-white">Leave this cast seat?</h3>
+            <p className="text-xs text-slate-300">Your seat will become available. You can join again later if it is still open.</p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setShowLeaveSeatConfirm(false)}
+                className="flex-1 rounded-xl border border-white/10 py-2 text-xs"
+              >
+                {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={confirmLeaveSeat}
+                disabled={leavingSeat}
+                className="flex-1 rounded-xl bg-rose-600 py-2 text-xs font-semibold text-white disabled:opacity-60"
+              >
+                {leavingSeat ? 'Leaving...' : 'Leave Seat'}
               </button>
             </div>
           </div>

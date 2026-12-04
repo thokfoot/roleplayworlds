@@ -506,6 +506,28 @@ test('End-to-end Roleplay Worlds API: auth, 6-seat room, masking + silent alert,
     });
     assert.equal(dupJoin.status, 409);
 
+    // Participant can self-vacate only their own cast seat.
+    const leaveRes = await api(srv.baseUrl, '/api/rooms/1/leave', {
+      method: 'POST',
+      token: userToken
+    });
+    assert.equal(leaveRes.status, 200, JSON.stringify(leaveRes.data));
+    assert.equal(srv.db.prepare('SELECT occupant_type, user_id FROM room_seats WHERE room_id = 1 AND seat_number = 2').get().occupant_type, 'empty');
+    assert.equal(srv.db.prepare('SELECT occupant_type, user_id FROM room_seats WHERE room_id = 1 AND seat_number = 2').get().user_id, null);
+
+    const foreignLeave = await api(srv.baseUrl, '/api/rooms/1/leave', {
+      method: 'POST',
+      token: masterToken
+    });
+    assert.equal(foreignLeave.status, 404);
+
+    const rejoinRes = await api(srv.baseUrl, '/api/rooms/1/join-cast', {
+      method: 'POST',
+      token: userToken,
+      body: { seat_number: 2, character_id: charId }
+    });
+    assert.equal(rejoinRes.status, 200);
+
     // 5. Send 5 masked-word hits -> message delivers cleanly with masking, no popup/error, and triggers Silent Admin Alert!
     const msgRes = await api(srv.baseUrl, '/api/rooms/1/messages', {
       method: 'POST',
