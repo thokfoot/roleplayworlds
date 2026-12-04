@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, Bell, Bot, ChevronDown, ChevronLeft, ChevronRight, Clock, Globe,
-  Compass, Crown, Eye, Flag, Headphones, LayoutGrid, LogOut, MoreHorizontal, Shield,
-  ShieldCheck, Sparkles, Theater, Users, Wallet
+  Compass, Crown, Eye, Flag, Headphones, Home, LayoutGrid, LogOut, MessageCircle,
+  MoreHorizontal, Plus, Search, Shield, ShieldCheck, Sparkles, Theater, UserRound,
+  Users, Wallet
 } from 'lucide-react';
 import { apiFetch, getStoredToken, resolveMediaUrl, setStoredToken } from './api';
 import { useI18n } from './i18n/I18nProvider.jsx';
@@ -59,6 +60,7 @@ export default function App() {
   const [roomCategoryFilter, setRoomCategoryFilter] = useState('All');
   const [worldCategoryFilter, setWorldCategoryFilter] = useState('All');
   const [showAllThemesGrid, setShowAllThemesGrid] = useState(false);
+  const [showAllMobileRooms, setShowAllMobileRooms] = useState(false);
   const worldsCarouselRef = useRef(null);
 
   useEffect(() => {
@@ -116,6 +118,11 @@ export default function App() {
   const paymentsEnabled = systemStatus.payment_mode !== 'disabled';
   const mediaUploadsEnabled = Boolean(systemStatus.media_uploads_enabled);
   const mobileBottomNavVisible = !activeRoomId && nav === 'lobby';
+  const mobileLanguages = registry.filter((language) => Boolean(messages[language.code]?._meta?.complete)).slice(0, 6);
+  const languageFlags = {
+    en: '🇬🇧', hi: '🇮🇳', bn: '🇧🇩', de: '🇩🇪', es: '🇪🇸', fr: '🇫🇷',
+    id: '🇮🇩', ja: '🇯🇵', ko: '🇰🇷', 'pt-BR': '🇧🇷', ar: '🇸🇦', ta: '🇮🇳'
+  };
 
   const loadPublic = useCallback(async () => {
     setPublicStatus('loading');
@@ -140,13 +147,19 @@ export default function App() {
 
   useEffect(() => {
     const updateActiveLobbySection = () => {
-      const worldsSection = document.getElementById('story-worlds');
+      const worldsSection = document.getElementById(
+        window.innerWidth < 640 ? 'mobile-story-worlds' : 'story-worlds'
+      );
       const nextSection = worldsSection && worldsSection.getBoundingClientRect().top <= 140 ? 'worlds' : 'rooms';
       setActiveLobbySection((current) => current === nextSection ? current : nextSection);
     };
     window.addEventListener('scroll', updateActiveLobbySection, { passive: true });
+    window.addEventListener('resize', updateActiveLobbySection);
     updateActiveLobbySection();
-    return () => window.removeEventListener('scroll', updateActiveLobbySection);
+    return () => {
+      window.removeEventListener('scroll', updateActiveLobbySection);
+      window.removeEventListener('resize', updateActiveLobbySection);
+    };
   }, []);
 
   const loadAccount = useCallback(async () => {
@@ -290,8 +303,11 @@ export default function App() {
     setActiveRoomId(null);
     setNav('lobby');
     setActiveLobbySection(sectionId === 'story-worlds' ? 'worlds' : 'rooms');
+    const targetId = window.innerWidth < 640
+      ? sectionId === 'story-worlds' ? 'mobile-story-worlds' : 'mobile-live-rooms'
+      : sectionId;
     setTimeout(() => {
-      document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 60);
   }
 
@@ -400,7 +416,7 @@ export default function App() {
   }
 
   return (
-    <div className={`min-h-screen overflow-x-clip text-slate-100 ${mobileBottomNavVisible ? 'pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0' : 'pb-0'}`}>
+    <div className={`min-h-screen overflow-x-clip text-slate-100 ${mobileBottomNavVisible ? 'pb-[calc(9rem+env(safe-area-inset-bottom))] sm:pb-0' : 'pb-0'}`}>
       {/* Polished Glassmorphic Header */}
       <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#07040f]/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 py-3.5">
@@ -460,6 +476,26 @@ export default function App() {
 
           {/* Right Auth Action / Profile */}
           <div className="flex items-center gap-2.5 relative">
+            <button
+              type="button"
+              onClick={() => {
+                document.getElementById('mobile-room-search')?.focus();
+                scrollToSection('live-rooms');
+              }}
+              aria-label={t('rooms.search')}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-slate-300 sm:hidden"
+            >
+              <Search className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => currentUser ? setNav('notifications') : setAuthOpen(true)}
+              aria-label={t('menu.notifications')}
+              className="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-fuchsia-200 sm:hidden"
+            >
+              <Bell className="h-4 w-4" />
+              {notifications.length > 0 && <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-fuchsia-400" />}
+            </button>
             {currentUser ? (
               <div className="relative">
                 <button
@@ -533,6 +569,192 @@ export default function App() {
           />
         ) : nav === 'lobby' ? (
           <div className="min-w-0">
+            {/* Focused phone layout; the full desktop lobby stays intact below. */}
+            <div className="sm:hidden -mx-4 -mt-2 min-h-[calc(100dvh-4rem)] overflow-hidden bg-[#0b0715] pb-5">
+              <section id="mobile-live-rooms" className="scroll-mt-20 px-4 pb-6 pt-3">
+                <div className="mb-4 flex items-end justify-between gap-3">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-fuchsia-300">
+                      {t('rooms.onAirEyebrow')}
+                    </p>
+                    <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-white">
+                      {t('rooms.headingLiveNow')}
+                    </h1>
+                  </div>
+                  <span className="mb-1 inline-flex shrink-0 items-center gap-1.5 rounded-full border border-fuchsia-400/20 bg-fuchsia-500/10 px-2.5 py-1 text-[11px] font-semibold text-fuchsia-200">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-fuchsia-400" />
+                    {rooms.length} {t('common.live')}
+                  </span>
+                </div>
+
+                <label className="mb-3 flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-slate-400 focus-within:border-fuchsia-400/50">
+                  <Search className="h-4 w-4 shrink-0" />
+                  <input
+                    id="mobile-room-search"
+                    aria-label={t('rooms.search')}
+                    value={roomSearchQuery}
+                    onChange={(event) => setRoomSearchQuery(event.target.value)}
+                    placeholder={t('rooms.search')}
+                    className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-slate-500"
+                  />
+                </label>
+
+                {publicStatus === 'loading' && rooms.length === 0 ? (
+                  <div role="status" className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-center text-xs text-slate-400">
+                    {t('landing.loadingFeatured')}
+                  </div>
+                ) : publicStatus === 'error' ? (
+                  <div role="alert" className="rounded-2xl border border-rose-400/20 bg-rose-950/20 p-5 text-center text-xs text-rose-100">
+                    <p>{t('landing.loadError')}</p>
+                    <button onClick={loadPublic} className="mt-3 font-semibold text-fuchsia-300">{t('common.refresh')}</button>
+                  </div>
+                ) : filteredRooms.length ? (
+                  <div className="space-y-3">
+                    {(showAllMobileRooms ? filteredRooms : filteredRooms.slice(0, 3)).map((room, index) => {
+                      const participants = (room.seats || []).filter((seat) => seat.occupant_type !== 'empty');
+                      const openSeats = Math.max(0, 5 - Number(room.occupied_participant_seats || 0));
+                      return (
+                        <button
+                          key={room.id}
+                          type="button"
+                          onClick={() => openRoom(room.id)}
+                          className={`group flex w-full items-center gap-3 rounded-2xl border bg-[#110d1d] p-2.5 text-left shadow-lg transition active:scale-[0.99] ${
+                            index === 0 ? 'border-fuchsia-500/70 shadow-fuchsia-950/20' : 'border-indigo-500/40'
+                          }`}
+                        >
+                          <div
+                            className="relative h-[5.25rem] w-[5.25rem] shrink-0 overflow-hidden rounded-xl bg-slate-800"
+                            style={{ background: room.theme?.backdrop_gradient }}
+                          >
+                            {room.theme?.slug && (
+                              <img
+                                src={getWorldArtUrl(room.theme.slug)}
+                                alt=""
+                                onError={(event) => { event.currentTarget.style.display = 'none'; }}
+                                className="h-full w-full object-cover"
+                              />
+                            )}
+                            <span className="absolute left-1.5 top-1.5 rounded-full bg-fuchsia-600 px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-wide text-white">
+                              {t('common.live')}
+                            </span>
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <h2 className="truncate text-sm font-bold text-white">{room.title}</h2>
+                            <p className="mt-1 truncate text-[10px] font-medium text-fuchsia-300">
+                              {room.theme?.category || t('rooms.storyMasterPill')} · {openSeats}/5
+                            </p>
+                            <div className="mt-2 flex items-center justify-between gap-2">
+                              <div className="flex items-center -space-x-2">
+                                {participants.slice(0, 5).map((seat) => (
+                                  <img
+                                    key={seat.id}
+                                    src={seat.character_avatar_snapshot || seat.role_avatar}
+                                    alt=""
+                                    className="h-7 w-7 rounded-full border-2 border-[#110d1d] bg-slate-800 object-cover"
+                                  />
+                                ))}
+                                {participants.length === 0 && (
+                                  <img src={room.master?.avatar_url} alt="" className="h-7 w-7 rounded-full border-2 border-[#110d1d] bg-slate-800 object-cover" />
+                                )}
+                              </div>
+                              <ArrowRight className="h-4 w-4 shrink-0 text-fuchsia-300 transition group-hover:translate-x-0.5" />
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                    {filteredRooms.length > 3 && (
+                      <button
+                        onClick={() => setShowAllMobileRooms((showAll) => !showAll)}
+                        className="w-full py-1 text-center text-xs font-semibold text-fuchsia-300"
+                      >
+                        {showAllMobileRooms ? t('worlds.carouselView') : `${t('worlds.viewAllShort')} · ${filteredRooms.length}`}
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-center text-xs text-slate-400">
+                    {roomSearchQuery.trim() ? t('rooms.noMatch') : t('rooms.noLiveRooms')}
+                    <button onClick={() => scrollToSection('story-worlds')} className="mt-2 block w-full font-semibold text-fuchsia-300">
+                      {t('hero.explore')}
+                    </button>
+                  </div>
+                )}
+              </section>
+
+              <section id="mobile-story-worlds" className="scroll-mt-20 border-t border-white/[0.06] px-4 py-5">
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="text-lg font-extrabold text-white">{t('worlds.title')}</h2>
+                  <button
+                    onClick={() => setShowAllThemesGrid((showAll) => !showAll)}
+                    className="text-xs font-semibold text-fuchsia-300"
+                  >
+                    {showAllThemesGrid ? t('worlds.carouselView') : t('worlds.viewAllShort')}
+                  </button>
+                </div>
+                {themes.length ? (
+                  <div className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1">
+                    {(showAllThemesGrid ? themes : themes.slice(0, 8)).map((theme) => (
+                      <button
+                        key={theme.id}
+                        type="button"
+                        onClick={() => { setSelectedThemeIdRoute(theme.id); setNav('theme-detail'); setActiveRoomId(null); }}
+                        className="relative h-32 w-[8.75rem] shrink-0 snap-start overflow-hidden rounded-2xl border border-white/15 bg-slate-900 text-left shadow-lg"
+                        style={{ background: theme.backdrop_gradient }}
+                      >
+                        {theme.slug && (
+                          <img
+                            src={getWorldArtUrl(theme.slug)}
+                            alt=""
+                            onError={(event) => { event.currentTarget.style.display = 'none'; }}
+                            className="absolute inset-0 h-full w-full object-cover"
+                          />
+                        )}
+                        <span className="absolute inset-0 bg-gradient-to-t from-[#090613] via-black/10 to-transparent" />
+                        <span className="absolute inset-x-2 bottom-2">
+                          <span className="block truncate text-xs font-bold text-white">{theme.title}</span>
+                          <span className="mt-0.5 block truncate text-[9px] text-fuchsia-200">{theme.category}</span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-xs text-slate-400">{t('landing.loadingFeatured')}</p>
+                )}
+              </section>
+
+              <section className="border-t border-white/[0.06] px-4 py-5">
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="text-lg font-extrabold text-white">{t('nav.language')}</h2>
+                  <Globe className="h-4 w-4 text-fuchsia-300" />
+                </div>
+                <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+                  {mobileLanguages.map((language) => (
+                    <button
+                      key={language.code}
+                      type="button"
+                      aria-pressed={appLanguage === language.code}
+                      onClick={() => setAppLanguage(language.code)}
+                      className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold ${
+                        appLanguage === language.code
+                          ? 'border-fuchsia-400/70 bg-fuchsia-500/15 text-white'
+                          : 'border-white/10 bg-white/[0.04] text-slate-300'
+                      }`}
+                    >
+                      <span aria-hidden="true">{languageFlags[language.code] || '🌐'}</span>
+                      <span>{language.code.split('-')[0].toUpperCase()}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              <div className="mx-4 flex items-center justify-center gap-2 rounded-xl border border-indigo-400/20 bg-indigo-500/[0.07] px-3 py-2.5 text-center text-[10px] text-slate-300">
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-fuchsia-300" />
+                {t('footer.disclaimer')}
+              </div>
+            </div>
+
+            <div className="hidden sm:block">
             {/* 1. OPEN CINEMATIC STAGE HERO + FEATURED LIVE ROOM */}
             <section className="relative isolate -mx-4 sm:-mx-6 lg:-mx-8 -mt-6 sm:-mt-8 px-4 sm:px-6 lg:px-8 pt-10 pb-14 sm:pt-14 sm:pb-16 overflow-hidden border-b border-white/[0.08] bg-[#090514]">
               <div className="absolute inset-0 -z-10">
@@ -1357,6 +1579,7 @@ export default function App() {
                 </div>
               </div>
             </footer>
+            </div>
           </div>
         ) : nav === 'profile' && currentUser ? (
           <ProfileView
@@ -1743,23 +1966,43 @@ export default function App() {
 
       {/* Mobile Bottom Nav */}
       {mobileBottomNavVisible && (
-        <nav className="fixed bottom-0 inset-x-0 z-30 flex md:hidden border-t border-white/10 bg-[#07040f]/95 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] text-[10px]">
+        <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#100b1b]/95 px-4 pt-2 backdrop-blur-xl sm:hidden">
           <button
-            onClick={() => scrollToSection('live-rooms')}
-            aria-current={nav === 'lobby' && activeLobbySection === 'rooms' ? 'location' : undefined}
-            className={`flex-1 py-2.5 flex flex-col items-center gap-0.5 ${nav === 'lobby' && activeLobbySection === 'rooms' ? 'text-fuchsia-400' : 'text-slate-400'}`}
+            type="button"
+            onClick={() => currentUser ? setNav('studio') : setAuthOpen(true)}
+            className="mx-auto flex min-h-10 w-full max-w-xs items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-fuchsia-600 to-pink-500 px-4 text-sm font-bold text-white shadow-lg shadow-fuchsia-950/30"
           >
-            <Compass className="h-4 w-4" />{t('nav.rooms')}
+            <Plus className="h-4 w-4" />
+            {t('mobile.createRoom')}
           </button>
-          <button
-            onClick={() => scrollToSection('story-worlds')}
-            aria-current={nav === 'lobby' && activeLobbySection === 'worlds' ? 'location' : undefined}
-            className={`flex-1 py-2.5 flex flex-col items-center gap-0.5 ${nav === 'lobby' && activeLobbySection === 'worlds' ? 'text-fuchsia-400' : 'text-slate-400'}`}
-          >
-            <LayoutGrid className="h-4 w-4" />{t('nav.worlds')}
-          </button>
-          <button onClick={() => currentUser ? setNav('notifications') : setAuthOpen(true)} className={`flex-1 py-2.5 flex flex-col items-center gap-0.5 ${nav === 'notifications' ? 'text-fuchsia-400' : 'text-slate-400'}`}><Bell className="h-4 w-4" />{t('nav.alerts')}</button>
-          <button onClick={() => currentUser ? setProfileMenuOpen((v) => !v) : setAuthOpen(true)} className={`flex-1 py-2.5 flex flex-col items-center gap-0.5 ${profileMenuOpen ? 'text-fuchsia-400' : 'text-slate-400'}`}><MoreHorizontal className="h-4 w-4" />{t('nav.more')}</button>
+          <div className="mx-auto flex max-w-md items-center justify-around pt-1.5 pb-[calc(0.35rem+env(safe-area-inset-bottom))]">
+            <button
+              onClick={() => { setNav('lobby'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+              aria-current={activeLobbySection === 'rooms' ? 'page' : undefined}
+              className={`flex min-w-[3.5rem] flex-col items-center gap-0.5 py-1 text-[10px] ${activeLobbySection === 'rooms' ? 'text-fuchsia-400' : 'text-slate-400'}`}
+            >
+              <Home className="h-[18px] w-[18px]" />{t('mobile.home')}
+            </button>
+            <button
+              onClick={() => scrollToSection('story-worlds')}
+              aria-current={activeLobbySection === 'worlds' ? 'location' : undefined}
+              className={`flex min-w-[3.5rem] flex-col items-center gap-0.5 py-1 text-[10px] ${activeLobbySection === 'worlds' ? 'text-fuchsia-400' : 'text-slate-400'}`}
+            >
+              <Compass className="h-[18px] w-[18px]" />{t('mobile.explore')}
+            </button>
+            <button
+              onClick={() => scrollToSection('live-rooms')}
+              className="flex min-w-[3.5rem] flex-col items-center gap-0.5 py-1 text-[10px] text-slate-400"
+            >
+              <MessageCircle className="h-[18px] w-[18px]" />{t('mobile.rooms')}
+            </button>
+            <button
+              onClick={() => currentUser ? setNav('profile') : setAuthOpen(true)}
+              className={`flex min-w-[3.5rem] flex-col items-center gap-0.5 py-1 text-[10px] ${nav === 'profile' ? 'text-fuchsia-400' : 'text-slate-400'}`}
+            >
+              <UserRound className="h-[18px] w-[18px]" />{t('mobile.profile')}
+            </button>
+          </div>
         </nav>
       )}
 
