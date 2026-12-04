@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../src/config.js';
-import { verifySqliteBackup } from '../src/backup.js';
+import { restoreSqliteBackupToPath } from '../src/backup.js';
 import { downloadAndRestoreOffsiteBackup, restoreEncryptedBufferToPath } from '../src/offsiteBackup.js';
 
 function parseArgs(argv) {
@@ -44,12 +44,8 @@ try {
       });
       console.log(`Encrypted local backup decrypted, verified, and restored (${result.restoredBytes} bytes).`);
     } else {
-      if (!verifySqliteBackup(srcPath)) {
-        throw new Error('Source SQLite backup failed PRAGMA integrity_check.');
-      }
-      fs.mkdirSync(path.dirname(targetDbPath), { recursive: true });
-      fs.copyFileSync(srcPath, targetDbPath);
-      console.log(`Local SQLite backup verified and restored cleanly (${fs.statSync(targetDbPath).size} bytes).`);
+      const result = restoreSqliteBackupToPath({ sourceDbPath: srcPath, targetDbPath });
+      console.log(`Local SQLite backup verified and restored cleanly (${result.restoredBytes} bytes).`);
     }
   } else {
     console.error('Provide either --file <path> or --s3-key <objectKey>');

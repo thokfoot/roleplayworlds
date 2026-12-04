@@ -40,7 +40,11 @@ export default function App() {
   const [rooms, setRooms] = useState([]);
   const [endedRooms, setEndedRooms] = useState([]);
   const [themes, setThemes] = useState([]);
+  const [publicStatus, setPublicStatus] = useState('loading');
   const [activeRoomId, setActiveRoomId] = useState(null);
+  const roomReturnScrollYRef = useRef(0);
+  const roomReturnPendingRef = useRef(false);
+  const previousRoomIdRef = useRef(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [reportTarget, setReportTarget] = useState(null);
   const [previewTheme, setPreviewTheme] = useState(null);
@@ -51,10 +55,31 @@ export default function App() {
   const [toast, setToast] = useState('');
 
   // Discovery controls
+  const [activeLobbySection, setActiveLobbySection] = useState('rooms');
   const [roomCategoryFilter, setRoomCategoryFilter] = useState('All');
   const [worldCategoryFilter, setWorldCategoryFilter] = useState('All');
   const [showAllThemesGrid, setShowAllThemesGrid] = useState(false);
   const worldsCarouselRef = useRef(null);
+
+  useEffect(() => {
+    if (activeRoomId && !previousRoomIdRef.current) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    } else if (!activeRoomId && previousRoomIdRef.current) {
+      roomReturnPendingRef.current = true;
+    }
+    previousRoomIdRef.current = activeRoomId;
+  }, [activeRoomId]);
+
+  useEffect(() => {
+    if (!activeRoomId && roomReturnPendingRef.current && publicStatus !== 'loading') {
+      window.scrollTo({ top: roomReturnScrollYRef.current, left: 0, behavior: 'instant' });
+      roomReturnPendingRef.current = false;
+    }
+  }, [activeRoomId, publicStatus]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [nav]);
 
   // Character form
   const [newCharName, setNewCharName] = useState('');
@@ -90,22 +115,39 @@ export default function App() {
 
   const paymentsEnabled = systemStatus.payment_mode !== 'disabled';
   const mediaUploadsEnabled = Boolean(systemStatus.media_uploads_enabled);
+  const mobileBottomNavVisible = !activeRoomId && nav === 'lobby';
 
   const loadPublic = useCallback(async () => {
-    const [liveRes, endedRes, themesRes, healthRes] = await Promise.all([
-      apiFetch('/api/rooms?status=live'),
-      apiFetch('/api/rooms?status=ended'),
-      apiFetch('/api/themes'),
-      apiFetch('/api/health').catch(() => null)
-    ]);
-    setRooms(liveRes.rooms || []);
-    setEndedRooms(endedRes.rooms || []);
-    setThemes(themesRes.themes || []);
-    if (healthRes) setSystemStatus(healthRes);
-    if (!selectedThemeId && themesRes.themes?.length) {
-      setSelectedThemeId(String(themesRes.themes[0].id));
+    setPublicStatus('loading');
+    try {
+      const [liveRes, endedRes, themesRes, healthRes] = await Promise.all([
+        apiFetch('/api/rooms?status=live'),
+        apiFetch('/api/rooms?status=ended'),
+        apiFetch('/api/themes'),
+        apiFetch('/api/health').catch(() => null)
+      ]);
+      setRooms(liveRes.rooms || []);
+      setEndedRooms(endedRes.rooms || []);
+      setThemes(themesRes.themes || []);
+      if (healthRes) setSystemStatus(healthRes);
+      setSelectedThemeId((current) => current || (themesRes.themes?.length ? String(themesRes.themes[0].id) : ''));
+      setPublicStatus('ready');
+    } catch (error) {
+      console.error('Failed to load public rooms and themes.', error);
+      setPublicStatus('error');
     }
-  }, [selectedThemeId]);
+  }, []);
+
+  useEffect(() => {
+    const updateActiveLobbySection = () => {
+      const worldsSection = document.getElementById('story-worlds');
+      const nextSection = worldsSection && worldsSection.getBoundingClientRect().top <= 140 ? 'worlds' : 'rooms';
+      setActiveLobbySection((current) => current === nextSection ? current : nextSection);
+    };
+    window.addEventListener('scroll', updateActiveLobbySection, { passive: true });
+    updateActiveLobbySection();
+    return () => window.removeEventListener('scroll', updateActiveLobbySection);
+  }, []);
 
   const loadAccount = useCallback(async () => {
     if (!getStoredToken()) {
@@ -247,9 +289,16 @@ export default function App() {
   function scrollToSection(sectionId) {
     setActiveRoomId(null);
     setNav('lobby');
+    setActiveLobbySection(sectionId === 'story-worlds' ? 'worlds' : 'rooms');
     setTimeout(() => {
       document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 60);
+  }
+
+  function openRoom(roomId) {
+    roomReturnScrollYRef.current = window.scrollY;
+    roomReturnPendingRef.current = false;
+    setActiveRoomId(roomId);
   }
 
   function scrollCarousel(direction) {
@@ -294,7 +343,7 @@ export default function App() {
       flash(t('studio.roomStartedToast'));
       setRoomTitle('');
       await loadPublic();
-      setActiveRoomId(res.room.id);
+      openRoom(res.room.id);
     } catch (err) {
       flash(err.message);
     }
@@ -351,12 +400,12 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen overflow-x-clip text-slate-100 pb-20 sm:pb-0">
+    <div className={`min-h-screen overflow-x-clip text-slate-100 ${mobileBottomNavVisible ? 'pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0' : 'pb-0'}`}>
       {/* Polished Glassmorphic Header */}
       <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#07040f]/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 py-3.5">
           <button
-            onClick={() => { setActiveRoomId(null); setNav('lobby'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+            onClick={() => { setActiveRoomId(null); setNav('lobby'); setActiveLobbySection('rooms'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
             className="flex items-center gap-3 text-left group"
           >
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-fuchsia-600 via-purple-600 to-indigo-600 shadow-lg shadow-fuchsia-600/25 ring-1 ring-white/20 transition group-hover:scale-105">
@@ -369,13 +418,15 @@ export default function App() {
           <nav className="hidden md:flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.03] p-1 text-xs">
             <button
               onClick={() => { setActiveRoomId(null); setNav('lobby'); scrollToSection('live-rooms'); }}
-              className={`rounded-full px-3.5 py-1.5 font-semibold transition ${nav === 'lobby' && !activeRoomId ? 'bg-gradient-to-r from-fuchsia-600 to-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'}`}
+              aria-current={nav === 'lobby' && !activeRoomId && activeLobbySection === 'rooms' ? 'location' : undefined}
+              className={`rounded-full px-3.5 py-1.5 font-semibold transition ${nav === 'lobby' && !activeRoomId && activeLobbySection === 'rooms' ? 'bg-gradient-to-r from-fuchsia-600 to-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'}`}
             >
               {t('nav.liveRooms')}
             </button>
             <button
               onClick={() => { setActiveRoomId(null); setNav('lobby'); scrollToSection('story-worlds'); }}
-              className="rounded-full px-3.5 py-1.5 font-semibold text-slate-300 transition hover:text-white hover:bg-white/[0.06]"
+              aria-current={nav === 'lobby' && !activeRoomId && activeLobbySection === 'worlds' ? 'location' : undefined}
+              className={`rounded-full px-3.5 py-1.5 font-semibold transition ${nav === 'lobby' && !activeRoomId && activeLobbySection === 'worlds' ? 'bg-gradient-to-r from-fuchsia-600 to-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'}`}
             >
               {t('nav.exploreWorlds')}
             </button>
@@ -428,34 +479,23 @@ export default function App() {
                       <div className="font-semibold text-white">@{currentUser.username}</div>
                       <div className="text-[11px] text-slate-400 capitalize">{t('menu.account', { role: currentUser.role })}</div>
                     </div>
-                    <button onClick={() => { setActiveRoomId(null); setNav('profile'); setProfileMenuOpen(false); }} className="w-full text-left rounded-lg px-3 py-2 font-medium text-fuchsia-200 hover:bg-fuchsia-500/10">My Profile & Photo</button>
-                    <button onClick={() => { setActiveRoomId(null); setNav('characters'); setProfileMenuOpen(false); }} className="w-full text-left rounded-lg px-3 py-2 text-slate-200 hover:bg-white/[0.06]">{t('menu.characters')}</button>
-                    <button onClick={() => { setActiveRoomId(null); setNav('studio'); setProfileMenuOpen(false); }} className="w-full text-left rounded-lg px-3 py-2 text-slate-200 hover:bg-white/[0.06]">{t('menu.masterStudio')}</button>
+                    <button onClick={() => { setActiveRoomId(null); setNav('profile'); setProfileMenuOpen(false); }} className="min-h-10 w-full text-left rounded-lg px-3 py-2 font-medium text-fuchsia-200 hover:bg-fuchsia-500/10">My Profile & Photo</button>
+                    <button onClick={() => { setActiveRoomId(null); setNav('characters'); setProfileMenuOpen(false); }} className="min-h-10 w-full text-left rounded-lg px-3 py-2 text-slate-200 hover:bg-white/[0.06]">{t('menu.characters')}</button>
+                    <button onClick={() => { setActiveRoomId(null); setNav('studio'); setProfileMenuOpen(false); }} className="min-h-10 w-full text-left rounded-lg px-3 py-2 text-slate-200 hover:bg-white/[0.06]">{t('menu.masterStudio')}</button>
                     {currentUser.role === 'admin' && (
-                      <button onClick={() => { setActiveRoomId(null); setNav('admin'); setProfileMenuOpen(false); }} className="w-full text-left rounded-lg px-3 py-2 text-amber-200 hover:bg-amber-500/10">{t('menu.adminPanel')}</button>
+                      <button onClick={() => { setActiveRoomId(null); setNav('admin'); setProfileMenuOpen(false); }} className="min-h-10 w-full text-left rounded-lg px-3 py-2 text-amber-200 hover:bg-amber-500/10">{t('menu.adminPanel')}</button>
                     )}
-                    <button onClick={() => { setActiveRoomId(null); setNav('notifications'); setProfileMenuOpen(false); }} className="w-full text-left rounded-lg px-3 py-2 text-slate-200 hover:bg-white/[0.06]">{t('menu.notifications')}</button>
-                    <button onClick={() => { setActiveRoomId(null); setNav('referrals'); setProfileMenuOpen(false); }} className="w-full text-left rounded-lg px-3 py-2 text-slate-200 hover:bg-white/[0.06]">{t('menu.referrals')}</button>
-                    <button onClick={() => { setActiveRoomId(null); setNav('safety'); setProfileMenuOpen(false); }} className="w-full text-left rounded-lg px-3 py-2 text-slate-200 hover:bg-white/[0.06]">{t('menu.safety')}</button>
-                    <div className="px-3 py-2 border-t border-white/10 mt-1 space-y-1.5">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-slate-400">{t('menu.chatLanguage')}</span>
-                        <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-amber-200">
-                          {t('lang.comingSoonShort')}
-                        </span>
-                      </div>
-                      <div className="rounded-lg border border-white/10 bg-slate-950 px-2.5 py-1.5 text-[11px] text-slate-300">
-                        {t('menu.chatOriginalOnly')}
-                      </div>
-                    </div>
-                    <button onClick={() => { setProfileMenuOpen(false); logout(); }} className="w-full text-left rounded-lg px-3 py-2 text-rose-300 hover:bg-rose-500/10 mt-1">{t('menu.signOut')}</button>
+                    <button onClick={() => { setActiveRoomId(null); setNav('notifications'); setProfileMenuOpen(false); }} className="min-h-10 w-full text-left rounded-lg px-3 py-2 text-slate-200 hover:bg-white/[0.06]">{t('menu.notifications')}</button>
+                    <button onClick={() => { setActiveRoomId(null); setNav('referrals'); setProfileMenuOpen(false); }} className="min-h-10 w-full text-left rounded-lg px-3 py-2 text-slate-200 hover:bg-white/[0.06]">{t('menu.referrals')}</button>
+                    <button onClick={() => { setActiveRoomId(null); setNav('safety'); setProfileMenuOpen(false); }} className="min-h-10 w-full text-left rounded-lg px-3 py-2 text-slate-200 hover:bg-white/[0.06]">{t('menu.safety')}</button>
+                    <button onClick={() => { setProfileMenuOpen(false); logout(); }} className="min-h-10 w-full text-left rounded-lg px-3 py-2 text-rose-300 hover:bg-rose-500/10 mt-1">{t('menu.signOut')}</button>
                   </div>
                 )}
               </div>
             ) : (
               <button
                 onClick={() => setAuthOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-fuchsia-600/25 ring-1 ring-white/15 transition hover:brightness-110 active:scale-[0.98]"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-fuchsia-600/25 ring-1 ring-white/15 transition hover:brightness-110 active:scale-[0.98]"
               >
                 {t('nav.loginJoin')}
               </button>
@@ -470,13 +510,13 @@ export default function App() {
       </header>
 
       {toast && (
-        <div className="fixed bottom-20 sm:bottom-6 right-4 z-50 rounded-xl border border-fuchsia-500/40 bg-slate-900/95 px-4 py-2.5 text-xs font-medium text-white shadow-2xl backdrop-blur-md">
+        <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-6 right-4 z-50 rounded-xl border border-fuchsia-500/40 bg-slate-900/95 px-4 py-2.5 text-xs font-medium text-white shadow-2xl backdrop-blur-md">
           {toast}
         </div>
       )}
 
       {/* Main Container */}
-      <main className="mx-auto w-full max-w-7xl min-w-0 px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-12">
+      <main className={`mx-auto w-full max-w-7xl min-w-0 px-4 sm:px-6 lg:px-8 ${activeRoomId ? 'pt-2 pb-0' : 'pt-6 sm:pt-8 pb-12'}`}>
         {activeRoomId ? (
           <RoomView
             roomId={activeRoomId}
@@ -484,7 +524,10 @@ export default function App() {
             characters={characters}
             paymentsEnabled={paymentsEnabled}
             mediaUploadsEnabled={mediaUploadsEnabled}
-            onBack={() => { setActiveRoomId(null); loadPublic(); }}
+            onBack={() => {
+              setActiveRoomId(null);
+              loadPublic();
+            }}
             onOpenReport={(target) => setReportTarget(target)}
             onRequireAuth={() => setAuthOpen(true)}
           />
@@ -536,7 +579,7 @@ export default function App() {
                         if (!currentUser) {
                           setAuthOpen(true);
                         } else if (spotlightRoom) {
-                          setActiveRoomId(spotlightRoom.id);
+                          openRoom(spotlightRoom.id);
                         } else {
                           scrollToSection('live-rooms');
                         }
@@ -571,7 +614,17 @@ export default function App() {
 
                 {/* Right Spotlight Stage Card (Distinct Elevated Frame) */}
                 <div className="min-w-0 lg:col-span-6">
-                  {spotlightRoom ? (
+                  {publicStatus === 'error' ? (
+                    <div role="alert" className="rounded-2xl border border-rose-400/25 bg-rose-950/30 p-6 text-center">
+                      <p className="text-sm font-semibold text-rose-100">{t('landing.loadError')}</p>
+                      <button
+                        onClick={loadPublic}
+                        className="mt-4 rounded-lg border border-white/15 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/10"
+                      >
+                        {t('common.refresh')}
+                      </button>
+                    </div>
+                  ) : spotlightRoom ? (
                     <div className="cinematic-surface overflow-hidden rounded-[1.75rem] border border-fuchsia-300/30 bg-[#120b21]/90 backdrop-blur-sm ring-1 ring-white/10">
                       <div
                         className="relative h-64 sm:h-72 overflow-hidden border-b border-white/10"
@@ -673,17 +726,28 @@ export default function App() {
                           </div>
 
                           <button
-                            onClick={() => setActiveRoomId(spotlightRoom.id)}
-                            className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-white text-slate-950 px-5 py-2.5 text-xs font-bold shadow-lg shadow-fuchsia-950/20 transition hover:bg-fuchsia-100 active:scale-[0.98]"
+                            onClick={() => openRoom(spotlightRoom.id)}
+                            className="min-h-11 shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-white text-slate-950 px-5 py-2.5 text-xs font-bold shadow-lg shadow-fuchsia-950/20 transition hover:bg-fuchsia-100 active:scale-[0.98]"
                           >
                             {t('rooms.joinBtn')} <ArrowRight className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </div>
                     </div>
-                  ) : (
-                    <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-6 text-center text-xs text-slate-400">
+                  ) : publicStatus === 'loading' ? (
+                    <div role="status" aria-live="polite" className="rounded-2xl border border-white/10 bg-slate-950/60 p-6 text-center text-xs text-slate-400">
                       {t('landing.loadingFeatured')}
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-6 text-center">
+                      <p className="text-sm font-semibold text-white">{t('landing.noFeatured')}</p>
+                      <p className="mt-2 text-xs text-slate-400">{t('landing.noFeaturedDesc')}</p>
+                      <button
+                        onClick={() => scrollToSection('story-worlds')}
+                        className="mt-4 rounded-lg border border-fuchsia-400/30 bg-fuchsia-500/10 px-3.5 py-2 text-xs font-semibold text-fuchsia-100 hover:bg-fuchsia-500/20"
+                      >
+                        {t('hero.explore')}
+                      </button>
                     </div>
                   )}
                 </div>
@@ -691,7 +755,6 @@ export default function App() {
             </section>
 
             {/* 2. LIVE NOW (Distinct dark-obsidian band with visual seat indicators) */}
-            {(liveGridRooms.length > 0 || roomSearchQuery.trim() || roomCategoryFilter !== 'All') && (
             <section
               id="live-rooms"
               className="relative scroll-mt-24 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-12 sm:py-14 border-b border-white/[0.08] bg-[#090713] overflow-hidden"
@@ -708,16 +771,17 @@ export default function App() {
 
                   <div className="flex flex-wrap items-center gap-2">
                     <input
+                      aria-label={t('rooms.search')}
                       value={roomSearchQuery}
                       onChange={(e) => setRoomSearchQuery(e.target.value)}
                       placeholder={t('rooms.search')}
-                      className="w-full sm:w-52 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs text-white placeholder-slate-400 focus:border-fuchsia-400/50 focus:outline-none"
+                      className="min-h-11 w-full sm:w-52 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs text-white placeholder-slate-400 focus:border-fuchsia-400/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400/70"
                     />
                     {roomCategories.map((cat) => (
                       <button
                         key={cat}
                         onClick={() => setRoomCategoryFilter(cat)}
-                        className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                        className={`min-h-10 rounded-full px-3 py-2 text-[11px] font-semibold transition ${
                           roomCategoryFilter === cat
                             ? 'bg-fuchsia-600 text-white shadow-sm'
                             : 'border border-white/10 bg-white/[0.03] text-slate-300 hover:bg-white/[0.08]'
@@ -728,22 +792,48 @@ export default function App() {
                     ))}
                     <button
                       onClick={loadPublic}
-                      className="rounded-full border border-white/10 px-3 py-1 text-[11px] font-medium text-fuchsia-300 hover:bg-white/[0.06]"
+                      disabled={publicStatus === 'loading'}
+                      className="min-h-10 rounded-full border border-white/10 px-3 py-2 text-[11px] font-medium text-fuchsia-300 hover:bg-white/[0.06] disabled:cursor-wait disabled:opacity-50"
                     >
                       {t('common.refresh')}
                     </button>
                   </div>
                 </div>
 
-                {liveGridRooms.length === 0 ? (
+                {publicStatus === 'loading' && rooms.length === 0 ? (
+                  <div role="status" aria-live="polite" className="rounded-2xl border border-white/10 bg-[#0e091b]/90 p-8 text-center text-xs text-slate-400">
+                    {t('landing.loadingFeatured')}
+                  </div>
+                ) : publicStatus === 'error' ? (
+                  <div role="alert" className="rounded-2xl border border-rose-400/25 bg-rose-950/30 p-8 text-center text-sm text-rose-100 space-y-3">
+                    <p>{t('landing.loadError')}</p>
+                    <button
+                      onClick={loadPublic}
+                      className="rounded-lg border border-white/15 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/10"
+                    >
+                      {t('common.refresh')}
+                    </button>
+                  </div>
+                ) : liveGridRooms.length === 0 ? (
                   <div className="rounded-2xl border border-white/10 bg-[#0e091b]/90 p-8 text-center text-xs text-slate-400 space-y-2">
-                    <div>{t('rooms.noMatch')}</div>
-                    {(roomCategoryFilter !== 'All' || roomSearchQuery) && (
+                    <div>
+                      {roomCategoryFilter !== 'All' || roomSearchQuery.trim()
+                        ? t('rooms.noMatch')
+                        : t('rooms.noLiveRooms')}
+                    </div>
+                    {(roomCategoryFilter !== 'All' || roomSearchQuery.trim()) ? (
                       <button
                         onClick={() => { setRoomCategoryFilter('All'); setRoomSearchQuery(''); }}
                         className="text-fuchsia-300 hover:underline font-semibold"
                       >
                         {t('rooms.clearFilters')}
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => scrollToSection('story-worlds')}
+                        className="text-fuchsia-300 hover:underline font-semibold"
+                      >
+                        {t('hero.explore')}
                       </button>
                     )}
                   </div>
@@ -867,8 +957,8 @@ export default function App() {
                             </div>
 
                             <button
-                              onClick={() => setActiveRoomId(r.id)}
-                              className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-fuchsia-600/25 transition hover:brightness-110 active:scale-[0.98]"
+                              onClick={() => openRoom(r.id)}
+                              className="min-h-11 shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-fuchsia-600/25 transition hover:brightness-110 active:scale-[0.98]"
                             >
                               {t('rooms.joinBtn')}
                               <ArrowRight className="h-3.5 w-3.5" />
@@ -976,8 +1066,8 @@ export default function App() {
                               </div>
 
                               <button
-                                onClick={() => setActiveRoomId(r.id)}
-                                className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-md transition hover:brightness-110 active:scale-[0.98]"
+                                onClick={() => openRoom(r.id)}
+                                className="min-h-11 shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-md transition hover:brightness-110 active:scale-[0.98]"
                               >
                                 {t('rooms.joinBtn')}
                                 <ArrowRight className="h-3.5 w-3.5" />
@@ -991,7 +1081,6 @@ export default function App() {
                 )}
               </div>
             </section>
-            )}
 
             {/* 3. DISCOVER WORLDS (Full-bleed indigo atmospheric band, 6 cinematic cards in balanced 3x2 grid) */}
             <section
@@ -1007,7 +1096,7 @@ export default function App() {
 
                   <button
                     onClick={() => setShowAllThemesGrid((v) => !v)}
-                    className="self-start sm:self-auto inline-flex items-center gap-1.5 rounded-full border border-fuchsia-400/30 bg-fuchsia-500/15 px-4 py-1.5 text-xs font-semibold text-fuchsia-200 transition hover:bg-fuchsia-500/25"
+                    className="self-start sm:self-auto inline-flex min-h-11 items-center gap-1.5 rounded-full border border-fuchsia-400/30 bg-fuchsia-500/15 px-4 py-1.5 text-xs font-semibold text-fuchsia-200 transition hover:bg-fuchsia-500/25"
                   >
                     <LayoutGrid className="h-3.5 w-3.5" />
                     {showAllThemesGrid ? t('worlds.carouselView') : t('worlds.viewAllShort')}
@@ -1020,7 +1109,7 @@ export default function App() {
                     <button
                       key={cat}
                       onClick={() => setWorldCategoryFilter(cat)}
-                      className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                      className={`min-h-10 shrink-0 rounded-full px-3 py-2 text-[11px] font-semibold transition ${
                         worldCategoryFilter === cat
                           ? 'bg-indigo-600 text-white shadow-sm'
                           : 'border border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.09]'
@@ -1088,7 +1177,7 @@ export default function App() {
 
                         <button
                           onClick={() => { setSelectedThemeIdRoute(themeItem.id); setNav('theme-detail'); setActiveRoomId(null); }}
-                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] py-2 text-xs font-semibold text-white transition group-hover:border-fuchsia-500/50 group-hover:bg-fuchsia-600/25"
+                          className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] py-2 text-xs font-semibold text-white transition group-hover:border-fuchsia-500/50 group-hover:bg-fuchsia-600/25"
                         >
                           {t('worlds.exploreShort')} <ArrowRight className="h-3.5 w-3.5" />
                         </button>
@@ -1133,7 +1222,7 @@ export default function App() {
                           </div>
                         </div>
                         <button
-                          onClick={() => setActiveRoomId(m.activeRoom.id)}
+                          onClick={() => openRoom(m.activeRoom.id)}
                           className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.07] px-4 py-2.5 text-xs font-semibold text-white hover:bg-fuchsia-600 hover:border-fuchsia-500 transition"
                         >
                           <Eye className="h-3.5 w-3.5" />
@@ -1210,7 +1299,7 @@ export default function App() {
                   {uniqueEndedRooms.map((r) => (
                     <div
                       key={r.id}
-                      onClick={() => setActiveRoomId(r.id)}
+                      onClick={() => openRoom(r.id)}
                       className="group cursor-pointer overflow-hidden rounded-2xl border border-white/10 bg-[#0e091b]/95 cinematic-surface transition duration-300 hover:-translate-y-0.5 hover:border-fuchsia-500/45"
                     >
                       <div className="relative h-28 overflow-hidden border-b border-white/10" style={{ background: r.theme?.backdrop_gradient }}>
@@ -1287,12 +1376,12 @@ export default function App() {
               </h2>
               <button
                 onClick={() => setNav('profile')}
-                className="rounded-xl border border-white/15 bg-white/[0.05] px-3 py-1.5 text-xs font-medium text-fuchsia-200 hover:bg-white/[0.1]"
+                className="min-h-11 rounded-xl border border-white/15 bg-white/[0.05] px-3 py-1.5 text-xs font-medium text-fuchsia-200 hover:bg-white/[0.1]"
               >
-                Edit Profile Photo (Profile Only)
+                Edit Profile Photo
               </button>
             </div>
-            <p className="text-xs text-slate-400">{t('chars.subtitle')}</p>
+            <p className="text-xs text-slate-400">Each passport has its own name, portrait, and bio. Your personal profile stays private in rooms.</p>
             <div className="grid gap-3 sm:grid-cols-3">
               {characters.map((c) => (
                 <div key={c.id} className="rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-2">
@@ -1367,14 +1456,14 @@ export default function App() {
                     onClick={() => setNav('profile')}
                     className="rounded-xl border border-white/15 bg-white/[0.05] px-3 py-1.5 text-xs font-medium text-fuchsia-200 hover:bg-white/[0.1]"
                   >
-                    Edit Profile Photo (Profile Only)
+                    Edit Profile Photo
                   </button>
                 </div>
                 <div className="grid gap-6 lg:grid-cols-2">
                 <form onSubmit={handleCreateRoom} className="rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-3 text-xs">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-base font-bold text-white">{t('studio.startRoomTitle')}</h2>
-                    <button type="button" onClick={() => setShowThemeCreator((v) => !v)} className="text-fuchsia-400 hover:underline">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="min-w-0 text-base font-bold text-white">{t('studio.startRoomTitle')}</h2>
+                    <button type="button" onClick={() => setShowThemeCreator((v) => !v)} className="min-h-11 shrink-0 whitespace-nowrap rounded-lg px-2 text-xs text-fuchsia-400 hover:underline">
                       {t('studio.addCustomThemeBtn')}
                     </button>
                   </div>
@@ -1382,7 +1471,7 @@ export default function App() {
 
                   <div>
                     <label className="mb-1 block text-slate-300">{t('studio.storyThemeLabel')}</label>
-                    <select value={selectedThemeId} onChange={(e) => setSelectedThemeId(e.target.value)} className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white">
+                    <select value={selectedThemeId} onChange={(e) => setSelectedThemeId(e.target.value)} className="min-h-11 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white">
                       {themes.map((th) => (
                         <option key={th.id} value={th.id}>{th.title} ({th.category})</option>
                       ))}
@@ -1396,7 +1485,7 @@ export default function App() {
                       onChange={(e) => setMasterCharName(e.target.value)}
                       maxLength={40}
                       placeholder={characters[0]?.name || currentUser.display_name || 'e.g. Neha'}
-                      className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white"
+                      className="min-h-11 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white"
                     />
                   </div>
 
@@ -1404,13 +1493,13 @@ export default function App() {
                     value={roomTitle}
                     onChange={(e) => setRoomTitle(e.target.value)}
                     placeholder={t('studio.roomTitlePlaceholder')}
-                    className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white"
+                    className="min-h-11 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white"
                   />
 
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     <div>
                       <label className="mb-1 block text-slate-400">{t('studio.durationLabel')}</label>
-                      <select value={roomDuration} onChange={(e) => setRoomDuration(e.target.value)} className="w-full rounded-xl border border-white/10 bg-slate-950 px-2 py-2 text-white">
+                      <select value={roomDuration} onChange={(e) => setRoomDuration(e.target.value)} className="min-h-11 w-full rounded-xl border border-white/10 bg-slate-950 px-2 py-2 text-white">
                         <option value={20}>{t('studio.minutesOpt', { mins: 20 })}</option>
                         <option value={30}>{t('studio.minutesOpt', { mins: 30 })}</option>
                         <option value={40}>{t('studio.minutesOpt', { mins: 40 })}</option>
@@ -1418,23 +1507,23 @@ export default function App() {
                     </div>
                     <div>
                       <label className="mb-1 block text-slate-400">{t('studio.castPriceField')}</label>
-                      <input type="number" min={0} max={999} value={castPrice} onChange={(e) => setCastPrice(e.target.value)} className="w-full rounded-xl border border-white/10 bg-slate-950 px-2 py-2 text-white" />
+                      <input type="number" min={0} max={999} value={castPrice} onChange={(e) => setCastPrice(e.target.value)} className="min-h-11 w-full rounded-xl border border-white/10 bg-slate-950 px-2 py-2 text-white" />
                     </div>
                     <div>
                       <label className="mb-1 block text-slate-400">{t('studio.spectatorPriceField')}</label>
-                      <input type="number" min={0} max={499} value={spectatorPrice} onChange={(e) => setSpectatorPrice(e.target.value)} className="w-full rounded-xl border border-white/10 bg-slate-950 px-2 py-2 text-white" />
+                      <input type="number" min={0} max={499} value={spectatorPrice} onChange={(e) => setSpectatorPrice(e.target.value)} className="min-h-11 w-full rounded-xl border border-white/10 bg-slate-950 px-2 py-2 text-white" />
                     </div>
                   </div>
 
                   <div>
                     <label className="mb-1 block text-slate-400">{t('studio.spectatorAccessLabel')}</label>
-                    <select value={spectatorAccess} onChange={(e) => setSpectatorAccess(e.target.value)} className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white">
+                    <select value={spectatorAccess} onChange={(e) => setSpectatorAccess(e.target.value)} className="min-h-11 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white">
                       <option value="open_preview">{t('studio.accessOpenPreview')}</option>
                       <option value="approval_only">{t('studio.accessApprovalOnly')}</option>
                     </select>
                   </div>
 
-                  <button type="submit" className="w-full rounded-xl bg-fuchsia-600 py-2.5 font-semibold text-white hover:bg-fuchsia-500">
+                  <button type="submit" className="min-h-11 w-full rounded-xl bg-fuchsia-600 py-2.5 font-semibold text-white hover:bg-fuchsia-500">
                     {t('studio.launchRoomBtn')}
                   </button>
                 </form>
@@ -1511,72 +1600,73 @@ export default function App() {
             )}
           </div>
         ) : nav === 'safety' && currentUser ? (
-          <div className="space-y-4">
-            <div className="flex flex-wrap gap-2 text-xs">
-              <button onClick={() => setNav('notifications')} className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-slate-200 hover:bg-white/[0.08]">{t('notif.title')}</button>
-              <button onClick={() => setNav('referrals')} className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-slate-200 hover:bg-white/[0.08]">{t('ref.title')}</button>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2 text-xs">
-              <div className="rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-3">
-                <div className="flex items-center gap-2 text-sm font-bold text-white"><Flag className="h-4 w-4 text-rose-400" /> {t('safety.myReportsTitle')}</div>
-                {myReports.length === 0 ? (
-                  <div className="text-slate-400">{t('safety.noReports')}</div>
-                ) : (
-                  myReports.map((r) => (
-                    <div key={r.id} className="rounded-xl bg-slate-950 p-3 border border-white/5 flex justify-between">
-                      <div>
+          <div className="mx-auto max-w-3xl space-y-4">
+            <h1 className="text-xl font-bold text-white">{t('menu.safety')}</h1>
+            <section className="rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-3 text-xs">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-white">
+                <Flag className="h-4 w-4 text-rose-400" /> {t('safety.myReportsTitle')}
+              </h2>
+              {myReports.length === 0 ? (
+                <p className="text-slate-400">{t('safety.noReports')}</p>
+              ) : (
+                <div className="space-y-2">
+                  {myReports.map((r) => (
+                    <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-slate-950 p-3">
+                      <div className="min-w-0">
                         <div className="font-mono font-semibold text-white">{r.report_number}</div>
                         <div className="text-slate-400">{r.report_category} ({r.reported_entity_type})</div>
                       </div>
-                      <span className="uppercase font-semibold text-amber-300">{r.status}</span>
-                    </div>
-                  ))
-                )}
-                <div className="rounded-xl border border-white/10 bg-slate-950 p-3 text-[11px] text-slate-300 space-y-1">
-                  <div className="font-semibold text-white">{t('safety.guidelinesAppealsTitle')}</div>
-                  <p>{t('safety.guidelinesAppealsBody')}</p>
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-sm font-bold text-white"><Bell className="h-4 w-4 text-fuchsia-400" /> {t('menu.notifications')}</div>
-                  <button onClick={() => apiFetch('/api/auth/notifications/read-all', { method: 'POST' }).then(loadAccount)} className="text-fuchsia-400 hover:underline">{t('safety.markAllRead')}</button>
-                </div>
-                <div className="space-y-2 max-h-80 overflow-y-auto">
-                  {notifications.length === 0 && <div className="text-slate-400">{t('safety.noNotifications')}</div>}
-                  {notifications.map((n) => (
-                    <div key={n.id} className={`rounded-xl border p-2.5 ${n.is_read ? 'border-white/5 bg-slate-950/60 text-slate-400' : 'border-fuchsia-500/30 bg-fuchsia-500/10 text-white'}`}>
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="font-semibold">{n.title}</div>
-                        {n.created_at && <span className="text-[10px] text-slate-500">{formatDateTime(n.created_at)}</span>}
-                      </div>
-                      <div className="mt-0.5 text-[11px]">{n.body}</div>
+                      <span className="shrink-0 uppercase font-semibold text-amber-300">{r.status}</span>
                     </div>
                   ))}
                 </div>
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <NotificationPreferences onSave={() => flash(t('notif.savedToast'))} />
-              <ReferralAffiliate user={currentUser} />
-            </div>
+              )}
+            </section>
+            <section className="rounded-2xl border border-white/10 bg-slate-900 p-4 text-xs text-slate-300">
+              <h2 className="font-semibold text-white">{t('safety.guidelinesAppealsTitle')}</h2>
+              <p className="mt-1 leading-relaxed">{t('safety.guidelinesAppealsBody')}</p>
+            </section>
           </div>
         ) : nav === 'notifications' && currentUser ? (
-          <div className="space-y-4">
-            <button onClick={() => setNav('safety')} className="text-xs text-fuchsia-300 hover:underline">← {t('safety.backToSafety')}</button>
+          <div className="mx-auto max-w-3xl space-y-4">
+            <button onClick={() => setNav('safety')} className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs text-fuchsia-300 hover:underline">← {t('safety.backToSafety')}</button>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h1 className="text-xl font-bold text-white">{t('menu.notifications')}</h1>
+              {notifications.some((n) => !n.is_read) && (
+                <button
+                  onClick={() => apiFetch('/api/auth/notifications/read-all', { method: 'POST' }).then(loadAccount).catch((err) => flash(err.message))}
+                  className="min-h-11 rounded-lg px-3 text-xs font-medium text-fuchsia-300 hover:bg-white/[0.06]"
+                >
+                  {t('safety.markAllRead')}
+                </button>
+              )}
+            </div>
+            <section className="rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-2 text-xs">
+              {notifications.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-white/10 bg-slate-950/60 p-6 text-center text-slate-400">{t('safety.noNotifications')}</p>
+              ) : (
+                notifications.map((n) => (
+                  <article key={n.id} className={`rounded-xl border p-3 ${n.is_read ? 'border-white/5 bg-slate-950/60 text-slate-400' : 'border-fuchsia-500/30 bg-fuchsia-500/10 text-white'}`}>
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <h2 className="font-semibold">{n.title}</h2>
+                      {n.created_at && <time className="text-[10px] text-slate-500">{formatDateTime(n.created_at)}</time>}
+                    </div>
+                    <p className="mt-1 text-[11px] leading-relaxed">{n.body}</p>
+                  </article>
+                ))
+              )}
+            </section>
             <NotificationPreferences asPage onSave={() => flash(t('notif.savedToast'))} />
           </div>
         ) : nav === 'referrals' && currentUser ? (
-          <div className="space-y-4">
-            <button onClick={() => setNav('safety')} className="text-xs text-fuchsia-300 hover:underline">← {t('safety.backToSafety')}</button>
+          <div className="mx-auto max-w-3xl space-y-4">
+            <button onClick={() => setNav('safety')} className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs text-fuchsia-300 hover:underline">← {t('safety.backToSafety')}</button>
             <ReferralAffiliate asPage user={currentUser} />
           </div>
         ) : nav === 'theme-detail' && selectedThemeRoute ? (
           <div className="max-w-4xl mx-auto space-y-5">
             <div className="flex items-center justify-between gap-3">
-              <button onClick={() => { setNav('lobby'); scrollToSection('story-worlds'); }} className="text-xs text-fuchsia-300 hover:underline">
+              <button onClick={() => { setNav('lobby'); scrollToSection('story-worlds'); }} className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs text-fuchsia-300 hover:underline">
                 ← {t('theme.backToWorlds')}
               </button>
               <span className="rounded-full bg-fuchsia-500/15 border border-fuchsia-500/30 px-3 py-1 text-[11px] text-fuchsia-200">
@@ -1600,7 +1690,6 @@ export default function App() {
                   </>
                 )}
                 <div className="relative">
-                  <div className="text-xs uppercase tracking-[0.14em] text-fuchsia-300 mb-1">{t('theme.detailTitle')}</div>
                   <h1 className="text-2xl sm:text-4xl font-extrabold text-white">{selectedThemeRoute.title}</h1>
                   <div className="mt-2 inline-flex items-center gap-1.5 text-xs text-white/80">
                     <Headphones className="h-3.5 w-3.5" /> {selectedThemeRoute.ambient_label}
@@ -1633,13 +1722,13 @@ export default function App() {
                       setSelectedThemeId(String(selectedThemeRoute.id));
                       setNav('studio');
                     }}
-                    className="rounded-xl bg-fuchsia-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-fuchsia-500"
+                    className="min-h-11 rounded-xl bg-fuchsia-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-fuchsia-500"
                   >
                     {t('theme.hostWithTheme')}
                   </button>
                   <button
                     onClick={() => setPreviewTheme(selectedThemeRoute)}
-                    className="rounded-xl border border-white/10 px-4 py-2.5 text-sm text-slate-200 hover:bg-white/[0.06]"
+                    className="min-h-11 rounded-xl border border-white/10 px-4 py-2.5 text-sm text-slate-200 hover:bg-white/[0.06]"
                   >
                     {t('theme.quickPreview')}
                   </button>
@@ -1653,10 +1742,22 @@ export default function App() {
       </main>
 
       {/* Mobile Bottom Nav */}
-      {!activeRoomId && (
-        <nav className="fixed bottom-0 inset-x-0 z-30 flex md:hidden border-t border-white/10 bg-[#07040f]/95 backdrop-blur-xl text-[10px]">
-          <button onClick={() => { setActiveRoomId(null); setNav('lobby'); scrollToSection('live-rooms'); }} className={`flex-1 py-2.5 flex flex-col items-center gap-0.5 ${nav === 'lobby' ? 'text-fuchsia-400' : 'text-slate-400'}`}><Compass className="h-4 w-4" />{t('nav.rooms')}</button>
-          <button onClick={() => { setActiveRoomId(null); setNav('lobby'); scrollToSection('story-worlds'); }} className="flex-1 py-2.5 flex flex-col items-center gap-0.5 text-slate-400"><LayoutGrid className="h-4 w-4" />{t('nav.worlds')}</button>
+      {mobileBottomNavVisible && (
+        <nav className="fixed bottom-0 inset-x-0 z-30 flex md:hidden border-t border-white/10 bg-[#07040f]/95 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] text-[10px]">
+          <button
+            onClick={() => scrollToSection('live-rooms')}
+            aria-current={nav === 'lobby' && activeLobbySection === 'rooms' ? 'location' : undefined}
+            className={`flex-1 py-2.5 flex flex-col items-center gap-0.5 ${nav === 'lobby' && activeLobbySection === 'rooms' ? 'text-fuchsia-400' : 'text-slate-400'}`}
+          >
+            <Compass className="h-4 w-4" />{t('nav.rooms')}
+          </button>
+          <button
+            onClick={() => scrollToSection('story-worlds')}
+            aria-current={nav === 'lobby' && activeLobbySection === 'worlds' ? 'location' : undefined}
+            className={`flex-1 py-2.5 flex flex-col items-center gap-0.5 ${nav === 'lobby' && activeLobbySection === 'worlds' ? 'text-fuchsia-400' : 'text-slate-400'}`}
+          >
+            <LayoutGrid className="h-4 w-4" />{t('nav.worlds')}
+          </button>
           <button onClick={() => currentUser ? setNav('notifications') : setAuthOpen(true)} className={`flex-1 py-2.5 flex flex-col items-center gap-0.5 ${nav === 'notifications' ? 'text-fuchsia-400' : 'text-slate-400'}`}><Bell className="h-4 w-4" />{t('nav.alerts')}</button>
           <button onClick={() => currentUser ? setProfileMenuOpen((v) => !v) : setAuthOpen(true)} className={`flex-1 py-2.5 flex flex-col items-center gap-0.5 ${profileMenuOpen ? 'text-fuchsia-400' : 'text-slate-400'}`}><MoreHorizontal className="h-4 w-4" />{t('nav.more')}</button>
         </nav>

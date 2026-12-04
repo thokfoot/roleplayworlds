@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { KeyRound, Lock, Phone, Sparkles, X } from 'lucide-react';
 import { apiFetch, setStoredToken } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
+import { useDialogA11y } from '../hooks/useDialogA11y.js';
 
 export function AuthModal({ open, inviteOnly = false, demoOtpMode = false, onClose, onSuccess }) {
   const { t } = useI18n();
   const [step, setStep] = useState(inviteOnly ? 'bypass' : 'phone'); // phone | otp | bypass
+  const dialogRef = useDialogA11y(open, onClose);
 
   useEffect(() => {
     if (open) {
@@ -13,6 +15,7 @@ export function AuthModal({ open, inviteOnly = false, demoOtpMode = false, onClo
       setStep(inviteOnly ? 'bypass' : 'phone');
     }
   }, [open, inviteOnly]);
+
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [bypassCode, setBypassCode] = useState('');
@@ -112,14 +115,26 @@ export function AuthModal({ open, inviteOnly = false, demoOtpMode = false, onClo
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-3 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-2xl space-y-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center overflow-y-auto bg-black/80 p-3 backdrop-blur-sm">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auth-modal-title"
+        tabIndex={-1}
+        className="max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-2xl space-y-4"
+      >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-fuchsia-400">
             <Sparkles className="h-5 w-5" />
-            <h3 className="font-bold text-white">{t('auth.title')}</h3>
+            <h3 id="auth-modal-title" className="font-bold text-white">{t('auth.title')}</h3>
           </div>
-          <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white">
+          <button
+            data-dialog-initial-focus
+            onClick={onClose}
+            aria-label={t('common.close')}
+            className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-400"
+          >
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -158,11 +173,15 @@ export function AuthModal({ open, inviteOnly = false, demoOtpMode = false, onClo
           <div className="space-y-3">
             <form onSubmit={handleRequestOtp} className="space-y-3 text-sm">
               <div>
-                <label className="mb-1 block text-xs text-slate-300">{t('auth.mobileLabel')}</label>
+                <label htmlFor="auth-phone" className="mb-1 block text-xs text-slate-300">{t('auth.mobileLabel')}</label>
                 <div className="flex items-center rounded-xl border border-white/10 bg-slate-950 px-3">
                   <Phone className="h-4 w-4 text-slate-500 mr-2" />
                   <span className="text-slate-400 text-xs mr-1">+91</span>
                   <input
+                    id="auth-phone"
+                    type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder={t('auth.phonePlaceholder')}
@@ -171,7 +190,7 @@ export function AuthModal({ open, inviteOnly = false, demoOtpMode = false, onClo
                   />
                 </div>
               </div>
-              {error && <div className="text-xs text-rose-400">{error}</div>}
+              {error && <div role="alert" className="text-xs text-rose-400">{error}</div>}
               <button type="submit" disabled={loading} className="w-full rounded-xl bg-fuchsia-600 py-2.5 font-semibold text-white hover:bg-fuchsia-500">
                 {loading ? t('auth.sendingOtp') : t('auth.sendOtp')}
               </button>
@@ -186,15 +205,16 @@ export function AuthModal({ open, inviteOnly = false, demoOtpMode = false, onClo
           </div>
         ) : step === 'bypass' || inviteOnly ? (
           <form onSubmit={handleBypassLogin} className="space-y-3 text-xs">
-            <label className="block text-slate-300 font-medium">Enter Admin Bypass / Invite Code</label>
+            <label htmlFor="auth-bypass-code" className="block text-slate-300 font-medium">Enter Admin Bypass / Invite Code</label>
             <input
+              id="auth-bypass-code"
               value={bypassCode}
               onChange={(e) => setBypassCode(e.target.value)}
               placeholder="rwbp_..."
               required
               className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2.5 font-mono text-white"
             />
-            {error && <div className="text-rose-400">{error}</div>}
+            {error && <div role="alert" className="text-rose-400">{error}</div>}
             <button type="submit" disabled={loading} className="w-full rounded-xl bg-cyan-600 py-2.5 font-semibold text-white hover:bg-cyan-500">
               {loading ? 'Signing in...' : 'Sign In with Bypass Code'}
             </button>
@@ -216,40 +236,44 @@ export function AuthModal({ open, inviteOnly = false, demoOtpMode = false, onClo
               </div>
             )}
             <input
+              aria-label={t('auth.otpPlaceholder')}
               value={otp}
               onChange={(e) => setOtp(e.target.value)}
               placeholder={t("auth.otpPlaceholder")}
               required
-              className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2.5 text-white"
+              className="w-full min-w-0 rounded-xl border border-white/10 bg-slate-950 px-3 py-2.5 text-white"
             />
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2">
               <input
+                aria-label={t('auth.usernamePlaceholder')}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder={t("auth.usernamePlaceholder")}
-                className="rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white"
+                className="w-full min-w-0 rounded-xl border border-white/10 bg-slate-950 px-3 py-2.5 text-white"
               />
               <input
+                aria-label={t('auth.displayPlaceholder')}
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder={t("auth.displayPlaceholder")}
-                className="rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white"
+                className="w-full min-w-0 rounded-xl border border-white/10 bg-slate-950 px-3 py-2.5 text-white"
               />
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div>
-                <label className="text-[10px] text-slate-400">{t('auth.dobLabel')}</label>
+                <label htmlFor="auth-dob" className="text-[10px] text-slate-400">{t('auth.dobLabel')}</label>
                 <input
+                  id="auth-dob"
                   type="date"
                   value={dob}
                   onChange={(e) => setDob(e.target.value)}
                   required
-                  className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white"
+                  className="w-full min-w-0 rounded-xl border border-white/10 bg-slate-950 px-3 py-2.5 text-white"
                 />
               </div>
               <div>
-                <label className="text-[10px] text-slate-400">{t('auth.roleLabel')}</label>
-                <select value={role} onChange={(e) => setRole(e.target.value)} className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white">
+                <label htmlFor="auth-role" className="text-[10px] text-slate-400">{t('auth.roleLabel')}</label>
+                <select id="auth-role" value={role} onChange={(e) => setRole(e.target.value)} className="w-full min-w-0 rounded-xl border border-white/10 bg-slate-950 px-3 py-2.5 text-white">
                   <option value="participant">{t('auth.roleParticipant')}</option>
                   <option value="master">{t('auth.roleMaster')}</option>
                 </select>
@@ -267,7 +291,7 @@ export function AuthModal({ open, inviteOnly = false, demoOtpMode = false, onClo
                 {t('auth.acceptGuidelines')}</span>
             </label>
 
-            {error && <div className="text-rose-400">{error}</div>}
+            {error && <div role="alert" className="text-rose-400">{error}</div>}
             <button type="submit" disabled={loading} className="w-full rounded-xl bg-fuchsia-600 py-2.5 font-semibold text-white">
               {loading ? t('auth.verifying') : t('auth.verifyEnter')}
             </button>

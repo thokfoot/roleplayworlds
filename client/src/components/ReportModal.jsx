@@ -3,6 +3,7 @@ import { ShieldAlert, CheckCircle2, X } from 'lucide-react';
 import { apiFetch } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { enumLabel } from '../i18n/labels.js';
+import { useDialogA11y } from '../hooks/useDialogA11y.js';
 
 const REPORT_REASON_IDS = [
   'suspected_underage',
@@ -24,6 +25,7 @@ export function ReportModal({ target, onClose }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [submittedReport, setSubmittedReport] = useState(null);
+  const dialogRef = useDialogA11y(Boolean(target), onClose);
 
   if (!target) return null;
 
@@ -58,23 +60,30 @@ export function ReportModal({ target, onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 p-3 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center overflow-y-auto bg-black/75 p-3 backdrop-blur-sm">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="report-modal-title"
+        tabIndex={-1}
+        className="max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-2xl"
+      >
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2 text-rose-400">
             <ShieldAlert className="h-5 w-5" />
-            <h3 className="font-semibold text-white">
+            <h3 id="report-modal-title" className="font-semibold text-white">
               {submittedReport ? t('report.submittedTitle') : t('report.title', { type: enumLabel(t, 'report.entity', target.entityType) })}
             </h3>
           </div>
-          <button onClick={onClose} aria-label={t('common.close')} className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white">
+          <button data-dialog-initial-focus onClick={onClose} aria-label={t('common.close')} className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white">
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {submittedReport ? (
           <div className="space-y-4 text-sm">
-            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-emerald-200">
+            <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-emerald-200">
               <div className="flex items-center gap-2 font-semibold">
                 <CheckCircle2 className="h-5 w-5 text-emerald-400" />
                 {t('report.received')}
@@ -126,8 +135,9 @@ export function ReportModal({ target, onClose }) {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs text-slate-400">{t('report.detailsLabel')}</label>
+              <label htmlFor="report-details" className="mb-1 block text-xs text-slate-400">{t('report.detailsLabel')}</label>
               <textarea
+                id="report-details"
                 rows={2}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -138,7 +148,7 @@ export function ReportModal({ target, onClose }) {
 
             <p className="text-[11px] text-slate-400">{t('report.confidential')}</p>
 
-            {error && <div className="rounded-lg bg-rose-500/20 px-3 py-2 text-xs text-rose-300">{error}</div>}
+            {error && <div role="alert" className="rounded-lg bg-rose-500/20 px-3 py-2 text-xs text-rose-300">{error}</div>}
 
             <div className="flex gap-2 pt-1">
               <button type="button" onClick={onClose} className="flex-1 rounded-xl border border-white/10 py-2.5 text-xs font-medium text-slate-300 hover:bg-white/5">

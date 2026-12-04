@@ -5,18 +5,22 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { WebSocket } from 'ws';
 import { getDb } from '../src/db.js';
 import { createApp } from '../src/app.js';
+import { attachWsHub } from '../src/wsHub.js';
 import { config, validateProductionConfig, assertProductionConfig } from '../src/config.js';
 import { applyWordMasking } from '../src/wordMasker.js';
+import { requestGoogleTranslations } from '../src/googleTranslation.js';
 import { calculateSplit } from '../src/routes/paymentRoutes.js';
 import { expireElapsedRooms } from '../src/roomExpiry.js';
-import { clearAiTimersForRoom, computeHumanTypingDelayMs } from '../src/aiNpcResponder.js';
-import { runSqliteBackup, verifySqliteBackup } from '../src/backup.js';
+import { clearAiTimersForRoom, computeHumanTypingDelayMs, scheduleAiNpcReply } from '../src/aiNpcResponder.js';
+import { restoreSqliteBackupToPath, runSqliteBackup, verifySqliteBackup } from '../src/backup.js';
 import {
   decryptBackupBuffer,
   downloadAndRestoreOffsiteBackup,
   encryptBackupBuffer,
+  restoreEncryptedBufferToPath,
   uploadEncryptedBackupToOffsite
 } from '../src/offsiteBackup.js';
 import { provisionInitialAdminInvite } from '../scripts/provision-admin-invite.mjs';
@@ -114,6 +118,30 @@ test('Word masking handles short terms, leetspeak, case, separators, and Unicode
   assert.notEqual(hindi.maskedText, 'सेक्स');
 });
 
+test('Google Translation helper batches text and decodes returned entities', async () => {
+  const result = await requestGoogleTranslations(
+    ['Hello & welcome'],
+    'hi',
+    'unit-test-key',
+    async (url, options) => {
+      const requestUrl = new URL(url);
+      assert.equal(requestUrl.origin, 'https://translation.googleapis.com');
+      assert.equal(requestUrl.searchParams.has('key'), false);
+      assert.equal(options.method, 'POST');
+      assert.equal(options.headers['X-Goog-Api-Key'], 'unit-test-key');
+      assert.deepEqual(JSON.parse(options.body), {
+        q: ['Hello & welcome'],
+        target: 'hi',
+        format: 'text'
+      });
+      return new Response(JSON.stringify({
+        data: { translations: [{ translatedText: 'नमस्ते &amp; स्वागत है' }] }
+      }), { status: 200 });
+    }
+  );
+  assert.deepEqual(result, ['नमस्ते & स्वागत है']);
+});
+
 test('Production config validation rejects unsafe defaults and accepts safe values', () => {
   const unsafe = validateProductionConfig({
     isProduction: true,
@@ -123,9 +151,10 @@ test('Production config validation rejects unsafe defaults and accepts safe valu
     clientOrigin: '*',
     paymentMode: 'sandbox',
     mediaUploadsEnabled: true,
-    mediaScannerMode: 'local_heuristic'
+    mediaScannerMode: 'local_heuristic',
+    backupEncryptionKey: ''
   });
-  assert.equal(unsafe.length, 5);
+  assert.equal(unsafe.length, 6);
   const missingWebhook = validateProductionConfig({
     isProduction: true,
     demoOtpMode: false,
@@ -134,7 +163,8 @@ test('Production config validation rejects unsafe defaults and accepts safe valu
     clientOrigin: 'https://example.com',
     paymentMode: 'disabled',
     mediaUploadsEnabled: false,
-    mediaScannerMode: 'local_heuristic'
+    mediaScannerMode: 'local_heuristic',
+    backupEncryptionKey: 'a'.repeat(64)
   });
   assert.deepEqual(missingWebhook, ['OTP_WEBHOOK_URL is required when DEMO_OTP_MODE=false in production.']);
   assert.throws(() => assertProductionConfig({
@@ -156,10 +186,39 @@ test('Production config validation rejects unsafe defaults and accepts safe valu
     clientOrigin: 'https://example.com',
     paymentMode: 'disabled',
     mediaUploadsEnabled: false,
-    mediaScannerMode: 'local_heuristic'
+    mediaScannerMode: 'local_heuristic',
+    backupEncryptionKey: 'a'.repeat(64)
   });
   assert.deepEqual(safe, []);
   assert.deepEqual(validateProductionConfig({ isProduction: false }), []);
+  const unsupportedPaymentMode = validateProductionConfig({
+    isProduction: true,
+    authMode: 'invite_only',
+    demoOtpMode: false,
+    otpWebhookUrl: '',
+    jwtSecret: 'c'.repeat(64),
+    clientOrigin: 'https://example.com',
+    paymentMode: 'razorpay',
+    mediaUploadsEnabled: false,
+    backupEncryptionKey: 'd'.repeat(64)
+  });
+  assert.ok(unsupportedPaymentMode.some((error) => error.includes('PAYMENT_MODE must be disabled')));
+  const insecureBackupEndpoint = validateProductionConfig({
+    isProduction: true,
+    authMode: 'invite_only',
+    demoOtpMode: false,
+    otpWebhookUrl: '',
+    jwtSecret: 'c'.repeat(64),
+    clientOrigin: 'https://example.com',
+    paymentMode: 'disabled',
+    mediaUploadsEnabled: false,
+    backupEncryptionKey: 'd'.repeat(64),
+    backupS3Endpoint: 'http://backup.example.com',
+    backupS3Bucket: 'backups',
+    backupS3AccessKeyId: 'key',
+    backupS3SecretAccessKey: 'secret'
+  });
+  assert.ok(insecureBackupEndpoint.some((error) => error.includes('BACKUP_S3_ENDPOINT must use HTTPS')));
 });
 
 test('Payment checkout is blocked when payments are disabled', async () => {
@@ -178,6 +237,14 @@ test('Payment checkout is blocked when payments are disabled', async () => {
       body: { room_id: 1, purchase_type: 'cast_seat', seat_number: 2, character_id: charId, disclosure_accepted: true }
     });
     assert.equal(blocked.status, 503);
+    config.paymentMode = 'razorpay';
+    const unsupported = await api(srv.baseUrl, '/api/payments/checkout', {
+      method: 'POST',
+      token,
+      body: { room_id: 1, purchase_type: 'spectator_pass', disclosure_accepted: true }
+    });
+    assert.equal(unsupported.status, 503);
+    assert.equal(srv.db.prepare('SELECT COUNT(*) AS count FROM payments').get().count, 0);
   } finally {
     config.paymentMode = originalMode;
     await srv.close();
@@ -378,7 +445,7 @@ test('End-to-end Roleplay Worlds API: auth, 6-seat room, masking + silent alert,
   const srv = await startTestServer();
   const prevPaymentMode = config.paymentMode;
   const prevMediaUploads = config.mediaUploadsEnabled;
-  config.paymentMode = 'sandbox';
+  config.paymentMode = 'disabled';
   config.mediaUploadsEnabled = true;
   try {
     // 1. Login demo participant, master, admin
@@ -404,7 +471,8 @@ test('End-to-end Roleplay Worlds API: auth, 6-seat room, masking + silent alert,
     });
     assert.equal(secondRoom.status, 409);
 
-    // 4. Require disclosure on payment checkout, then purchase cast seat & join Room 1
+    // 4. Payment checkouts remain closed; use the free-seat path for the room workflow test.
+    srv.db.prepare('UPDATE rooms SET cast_price_inr = 0 WHERE id = 1').run();
     const myChars = await api(srv.baseUrl, '/api/characters', { token: userToken });
     const charId = myChars.data.characters[0].id;
 
@@ -413,14 +481,15 @@ test('End-to-end Roleplay Worlds API: auth, 6-seat room, masking + silent alert,
       token: userToken,
       body: { room_id: 1, purchase_type: 'cast_seat', seat_number: 2, character_id: charId, disclosure_accepted: false }
     });
-    assert.equal(badPay.status, 400);
+    assert.equal(badPay.status, 503);
 
     const goodPay = await api(srv.baseUrl, '/api/payments/checkout', {
       method: 'POST',
       token: userToken,
       body: { room_id: 1, purchase_type: 'cast_seat', seat_number: 2, character_id: charId, disclosure_accepted: true }
     });
-    assert.equal(goodPay.status, 201);
+    assert.equal(goodPay.status, 503);
+    assert.equal(srv.db.prepare('SELECT COUNT(*) AS count FROM payments').get().count, 0);
 
     const joinRes = await api(srv.baseUrl, '/api/rooms/1/join-cast', {
       method: 'POST',
@@ -848,12 +917,12 @@ test('Option A closed-beta guardrails: payments, payouts & media uploads fail cl
     const payoutBlocked = await api(srv.baseUrl, '/api/payments/payout-request', { method: 'POST', token: masterToken });
     assert.equal(payoutBlocked.status, 503);
 
-    // Even if sandbox paymentMode were toggled, payout-request refuses to fake-settle paid_out
+    // Unsupported modes cannot enable payments or payouts without a verified provider.
     const prevMode = config.paymentMode;
     config.paymentMode = 'sandbox';
     try {
       const payoutNoRealTransfer = await api(srv.baseUrl, '/api/payments/payout-request', { method: 'POST', token: masterToken });
-      assert.equal(payoutNoRealTransfer.status, 501);
+      assert.equal(payoutNoRealTransfer.status, 503);
     } finally {
       config.paymentMode = prevMode;
     }
@@ -886,6 +955,7 @@ test('Option A room auto-expiry: ends elapsed rooms idempotently, broadcasts WS 
     db,
     broadcastToRoom: (roomId, eventType, payload) => events.push({ roomId, eventType, payload })
   });
+
   const server = http.createServer(app);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -909,6 +979,8 @@ test('Option A room auto-expiry: ends elapsed rooms idempotently, broadcasts WS 
 
     const rohanLogin = await api(baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'rohan_rp' } });
     const rohanToken = rohanLogin.data.token;
+    const masterLogin = await api(baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'master_meera' } });
+    const adminLogin = await api(baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'admin_arya' } });
     const chars = await api(baseUrl, '/api/characters', { token: rohanToken });
 
     const joinExpired = await api(baseUrl, '/api/rooms/1/join-cast', {
@@ -923,6 +995,41 @@ test('Option A room auto-expiry: ends elapsed rooms idempotently, broadcasts WS 
       token: rohanToken
     });
     assert.equal(spectateExpired.status, 410);
+
+    const expiredMutations = [
+      ['/api/rooms/1/ws-ticket', { method: 'POST', token: rohanToken }],
+      ['/api/rooms/1/spectators/4/approve', { method: 'POST', token: masterLogin.data.token, body: { approve: true } }],
+      ['/api/rooms/1/seats/2/ai-npc', { method: 'POST', token: masterLogin.data.token, body: { enable: true } }],
+      ['/api/rooms/1/messages', { method: 'POST', token: masterLogin.data.token, body: { content: 'late message' } }],
+      ['/api/rooms/1/polls', { method: 'POST', token: masterLogin.data.token, body: { question: 'Late poll', options: ['A', 'B'] } }],
+      ['/api/rooms/1/polls/1/vote', { method: 'POST', token: rohanToken, body: { option_index: 0 } }],
+      ['/api/rooms/1/scene', { method: 'POST', token: masterLogin.data.token, body: { mood: 'Late' } }],
+      ['/api/rooms/1/extend', { method: 'POST', token: masterLogin.data.token, body: { minutes: 10 } }],
+      ['/api/rooms/1/end', { method: 'POST', token: masterLogin.data.token, body: {} }],
+      ['/api/rooms/1/moderation/mute', { method: 'POST', token: masterLogin.data.token, body: { user_id: 4 } }],
+      ['/api/rooms/1/moderation/kick', { method: 'POST', token: masterLogin.data.token, body: { user_id: 4 } }],
+      ['/api/admin/rooms/1', { method: 'PATCH', token: adminLogin.data.token, body: { title: 'Too late' } }],
+      ['/api/admin/rooms/1/close', { method: 'POST', token: adminLogin.data.token, body: {} }],
+      ['/api/admin/rooms/1/seats/2/vacate', { method: 'POST', token: adminLogin.data.token, body: {} }],
+      ['/api/admin/room-passes', { method: 'POST', token: adminLogin.data.token, body: { user_id: 4, room_id: 1, pass_type: 'spectator_pass' } }]
+    ];
+    for (const [pathStr, options] of expiredMutations) {
+      assert.equal((await api(baseUrl, pathStr, options)).status, 410, `${pathStr} should reject expired rooms`);
+    }
+
+    const previousPaymentMode = config.paymentMode;
+    try {
+      config.paymentMode = 'razorpay';
+      const expiredCheckout = await api(baseUrl, '/api/payments/checkout', {
+        method: 'POST',
+        token: rohanToken,
+        body: { room_id: 1, purchase_type: 'cast_seat', seat_number: 2, character_id: chars.data.characters[0].id, disclosure_accepted: true }
+      });
+      assert.equal(expiredCheckout.status, 503);
+      assert.equal(db.prepare('SELECT COUNT(*) AS count FROM payments').get().count, 0);
+    } finally {
+      config.paymentMode = previousPaymentMode;
+    }
   } finally {
     await new Promise((resClose) => server.close(resClose));
     db.close();
@@ -930,35 +1037,624 @@ test('Option A room auto-expiry: ends elapsed rooms idempotently, broadcasts WS 
   }
 });
 
-test('Option A beta recovery: SQLite backup runs VACUUM INTO, passes integrity check, enforces retention, and recovers data', async () => {
+test('Room creation and cast seating remain unique under concurrent requests', async () => {
+  const srv = await startTestServer();
+  try {
+    const master = await api(srv.baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'master_meera' } });
+    srv.db.prepare("UPDATE rooms SET status = 'ended' WHERE id = 1").run();
+    const createRoom = () => api(srv.baseUrl, '/api/rooms', {
+      method: 'POST',
+      token: master.data.token,
+      body: { theme_id: 1, duration_minutes: 20, cast_price_inr: 0 }
+    });
+    const createResults = await Promise.all([createRoom(), createRoom()]);
+    assert.deepEqual(createResults.map((result) => result.status).sort(), [201, 409]);
+    const newRoom = createResults.find((result) => result.status === 201).data.room;
+    assert.equal(srv.db.prepare("SELECT COUNT(*) AS count FROM rooms WHERE master_user_id = 2 AND status = 'live'").get().count, 1);
+    assert.equal(srv.db.prepare('SELECT COUNT(*) AS count FROM room_seats WHERE room_id = ?').get(newRoom.id).count, 6);
+    assert.throws(() => srv.db.prepare(`
+      INSERT INTO room_seats (room_id, seat_number, role_name, role_avatar)
+      VALUES (?, 7, 'Overflow', '/avatars/role-co-passenger.jpg')
+    `).run(newRoom.id), /CHECK constraint failed/);
+
+    const rohan = await api(srv.baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'rohan_rp' } });
+    const rohanChars = await api(srv.baseUrl, '/api/characters', { token: rohan.data.token });
+    const charId = rohanChars.data.characters[0].id;
+    const sameAccountJoins = await Promise.all([
+      api(srv.baseUrl, `/api/rooms/${newRoom.id}/join-cast`, { method: 'POST', token: rohan.data.token, body: { seat_number: 2, character_id: charId } }),
+      api(srv.baseUrl, `/api/rooms/${newRoom.id}/join-cast`, { method: 'POST', token: rohan.data.token, body: { seat_number: 3, character_id: charId } })
+    ]);
+    assert.deepEqual(sameAccountJoins.map((result) => result.status).sort(), [200, 409]);
+    assert.equal(srv.db.prepare('SELECT COUNT(*) AS count FROM room_seats WHERE room_id = ? AND user_id = 4').get(newRoom.id).count, 1);
+
+    const kabir = await api(srv.baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'master_kabir' } });
+    const admin = await api(srv.baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'admin_arya' } });
+    const kabirId = srv.db.prepare("SELECT id FROM users WHERE username = 'master_kabir'").get().id;
+    const adminId = srv.db.prepare("SELECT id FROM users WHERE username = 'admin_arya'").get().id;
+    const kabirCharId = srv.db.prepare('SELECT id FROM characters WHERE user_id = ? ORDER BY id LIMIT 1').get(kabirId).id;
+    const adminCharId = Number(srv.db.prepare(`
+      INSERT INTO characters (user_id, name, avatar_url) VALUES (?, 'Admin Test Persona', '/avatars/admin-arya.jpg')
+    `).run(adminId).lastInsertRowid);
+    const sameSeatJoins = await Promise.all([
+      api(srv.baseUrl, `/api/rooms/${newRoom.id}/join-cast`, { method: 'POST', token: kabir.data.token, body: { seat_number: 4, character_id: kabirCharId } }),
+      api(srv.baseUrl, `/api/rooms/${newRoom.id}/join-cast`, { method: 'POST', token: admin.data.token, body: { seat_number: 4, character_id: adminCharId } })
+    ]);
+    assert.deepEqual(sameSeatJoins.map((result) => result.status).sort(), [200, 409]);
+    assert.equal(srv.db.prepare('SELECT COUNT(*) AS count FROM room_seats WHERE room_id = ? AND seat_number = 4 AND occupant_type = \'participant\'').get(newRoom.id).count, 1);
+    srv.db.prepare("UPDATE rooms SET status = 'ended' WHERE id = ?").run(newRoom.id);
+    const duplicateRoles = await api(srv.baseUrl, '/api/rooms', {
+      method: 'POST',
+      token: master.data.token,
+      body: { theme_id: 1, duration_minutes: 20, roles: ['Same', 'Same', 'Third', 'Fourth', 'Fifth'] }
+    });
+    assert.equal(duplicateRoles.status, 400);
+    assert.equal(srv.db.prepare("SELECT COUNT(*) AS count FROM rooms WHERE master_user_id = 2 AND status = 'live'").get().count, 0);
+  } finally {
+    await srv.close();
+  }
+});
+
+test('Room creation rolls back if inserting any seat fails', async () => {
+  const srv = await startTestServer();
+  try {
+    const master = await api(srv.baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'master_meera' } });
+    srv.db.prepare("UPDATE rooms SET status = 'ended' WHERE id = 1").run();
+    srv.db.exec(`
+      CREATE TRIGGER reject_test_room_seat
+      BEFORE INSERT ON room_seats
+      WHEN NEW.role_name = 'Fail Role'
+      BEGIN
+        SELECT RAISE(ABORT, 'test seat insertion failure');
+      END;
+    `);
+    const result = await api(srv.baseUrl, '/api/rooms', {
+      method: 'POST',
+      token: master.data.token,
+      body: { theme_id: 1, duration_minutes: 20, roles: ['First', 'Fail Role', 'Third', 'Fourth', 'Fifth'] }
+    });
+    assert.equal(result.status, 400);
+    assert.equal(srv.db.prepare("SELECT COUNT(*) AS count FROM rooms WHERE master_user_id = 2 AND status = 'live'").get().count, 0);
+    assert.equal(srv.db.prepare('SELECT COUNT(*) AS count FROM room_seats WHERE room_id NOT IN (SELECT id FROM rooms)').get().count, 0);
+  } finally {
+    await srv.close();
+  }
+});
+
+test('Suspensions and bans revoke active sockets, vacate participant seats, and close a Master room', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rw-revocation-'));
+  const db = getDb(path.join(tmpDir, 'test.sqlite'));
+  const hubRef = { broadcastToRoom: () => {}, disconnectUser: () => {} };
+  const { app } = createApp({
+    db,
+    broadcastToRoom: (...args) => hubRef.broadcastToRoom(...args),
+    disconnectUser: (userId) => hubRef.disconnectUser(userId)
+  });
+  const server = http.createServer(app);
+  const hub = attachWsHub(server, db);
+  Object.assign(hubRef, hub);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const wsBase = baseUrl.replace(/^http/, 'ws');
+
+  const openSocket = async (token, userId) => {
+    const ticket = await api(baseUrl, '/api/rooms/1/ws-ticket', { method: 'POST', token });
+    assert.equal(ticket.status, 201);
+    const ws = new WebSocket(
+      `${wsBase}/ws?roomId=1`,
+      ['rw-ticket', `rw-ticket.${ticket.data.ticket}`],
+      { headers: { Origin: baseUrl } }
+    );
+    await new Promise((resolve, reject) => {
+      ws.once('open', resolve);
+      ws.once('error', reject);
+    });
+    return ws;
+  };
+
+  try {
+    const master = await api(baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'master_meera' } });
+    const participant = await api(baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'rohan_rp' } });
+    const admin = await api(baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'admin_arya' } });
+    db.prepare('UPDATE rooms SET cast_price_inr = 0 WHERE id = 1').run();
+    const participantChar = db.prepare('SELECT id FROM characters WHERE user_id = 4 ORDER BY id LIMIT 1').get().id;
+    const joined = await api(baseUrl, '/api/rooms/1/join-cast', {
+      method: 'POST',
+      token: participant.data.token,
+      body: { seat_number: 2, character_id: participantChar }
+    });
+    assert.equal(joined.status, 200);
+
+    const participantSocket = await openSocket(participant.data.token, 4);
+    const participantClosed = new Promise((resolve) => participantSocket.once('close', (code) => resolve(code)));
+    const banned = await api(baseUrl, '/api/admin/users/4/status', {
+      method: 'POST',
+      token: admin.data.token,
+      body: { account_status: 'banned', reason: 'Safety review' }
+    });
+    assert.equal(banned.status, 200);
+    assert.equal(await participantClosed, 1008);
+    assert.equal(db.prepare('SELECT occupant_type FROM room_seats WHERE room_id = 1 AND seat_number = 2').get().occupant_type, 'empty');
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM room_seats WHERE room_id = 1 AND user_id = 4").get().count, 0);
+    assert.equal(db.prepare('SELECT status FROM rooms WHERE id = 1').get().status, 'live');
+    assert.equal((await api(baseUrl, '/api/auth/me', { token: participant.data.token })).status, 403);
+
+    const reportId = Number(db.prepare(`
+      INSERT INTO reports (report_number, reported_user_id, reported_entity_type, reported_entity_id, room_id, report_category, description)
+      VALUES ('RPT-TEST-MASTER-SUSPEND', 2, 'user', 2, 1, 'harassment_or_bullying', 'test suspension')
+    `).run().lastInsertRowid);
+    const masterSocket = await openSocket(master.data.token, 2);
+    const masterClosed = new Promise((resolve) => masterSocket.once('close', (code) => resolve(code)));
+    const suspended = await api(baseUrl, `/api/admin/reports/${reportId}/action`, {
+      method: 'POST',
+      token: admin.data.token,
+      body: { action_type: 'temp_suspend', reason: 'Repeated safety violations', duration_hours: 1 }
+    });
+    assert.equal(suspended.status, 200);
+    assert.equal(await masterClosed, 1008);
+    assert.equal(db.prepare('SELECT account_status FROM users WHERE id = 2').get().account_status, 'suspended');
+    assert.equal(db.prepare('SELECT status FROM rooms WHERE id = 1').get().status, 'closed_by_admin');
+  } finally {
+    for (const ws of hub.wss.clients) ws.terminate();
+    await new Promise((resolve) => server.close(resolve));
+    db.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Room WebSockets require one-use room-scoped tickets and reject invalid origins or subscriptions', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rw-ws-'));
+  const db = getDb(path.join(tmpDir, 'test.sqlite'));
+  const { app } = createApp({ db });
+  const server = http.createServer(app);
+  const hub = attachWsHub(server, db);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const wsBase = baseUrl.replace(/^http/, 'ws');
+
+  const openSocket = (ticket, roomId = 1, origin = baseUrl) => {
+    const ws = new WebSocket(
+      `${wsBase}/ws?roomId=${roomId}`,
+      ['rw-ticket', `rw-ticket.${ticket}`],
+      { headers: { Origin: origin } }
+    );
+    return new Promise((resolve) => {
+      ws.once('open', () => resolve({ ws, opened: true }));
+      ws.once('error', () => resolve({ ws, opened: false }));
+      ws.once('unexpected-response', () => resolve({ ws, opened: false }));
+    });
+  };
+
+  try {
+    const login = await api(baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'master_meera' } });
+    const ticketResponse = await api(baseUrl, '/api/rooms/1/ws-ticket', { method: 'POST', token: login.data.token });
+    assert.equal(ticketResponse.status, 201);
+    assert.notEqual(ticketResponse.data.ticket, login.data.token);
+
+    const first = await openSocket(ticketResponse.data.ticket);
+    assert.equal(first.opened, true);
+    first.ws.send(JSON.stringify({ type: 'subscribe_room', roomId: 1 }));
+    first.ws.send(JSON.stringify({ type: 'subscribe_room', roomId: 2 }));
+    const closeCode = await new Promise((resolve) => first.ws.once('close', (code) => resolve(code)));
+    assert.equal(closeCode, 1008);
+
+    const replay = await openSocket(ticketResponse.data.ticket);
+    assert.equal(replay.opened, false);
+
+    const wrongOriginTicket = await api(baseUrl, '/api/rooms/1/ws-ticket', { method: 'POST', token: login.data.token });
+    assert.equal(wrongOriginTicket.status, 201);
+    const wrongOrigin = await openSocket(wrongOriginTicket.data.ticket, 1, 'https://attacker.example');
+    assert.equal(wrongOrigin.opened, false);
+
+    const outsider = await api(baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'rohan_rp' } });
+    const denied = await api(baseUrl, '/api/rooms/1/ws-ticket', { method: 'POST', token: outsider.data.token });
+    assert.equal(denied.status, 403);
+  } finally {
+    for (const ws of hub.wss.clients) ws.terminate();
+    await new Promise((resolve) => server.close(resolve));
+    db.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Live room REST and media content require membership, spectator approval, and an unexpired preview', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rw-preview-'));
+  const previousApprovedDir = config.approvedMediaDir;
+  config.approvedMediaDir = path.join(tmpDir, 'approved');
+  fs.mkdirSync(config.approvedMediaDir, { recursive: true });
+  const db = getDb(path.join(tmpDir, 'test.sqlite'));
+  const { app } = createApp({ db });
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+  try {
+    const outsider = await api(baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'rohan_rp' } });
+    const master = await api(baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'master_meera' } });
+    const outsiderId = db.prepare("SELECT id FROM users WHERE username = 'rohan_rp'").get().id;
+    const protectedMessageId = Number(db.prepare(`
+      INSERT INTO room_messages (room_id, sender_user_id, sender_type, character_name_snapshot, character_avatar_snapshot, role_name_snapshot, masked_content, original_content)
+      VALUES (1, 2, 'master', 'Meera', '/avatars/master-meera.jpg', 'Story Master', 'Protected story line', 'Protected story line')
+    `).run().lastInsertRowid);
+    fs.writeFileSync(path.join(config.approvedMediaDir, 'preview.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+    const mediaId = Number(db.prepare(`
+      INSERT INTO media_items (room_id, uploader_user_id, media_type, original_filename, mime_type, size_bytes, temp_filename, approved_filename, moderation_status)
+      VALUES (1, 2, 'image', 'preview.png', 'image/png', 4, 'missing-temp', 'preview.png', 'approved')
+    `).run().lastInsertRowid);
+
+    const publicRoom = await api(baseUrl, '/api/rooms/1');
+    assert.equal(publicRoom.status, 200);
+    assert.equal(publicRoom.data.room.code, 'RM-TRN01');
+    assert.equal(publicRoom.data.messages.length, 0);
+    assert.equal(publicRoom.data.polls.length, 0);
+    assert.equal(publicRoom.data.approved_media.length, 0);
+    const mediaBeforeJoin = await api(baseUrl, `/api/media/${mediaId}/view`);
+    assert.equal(mediaBeforeJoin.status, 403);
+
+    const preview = await api(baseUrl, '/api/rooms/1/spectate', { method: 'POST', token: outsider.data.token });
+    assert.equal(preview.data.spectator.status, 'preview');
+    const allowedRoom = await api(baseUrl, '/api/rooms/1', { token: outsider.data.token });
+    assert.equal(allowedRoom.data.messages.some((message) => message.content === 'Protected story line'), true);
+    assert.equal(allowedRoom.data.approved_media.length, 1);
+    assert.equal((await api(baseUrl, `/api/media/${mediaId}/view`, { token: outsider.data.token })).status, 200);
+
+    db.prepare("UPDATE rooms SET spectator_access = 'approval_only' WHERE id = 1").run();
+    db.prepare('DELETE FROM room_spectators WHERE room_id = 1 AND user_id = ?').run(outsiderId);
+    const pending = await api(baseUrl, '/api/rooms/1/spectate', { method: 'POST', token: outsider.data.token });
+    assert.equal(pending.data.spectator.status, 'pending_approval');
+    const pendingRoom = await api(baseUrl, '/api/rooms/1', { token: outsider.data.token });
+    assert.equal(pendingRoom.data.messages.length, 0);
+    assert.equal((await api(baseUrl, `/api/media/${mediaId}/view`, { token: outsider.data.token })).status, 403);
+    assert.equal((await api(baseUrl, '/api/rooms/1/messages/translate', {
+      method: 'POST',
+      token: outsider.data.token,
+      body: { message_ids: [protectedMessageId], target_language: 'en' }
+    })).status, 403);
+
+    await api(baseUrl, `/api/rooms/1/spectators/${outsiderId}/approve`, { method: 'POST', token: master.data.token, body: { approve: true } });
+    const approvedRoom = await api(baseUrl, '/api/rooms/1', { token: outsider.data.token });
+    assert.equal(approvedRoom.data.messages.length > 0, true);
+
+    await api(baseUrl, `/api/rooms/1/spectators/${outsiderId}/approve`, { method: 'POST', token: master.data.token, body: { approve: false } });
+    const kickedRoom = await api(baseUrl, '/api/rooms/1', { token: outsider.data.token });
+    assert.equal(kickedRoom.data.messages.length, 0);
+    assert.equal((await api(baseUrl, `/api/media/${mediaId}/view`, { token: outsider.data.token })).status, 403);
+    assert.equal((await api(baseUrl, '/api/rooms/1/messages/translate', {
+      method: 'POST',
+      token: outsider.data.token,
+      body: { message_ids: [protectedMessageId], target_language: 'en' }
+    })).status, 403);
+
+    db.prepare("UPDATE room_spectators SET status = 'preview', preview_started_at = datetime('now', '-301 seconds') WHERE room_id = 1 AND user_id = ?").run(outsiderId);
+    const expiredRoom = await api(baseUrl, '/api/rooms/1', { token: outsider.data.token });
+    assert.equal(expiredRoom.data.messages.length, 0);
+    assert.equal((await api(baseUrl, `/api/media/${mediaId}/view`, { token: outsider.data.token })).status, 403);
+    assert.equal((await api(baseUrl, '/api/rooms/1/messages/translate', {
+      method: 'POST',
+      token: outsider.data.token,
+      body: { message_ids: [protectedMessageId], target_language: 'en' }
+    })).status, 403);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    db.close();
+    config.approvedMediaDir = previousApprovedDir;
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Room translation requires authorized access and sends only visible masked message content', async () => {
+  const srv = await startTestServer();
+  const previousApiKey = config.googleTranslateApiKey;
+  const originalFetch = globalThis.fetch;
+  const providerRequests = [];
+  let providerFailure = false;
+  globalThis.fetch = async (input, options) => {
+    const url = new URL(input);
+    if (url.hostname === 'translation.googleapis.com') {
+      const request = { url, body: JSON.parse(options.body) };
+      providerRequests.push(request);
+      if (providerFailure) return new Response('provider response includes sensitive details', { status: 500 });
+      return new Response(JSON.stringify({
+        data: { translations: request.body.q.map((text) => ({ translatedText: `translated:${text}` })) }
+      }), { status: 200 });
+    }
+    return originalFetch(input, options);
+  };
+
+  try {
+    const master = await api(srv.baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'master_meera' } });
+    const outsider = await api(srv.baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'rohan_rp' } });
+    const masterId = srv.db.prepare("SELECT id FROM users WHERE username = 'master_meera'").get().id;
+    const outsiderId = srv.db.prepare("SELECT id FROM users WHERE username = 'rohan_rp'").get().id;
+    const visibleId = Number(srv.db.prepare(`
+      INSERT INTO room_messages (room_id, sender_user_id, sender_type, character_name_snapshot, character_avatar_snapshot, role_name_snapshot, masked_content, original_content)
+      VALUES (1, ?, 'master', 'Meera', '/avatars/master-meera.jpg', 'Story Master', 'safe masked text', 'private unmasked secret')
+    `).run(masterId).lastInsertRowid);
+    const blockedId = Number(srv.db.prepare(`
+      INSERT INTO room_messages (room_id, sender_user_id, sender_type, character_name_snapshot, character_avatar_snapshot, role_name_snapshot, masked_content, original_content)
+      VALUES (1, ?, 'participant', 'Rohan', '/avatars/user-rohan.jpg', 'Cast', 'blocked text', 'blocked text')
+    `).run(outsiderId).lastInsertRowid);
+    const hiddenId = Number(srv.db.prepare(`
+      INSERT INTO room_messages (room_id, sender_user_id, sender_type, character_name_snapshot, character_avatar_snapshot, role_name_snapshot, masked_content, original_content, is_hidden)
+      VALUES (1, ?, 'master', 'Meera', '/avatars/master-meera.jpg', 'Story Master', 'hidden text', 'hidden text', 1)
+    `).run(masterId).lastInsertRowid);
+    const wrongRoomId = Number(srv.db.prepare(`
+      INSERT INTO room_messages (room_id, sender_user_id, sender_type, character_name_snapshot, character_avatar_snapshot, role_name_snapshot, masked_content, original_content)
+      VALUES (2, ?, 'master', 'Meera', '/avatars/master-meera.jpg', 'Story Master', 'other room text', 'other room text')
+    `).run(masterId).lastInsertRowid);
+    srv.db.prepare('INSERT INTO user_blocks (blocker_user_id, blocked_user_id) VALUES (?, ?)').run(masterId, outsiderId);
+
+    const path = '/api/rooms/1/messages/translate';
+    assert.equal((await api(srv.baseUrl, path, {
+      method: 'POST',
+      body: { message_ids: [visibleId], target_language: 'hi' }
+    })).status, 401);
+    assert.equal((await api(srv.baseUrl, path, {
+      method: 'POST',
+      token: outsider.data.token,
+      body: { message_ids: [visibleId], target_language: 'hi' }
+    })).status, 403);
+    assert.equal((await api(srv.baseUrl, path, {
+      method: 'POST',
+      token: master.data.token,
+      body: { message_ids: [], target_language: 'hi' }
+    })).status, 400);
+    assert.equal((await api(srv.baseUrl, path, {
+      method: 'POST',
+      token: master.data.token,
+      body: { message_ids: [visibleId], target_language: 'fr' }
+    })).status, 400);
+
+    config.googleTranslateApiKey = '';
+    assert.equal((await api(srv.baseUrl, path, {
+      method: 'POST',
+      token: master.data.token,
+      body: { message_ids: [visibleId], target_language: 'hi' }
+    })).status, 503);
+
+    config.googleTranslateApiKey = 'translation-test-secret';
+    const preview = await api(srv.baseUrl, '/api/rooms/1/spectate', {
+      method: 'POST',
+      token: outsider.data.token
+    });
+    assert.equal(preview.data.spectator.status, 'preview');
+    const previewTranslation = await api(srv.baseUrl, path, {
+      method: 'POST',
+      token: outsider.data.token,
+      body: { message_ids: [visibleId], target_language: 'hi' }
+    });
+    assert.equal(previewTranslation.status, 200);
+
+    const success = await api(srv.baseUrl, path, {
+      method: 'POST',
+      token: master.data.token,
+      body: {
+        message_ids: [visibleId, blockedId, hiddenId, wrongRoomId],
+        target_language: 'hi',
+        messages: ['client-injected text must be ignored']
+      }
+    });
+    assert.equal(success.status, 200);
+    assert.deepEqual(success.data.translations, [{
+      message_id: visibleId,
+      content: 'translated:safe masked text'
+    }]);
+    assert.deepEqual(providerRequests.map((request) => request.body.q), [
+      ['safe masked text'],
+      ['safe masked text']
+    ]);
+    assert.equal(providerRequests[0].url.searchParams.has('key'), false);
+    assert.equal(JSON.stringify(providerRequests[0].body).includes('private unmasked secret'), false);
+
+    providerFailure = true;
+    const failed = await api(srv.baseUrl, path, {
+      method: 'POST',
+      token: master.data.token,
+      body: { message_ids: [visibleId], target_language: 'hi' }
+    });
+    assert.equal(failed.status, 502);
+    assert.equal(JSON.stringify(failed.data).includes('translation-test-secret'), false);
+    assert.equal(JSON.stringify(failed.data).includes('provider response includes'), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+    config.googleTranslateApiKey = previousApiKey;
+    await srv.close();
+  }
+});
+
+test('Media uploads reject SVG and mismatched file contents, return JSON errors, and clean stale orphan files', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rw-upload-security-'));
+  const previousTempDir = config.tempUploadDir;
+  const previousApprovedDir = config.approvedMediaDir;
+  const previousUploadsEnabled = config.mediaUploadsEnabled;
+  config.tempUploadDir = path.join(tmpDir, 'temp');
+  config.approvedMediaDir = path.join(tmpDir, 'approved');
+  config.mediaUploadsEnabled = true;
+  fs.mkdirSync(config.tempUploadDir, { recursive: true });
+
+  const db = getDb(path.join(tmpDir, 'test.sqlite'));
+  fs.writeFileSync(path.join(config.tempUploadDir, 'orphan.tmp'), 'orphan');
+  fs.utimesSync(path.join(config.tempUploadDir, 'orphan.tmp'), new Date(0), new Date(0));
+  fs.writeFileSync(path.join(config.tempUploadDir, 'referenced.tmp'), 'referenced');
+  fs.utimesSync(path.join(config.tempUploadDir, 'referenced.tmp'), new Date(0), new Date(0));
+  fs.writeFileSync(path.join(config.tempUploadDir, 'old-pending.tmp'), 'old pending');
+  fs.writeFileSync(path.join(config.tempUploadDir, 'hidden.tmp'), 'reported media');
+  fs.writeFileSync(path.join(config.tempUploadDir, 'profile-avatar.tmp'), 'profile image');
+  fs.mkdirSync(config.approvedMediaDir, { recursive: true });
+  fs.writeFileSync(path.join(config.approvedMediaDir, 'existing-avatar.png'), 'approved avatar');
+  fs.writeFileSync(path.join(config.approvedMediaDir, 'med_orphan.png'), 'orphan approved media');
+  fs.writeFileSync(path.join(config.approvedMediaDir, 'med_referenced.png'), 'referenced approved media');
+  fs.utimesSync(path.join(config.approvedMediaDir, 'med_orphan.png'), new Date(0), new Date(0));
+  fs.utimesSync(path.join(config.approvedMediaDir, 'med_referenced.png'), new Date(0), new Date(0));
+  const oldCreatedAt = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString().replace('T', ' ').slice(0, 19);
+  db.prepare(`
+    INSERT INTO media_items (room_id, uploader_user_id, media_type, original_filename, mime_type, size_bytes, temp_filename)
+    VALUES (1, 2, 'image', 'pending.png', 'image/png', 10, 'referenced.tmp')
+  `).run();
+  db.prepare(`
+    INSERT INTO media_items (room_id, uploader_user_id, media_type, original_filename, mime_type, size_bytes, temp_filename, created_at)
+    VALUES (1, 2, 'image', 'expired.png', 'image/png', 10, 'old-pending.tmp', ?)
+  `).run(oldCreatedAt);
+  db.prepare(`
+    INSERT INTO media_items (room_id, uploader_user_id, media_type, original_filename, mime_type, size_bytes, temp_filename, moderation_status, created_at)
+    VALUES (1, 2, 'image', 'reported.png', 'image/png', 10, 'hidden.tmp', 'hidden_by_report', ?)
+  `).run(oldCreatedAt);
+  db.prepare(`
+    INSERT INTO media_items (room_id, uploader_user_id, media_type, original_filename, mime_type, size_bytes, temp_filename, approved_filename, moderation_status)
+    VALUES (1, 2, 'image', 'approved.png', 'image/png', 10, 'approved.tmp', 'med_referenced.png', 'approved')
+  `).run();
+  db.prepare(`
+    INSERT INTO profile_avatar_requests (user_id, original_filename, mime_type, size_bytes, temp_filename, created_at)
+    VALUES (2, 'profile.png', 'image/png', 10, 'profile-avatar.tmp', ?)
+  `).run(oldCreatedAt);
+  db.prepare(`
+    INSERT INTO profile_avatar_requests (user_id, original_filename, mime_type, size_bytes, temp_filename, approved_filename, status)
+    VALUES (2, 'existing.png', 'image/png', 10, 'existing-avatar.tmp', 'existing-avatar.png', 'approved')
+  `).run();
+  const { app } = createApp({ db });
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+  try {
+    assert.equal(fs.existsSync(path.join(config.tempUploadDir, 'orphan.tmp')), false);
+    assert.equal(fs.existsSync(path.join(config.tempUploadDir, 'referenced.tmp')), true);
+    assert.equal(fs.existsSync(path.join(config.tempUploadDir, 'old-pending.tmp')), false);
+    assert.equal(db.prepare("SELECT moderation_status FROM media_items WHERE temp_filename = 'old-pending.tmp'").get().moderation_status, 'rejected');
+    assert.equal(fs.existsSync(path.join(config.tempUploadDir, 'hidden.tmp')), true);
+    assert.equal(fs.existsSync(path.join(config.tempUploadDir, 'profile-avatar.tmp')), false);
+    assert.equal(db.prepare("SELECT status FROM profile_avatar_requests WHERE temp_filename = 'profile-avatar.tmp'").get().status, 'rejected');
+    assert.equal(fs.readFileSync(path.join(config.approvedMediaDir, 'existing-avatar.png'), 'utf8'), 'approved avatar');
+    assert.equal(fs.existsSync(path.join(config.approvedMediaDir, 'med_orphan.png')), false);
+    assert.equal(fs.existsSync(path.join(config.approvedMediaDir, 'med_referenced.png')), true);
+    const login = await api(baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'master_meera' } });
+
+    const svgForm = new FormData();
+    svgForm.append('room_id', '1');
+    svgForm.append('file', new Blob(['<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'], { type: 'image/svg+xml' }), 'unsafe.svg');
+    const svgUpload = await api(baseUrl, '/api/media/upload', { method: 'POST', token: login.data.token, body: svgForm });
+    assert.equal(svgUpload.status, 415);
+    assert.match(svgUpload.data.error, /SVG/);
+
+    const mismatchForm = new FormData();
+    mismatchForm.append('room_id', '1');
+    mismatchForm.append('file', new Blob(['<svg><script>alert(1)</script></svg>'], { type: 'image/png' }), 'mismatch.png');
+    const mismatchUpload = await api(baseUrl, '/api/media/upload', { method: 'POST', token: login.data.token, body: mismatchForm });
+    assert.equal(mismatchUpload.status, 415);
+
+    const invalidMimeForm = new FormData();
+    invalidMimeForm.append('room_id', '1');
+    invalidMimeForm.append('file', new Blob(['not an image'], { type: 'text/plain' }), 'not-image.txt');
+    const invalidMime = await api(baseUrl, '/api/media/upload', { method: 'POST', token: login.data.token, body: invalidMimeForm });
+    assert.equal(invalidMime.status, 400);
+    assert.equal(typeof invalidMime.data.error, 'string');
+
+    const ftypOnly = Buffer.alloc(12);
+    ftypOnly.writeUInt32BE(12, 0);
+    ftypOnly.write('ftyp', 4, 'ascii');
+    const malformedMp4Form = new FormData();
+    malformedMp4Form.append('room_id', '1');
+    malformedMp4Form.append('file', new Blob([ftypOnly], { type: 'video/mp4' }), 'fake.mp4');
+    const malformedMp4 = await api(baseUrl, '/api/media/upload', { method: 'POST', token: login.data.token, body: malformedMp4Form });
+    assert.equal(malformedMp4.status, 415);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM media_items WHERE original_filename = 'unsafe.svg'").get().count, 0);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    db.close();
+    config.tempUploadDir = previousTempDir;
+    config.approvedMediaDir = previousApprovedDir;
+    config.mediaUploadsEnabled = previousUploadsEnabled;
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Local SQLite backups are encrypted, migrate legacy plaintext safely, enforce retention, and restore data', async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rw-backup-'));
   const dbPath = path.join(tmpDir, 'source.sqlite');
   const backupDir = path.join(tmpDir, 'backups');
+  const backupKey = 'c'.repeat(64);
+  const privateTempPrefix = 'roleplay-worlds-backup-';
+  const tempDirsBefore = new Set(fs.readdirSync(os.tmpdir()).filter((name) => name.startsWith(privateTempPrefix)));
   const db = getDb(dbPath);
   db.prepare("INSERT INTO notifications (user_id, kind, title, body) VALUES (1, 'test', 'Recovery Check', 'Snapshot payload')").run();
   db.close();
+  fs.mkdirSync(backupDir, { recursive: true });
+  const legacyPath = path.join(backupDir, 'roleplay-20261203-235300-000.sqlite');
+  fs.copyFileSync(dbPath, legacyPath);
+  const crashedTempDir = fs.mkdtempSync(path.join(os.tmpdir(), `${privateTempPrefix}crash-test-`));
+  fs.chmodSync(crashedTempDir, 0o700);
+  fs.writeFileSync(path.join(crashedTempDir, '.rw-private-temp'), '');
+  fs.writeFileSync(path.join(crashedTempDir, 'snapshot.sqlite'), 'sensitive snapshot');
+  const staleDate = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
+  fs.utimesSync(crashedTempDir, staleDate, staleDate);
 
   try {
-    const b1 = runSqliteBackup({ dbPath, backupDir, keep: 2 });
+    assert.throws(() => runSqliteBackup({ dbPath, backupDir, keep: 2 }), /BACKUP_ENCRYPTION_KEY/);
+    const b1 = runSqliteBackup({ dbPath, backupDir, keep: 2, encryptionKey: backupKey });
+    assert.equal(fs.existsSync(crashedTempDir), false);
+    assert.deepEqual(
+      new Set(fs.readdirSync(os.tmpdir()).filter((name) => name.startsWith(privateTempPrefix))),
+      tempDirsBefore
+    );
+    assert.ok(b1.backupPath.endsWith('.sqlite.enc'));
+    assert.equal(fs.existsSync(legacyPath), false);
+    assert.equal(fs.existsSync(`${legacyPath}.enc`), true);
     await new Promise((r) => setTimeout(r, 20));
-    const b2 = runSqliteBackup({ dbPath, backupDir, keep: 2 });
+    const b2 = runSqliteBackup({ dbPath, backupDir, keep: 2, encryptionKey: backupKey });
     await new Promise((r) => setTimeout(r, 20));
-    const b3 = runSqliteBackup({ dbPath, backupDir, keep: 2 });
+    const b3 = runSqliteBackup({ dbPath, backupDir, keep: 2, encryptionKey: backupKey });
 
-    assert.equal(verifySqliteBackup(b3.backupPath), true);
+    assert.throws(() => verifySqliteBackup(b3.backupPath));
+    assert.doesNotThrow(() => decryptBackupBuffer(fs.readFileSync(b3.backupPath), backupKey));
     assert.equal(b3.totalCount, 2);
     assert.equal(b3.pruned.length, 1);
+    assert.equal(fs.readdirSync(backupDir).some((name) => name.includes('.snapshot-')), false);
     assert.ok(fs.existsSync(b2.backupPath));
     assert.ok(!fs.existsSync(b1.backupPath));
 
     // Recover from newest snapshot and verify row
     const recoveredPath = path.join(tmpDir, 'recovered.sqlite');
-    fs.copyFileSync(b3.backupPath, recoveredPath);
+    restoreEncryptedBufferToPath({
+      encryptedBuffer: fs.readFileSync(b3.backupPath),
+      hexKey: backupKey,
+      targetDbPath: recoveredPath
+    });
     const recDb = getDb(recoveredPath);
     const note = recDb.prepare("SELECT body FROM notifications WHERE title = 'Recovery Check'").get();
     assert.equal(note.body, 'Snapshot payload');
     recDb.close();
+
+    const plaintextTargetPath = path.join(tmpDir, 'plaintext-restored.sqlite');
+    const targetDb = getDb(plaintextTargetPath);
+    targetDb.prepare("INSERT INTO notifications (user_id, kind, title, body) VALUES (1, 'test', 'Prior target', 'Keep only if restore fails')").run();
+    targetDb.close();
+    const plainRestore = restoreSqliteBackupToPath({ sourceDbPath: dbPath, targetDbPath: plaintextTargetPath });
+    assert.equal(verifySqliteBackup(plaintextTargetPath), true);
+    assert.equal(plainRestore.restoredBytes, fs.statSync(dbPath).size);
+    const invalidRestorePath = path.join(tmpDir, 'invalid-restore.sqlite');
+    fs.writeFileSync(invalidRestorePath, 'not a sqlite database');
+    assert.throws(() => restoreSqliteBackupToPath({
+      sourceDbPath: invalidRestorePath,
+      targetDbPath: plaintextTargetPath
+    }));
+    const verifiedPlainTarget = getDb(plaintextTargetPath);
+    assert.equal(verifiedPlainTarget.prepare("SELECT COUNT(*) AS count FROM notifications WHERE title = 'Recovery Check'").get().count, 1);
+    assert.equal(verifiedPlainTarget.prepare("SELECT COUNT(*) AS count FROM notifications WHERE title = 'Prior target'").get().count, 0);
+    verifiedPlainTarget.close();
+    assert.equal(fs.readdirSync(tmpDir).some((name) => name.startsWith('.rw-restore-')), false);
+
+    const invalidLegacyPath = path.join(backupDir, 'roleplay-20260101-000000-001.sqlite');
+    fs.writeFileSync(invalidLegacyPath, 'invalid legacy snapshot');
+    const tempDirsBeforeFailure = new Set(fs.readdirSync(os.tmpdir()).filter((name) => name.startsWith(privateTempPrefix)));
+    await new Promise((r) => setTimeout(r, 10));
+    assert.throws(() => runSqliteBackup({ dbPath, backupDir, keep: 2, encryptionKey: backupKey }));
+    assert.equal(fs.existsSync(invalidLegacyPath), true);
+    assert.deepEqual(
+      new Set(fs.readdirSync(os.tmpdir()).filter((name) => name.startsWith(privateTempPrefix))),
+      tempDirsBeforeFailure
+    );
+    assert.equal(fs.readdirSync(backupDir).some((name) => name.includes('.pending-')), false);
   } finally {
+    if (fs.existsSync(crashedTempDir)) fs.rmSync(crashedTempDir, { recursive: true, force: true });
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
@@ -1031,7 +1727,8 @@ test('INVITE_ONLY production config validation permits webhook-free invite mode 
     clientOrigin: 'https://beta.roleplayworlds.in',
     paymentMode: 'disabled',
     mediaUploadsEnabled: false,
-    mediaScannerMode: 'local_heuristic'
+    mediaScannerMode: 'local_heuristic',
+    backupEncryptionKey: 'b'.repeat(64)
   });
   assert.deepEqual(validInviteOnly, []);
 
@@ -1173,9 +1870,10 @@ test('Off-site encrypted backup: AES-256-GCM tamper detection + S3 SigV4 upload,
     db.prepare("INSERT INTO notifications (user_id, kind, title, body) VALUES (1, 'r2', 'Offsite Check', 'Encrypted R2 OK')").run();
     db.close();
 
-    const snap = runSqliteBackup({ dbPath, backupDir, keep: 2 });
+    const snap = runSqliteBackup({ dbPath, backupDir, keep: 2, encryptionKey: encKey });
     const s3Cfg = {
       backupS3Endpoint: `http://127.0.0.1:${s3Port}`,
+      allowTestHooks: true,
       backupS3Bucket: 'rw-beta-backups',
       backupS3AccessKeyId: 'AKIA_TEST_KEY',
       backupS3SecretAccessKey: 'SECRET_TEST_KEY',
@@ -1183,6 +1881,13 @@ test('Off-site encrypted backup: AES-256-GCM tamper detection + S3 SigV4 upload,
       backupEncryptionKey: encKey
     };
 
+    await assert.rejects(
+      uploadEncryptedBackupToOffsite({
+        snapshotPath: snap.backupPath,
+        cfg: { ...s3Cfg, backupS3Endpoint: 'http://backup.example.com' }
+      }),
+      /must use HTTPS/
+    );
     const up = await uploadEncryptedBackupToOffsite({ snapshotPath: snap.backupPath, cfg: s3Cfg });
     assert.equal(up.uploaded, true);
     assert.ok(seenAuthHeaders[0].startsWith('AWS4-HMAC-SHA256 '));
@@ -1365,6 +2070,57 @@ test('AI NPC characters display * label, emit typing indicator, and reply with h
   const { app } = createApp({
     db,
     broadcastToRoom: (roomId, eventType, payload) => events.push({ roomId, eventType, payload })
+  });
+
+  test('AI NPC callbacks never type or write after logical room expiry', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rw-ai-expiry-'));
+    const db = getDb(path.join(tmpDir, 'test.sqlite'));
+    const events = [];
+    try {
+      const futureEnd = new Date(Date.now() + 60_000).toISOString();
+      db.prepare("UPDATE rooms SET status = 'live', ends_at = ? WHERE id = 2").run(futureEnd);
+      db.prepare(`
+        UPDATE room_seats
+        SET occupant_type = 'ai_npc', user_id = NULL, character_id = NULL,
+            character_name_snapshot = 'Sumit'
+        WHERE room_id = 2 AND seat_number = 3
+      `).run();
+      const aiMessageCount = () => db.prepare("SELECT COUNT(*) AS count FROM room_messages WHERE room_id = 2 AND sender_type = 'ai_npc'").get().count;
+      const before = aiMessageCount();
+      const broadcastToRoom = (roomId, eventType, payload) => events.push({ roomId, eventType, payload });
+
+      scheduleAiNpcReply({
+        db,
+        roomId: 2,
+        preferredSeatNumber: 3,
+        broadcastToRoom,
+        cfg: { aiTypingMinMs: 180, aiTypingMaxMs: 180 }
+      });
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      db.prepare("UPDATE rooms SET ends_at = ? WHERE id = 2").run(new Date(Date.now() - 1).toISOString());
+      await new Promise((resolve) => setTimeout(resolve, 220));
+      assert.equal(aiMessageCount(), before);
+      assert.equal(events.some((event) => event.eventType === 'ai_typing' && event.payload?.is_typing === true), false);
+
+      events.length = 0;
+      db.prepare("UPDATE rooms SET ends_at = ? WHERE id = 2").run(new Date(Date.now() + 60_000).toISOString());
+      scheduleAiNpcReply({
+        db,
+        roomId: 2,
+        preferredSeatNumber: 3,
+        broadcastToRoom,
+        cfg: { aiTypingMinMs: 180, aiTypingMaxMs: 180 }
+      });
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      assert.equal(events.some((event) => event.eventType === 'ai_typing' && event.payload?.is_typing === true), true);
+      db.prepare("UPDATE rooms SET ends_at = ? WHERE id = 2").run(new Date(Date.now() - 1).toISOString());
+      await new Promise((resolve) => setTimeout(resolve, 180));
+      assert.equal(aiMessageCount(), before);
+    } finally {
+      clearAiTimersForRoom(2);
+      db.close();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
   const server = http.createServer(app);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));

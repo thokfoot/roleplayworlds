@@ -3,7 +3,16 @@ import path from 'node:path';
 import express from 'express';
 import multer from 'multer';
 import { config } from '../config.js';
-import { ensureStorageDirs, promoteToApprovedStorage, scanUploadedMedia } from '../mediaModeration.js';
+import {
+  cleanupOrphanedTempFiles,
+  ensureStorageDirs,
+  inspectUploadedMediaFile,
+  MAX_MEDIA_UPLOAD_BYTES,
+  promoteToApprovedStorage,
+  scanUploadedMedia
+} from '../mediaModeration.js';
+import { canViewRoomContent } from '../roomAccess.js';
+import { expireElapsedRooms, isRoomExpired } from '../roomExpiry.js';
 
 const SERIOUS_CATEGORIES = new Set([
   'suspected_underage',
@@ -27,10 +36,11 @@ const REPORT_CATEGORIES = new Set([
 export function createSafetyRoutes(db, { requireAuth, optionalAuth, broadcastToRoom }) {
   const router = express.Router();
   ensureStorageDirs();
+  cleanupOrphanedTempFiles(db);
 
   const upload = multer({
     dest: config.tempUploadDir,
-    limits: { fileSize: 10 * 1024 * 1024 },
+    limits: { fileSize: MAX_MEDIA_UPLOAD_BYTES },
     fileFilter: (req, file, cb) => {
       if (file.mimetype.startsWith('image/') || file.mimetype.startsWith('video/')) {
         cb(null, true);
@@ -42,6 +52,7 @@ export function createSafetyRoutes(db, { requireAuth, optionalAuth, broadcastToR
 
   // Upload media -> Private temp storage -> Automated scan -> Approve/Pending/Reject
   router.post('/media/upload', requireAuth, upload.single('file'), async (req, res) => {
+    let approvedFilename = '';
     try {
       if (!config.mediaUploadsEnabled) {
         if (req.file?.path) {
@@ -57,9 +68,24 @@ export function createSafetyRoutes(db, { requireAuth, optionalAuth, broadcastToR
       }
       const roomId = Number(req.body.room_id);
       const room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(roomId);
-      if (!room || room.master_user_id !== req.user.id) {
+      if (!room || isRoomExpired(room)) {
+        if (room) expireElapsedRooms(db, broadcastToRoom);
+        fs.unlinkSync(req.file.path);
+        return res.status(410).json({ error: 'Live room not found or episode has ended.' });
+      }
+      if (room.master_user_id !== req.user.id) {
         fs.unlinkSync(req.file.path);
         return res.status(403).json({ error: 'Only the room Master can upload story media.' });
+      }
+
+      const inspection = inspectUploadedMediaFile({
+        tempFilePath: req.file.path,
+        mimeType: req.file.mimetype,
+        sizeBytes: req.file.size
+      });
+      if (!inspection.valid) {
+        fs.unlinkSync(req.file.path);
+        return res.status(415).json({ error: inspection.error });
       }
 
       const mediaType = req.file.mimetype.startsWith('video/') ? 'video' : 'image';
@@ -71,7 +97,6 @@ export function createSafetyRoutes(db, { requireAuth, optionalAuth, broadcastToR
         scannerMode: config.allowTestHooks ? req.headers['x-test-scanner-mode'] : undefined
       });
 
-      let approvedFilename = '';
       if (scan.status === 'approved') {
         const ext = path.extname(req.file.originalname) || (mediaType === 'video' ? '.mp4' : '.png');
         approvedFilename = `med_${Date.now()}_${Math.random().toString(36).slice(2, 8)}${ext}`;
@@ -110,6 +135,12 @@ export function createSafetyRoutes(db, { requireAuth, optionalAuth, broadcastToR
         }
       });
     } catch (err) {
+      for (const filePath of [
+        req.file?.path,
+        approvedFilename ? path.join(config.approvedMediaDir, path.basename(approvedFilename)) : ''
+      ]) {
+        if (filePath && fs.existsSync(filePath)) fs.unlinkSync(filePath);
+      }
       return res.status(400).json({ error: err.message || 'Media upload failed.' });
     }
   });
@@ -122,6 +153,16 @@ export function createSafetyRoutes(db, { requireAuth, optionalAuth, broadcastToR
 
     if (media.moderation_status !== 'approved') {
       return res.status(403).json({ error: 'Media is not publicly available.' });
+    }
+
+    if (String(media.mime_type).toLowerCase() === 'image/svg+xml') {
+      return res.status(403).json({ error: 'SVG media is not available.' });
+    }
+
+    const room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(media.room_id);
+    if (!canViewRoomContent(db, room, req.user?.id)) {
+      if (room?.status === 'live') expireElapsedRooms(db, broadcastToRoom);
+      return res.status(403).json({ error: 'Room content is not available to this viewer.' });
     }
 
     const filePath = path.join(config.approvedMediaDir, path.basename(media.approved_filename));

@@ -3,12 +3,81 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import { config } from '../config.js';
+import { clearAiTimersForRoom } from '../aiNpcResponder.js';
 import { createUserWithStarterCharacter, logAdminAudit } from '../db.js';
 import { deleteMediaFiles, promoteToApprovedStorage } from '../mediaModeration.js';
+import { expireElapsedRooms, isRoomExpired } from '../roomExpiry.js';
 
-export function createAdminRoutes(db, { requireAuth, requireRole, broadcastToRoom }) {
+export function createAdminRoutes(db, { requireAuth, requireRole, broadcastToRoom, disconnectUser = () => {} }) {
   const router = express.Router();
   router.use(requireAuth, requireRole('admin'));
+
+  function getLiveRoomOrRespond(roomId, res) {
+    const room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(roomId);
+    if (!room || isRoomExpired(room)) {
+      if (room) expireElapsedRooms(db, broadcastToRoom);
+      res.status(410).json({ error: 'Live room not found or episode has ended.' });
+      return null;
+    }
+    return room;
+  }
+
+  function applyAccountStatus(targetId, status, statusUntil = null) {
+    expireElapsedRooms(db, broadcastToRoom);
+    const shouldRevoke = status === 'suspended' || status === 'banned';
+    const masterRooms = shouldRevoke
+      ? db.prepare("SELECT id FROM rooms WHERE master_user_id = ? AND status = 'live'").all(targetId).map((row) => row.id)
+      : [];
+    const seats = shouldRevoke
+      ? db.prepare("SELECT id, room_id, seat_number, role_name FROM room_seats WHERE user_id = ? AND seat_number > 1 AND occupant_type = 'participant'").all(targetId)
+      : [];
+
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      db.prepare('UPDATE users SET account_status = ?, account_status_until = ? WHERE id = ?')
+        .run(status, statusUntil, targetId);
+      if (shouldRevoke) {
+        db.prepare("UPDATE rooms SET status = 'closed_by_admin', ended_at = COALESCE(ended_at, ?) WHERE master_user_id = ? AND status = 'live'")
+          .run(new Date().toISOString(), targetId);
+        const vacate = db.prepare(`
+          UPDATE room_seats
+          SET occupant_type = 'empty', user_id = NULL, character_id = NULL, character_name_snapshot = '',
+              character_avatar_snapshot = '', is_muted = 0, joined_at = NULL
+          WHERE id = ? AND occupant_type = 'participant' AND user_id = ?
+        `);
+        const insertSystemMessage = db.prepare(`
+          INSERT INTO room_messages (room_id, sender_user_id, sender_character_id, sender_type, character_name_snapshot, character_avatar_snapshot, role_name_snapshot, masked_content, original_content)
+          VALUES (?, NULL, NULL, 'system', 'Platform Admin', '/avatars/admin-arya.jpg?v=1', 'Moderator', ?, ?)
+        `);
+        for (const seat of seats) {
+          if (vacate.run(seat.id, targetId).changes) {
+            const notice = `A participant seat (${seat.role_name}) was cleared by moderation.`;
+            insertSystemMessage.run(seat.room_id, notice, notice);
+          }
+        }
+      }
+      db.exec('COMMIT');
+    } catch (err) {
+      try {
+        db.exec('ROLLBACK');
+      } catch (rollbackError) {
+        throw new AggregateError([err, rollbackError], 'Account status update and rollback both failed.');
+      }
+      throw err;
+    }
+
+    if (shouldRevoke) {
+      const affectedRoomIds = new Set([...masterRooms, ...seats.map((seat) => seat.room_id)]);
+      for (const roomId of affectedRoomIds) {
+        if (masterRooms.includes(roomId)) {
+          clearAiTimersForRoom(roomId);
+          broadcastToRoom(roomId, 'ai_typing', { roomId, is_typing: false });
+        }
+        broadcastToRoom(roomId, 'room_updated', { roomId });
+      }
+      disconnectUser(targetId);
+    }
+  }
 
   router.get('/summary', (req, res) => {
     const totalReports = db.prepare('SELECT COUNT(*) AS cnt FROM reports').get().cnt;
@@ -164,14 +233,15 @@ export function createAdminRoutes(db, { requireAuth, requireRole, broadcastToRoo
       db.prepare("INSERT INTO notifications (user_id, kind, title, body) VALUES (?, 'moderation', 'Account Muted', ?)")
         .run(report.reported_user_id, `Messaging restricted (${durationHours}h): ${reason}. Contact support@roleplayworlds.local to appeal.`);
     } else if (actionType === 'temp_suspend' && report.reported_user_id) {
-      db.prepare("UPDATE users SET account_status = 'suspended', account_status_until = datetime('now', ?) WHERE id = ?")
-        .run(`+${durationHours} hours`, report.reported_user_id);
-      db.prepare("UPDATE rooms SET status = 'closed_by_admin' WHERE master_user_id = ? AND status = 'live'").run(report.reported_user_id);
+      applyAccountStatus(
+        report.reported_user_id,
+        'suspended',
+        new Date(Date.now() + durationHours * 60 * 60 * 1000).toISOString()
+      );
       db.prepare("INSERT INTO notifications (user_id, kind, title, body) VALUES (?, 'moderation', 'Account Temporarily Suspended', ?)")
         .run(report.reported_user_id, `Account suspended for ${durationHours}h: ${reason}. It will reactivate automatically.`);
     } else if (actionType === 'perm_ban' && report.reported_user_id) {
-      db.prepare("UPDATE users SET account_status = 'banned', account_status_until = NULL WHERE id = ?").run(report.reported_user_id);
-      db.prepare("UPDATE rooms SET status = 'closed_by_admin' WHERE master_user_id = ? AND status = 'live'").run(report.reported_user_id);
+      applyAccountStatus(report.reported_user_id, 'banned');
     }
 
     db.prepare(`
@@ -419,10 +489,10 @@ export function createAdminRoutes(db, { requireAuth, requireRole, broadcastToRoo
     if (!['active', 'muted', 'suspended', 'banned'].includes(status)) {
       return res.status(400).json({ error: 'Invalid account status.' });
     }
-    const existing = db.prepare('SELECT account_status FROM users WHERE id = ?').get(targetId);
+    const existing = db.prepare('SELECT account_status, account_status_until FROM users WHERE id = ?').get(targetId);
     if (!existing) return res.status(404).json({ error: 'User not found.' });
 
-    db.prepare("UPDATE users SET account_status = ?, account_status_until = CASE WHEN ? = 'active' THEN NULL ELSE account_status_until END WHERE id = ?").run(status, status, targetId);
+    applyAccountStatus(targetId, status, status === 'active' ? null : existing.account_status_until);
     db.prepare("INSERT INTO moderation_audit_logs (moderator_id, event_type, old_value, new_value, reason) VALUES (?, 'user_status', ?, ?, ?)")
       .run(req.user.id, existing.account_status, status, reason);
     return res.json({ ok: true });
@@ -619,8 +689,8 @@ export function createAdminRoutes(db, { requireAuth, requireRole, broadcastToRoo
     const roomId = req.body.room_id ? Number(req.body.room_id) : null;
     let room = null;
     if (roomId) {
-      room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(roomId);
-      if (!room) return res.status(404).json({ error: 'Room not found.' });
+      room = getLiveRoomOrRespond(roomId, res);
+      if (!room) return;
     }
 
     const hoursRaw = req.body.expires_in_hours;
@@ -664,6 +734,7 @@ export function createAdminRoutes(db, { requireAuth, requireRole, broadcastToRoo
     const id = Number(req.params.id);
     const existing = db.prepare('SELECT * FROM admin_room_passes WHERE id = ?').get(id);
     if (!existing) return res.status(404).json({ error: 'Room pass not found.' });
+    if (existing.room_id && !getLiveRoomOrRespond(existing.room_id, res)) return;
     db.prepare('UPDATE admin_room_passes SET revoked = 1 WHERE id = ?').run(id);
 
     if (existing.room_id) {
@@ -715,8 +786,8 @@ export function createAdminRoutes(db, { requireAuth, requireRole, broadcastToRoo
 
   router.patch('/rooms/:id', (req, res) => {
     const roomId = Number(req.params.id);
-    const room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(roomId);
-    if (!room) return res.status(404).json({ error: 'Room not found.' });
+    const room = getLiveRoomOrRespond(roomId, res);
+    if (!room) return;
 
     const nextCast = req.body.cast_price_inr !== undefined ? Math.max(0, Math.min(999, Number(req.body.cast_price_inr))) : room.cast_price_inr;
     const nextSpec = req.body.spectator_price_inr !== undefined ? Math.max(0, Math.min(499, Number(req.body.spectator_price_inr))) : room.spectator_price_inr;
@@ -740,11 +811,13 @@ export function createAdminRoutes(db, { requireAuth, requireRole, broadcastToRoo
 
   router.post('/rooms/:id/close', (req, res) => {
     const roomId = Number(req.params.id);
-    const room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(roomId);
-    if (!room) return res.status(404).json({ error: 'Room not found.' });
+    const room = getLiveRoomOrRespond(roomId, res);
+    if (!room) return;
     const reason = String(req.body.reason || 'Closed by administrator').trim().slice(0, 200);
     db.prepare("UPDATE rooms SET status = 'closed_by_admin', ended_at = ? WHERE id = ?")
       .run(new Date().toISOString(), roomId);
+    clearAiTimersForRoom(roomId);
+    broadcastToRoom(roomId, 'ai_typing', { roomId, is_typing: false });
     logAdminAudit(db, {
       moderatorId: req.user.id,
       eventType: 'room_closed',
@@ -759,6 +832,7 @@ export function createAdminRoutes(db, { requireAuth, requireRole, broadcastToRoo
   router.post('/rooms/:id/seats/:seatNumber/vacate', (req, res) => {
     const roomId = Number(req.params.id);
     const seatNumber = Number(req.params.seatNumber);
+    if (!getLiveRoomOrRespond(roomId, res)) return;
     if (seatNumber < 2 || seatNumber > 6) {
       return res.status(400).json({ error: 'Only participant seats 2-6 can be vacated.' });
     }

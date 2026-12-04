@@ -3,6 +3,7 @@ import { Check, Copy, KeyRound, Search, ShieldCheck, SlidersHorizontal, Ticket, 
 import { apiFetch } from '../../api';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { enumLabel } from '../../i18n/labels.js';
+import { useDialogA11y } from '../../hooks/useDialogA11y.js';
 
 function statusPillClass(status) {
   if (status === 'active' || status === 'approved') return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
@@ -29,6 +30,7 @@ export function UsersKycSection({ users, onReload, onQuickBypass, onNotice, onEr
   }, [users, query, kycFilter]);
 
   const selectedUser = users.find((u) => u.id === selectedUserId) || null;
+  const userDialogRef = useDialogA11y(Boolean(selectedUser), () => setSelectedUserId(null));
 
   return (
     <div className="space-y-4 text-xs">
@@ -120,13 +122,20 @@ export function UsersKycSection({ users, onReload, onQuickBypass, onNotice, onEr
       {/* Contextual User & KYC Drawer */}
       {selectedUser && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-slate-950 border-l border-white/10 p-5 overflow-y-auto space-y-5 shadow-2xl">
+          <div
+            ref={userDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-user-drawer-title"
+            tabIndex={-1}
+            className="h-full max-h-dvh w-full max-w-md bg-slate-950 border-l border-white/10 p-5 overflow-y-auto space-y-5 shadow-2xl"
+          >
             <div className="flex items-start justify-between gap-2 border-b border-white/10 pb-3">
               <div>
-                <h3 className="text-base font-bold text-white">{selectedUser.display_name}</h3>
+                <h3 id="admin-user-drawer-title" className="text-base font-bold text-white">{selectedUser.display_name}</h3>
                 <div className="text-xs text-slate-400">@{selectedUser.username} • {selectedUser.viewer_code}</div>
               </div>
-              <button type="button" onClick={() => setSelectedUserId(null)} className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white">
+              <button type="button" data-dialog-initial-focus onClick={() => setSelectedUserId(null)} aria-label={t('common.close')} className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white">
                 <X className="h-4 w-4" />
               </button>
             </div>

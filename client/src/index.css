@@ -13,6 +13,54 @@
     color: #f8fafc;
     font-family: "Plus Jakarta Sans", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
+
+  :where(button, a[href], select, summary, [role="button"], [role="link"], [role="menuitem"], [role="tab"]):not(:disabled):not([aria-disabled="true"]),
+  :where(input[type="checkbox"], input[type="radio"]):not(:disabled),
+  label:has(input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled)) {
+    cursor: pointer;
+    transition: filter 140ms ease;
+  }
+
+  @media (hover: hover) {
+    :where(button, a[href], select, summary, [role="button"], [role="link"], [role="menuitem"], [role="tab"]):not(:disabled):not([aria-disabled="true"]):hover,
+    :where(input[type="checkbox"], input[type="radio"]):not(:disabled):hover,
+    label:has(input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled)):hover {
+      filter: brightness(1.08);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where(button, a[href], select, summary, [role="button"], [role="link"], [role="menuitem"], [role="tab"]),
+    :where(input[type="checkbox"], input[type="radio"]),
+    label:has(input[type="checkbox"], input[type="radio"]) {
+      transition: none;
+    }
+  }
+
+  :where(button, select, input[type="checkbox"], input[type="radio"]):disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  :where(button, a[href], select, input:not([type="hidden"]), textarea, [role="button"], [role="link"], [role="menuitem"], [role="tab"]):focus-visible {
+    outline: 2px solid rgba(232, 121, 249, 0.9);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 .no-scrollbar::-webkit-scrollbar {

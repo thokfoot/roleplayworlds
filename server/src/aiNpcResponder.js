@@ -6,6 +6,13 @@
 
 const pendingRoomTimers = new Map(); // roomId -> { readTimer, sendTimer }
 
+function isRoomLogicallyActive(room) {
+  if (!room || room.status !== 'live') return false;
+  if (!room.ends_at) return true;
+  const endTime = new Date(room.ends_at).getTime();
+  return Number.isNaN(endTime) || endTime > Date.now();
+}
+
 export function clearAiTimersForRoom(roomId) {
   const key = Number(roomId);
   const entry = pendingRoomTimers.get(key);
@@ -241,7 +248,7 @@ export function scheduleAiNpcReply({
   let theme = null;
   try {
     room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(numericRoomId);
-    if (!room || room.status !== 'live') return null;
+    if (!isRoomLogicallyActive(room)) return null;
     theme = db.prepare('SELECT * FROM themes WHERE id = ?').get(room.theme_id);
     aiSeats = db
       .prepare("SELECT * FROM room_seats WHERE room_id = ? AND occupant_type = 'ai_npc' ORDER BY seat_number ASC")
@@ -304,9 +311,9 @@ export function scheduleAiNpcReply({
 
   entry.readTimer = setTimeout(() => {
     try {
-      const freshRoom = db.prepare('SELECT status FROM rooms WHERE id = ?').get(numericRoomId);
+      const freshRoom = db.prepare('SELECT status, ends_at FROM rooms WHERE id = ?').get(numericRoomId);
       const freshSeat = db.prepare('SELECT occupant_type FROM room_seats WHERE id = ?').get(targetSeat.id);
-      if (!freshRoom || freshRoom.status !== 'live' || freshSeat?.occupant_type !== 'ai_npc') {
+      if (!isRoomLogicallyActive(freshRoom) || freshSeat?.occupant_type !== 'ai_npc') {
         clearAiTimersForRoom(numericRoomId);
         return;
       }
@@ -329,7 +336,7 @@ export function scheduleAiNpcReply({
     try {
       const freshRoom = db.prepare('SELECT status, ends_at FROM rooms WHERE id = ?').get(numericRoomId);
       const freshSeat = db.prepare('SELECT * FROM room_seats WHERE id = ?').get(targetSeat.id);
-      if (!freshRoom || freshRoom.status !== 'live' || !freshSeat || freshSeat.occupant_type !== 'ai_npc') {
+    if (!isRoomLogicallyActive(freshRoom) || !freshSeat || freshSeat.occupant_type !== 'ai_npc') {
         broadcastToRoom(numericRoomId, 'ai_typing', { roomId: numericRoomId, is_typing: false });
         return;
       }

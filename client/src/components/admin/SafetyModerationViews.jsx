@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, Download, Plus, Search, Trash2, Upload, X } 
 import { apiFetch, getStoredToken, resolveMediaUrl } from '../../api';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { enumLabel } from '../../i18n/labels.js';
+import { useDialogA11y } from '../../hooks/useDialogA11y.js';
 
 function AdminProfileImageThumb({ requestId, alt }) {
   const [blobUrl, setBlobUrl] = useState('');
@@ -35,6 +36,7 @@ function AdminProfileImageThumb({ requestId, alt }) {
 export function ReportsSection({ reports, onReload, onNotice, onError }) {
   const { t } = useI18n();
   const [selectedCase, setSelectedCase] = useState(null);
+  const caseDialogRef = useDialogA11y(Boolean(selectedCase), () => setSelectedCase(null));
   const [actionType, setActionType] = useState('warning');
   const [actionReason, setActionReason] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -141,10 +143,17 @@ export function ReportsSection({ reports, onReload, onNotice, onError }) {
       {/* Case Review Drawer */}
       {selectedCase && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-xs">
-          <div className="w-full max-w-lg bg-slate-950 border-l border-white/10 p-5 overflow-y-auto space-y-4 shadow-2xl">
+          <div
+            ref={caseDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-case-drawer-title"
+            tabIndex={-1}
+            className="h-full max-h-dvh w-full max-w-lg bg-slate-950 border-l border-white/10 p-5 overflow-y-auto space-y-4 shadow-2xl"
+          >
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h3 className="font-bold text-white text-base">{t('admin.caseReviewTitle', { id: selectedCase.report.report_number })}</h3>
-              <button type="button" onClick={() => setSelectedCase(null)} aria-label={t('common.close')} className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white">
+              <h3 id="admin-case-drawer-title" className="font-bold text-white text-base">{t('admin.caseReviewTitle', { id: selectedCase.report.report_number })}</h3>
+              <button type="button" data-dialog-initial-focus onClick={() => setSelectedCase(null)} aria-label={t('common.close')} className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white">
                 <X className="h-4 w-4" />
               </button>
             </div>

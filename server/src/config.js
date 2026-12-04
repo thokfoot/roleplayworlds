@@ -62,7 +62,8 @@ export const config = {
   backupS3AccessKeyId: process.env.BACKUP_S3_ACCESS_KEY_ID || '',
   backupS3SecretAccessKey: process.env.BACKUP_S3_SECRET_ACCESS_KEY || '',
   backupS3Region: process.env.BACKUP_S3_REGION || 'auto',
-  backupEncryptionKey: process.env.BACKUP_ENCRYPTION_KEY || ''
+  backupEncryptionKey: process.env.BACKUP_ENCRYPTION_KEY || '',
+  googleTranslateApiKey: process.env.GOOGLE_TRANSLATE_API_KEY || ''
 };
 
 export function validateProductionConfig(cfg = config) {
@@ -85,8 +86,11 @@ export function validateProductionConfig(cfg = config) {
   if (!cfg.clientOrigin || cfg.clientOrigin === '*') {
     errors.push('CLIENT_ORIGIN must be an explicit origin in production.');
   }
-  if (cfg.paymentMode === 'sandbox') {
-    errors.push('PAYMENT_MODE=sandbox is not allowed in production.');
+  if (!cfg.backupEncryptionKey || !/^[0-9a-fA-F]{64}$/.test(String(cfg.backupEncryptionKey))) {
+    errors.push('BACKUP_ENCRYPTION_KEY (64 hex chars) is required for encrypted local backups in production.');
+  }
+  if (cfg.paymentMode !== 'disabled') {
+    errors.push('PAYMENT_MODE must be disabled until a verified payment provider is configured.');
   }
   if (cfg.mediaUploadsEnabled && cfg.mediaScannerMode === 'local_heuristic') {
     errors.push('MEDIA_SCANNER_MODE must be a real provider when MEDIA_UPLOADS_ENABLED=true in production.');
@@ -96,8 +100,14 @@ export function validateProductionConfig(cfg = config) {
     if (!cfg.backupS3Endpoint || !cfg.backupS3Bucket || !cfg.backupS3AccessKeyId || !cfg.backupS3SecretAccessKey) {
       errors.push('Complete BACKUP_S3_* credentials are required when configuring off-site backups.');
     }
-    if (!cfg.backupEncryptionKey || !/^[0-9a-fA-F]{64}$/.test(String(cfg.backupEncryptionKey))) {
-      errors.push('BACKUP_ENCRYPTION_KEY (64 hex chars) is required when off-site backups are configured.');
+    if (cfg.backupS3Endpoint) {
+      try {
+        if (new URL(cfg.backupS3Endpoint).protocol !== 'https:') {
+          errors.push('BACKUP_S3_ENDPOINT must use HTTPS in production.');
+        }
+      } catch {
+        errors.push('BACKUP_S3_ENDPOINT must be a valid HTTPS URL in production.');
+      }
     }
   }
 

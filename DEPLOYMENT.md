@@ -14,6 +14,7 @@ This repo supports two topologies. Both are automated by the workflows in `.gith
    - `PAYMENT_MODE=disabled` for the text-only pilot (sandbox is rejected in production; a real gateway integration is still required before enabling payments)
    - `MEDIA_UPLOADS_ENABLED=false` for the text-only pilot
    - `CLIENT_ORIGIN=https://yourdomain.com`
+   - `GOOGLE_TRANSLATE_API_KEY` (optional; required for chat translation; restrict to Cloud Translation API and, where possible, the server egress IP)
    - `PORT` (default 4000)
 5. Schedule `npm run backup` (or call `node server/scripts/backup-db.mjs`) on the host daily; snapshots go to `server/data/backups/` with retention `BACKUP_KEEP` (default 14).
 
@@ -44,6 +45,7 @@ This repo supports two topologies. Both are automated by the workflows in `.gith
 | Cloudflare `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | GitHub repo secrets | create in Cloudflare dashboard |
 | `VITE_API_BASE`, `API_HEALTH_URL` | GitHub repo variables | set after API host exists |
 | SMS OTP provider | `OTP_WEBHOOK_URL` env | set at deploy (webhook receives `{phone, code, message}`) |
+| Google Cloud Translation | `GOOGLE_TRANSLATE_API_KEY` server env | optional; chat text is sent to Google only when a user enables translation |
 | Razorpay/Cashfree keys + approval | `paymentRoutes.js` | integrate + webhook verify |
 | Rekognition/Sightengine key | `mediaModeration.js` | integrate + env |
 | Supabase project URL/key | runtime data layer | only after SQLite→Supabase migration |

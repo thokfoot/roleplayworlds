@@ -216,6 +216,14 @@ export function initSchema(db) {
       UNIQUE(room_id, user_id)
     );
 
+    CREATE TABLE IF NOT EXISTS websocket_tickets (
+      token_hash TEXT PRIMARY KEY,
+      room_id INTEGER NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      expires_at TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     CREATE TABLE IF NOT EXISTS room_messages (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       room_id INTEGER NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
@@ -453,6 +461,13 @@ export function initSchema(db) {
   if (!userColumns.some((col) => col.name === 'account_status_until')) {
     db.exec('ALTER TABLE users ADD COLUMN account_status_until TEXT DEFAULT NULL');
   }
+
+  db.exec(`
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_rooms_one_live_per_master
+      ON rooms(master_user_id) WHERE status = 'live';
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_room_seats_one_seat_per_user
+      ON room_seats(room_id, user_id) WHERE user_id IS NOT NULL;
+  `);
 
   migrateLegacyAvatars(db);
 }

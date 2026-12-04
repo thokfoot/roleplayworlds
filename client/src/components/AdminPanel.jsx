@@ -118,7 +118,7 @@ export function AdminPanel() {
           </div>
           <div>
             <h2 className="text-lg font-bold text-white">{t('admin.consoleTitle')}</h2>
-            <p className="text-[11px] text-slate-400">Operations, access control, safety review & live rooms</p>
+            <p className="text-[11px] text-slate-400">Manage access, safety and rooms.</p>
           </div>
         </div>
         <button

@@ -57,12 +57,12 @@ export function NotificationPreferences({ onSave, onClose, asPage = false }) {
           ['safety_reports', t('notif.safetyReports')],
           ['payout_updates', t('notif.payoutUpdates')]
         ].map(([key, label]) => (
-          <label key={key} className="flex items-center gap-2 cursor-pointer">
+          <label key={key} className="flex min-h-11 items-center gap-3 cursor-pointer rounded-lg px-2 text-slate-200 hover:bg-white/[0.03]">
             <input
               type="checkbox"
               checked={Boolean(settings[key])}
               onChange={(e) => setSettings((s) => ({ ...s, [key]: e.target.checked }))}
-              className="accent-fuchsia-500"
+              className="h-4 w-4 shrink-0 accent-fuchsia-500"
             />
             <span>{label}</span>
           </label>
@@ -71,7 +71,7 @@ export function NotificationPreferences({ onSave, onClose, asPage = false }) {
       <button
         type="button"
         onClick={handleSave}
-        className="rounded-xl bg-fuchsia-600 px-4 py-2 font-semibold text-white hover:bg-fuchsia-500"
+        className="min-h-11 rounded-xl bg-fuchsia-600 px-4 py-2 font-semibold text-white hover:bg-fuchsia-500"
       >
         {t('notif.save')}
       </button>

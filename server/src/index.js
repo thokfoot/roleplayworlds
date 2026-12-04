@@ -6,8 +6,14 @@ import { getDb } from './db.js';
 import { attachWsHub } from './wsHub.js';
 import { createApp } from './app.js';
 import { expireElapsedRooms } from './roomExpiry.js';
-import { runSqliteBackup } from './backup.js';
+import {
+  cleanupStalePrivateTempDirs,
+  isSqliteBackupFilename,
+  PRIVATE_RESTORE_TEMP_PREFIX,
+  runSqliteBackup
+} from './backup.js';
 import { isOffsiteBackupConfigured, uploadEncryptedBackupToOffsite } from './offsiteBackup.js';
+import { cleanupOrphanedTempFiles } from './mediaModeration.js';
 
 try {
   assertProductionConfig();
@@ -17,11 +23,12 @@ try {
 }
 
 const db = getDb();
-let hubRef = { broadcastToRoom: () => {} };
+let hubRef = { broadcastToRoom: () => {}, disconnectUser: () => {} };
 
 const { app } = createApp({
   db,
-  broadcastToRoom: (roomId, eventType, payload) => hubRef.broadcastToRoom(roomId, eventType, payload)
+  broadcastToRoom: (roomId, eventType, payload) => hubRef.broadcastToRoom(roomId, eventType, payload),
+  disconnectUser: (userId) => hubRef.disconnectUser(userId)
 });
 
 const server = http.createServer(app);
@@ -41,19 +48,38 @@ const expiryTimer = setInterval(() => {
 }, expiryIntervalMs);
 if (typeof expiryTimer.unref === 'function') expiryTimer.unref();
 
+const mediaCleanupTimer = setInterval(() => {
+  try {
+    cleanupOrphanedTempFiles(db);
+  } catch (err) {
+    console.error('Temporary media cleanup error:', err.message);
+  }
+}, 24 * 60 * 60 * 1000);
+if (typeof mediaCleanupTimer.unref === 'function') mediaCleanupTimer.unref();
+
 // Automated WAL-safe SQLite backups with integrity check & retention
 let backupTimer = null;
 async function runScheduledBackupIfDue({ minAgeMs = 60 * 60 * 1000 } = {}) {
+  cleanupStalePrivateTempDirs();
   if (!config.dbPath || config.dbPath === ':memory:') return;
+  cleanupStalePrivateTempDirs({
+    parentDir: path.dirname(config.dbPath),
+    prefix: PRIVATE_RESTORE_TEMP_PREFIX
+  });
   const resolvedDir = config.backupDir || path.join(path.dirname(config.dbPath), 'backups');
   if (fs.existsSync(resolvedDir)) {
     const newest = fs.readdirSync(resolvedDir)
-      .filter((name) => name.startsWith('roleplay-') && name.endsWith('.sqlite'))
+      .filter(isSqliteBackupFilename)
       .map((name) => fs.statSync(path.join(resolvedDir, name)).mtimeMs)
       .sort((a, b) => b - a)[0];
     if (newest && Date.now() - newest < minAgeMs) return;
   }
-  const result = runSqliteBackup({ dbPath: config.dbPath, backupDir: resolvedDir, keep: config.backupKeep });
+  const result = runSqliteBackup({
+    dbPath: config.dbPath,
+    backupDir: resolvedDir,
+    keep: config.backupKeep,
+    encryptionKey: config.backupEncryptionKey
+  });
   console.log(`Automated SQLite backup verified: ${path.basename(result.backupPath)} (${result.sizeBytes} bytes, kept ${result.totalCount})`);
   if (isOffsiteBackupConfigured(config)) {
     const remote = await uploadEncryptedBackupToOffsite({ snapshotPath: result.backupPath, cfg: config });

@@ -32,10 +32,10 @@ export function ReferralAffiliate({ user, onClose, asPage = false }) {
         </div>
         <div className="flex items-center gap-2">
           <div className="flex rounded-lg border border-white/10 bg-slate-950 p-0.5 text-[11px]">
-            <button type="button" onClick={() => setMode('demo')} className={`px-2 py-1 rounded-md ${mode === 'demo' ? 'bg-fuchsia-600 text-white' : 'text-slate-400'}`}>
+            <button type="button" onClick={() => setMode('demo')} className={`min-h-10 px-2.5 rounded-md ${mode === 'demo' ? 'bg-fuchsia-600 text-white' : 'text-slate-400'}`}>
               {t('common.demo')}
             </button>
-            <button type="button" onClick={() => setMode('live')} className={`px-2 py-1 rounded-md ${mode === 'live' ? 'bg-fuchsia-600 text-white' : 'text-slate-400'}`}>
+            <button type="button" onClick={() => setMode('live')} className={`min-h-10 px-2.5 rounded-md ${mode === 'live' ? 'bg-fuchsia-600 text-white' : 'text-slate-400'}`}>
               {t('common.liveLabel')}
             </button>
           </div>
@@ -46,7 +46,6 @@ export function ReferralAffiliate({ user, onClose, asPage = false }) {
           )}
         </div>
       </div>
-      <p className="text-slate-300 leading-relaxed">{t('ref.desc')}</p>
       <div className={`rounded-xl border px-3 py-2 text-[11px] ${mode === 'demo' ? 'border-amber-500/30 bg-amber-500/10 text-amber-100' : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-100'}`}>
         {mode === 'demo' ? t('ref.demoMode') : t('ref.liveMode')}
       </div>
@@ -59,7 +58,7 @@ export function ReferralAffiliate({ user, onClose, asPage = false }) {
         <button
           type="button"
           onClick={copyLink}
-          className="flex items-center justify-center gap-1 rounded-lg bg-fuchsia-600 px-3 py-2 font-semibold text-white hover:bg-fuchsia-500 shrink-0"
+          className="min-h-11 flex items-center justify-center gap-1 rounded-lg bg-fuchsia-600 px-3 py-2 font-semibold text-white hover:bg-fuchsia-500 shrink-0"
         >
           {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
           {copied ? t('common.copied') : t('ref.copyLink')}

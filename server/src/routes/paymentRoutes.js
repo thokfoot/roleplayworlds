@@ -19,8 +19,8 @@ export function calculateSplit(grossInr) {
 
 export function createPaymentRoutes(db, { requireAuth, requireRole, broadcastToRoom }) {
   const router = express.Router();
-  const paymentsDisabled = () =>
-    config.paymentMode === 'disabled' || (config.isProduction && config.paymentMode === 'sandbox');
+  // No payment provider is integrated; all payment modes must fail closed.
+  const paymentsDisabled = () => true;
 
   router.post('/checkout', requireAuth, (req, res) => {
     if (paymentsDisabled()) {

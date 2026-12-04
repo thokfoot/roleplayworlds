@@ -1,5 +1,5 @@
-// Creates a consistent SQLite snapshot using VACUUM INTO (WAL-safe), verifies integrity,
-// optionally encrypts & uploads to R2/S3 when configured, and prunes old local copies beyond BACKUP_KEEP.
+// Creates a verified AES-256-GCM encrypted local SQLite snapshot, optionally uploads it to R2/S3,
+// and prunes old local copies beyond BACKUP_KEEP.
 import path from 'node:path';
 import { config } from '../src/config.js';
 import { runSqliteBackup } from '../src/backup.js';
@@ -9,8 +9,8 @@ const keep = Number(process.env.BACKUP_KEEP || config.backupKeep || 14);
 const backupDir = process.env.BACKUP_DIR || config.backupDir || path.join(path.dirname(config.dbPath), 'backups');
 
 try {
-  const result = runSqliteBackup({ dbPath: config.dbPath, backupDir, keep });
-  console.log(`Local backup written & verified: ${result.backupPath} (${result.sizeBytes} bytes)`);
+  const result = runSqliteBackup({ dbPath: config.dbPath, backupDir, keep, encryptionKey: config.backupEncryptionKey });
+  console.log(`Encrypted local backup written & verified: ${result.backupPath} (${result.sizeBytes} bytes)`);
   for (const name of result.pruned) {
     console.log(`Pruned old backup: ${name}`);
   }

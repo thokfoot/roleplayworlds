@@ -50,7 +50,6 @@ export async function apiFetch(path, options = {}) {
 }
 
 export function connectRoomSocket(roomId, onEvent) {
-  const token = getStoredToken();
   let wsBase;
   if (API_BASE) {
     wsBase = API_BASE.replace(/^http/, 'ws');
@@ -59,17 +58,31 @@ export function connectRoomSocket(roomId, onEvent) {
     wsBase = `${proto}//${window.location.host}`;
   }
 
-  const url = `${wsBase}/ws?roomId=${encodeURIComponent(roomId)}${token ? `&token=${encodeURIComponent(token)}` : ''}`;
-  const ws = new WebSocket(url);
+  let ws = null;
+  let closed = false;
+  apiFetch(`/api/rooms/${encodeURIComponent(roomId)}/ws-ticket`, { method: 'POST' })
+    .then(({ ticket }) => {
+      if (closed) return;
+      const url = `${wsBase}/ws?roomId=${encodeURIComponent(roomId)}`;
+      ws = new WebSocket(url, ['rw-ticket', `rw-ticket.${ticket}`]);
 
-  ws.onmessage = (evt) => {
-    try {
-      const msg = JSON.parse(evt.data);
-      onEvent(msg);
-    } catch {
-      // ignore malformed packet
+      ws.onmessage = (evt) => {
+        try {
+          onEvent(JSON.parse(evt.data));
+        } catch {
+          // Ignore malformed server packets.
+        }
+      };
+      ws.onerror = () => onEvent({ type: 'connection_error', payload: { error: 'Room connection failed.' } });
+    })
+    .catch((err) => {
+      if (!closed) onEvent({ type: 'connection_error', payload: { error: err.message } });
+    });
+
+  return {
+    close() {
+      closed = true;
+      if (ws && ws.readyState < WebSocket.CLOSING) ws.close();
     }
   };
-
-  return ws;
 }

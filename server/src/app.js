@@ -17,7 +17,7 @@ import { createAdminRoutes } from './routes/adminRoutes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-export function createApp({ db: customDb = null, broadcastToRoom = () => {} } = {}) {
+export function createApp({ db: customDb = null, broadcastToRoom = () => {}, disconnectUser = () => {} } = {}) {
   const db = customDb || getDb();
   const app = express();
   app.set('trust proxy', config.trustProxy);
@@ -49,7 +49,14 @@ export function createApp({ db: customDb = null, broadcastToRoom = () => {} } = 
   app.use('/api/rooms', createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, broadcastToRoom }));
   app.use('/api/payments', createPaymentRoutes(db, { requireAuth, requireRole, broadcastToRoom }));
   app.use('/api', createSafetyRoutes(db, { requireAuth, optionalAuth, broadcastToRoom }));
-  app.use('/api/admin', createAdminRoutes(db, { requireAuth, requireRole, broadcastToRoom }));
+  app.use('/api/admin', createAdminRoutes(db, { requireAuth, requireRole, broadcastToRoom, disconnectUser }));
+  app.use((err, req, res, next) => {
+    if (!req.path.startsWith('/api')) return next(err);
+    if (res.headersSent) return next(err);
+    const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : (err.statusCode || err.status || 400);
+    const message = status >= 500 ? 'Request failed.' : (err.message || 'Request failed.');
+    return res.status(status).json({ error: message });
+  });
 
   // Serve built Vite PWA client when present (single-server deploy or local production preview)
   const clientDist = path.resolve(__dirname, '..', '..', 'client', 'dist');

@@ -1,14 +1,23 @@
 import { Crown, Headphones, MessageSquareText, Sparkles, Users, Vote, X } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { getWorldArtUrl } from '../App.jsx';
+import { useDialogA11y } from '../hooks/useDialogA11y.js';
 
 export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme, onRequireAuth, onViewDetail }) {
   const { t } = useI18n();
+  const dialogRef = useDialogA11y(Boolean(theme), onClose);
   if (!theme) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-3 backdrop-blur-md">
-      <div className="w-full max-w-2xl overflow-hidden rounded-3xl border border-white/15 bg-[#0e091b] shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center overflow-y-auto bg-black/80 p-3 backdrop-blur-md">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="theme-preview-title"
+        tabIndex={-1}
+        className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0e091b] shadow-2xl"
+      >
         {/* Banner */}
         <div
           className="relative overflow-hidden p-6 sm:p-7 border-b border-white/10"
@@ -26,6 +35,7 @@ export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme
             </>
           )}
           <button
+            data-dialog-initial-focus
             onClick={onClose}
             aria-label={t('common.close')}
             className="absolute right-4 top-4 z-10 rounded-full bg-black/40 p-2 text-white/80 hover:bg-black/60 hover:text-white transition"
@@ -42,7 +52,7 @@ export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme
             </span>
           </div>
 
-          <h3 className="relative mt-3 text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+          <h3 id="theme-preview-title" className="relative mt-3 text-xl sm:text-2xl font-extrabold tracking-tight text-white">
             {theme.title}
           </h3>
           <p className="relative mt-1.5 text-xs sm:text-sm text-white/85 max-w-xl leading-relaxed">
@@ -51,7 +61,7 @@ export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme
         </div>
 
         {/* Body */}
-        <div className="max-h-[65vh] overflow-y-auto p-5 sm:p-6 space-y-5 text-xs">
+        <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 text-xs">
           {/* Opening Prompt */}
           <div className="rounded-2xl border border-fuchsia-500/20 bg-fuchsia-500/[0.06] p-4 space-y-1.5">
             <div className="flex items-center gap-1.5 font-semibold text-fuchsia-300">
@@ -110,33 +120,27 @@ export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme
         {/* Footer CTA */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-slate-950/80 px-5 py-4">
           <div className="text-[11px] text-slate-400">{t('theme.durationNote')}</div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={onClose}
-              className="rounded-xl border border-white/15 px-4 py-2 text-xs font-medium text-slate-300 hover:bg-white/5"
-            >
-              {t('common.close')}
-            </button>
+          <div className="flex flex-wrap items-center justify-end gap-2">
             {onViewDetail && (
-              <button onClick={() => onViewDetail(theme)} className="rounded-xl border border-fuchsia-500/30 bg-fuchsia-500/10 px-4 py-2 text-xs font-semibold text-fuchsia-200 hover:bg-fuchsia-500/20">
+              <button onClick={() => onViewDetail(theme)} className="min-h-11 rounded-xl border border-fuchsia-500/30 bg-fuchsia-500/10 px-4 py-2 text-xs font-semibold text-fuchsia-200 hover:bg-fuchsia-500/20">
                 {t('theme.viewDetail')}
               </button>
             )}
             {(currentUser?.role === 'master' || currentUser?.role === 'admin') ? (
               <button
                 onClick={() => onHostWithTheme(theme)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-fuchsia-600/25 hover:opacity-95"
+                className="min-h-11 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-fuchsia-600/25 hover:opacity-95"
               >
                 <Crown className="h-3.5 w-3.5" /> {t('theme.hostRoom')}
               </button>
-            ) : (
+            ) : !currentUser ? (
               <button
-                onClick={() => { onClose(); if (!currentUser) onRequireAuth(); }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-fuchsia-600 px-4 py-2 text-xs font-semibold text-white hover:bg-fuchsia-500"
+                onClick={() => { onClose(); onRequireAuth(); }}
+                className="min-h-11 inline-flex items-center gap-1.5 rounded-xl bg-fuchsia-600 px-4 py-2 text-xs font-semibold text-white hover:bg-fuchsia-500"
               >
-                <Sparkles className="h-3.5 w-3.5" /> {currentUser ? t('common.gotIt') : t('theme.loginToPlay')}
+                <Sparkles className="h-3.5 w-3.5" /> {t('theme.loginToPlay')}
               </button>
-            )}
+            ) : null}
           </div>
         </div>
       </div>

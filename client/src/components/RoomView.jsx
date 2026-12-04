@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft, Bot, CheckCircle2, Clock, Crown, Eye, Flag, ImagePlus,
-  Lock, MicOff, Send, ShieldBan, Sparkles, Vote
+  Languages, LoaderCircle, Lock, MicOff, Send, ShieldBan, Sparkles, Vote
 } from 'lucide-react';
 import { apiFetch, connectRoomSocket } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { WatermarkedMedia } from './WatermarkedMedia';
 import { CheckoutModal } from './CheckoutModal';
+import { useDialogA11y } from '../hooks/useDialogA11y.js';
 
 function formatCountdown(targetIso) {
   if (!targetIso) return '00:00';
@@ -43,7 +44,7 @@ function defaultAiNameForRole(roleName, seatNumber = 2) {
 }
 
 export function RoomView({ roomId, currentUser, characters, paymentsEnabled = false, mediaUploadsEnabled = false, onBack, onOpenReport, onRequireAuth }) {
-  const { t, formatCurrency, formatNumber } = useI18n();
+  const { t, formatCurrency, formatNumber, appLanguage, locale } = useI18n();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -63,9 +64,26 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const [selectedSeatForAiFill, setSelectedSeatForAiFill] = useState(null);
   const [aiFillName, setAiFillName] = useState('');
   const [aiTyping, setAiTyping] = useState(null);
+  const [autoTranslate, setAutoTranslate] = useState(false);
+  const [translationStatus, setTranslationStatus] = useState('');
+  const [translationBusy, setTranslationBusy] = useState(false);
+  const [translatedMessages, setTranslatedMessages] = useState({});
+  const [originalMessageIds, setOriginalMessageIds] = useState(() => new Set());
+  const freeJoinDialogRef = useDialogA11y(Boolean(selectedSeatForFreeJoin), () => setSelectedSeatForFreeJoin(null));
+  const aiFillDialogRef = useDialogA11y(Boolean(selectedSeatForAiFill), () => setSelectedSeatForAiFill(null));
 
-  const chatEndRef = useRef(null);
+  const chatContainerRef = useRef(null);
   const fileInputRef = useRef(null);
+  const translationCacheRef = useRef(new Set());
+  const translationRunRef = useRef(0);
+  const targetLanguage = appLanguage.split('-')[0].toLowerCase();
+  const viewerState = data?.viewer_state || {};
+  const socketEligible = Boolean(
+    currentUser
+    && data?.room?.status === 'live'
+    && (viewerState.is_master || viewerState.seat || ['preview', 'paid'].includes(viewerState.spectator?.status))
+    && viewerState.preview_seconds_remaining !== 0
+  );
 
   const fetchRoom = useCallback(async () => {
     try {
@@ -96,6 +114,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   }, [data, currentUser, roomId, fetchRoom]);
 
   useEffect(() => {
+    if (!socketEligible) return undefined;
+
     const ws = connectRoomSocket(roomId, (evt) => {
       if (evt.type === 'new_message') {
         if (evt.payload?.sender_type === 'ai_npc') {
@@ -114,10 +134,12 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         }
       } else if (evt.type === 'room_updated') {
         fetchRoom();
+      } else if (evt.type === 'connection_error') {
+        setError(evt.payload?.error || 'Room connection failed.');
       }
     });
     return () => ws.close();
-  }, [roomId, fetchRoom]);
+  }, [socketEligible, currentUser?.id, roomId, fetchRoom]);
 
   useEffect(() => {
     if (data?.room?.ends_at && data.room.status === 'live') {
@@ -133,8 +155,108 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   }, [data?.room?.ends_at, data?.room?.status]);
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const chatContainer = chatContainerRef.current;
+    if (chatContainer) chatContainer.scrollTo({ top: chatContainer.scrollHeight, behavior: 'auto' });
   }, [data?.messages?.length, aiTyping]);
+
+  useEffect(() => {
+    if (!autoTranslate || !data?.messages?.length) {
+      setTranslationBusy(false);
+      return undefined;
+    }
+
+    const pending = data.messages.filter((message) => {
+      const key = `${targetLanguage}:${message.id}:${message.content}`;
+      return !translationCacheRef.current.has(key);
+    });
+    if (!pending.length) {
+      setTranslationBusy(false);
+      setTranslationStatus('');
+      return undefined;
+    }
+
+    const runId = ++translationRunRef.current;
+    let cancelled = false;
+    setTranslationBusy(true);
+    setTranslationStatus(t('room.translationPreparing', { language: locale.label }));
+
+    const translatePending = async () => {
+      for (let index = 0; index < pending.length; index += 20) {
+        if (cancelled) return;
+        const batch = pending.slice(index, index + 20);
+        const response = await apiFetch(`/api/rooms/${roomId}/messages/translate`, {
+          method: 'POST',
+          body: JSON.stringify({
+            message_ids: batch.map((message) => message.id),
+            target_language: targetLanguage
+          })
+        });
+        if (cancelled) return;
+        const translationsById = new Map(
+          (response.translations || []).map((translation) => [translation.message_id, translation.content])
+        );
+
+        for (const message of batch) {
+          const cacheKey = `${targetLanguage}:${message.id}:${message.content}`;
+          translationCacheRef.current.add(cacheKey);
+          const translated = translationsById.get(message.id);
+          if (typeof translated !== 'string' || !translated || translated === message.content) continue;
+
+          setTranslatedMessages((previous) => ({
+            ...previous,
+            [`${targetLanguage}:${message.id}`]: { text: translated }
+          }));
+        }
+      }
+    };
+
+    translatePending()
+      .then(() => {
+        if (!cancelled && runId === translationRunRef.current) {
+          setTranslationStatus('');
+          setTranslationBusy(false);
+        }
+      })
+      .catch((translationError) => {
+        if (!cancelled && runId === translationRunRef.current) {
+          const message = translationError.status === 503
+            ? t('room.translationNotConfigured')
+            : translationError.status === 502
+              ? t('room.translationFailed')
+              : translationError.message || t('room.translationFailed');
+          setTranslationStatus(message);
+          setTranslationBusy(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      if (runId === translationRunRef.current) translationRunRef.current += 1;
+    };
+  }, [autoTranslate, data?.messages, locale.label, roomId, t, targetLanguage]);
+
+  function toggleChatTranslation() {
+    if (autoTranslate) {
+      setAutoTranslate(false);
+      setTranslationStatus('');
+      setTranslationBusy(false);
+      return;
+    }
+    if (!currentUser) {
+      onRequireAuth?.();
+      return;
+    }
+    setAutoTranslate(true);
+  }
+
+  function toggleMessageOriginal(messageId) {
+    setOriginalMessageIds((previous) => {
+      const next = new Set(previous);
+      if (next.has(messageId)) next.delete(messageId);
+      else next.add(messageId);
+      return next;
+    });
+  }
 
   const isMaster = Boolean(data?.viewer_state?.is_master);
   const mySeat = data?.viewer_state?.seat;
@@ -314,25 +436,25 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     : '';
 
   return (
-    <div className="flex h-[calc(100vh-4.5rem)] flex-col overflow-hidden rounded-2xl border border-white/10 bg-slate-950">
+    <div className="flex min-h-[calc(100dvh-5rem)] flex-col rounded-2xl border border-white/10 bg-slate-950 lg:h-[calc(100dvh-5rem)] lg:min-h-0 lg:overflow-hidden">
       {/* Atmospheric Theme Header */}
       <div
-        className="shrink-0 border-b border-white/10 p-3 sm:p-4"
+        className="shrink-0 border-b border-white/10 p-2.5 sm:p-3 lg:p-4"
         style={{ background: room.theme?.backdrop_gradient || 'linear-gradient(135deg,#1e1b4b,#4c1d95)' }}
       >
-        <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-center gap-2.5 min-w-0">
-            <button onClick={onBack} aria-label={t('common.back')} className="rounded-xl bg-black/40 p-2 text-white hover:bg-black/60">
+            <button onClick={onBack} aria-label={t('common.back')} className="min-h-11 min-w-11 shrink-0 rounded-xl bg-black/40 p-2 text-white hover:bg-black/60">
               <ArrowLeft className="h-4 w-4" />
             </button>
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-fuchsia-200">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="whitespace-nowrap rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-fuchsia-200">
                   {room.theme?.category}
                 </span>
-                <span className="font-mono text-[10px] text-white/70">{room.code}</span>
+                <span className="whitespace-nowrap font-mono text-[10px] text-white/70">{room.code}</span>
               </div>
-              <h2 className="truncate text-sm sm:text-base font-bold text-white">{room.title}</h2>
+              <h2 className="line-clamp-2 break-words text-base font-bold leading-snug text-white">{room.title}</h2>
               <div className="flex flex-wrap items-center gap-2 text-[11px] text-white/80">
                 <span>{t('room.sceneLabel', { mood: room.active_scene_mood })}</span>
                 <span>•</span>
@@ -343,15 +465,15 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <div className="flex items-center gap-1 rounded-xl bg-black/50 px-2.5 py-1.5 font-mono text-xs font-semibold text-amber-300">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5 self-end sm:self-auto">
+            <div className="flex min-h-10 items-center gap-1 rounded-xl bg-black/50 px-2.5 py-1.5 font-mono text-xs font-semibold text-amber-300">
               <Clock className="h-3.5 w-3.5" />
               {room.status === 'live' ? timerLabel : t('room.endedBadge')}
             </div>
             {currentUser && !isMaster && (
               <button
                 onClick={handleToggleFollow}
-                className={`rounded-xl px-2.5 py-1.5 text-xs font-medium ${
+                className={`min-h-10 rounded-xl px-2.5 py-1.5 text-xs font-medium ${
                   data.viewer_state.is_following_master
                     ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30'
                     : 'bg-white/15 text-white hover:bg-white/25'
@@ -373,7 +495,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 }
                 title={t('room.reportRoom')}
                 aria-label={t('room.reportRoom')}
-                className="rounded-xl bg-black/40 p-2 text-rose-300 hover:bg-rose-600 hover:text-white"
+                className="min-h-11 min-w-11 rounded-xl bg-black/40 p-2 text-rose-300 hover:bg-rose-600 hover:text-white"
               >
                 <Flag className="h-3.5 w-3.5" />
               </button>
@@ -382,7 +504,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         </div>
 
         {/* 6-Seat Uniform Visual Character Stage (1 Master + 5 Unique Roles) */}
-        <div className="mt-3.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        <div className="mt-2.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
           {room.seats.map((seat) => {
             const isEmpty = seat.occupant_type === 'empty';
             const isAi = seat.occupant_type === 'ai_npc';
@@ -414,7 +536,16 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               <div
                 key={seat.id}
                 onClick={() => canClickSeat && handleSeatClick(seat)}
-                className={`relative flex flex-col items-center justify-between rounded-2xl border p-2.5 text-center transition ${
+                role={canClickSeat ? 'button' : undefined}
+                tabIndex={canClickSeat ? 0 : undefined}
+                aria-label={canClickSeat ? `${seat.role_name}, ${isEmpty ? t('room.roleAvailable') : t('room.roleParticipant')}` : undefined}
+                onKeyDown={(event) => {
+                  if (canClickSeat && (event.key === 'Enter' || event.key === ' ')) {
+                    event.preventDefault();
+                    handleSeatClick(seat);
+                  }
+                }}
+                className={`relative flex min-w-0 flex-col rounded-xl border p-2 text-left transition sm:rounded-2xl sm:p-2.5 sm:text-center ${
                   isSelf
                     ? 'border-fuchsia-400/70 bg-fuchsia-500/20 shadow-lg shadow-fuchsia-950/30'
                     : isSeatMaster
@@ -426,7 +557,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                     : 'border-white/15 bg-black/45'
                 } ${isMaster && isAi ? 'cursor-pointer hover:border-cyan-300' : ''}`}
               >
-                <div className="w-full flex items-center justify-between gap-1 mb-1.5">
+                <div className="mb-1 flex w-full items-center justify-between gap-1">
                   <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider ${roleBadgeStyle}`}>
                     {isSeatMaster && <Crown className="h-2.5 w-2.5" />}
                     {roleBadgeLabel}
@@ -436,52 +567,55 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                   </span>
                 </div>
 
-                <div className="relative my-0.5">
-                  <img
-                    src={avatar}
-                    alt={seat.role_name}
-                    className={`h-12 w-12 rounded-full bg-slate-800 object-cover ${ringStyle}`}
-                  />
-                  {isSeatMaster && (
-                    <span className="absolute -right-1 -bottom-0.5 rounded-full bg-amber-400 p-0.5 text-black shadow" title={t('room.storyMasterTitle')}>
-                      <Crown className="h-2.5 w-2.5" />
-                    </span>
-                  )}
-                  {Boolean(seat.is_muted) && (
-                    <span className="absolute -left-1 -bottom-0.5 rounded-full bg-rose-600 p-0.5 text-white shadow">
-                      <MicOff className="h-2.5 w-2.5" />
-                    </span>
-                  )}
-                </div>
+                <div className="flex min-w-0 items-center gap-2 sm:flex-col">
+                  <div className="relative my-0 shrink-0 sm:my-0.5">
+                    <img
+                      src={avatar}
+                      alt={seat.role_name}
+                      className={`h-10 w-10 rounded-full bg-slate-800 object-cover sm:h-12 sm:w-12 ${ringStyle}`}
+                    />
+                    {isSeatMaster && (
+                      <span className="absolute -right-1 -bottom-0.5 rounded-full bg-amber-400 p-0.5 text-black shadow" title={t('room.storyMasterTitle')}>
+                        <Crown className="h-2.5 w-2.5" />
+                      </span>
+                    )}
+                    {Boolean(seat.is_muted) && (
+                      <span className="absolute -left-1 -bottom-0.5 rounded-full bg-rose-600 p-0.5 text-white shadow">
+                        <MicOff className="h-2.5 w-2.5" />
+                      </span>
+                    )}
+                  </div>
 
-                <div className="mt-1.5 w-full truncate text-xs font-bold text-white">
-                  {isEmpty
-                    ? seat.role_name
-                    : (cleanRoleplayName(seat.character_name_snapshot) || seat.role_name)}
-                </div>
-
-                <div className="mt-0.5 w-full truncate text-[10px] text-slate-300">
-                  {isEmpty
-                    ? isMaster
-                      ? (
-                        <span className="inline-block rounded-md border border-cyan-400/35 bg-cyan-500/15 px-2 py-0.5 text-[10px] font-semibold text-cyan-200 mt-0.5">
-                          {t('room.addAiBtn')}
-                        </span>
-                      )
-                      : hasCompCastPass
-                      ? <span className="text-emerald-300 font-semibold">{t('room.vipPassShort')}</span>
-                      : room.cast_price_inr === 0
-                      ? <span className="text-emerald-300 font-semibold">{t('room.joinFree')}</span>
-                      : !paymentsEnabled
-                      ? <span className="text-amber-200/90 font-medium">{t('room.betaPassRequired')}</span>
-                      : t('room.joinFormattedPrice', { price: formatCurrency(room.cast_price_inr) })
-                    : isAi
-                    ? <span className="text-cyan-200 font-medium">*{seat.role_name}</span>
-                    : seat.role_name}
+                  <div className="min-w-0 flex-1 sm:mt-1.5 sm:w-full">
+                    <div className="line-clamp-2 break-words text-[11px] font-bold leading-tight text-white sm:text-xs">
+                      {isEmpty
+                        ? seat.role_name
+                        : (cleanRoleplayName(seat.character_name_snapshot) || seat.role_name)}
+                    </div>
+                    <div className="mt-0.5 line-clamp-2 break-words text-[9px] leading-tight text-slate-300 sm:text-[10px]">
+                      {isEmpty
+                        ? isMaster
+                          ? (
+                            <span className="inline-block rounded-md border border-cyan-400/35 bg-cyan-500/15 px-1.5 py-0.5 font-semibold text-cyan-200 sm:px-2">
+                              {t('room.addAiBtn')}
+                            </span>
+                          )
+                          : hasCompCastPass
+                          ? <span className="text-emerald-300 font-semibold">{t('room.vipPassShort')}</span>
+                          : room.cast_price_inr === 0
+                          ? <span className="text-emerald-300 font-semibold">{t('room.joinFree')}</span>
+                          : !paymentsEnabled
+                          ? <span className="text-amber-200/90 font-medium">{t('room.betaPassRequired')}</span>
+                          : t('room.joinFormattedPrice', { price: formatCurrency(room.cast_price_inr) })
+                        : isAi
+                        ? <span className="text-cyan-200 font-medium">*{seat.role_name}</span>
+                        : seat.role_name}
+                    </div>
+                  </div>
                 </div>
 
                 {isMaster && isParticipant && (
-                  <div className="mt-1.5 flex gap-1" onClick={(e) => e.stopPropagation()}>
+                  <div className="mt-1 flex gap-1" onClick={(e) => e.stopPropagation()}>
                     <button
                       onClick={() => apiFetch(`/api/rooms/${roomId}/moderation/mute`, { method: 'POST', body: JSON.stringify({ user_id: seat.user_id }) }).then(fetchRoom)}
                       className="rounded-md bg-white/10 px-2 py-0.5 text-[9px] font-semibold text-amber-200 hover:bg-amber-500/30"
@@ -610,7 +744,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                     <button
                       key={idx}
                       onClick={() => handleVote(activePoll.id, idx)}
-                      className={`relative overflow-hidden rounded-xl border px-3 py-2 text-left text-xs transition ${
+                      className={`relative min-h-11 overflow-hidden rounded-xl border px-3 py-2 text-left text-xs transition ${
                         picked
                           ? 'border-fuchsia-400 bg-fuchsia-500/15 text-white ring-1 ring-fuchsia-400/40'
                           : 'border-white/10 bg-slate-950/75 text-slate-200 hover:border-fuchsia-400/50 hover:bg-slate-900'
@@ -638,7 +772,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       })()}
 
       {/* Main Live Chat / Preview Lock / Episode Ending */}
-      <div className="relative flex-1 overflow-y-auto p-3 sm:p-4 space-y-3">
+      <div ref={chatContainerRef} className="relative h-64 shrink-0 overflow-y-auto p-3 sm:p-4 space-y-3 lg:h-auto lg:min-h-0 lg:flex-1">
         {room.status === 'ended' && (
           <div className="mb-3 rounded-2xl border border-fuchsia-500/40 bg-gradient-to-br from-fuchsia-950/70 to-indigo-950/70 p-4 space-y-2">
             <div className="flex items-center gap-2 text-fuchsia-300 font-semibold text-sm">
@@ -652,6 +786,42 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               <button onClick={handleToggleFollow} className="rounded-xl bg-fuchsia-600 px-4 py-2 text-xs font-semibold text-white">
                 {data.viewer_state.is_following_master ? t('room.followingPart2') : t('room.followPart2')}
               </button>
+            )}
+          </div>
+        )}
+
+        {room.status === 'live' && !previewExpired && (
+          <div className="mb-3 rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2">
+                <Languages className="h-4 w-4 shrink-0 text-fuchsia-300" />
+                <span className="truncate text-xs font-medium text-slate-200">
+                  {autoTranslate
+                    ? t('room.translationOn', { language: locale.label })
+                    : t('room.translateTo', { language: locale.label })}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={toggleChatTranslation}
+                aria-pressed={autoTranslate}
+                className={`min-h-9 shrink-0 rounded-lg px-3 text-xs font-semibold ${
+                  autoTranslate
+                    ? 'border border-fuchsia-400/40 bg-fuchsia-500/15 text-fuchsia-200'
+                    : 'bg-fuchsia-600 text-white hover:bg-fuchsia-500'
+                }`}
+              >
+                {autoTranslate ? t('room.translationOff') : t('room.translationEnable')}
+              </button>
+            </div>
+            <p className="mt-1.5 text-[10px] leading-relaxed text-slate-400">
+              {t('room.translationDisclosure')}
+            </p>
+            {(translationBusy || translationStatus) && (
+              <div className="mt-2 flex items-center gap-1.5 text-[10px] text-slate-300" role="status">
+                {translationBusy && <LoaderCircle className="h-3 w-3 animate-spin" />}
+                <span>{translationStatus}</span>
+              </div>
             )}
           </div>
         )}
@@ -692,16 +862,16 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
           <div className="py-12 text-center text-xs text-slate-400">{t('room.noMessages')}</div>
         ) : (
           <div className="space-y-3">
-            <div className="flex justify-center">
-              <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-[10px] text-slate-400">
-                {t('room.originalLangNote')}
-              </span>
-            </div>
             {messages.map((m) => {
               const isSystem = m.sender_type === 'system';
               const isAiMsg = m.sender_type === 'ai_npc';
               const isMasterMsg = m.sender_type === 'master';
               const isMe = currentUser && m.sender_user_id === currentUser.id;
+              const translation = translatedMessages[`${targetLanguage}:${m.id}`];
+              const showOriginal = !autoTranslate || originalMessageIds.has(m.id) || !translation;
+              const messageContent = isAiMsg
+                ? String(showOriginal ? m.content : translation.text || '').replace(/^\[AI Character\]\s*/i, '')
+                : showOriginal ? m.content : translation.text;
 
               if (isSystem) {
                 return (
@@ -789,7 +959,18 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                     </div>
 
                     <div className={`rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed ${bubbleClass}`}>
-                      {isAiMsg ? String(m.content || '').replace(/^\[AI Character\]\s*/i, '') : m.content}
+                      {messageContent}
+                      {autoTranslate && translation && (
+                        <button
+                          type="button"
+                          onClick={() => toggleMessageOriginal(m.id)}
+                          className={`mt-2 block text-[10px] font-medium underline underline-offset-2 ${
+                            isMe ? 'ml-auto text-fuchsia-200' : 'text-slate-300'
+                          }`}
+                        >
+                          {showOriginal ? t('room.showTranslation') : t('room.showOriginal')}
+                        </button>
+                      )}
                       {m.media && (
                         <div className="mt-2">
                           <WatermarkedMedia
@@ -828,7 +1009,6 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             )}
           </div>
         )}
-        <div ref={chatEndRef} />
       </div>
 
       {/* Master Storyteller Drawer */}
@@ -920,7 +1100,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 <button
                   type="button"
                   onClick={() => setShowMasterPanel((s) => !s)}
-                  className={`rounded-xl px-3 py-2.5 text-xs font-semibold ${
+                  className={`min-h-11 rounded-xl px-3 py-2.5 text-xs font-semibold ${
                     showMasterPanel ? 'bg-amber-500 text-black' : 'bg-white/10 text-amber-300'
                   }`}
                 >
@@ -937,7 +1117,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 type="submit"
                 disabled={sending || !messageText.trim()}
                 aria-label={t('room.send')}
-                className="rounded-xl bg-fuchsia-600 p-2.5 text-white hover:bg-fuchsia-500 disabled:opacity-40"
+                className="min-h-11 min-w-11 rounded-xl bg-fuchsia-600 p-2.5 text-white hover:bg-fuchsia-500 disabled:opacity-40"
               >
                 <Send className="h-4 w-4" />
               </button>
@@ -952,12 +1132,21 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
       {/* Free Cast Join Modal */}
       {selectedSeatForFreeJoin && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-3">
-            <h3 className="font-semibold text-white">{t('room.joinAsRole', { role: selectedSeatForFreeJoin.role_name })}</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-4">
+          <div
+            ref={freeJoinDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="free-join-dialog-title"
+            tabIndex={-1}
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-3"
+          >
+            <h3 id="free-join-dialog-title" className="font-semibold text-white">{t('room.joinAsRole', { role: selectedSeatForFreeJoin.role_name })}</h3>
             <div>
-              <label className="mb-1 block text-xs text-slate-300">Your Name in this Story</label>
+              <label htmlFor="free-join-character-name" className="mb-1 block text-xs text-slate-300">Your Name in this Story</label>
               <input
+                id="free-join-character-name"
+                data-dialog-initial-focus
                 value={freeJoinCharName}
                 onChange={(e) => setFreeJoinCharName(e.target.value)}
                 maxLength={40}
@@ -966,8 +1155,9 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs text-slate-400">Character Passport Avatar</label>
+              <label htmlFor="free-join-character" className="mb-1 block text-xs text-slate-400">Character Passport Avatar</label>
               <select
+                id="free-join-character"
                 value={freeJoinCharId}
                 onChange={(e) => {
                   setFreeJoinCharId(e.target.value);
@@ -995,12 +1185,21 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
       {/* Master Fill Seat Name Modal */}
       {selectedSeatForAiFill && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-3">
-            <h3 className="font-semibold text-white">Add {selectedSeatForAiFill.role_name}</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-4">
+          <div
+            ref={aiFillDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ai-fill-dialog-title"
+            tabIndex={-1}
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-3"
+          >
+            <h3 id="ai-fill-dialog-title" className="font-semibold text-white">Add {selectedSeatForAiFill.role_name}</h3>
             <div>
-              <label className="mb-1 block text-xs text-slate-300">Character Name</label>
+              <label htmlFor="ai-fill-character-name" className="mb-1 block text-xs text-slate-300">Character Name</label>
               <input
+                id="ai-fill-character-name"
+                data-dialog-initial-focus
                 value={aiFillName}
                 onChange={(e) => setAiFillName(e.target.value)}
                 maxLength={40}

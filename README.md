@@ -37,9 +37,9 @@ npm run build      # generates PNG icons first, then builds to client/dist
 ```powershell
 cd server
 npm test           # node:test — masking, payment split math, full API flow
-npm run backup     # WAL-safe SQLite snapshot (VACUUM INTO) + retention (BACKUP_KEEP, default 14)
+npm run backup     # AES-256-GCM encrypted WAL-safe SQLite snapshot + retention (BACKUP_KEEP, default 14)
 ```
-- Copy `server/.env.example` to `server/.env` and set production values before deploying.
+- Set `BACKUP_ENCRYPTION_KEY` to a stable 64-character hex key before running backups or deploying; keep it separate from the backup files. See `server/.env.example`.
 
 ## CI / CD
 - **CI** (`ci.yml`): runs `npm ci` + server tests + client build on every push/PR to `main`.

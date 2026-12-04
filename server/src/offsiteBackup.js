@@ -1,19 +1,14 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { verifySqliteBackup } from './backup.js';
-
-const MAGIC_HEADER = Buffer.from('RWENC01', 'ascii'); // 7 bytes
-const IV_BYTES = 12;
-const TAG_BYTES = 16;
-
-function parseEncryptionKey(hexKey) {
-  const clean = String(hexKey || '').trim();
-  if (!/^[0-9a-fA-F]{64}$/.test(clean)) {
-    throw new Error('BACKUP_ENCRYPTION_KEY must be a 64-character hex string (32 bytes for AES-256-GCM).');
-  }
-  return Buffer.from(clean, 'hex');
-}
+import {
+  cleanupStalePrivateTempDirs,
+  createPrivateTempDir,
+  PRIVATE_RESTORE_TEMP_PREFIX,
+  verifySqliteBackup
+} from './backup.js';
+import { decryptBackupBuffer, encryptBackupBuffer } from './backupEncryption.js';
+export { decryptBackupBuffer, encryptBackupBuffer } from './backupEncryption.js';
 
 export function isOffsiteBackupConfigured(cfg) {
   return Boolean(
@@ -23,38 +18,6 @@ export function isOffsiteBackupConfigured(cfg) {
     cfg?.backupS3SecretAccessKey &&
     cfg?.backupEncryptionKey
   );
-}
-
-export function encryptBackupBuffer(plainBuffer, hexKey) {
-  const key = parseEncryptionKey(hexKey);
-  const iv = crypto.randomBytes(IV_BYTES);
-  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
-  const ciphertext = Buffer.concat([cipher.update(plainBuffer), cipher.final()]);
-  const authTag = cipher.getAuthTag();
-  return Buffer.concat([MAGIC_HEADER, iv, authTag, ciphertext]);
-}
-
-export function decryptBackupBuffer(encryptedBuffer, hexKey) {
-  const key = parseEncryptionKey(hexKey);
-  const minLen = MAGIC_HEADER.length + IV_BYTES + TAG_BYTES;
-  if (!Buffer.isBuffer(encryptedBuffer) || encryptedBuffer.length < minLen) {
-    throw new Error('Encrypted backup payload is truncated or invalid.');
-  }
-  const magic = encryptedBuffer.subarray(0, MAGIC_HEADER.length);
-  if (!magic.equals(MAGIC_HEADER)) {
-    throw new Error('Invalid encrypted backup header.');
-  }
-  const ivStart = MAGIC_HEADER.length;
-  const tagStart = ivStart + IV_BYTES;
-  const cipherStart = tagStart + TAG_BYTES;
-
-  const iv = encryptedBuffer.subarray(ivStart, tagStart);
-  const authTag = encryptedBuffer.subarray(tagStart, cipherStart);
-  const ciphertext = encryptedBuffer.subarray(cipherStart);
-
-  const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
-  decipher.setAuthTag(authTag);
-  return Buffer.concat([decipher.update(ciphertext), decipher.final()]);
 }
 
 function hmacSha256(key, data) {
@@ -118,7 +81,14 @@ function buildObjectUrl(cfg, objectKey) {
   const endpoint = String(cfg.backupS3Endpoint).replace(/\/+$/, '');
   const cleanBucket = encodeURIComponent(String(cfg.backupS3Bucket).trim());
   const cleanKey = String(objectKey).split('/').map(encodeURIComponent).join('/');
-  return new URL(`${endpoint}/${cleanBucket}/${cleanKey}`);
+  const url = new URL(`${endpoint}/${cleanBucket}/${cleanKey}`);
+  const localTestHttp = cfg.allowTestHooks
+    && url.protocol === 'http:'
+    && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  if (url.protocol !== 'https:' && !localTestHttp) {
+    throw new Error('Off-site backup endpoints must use HTTPS.');
+  }
+  return url;
 }
 
 export async function uploadEncryptedBackupToOffsite({ snapshotPath, cfg, objectPrefix = 'backups' }) {
@@ -126,9 +96,12 @@ export async function uploadEncryptedBackupToOffsite({ snapshotPath, cfg, object
     return { uploaded: false, reason: 'Off-site R2/S3 credentials or BACKUP_ENCRYPTION_KEY not configured.' };
   }
 
-  const plainBytes = fs.readFileSync(snapshotPath);
-  const encryptedBytes = encryptBackupBuffer(plainBytes, cfg.backupEncryptionKey);
-  const filename = `${path.basename(snapshotPath)}.enc`;
+  const sourceBytes = fs.readFileSync(snapshotPath);
+  const encryptedBytes = snapshotPath.endsWith('.enc')
+    ? sourceBytes
+    : encryptBackupBuffer(sourceBytes, cfg.backupEncryptionKey);
+  if (snapshotPath.endsWith('.enc')) decryptBackupBuffer(encryptedBytes, cfg.backupEncryptionKey);
+  const filename = snapshotPath.endsWith('.enc') ? path.basename(snapshotPath) : `${path.basename(snapshotPath)}.enc`;
   const objectKey = objectPrefix ? `${objectPrefix.replace(/\/+$/, '')}/${filename}` : filename;
   const urlObj = buildObjectUrl(cfg, objectKey);
   const region = cfg.backupS3Region || 'auto';
@@ -198,18 +171,20 @@ export async function downloadAndRestoreOffsiteBackup({ objectKey, cfg, targetDb
 
 export function restoreEncryptedBufferToPath({ encryptedBuffer, hexKey, targetDbPath }) {
   const plainBuf = decryptBackupBuffer(encryptedBuffer, hexKey);
-  const tempCheckPath = `${targetDbPath}.verifying.${Date.now()}`;
-  fs.mkdirSync(path.dirname(targetDbPath), { recursive: true });
-  fs.writeFileSync(tempCheckPath, plainBuf);
+  const resolvedTarget = path.resolve(targetDbPath);
+  const targetDir = path.dirname(resolvedTarget);
+  fs.mkdirSync(targetDir, { recursive: true });
+  cleanupStalePrivateTempDirs({ parentDir: targetDir, prefix: PRIVATE_RESTORE_TEMP_PREFIX });
+  const privateTempDir = createPrivateTempDir(targetDir, PRIVATE_RESTORE_TEMP_PREFIX);
+  const tempCheckPath = path.join(privateTempDir, 'restore.sqlite');
   try {
+    fs.writeFileSync(tempCheckPath, plainBuf, { flag: 'wx', mode: 0o600 });
     if (!verifySqliteBackup(tempCheckPath)) {
       throw new Error('Decrypted backup failed PRAGMA integrity_check.');
     }
-    fs.renameSync(tempCheckPath, targetDbPath);
+    fs.renameSync(tempCheckPath, resolvedTarget);
   } finally {
-    if (fs.existsSync(tempCheckPath)) {
-      fs.rmSync(tempCheckPath, { force: true });
-    }
+    fs.rmSync(privateTempDir, { recursive: true, force: true });
   }
-  return { ok: true, restoredBytes: plainBuf.length, targetDbPath };
+  return { ok: true, restoredBytes: plainBuf.length, targetDbPath: resolvedTarget };
 }

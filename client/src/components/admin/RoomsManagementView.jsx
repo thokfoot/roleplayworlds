@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { DoorOpen, Search, Settings2, X } from 'lucide-react';
 import { apiFetch } from '../../api';
+import { useDialogA11y } from '../../hooks/useDialogA11y.js';
 
 export function RoomsManagementView({ adminRooms, showEnded = false, onReload, onNotice, onError }) {
   const [query, setQuery] = useState('');
@@ -20,6 +21,7 @@ export function RoomsManagementView({ adminRooms, showEnded = false, onReload, o
   }, [adminRooms, showEnded, query]);
 
   const selectedRoom = adminRooms.find((r) => r.id === selectedRoomId) || null;
+  const roomDialogRef = useDialogA11y(Boolean(selectedRoom && draft), () => setSelectedRoomId(null));
 
   function openRoomDrawer(rm) {
     setSelectedRoomId(rm.id);
@@ -36,15 +38,15 @@ export function RoomsManagementView({ adminRooms, showEnded = false, onReload, o
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 font-bold text-white text-sm">
             <DoorOpen className="h-4 w-4 text-fuchsia-300" />
-            {showEnded ? `Ended & Closed Rooms (${visibleRooms.length})` : `Live Rooms (${visibleRooms.length})`}
+            {showEnded ? 'Room History' : 'Live Room Queue'}
           </div>
-          <div className="relative w-56">
+        <div className="relative w-full sm:w-56">
             <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-2" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search code, title, master..."
-              className="w-full rounded-xl border border-white/10 bg-slate-950 pl-8 pr-3 py-1.5 text-white"
+            className="min-h-11 w-full rounded-xl border border-white/10 bg-slate-950 pl-8 pr-3 py-1.5 text-white"
             />
           </div>
         </div>
@@ -89,7 +91,7 @@ export function RoomsManagementView({ adminRooms, showEnded = false, onReload, o
                       <button
                         type="button"
                         onClick={() => openRoomDrawer(rm)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-white/[0.1]"
+                        className="min-h-10 inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-white/[0.1]"
                       >
                         <Settings2 className="h-3 w-3" /> Manage
                       </button>
@@ -105,16 +107,23 @@ export function RoomsManagementView({ adminRooms, showEnded = false, onReload, o
       {/* Room Detail Drawer: Pricing, Access Mode & Seat Management */}
       {selectedRoom && draft && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-xs">
-          <div className="w-full max-w-lg bg-slate-950 border-l border-white/10 p-5 overflow-y-auto space-y-5 shadow-2xl">
+          <div
+            ref={roomDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-room-drawer-title"
+            tabIndex={-1}
+            className="h-full max-h-dvh w-full max-w-lg bg-slate-950 border-l border-white/10 p-5 overflow-y-auto space-y-5 shadow-2xl"
+          >
             <div className="flex items-start justify-between gap-2 border-b border-white/10 pb-3">
               <div>
                 <div className="font-mono text-xs text-fuchsia-300">{selectedRoom.code}</div>
-                <h3 className="text-base font-bold text-white">{selectedRoom.title}</h3>
+                <h3 id="admin-room-drawer-title" className="text-base font-bold text-white">{selectedRoom.title}</h3>
                 <div className="text-[11px] text-slate-400">
                   Master @{selectedRoom.master_username} • Status: {selectedRoom.status}
                 </div>
               </div>
-              <button type="button" onClick={() => setSelectedRoomId(null)} className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white">
+              <button type="button" data-dialog-initial-focus onClick={() => setSelectedRoomId(null)} aria-label="Close room details" className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white">
                 <X className="h-4 w-4" />
               </button>
             </div>
