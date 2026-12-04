@@ -213,7 +213,16 @@ export function initSchema(db) {
       status TEXT NOT NULL DEFAULT 'preview' CHECK(status IN ('pending_approval','preview','paid','kicked')),
       preview_started_at TEXT NOT NULL DEFAULT (datetime('now')),
       paid_at TEXT,
+      is_muted INTEGER NOT NULL DEFAULT 0,
       UNIQUE(room_id, user_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS room_cast_participation (
+      room_id INTEGER NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      character_id INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (room_id, user_id, character_id)
     );
 
     CREATE TABLE IF NOT EXISTS websocket_tickets (
@@ -460,6 +469,10 @@ export function initSchema(db) {
   const userColumns = db.prepare('PRAGMA table_info(users)').all();
   if (!userColumns.some((col) => col.name === 'account_status_until')) {
     db.exec('ALTER TABLE users ADD COLUMN account_status_until TEXT DEFAULT NULL');
+  }
+  const spectatorColumns = db.prepare('PRAGMA table_info(room_spectators)').all();
+  if (!spectatorColumns.some((col) => col.name === 'is_muted')) {
+    db.exec('ALTER TABLE room_spectators ADD COLUMN is_muted INTEGER NOT NULL DEFAULT 0');
   }
 
   db.exec(`

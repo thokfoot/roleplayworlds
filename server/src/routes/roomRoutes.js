@@ -36,6 +36,18 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     keyGenerator: (req) => `translation:ip:${getClientIp(req)}`,
     message: 'Too many translation requests from this IP. Please wait a moment.'
   });
+  const leaveAccountLimiter = createRateLimiter({
+    windowMs: 60 * 1000,
+    max: 10,
+    keyGenerator: (req) => `leave:user:${req.user?.id || getClientIp(req)}`,
+    message: 'Too many leave requests. Please wait a moment.'
+  });
+  const joinAccountLimiter = createRateLimiter({
+    windowMs: 60 * 1000,
+    max: 10,
+    keyGenerator: (req) => `join:user:${req.user?.id || getClientIp(req)}`,
+    message: 'Too many seat join attempts. Please wait a moment.'
+  });
 
   function getLiveRoomOrRespond(roomId, res) {
     const room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(roomId);
@@ -269,9 +281,16 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       SELECT id, room_id, sender_user_id, sender_character_id, sender_type,
              character_name_snapshot, character_avatar_snapshot, role_name_snapshot,
              masked_content, media_id, is_hidden, created_at
-      FROM room_messages
-      WHERE room_id = ? AND is_hidden = 0
-      ORDER BY id ASC LIMIT 200
+      FROM (
+        SELECT id, room_id, sender_user_id, sender_character_id, sender_type,
+               character_name_snapshot, character_avatar_snapshot, role_name_snapshot,
+               masked_content, media_id, is_hidden, created_at
+        FROM room_messages
+        WHERE room_id = ? AND is_hidden = 0
+        ORDER BY id DESC
+        LIMIT 200
+      ) latest
+      ORDER BY id ASC
     `).all(roomId);
 
     const messages = mayViewContent ? rawMsgs
@@ -359,7 +378,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
   });
 
   // Join an empty cast seat (only requires no payment if room.cast_price_inr === 0; paid seats use /api/payments/checkout)
-  router.post('/:id/join-cast', requireAuth, (req, res) => {
+  router.post('/:id/join-cast', requireAuth, joinAccountLimiter, (req, res) => {
     const roomId = Number(req.params.id);
     const seatNumber = Number(req.body.seat_number);
     const characterId = Number(req.body.character_id);
@@ -444,18 +463,35 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
           });
         }
       }
+      const spectatorMute = db.prepare(
+        'SELECT is_muted FROM room_spectators WHERE room_id = ? AND user_id = ?'
+      ).get(roomId, req.user.id);
       joined = db.prepare(`
         UPDATE room_seats
         SET occupant_type = 'participant', user_id = ?, character_id = ?,
-            character_name_snapshot = ?, character_avatar_snapshot = ?, is_muted = 0, joined_at = ?
+            character_name_snapshot = ?, character_avatar_snapshot = ?, is_muted = ?, joined_at = ?
         WHERE id = ? AND occupant_type IN ('empty','ai_npc') AND user_id IS NULL
-      `).run(req.user.id, character.id, resolvedCharName, character.avatar_url, new Date().toISOString(), targetSeat.id);
+      `).run(
+        req.user.id,
+        character.id,
+        resolvedCharName,
+        character.avatar_url,
+        spectatorMute?.is_muted ? 1 : 0,
+        new Date().toISOString(),
+        targetSeat.id
+      );
       if (joined.changes !== 1) {
         db.exec('ROLLBACK');
         return res.status(409).json({ error: 'This character role is already occupied.' });
       }
 
-      db.prepare('UPDATE characters SET episodes_played = episodes_played + 1 WHERE id = ?').run(character.id);
+      const participation = db.prepare(`
+        INSERT OR IGNORE INTO room_cast_participation (room_id, user_id, character_id)
+        VALUES (?, ?, ?)
+      `).run(roomId, req.user.id, character.id);
+      if (participation.changes === 1) {
+        db.prepare('UPDATE characters SET episodes_played = episodes_played + 1 WHERE id = ?').run(character.id);
+      }
 
       const joinText = `${resolvedCharName} stepped into the story as ${targetSeat.role_name}.`;
       db.prepare(`
@@ -475,6 +511,88 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     broadcastToRoom(roomId, 'room_updated', { roomId });
     const seats = db.prepare('SELECT * FROM room_seats WHERE room_id = ? ORDER BY seat_number ASC').all(roomId);
     return res.json({ ok: true, seats });
+  });
+
+  // Participant self-vacate: only the account occupying a cast seat can vacate it.
+  router.post('/:id/leave', requireAuth, leaveAccountLimiter, (req, res) => {
+    const roomId = Number(req.params.id);
+    const room = getLiveRoomOrRespond(roomId, res);
+    if (!room) return;
+
+    const seat = db.prepare(`
+      SELECT * FROM room_seats
+      WHERE room_id = ? AND user_id = ? AND seat_number > 1 AND occupant_type = 'participant'
+    `).get(roomId, req.user.id);
+    if (!seat) {
+      return res.json({ ok: true, already_left: true, seat_number: null });
+    }
+
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const roomNow = db.prepare('SELECT * FROM rooms WHERE id = ?').get(roomId);
+      if (!roomNow || isRoomExpired(roomNow)) {
+        db.exec('ROLLBACK');
+        expireElapsedRooms(db, broadcastToRoom);
+        return res.status(410).json({ error: 'Live room not found or episode has ended.' });
+      }
+
+      const vacated = db.prepare(`
+        UPDATE room_seats
+        SET occupant_type = 'empty', user_id = NULL, character_id = NULL,
+            character_name_snapshot = '', character_avatar_snapshot = '', joined_at = NULL
+        WHERE id = ? AND user_id = ? AND occupant_type = 'participant' AND seat_number > 1
+      `).run(seat.id, req.user.id);
+      if (vacated.changes !== 1) {
+        db.exec('ROLLBACK');
+        return res.status(409).json({ error: 'This cast seat is no longer occupied by you.' });
+      }
+
+      db.prepare(`
+        INSERT INTO room_spectators (room_id, user_id, status, is_muted)
+        VALUES (?, ?, 'preview', ?)
+        ON CONFLICT(room_id, user_id) DO UPDATE SET is_muted = excluded.is_muted
+      `).run(roomId, req.user.id, seat.is_muted ? 1 : 0);
+
+      const characterName = String(seat.character_name_snapshot || 'A participant').trim();
+      db.prepare(`
+        INSERT INTO room_messages (
+          room_id, sender_user_id, sender_character_id, sender_type,
+          character_name_snapshot, character_avatar_snapshot, role_name_snapshot,
+          masked_content, original_content
+        )
+        VALUES (?, ?, NULL, 'system', ?, ?, ?, ?, ?)
+      `).run(
+        roomId,
+        req.user.id,
+        characterName,
+        String(seat.character_avatar_snapshot || ''),
+        String(seat.role_name || ''),
+        `${characterName} left the cast seat.`,
+        `${characterName} left the cast seat.`
+      );
+      db.exec('COMMIT');
+    } catch (err) {
+      try { db.exec('ROLLBACK'); } catch {}
+      throw err;
+    }
+
+    const publicDeparture = {
+      id: `departure-${roomId}-${Date.now()}`,
+      room_id: roomId,
+      sender_type: 'system',
+      character_name_snapshot: 'System',
+      role_name_snapshot: '',
+      content: `${String(seat.character_name_snapshot || 'A participant').trim()} left the cast seat.`,
+      media: null,
+      created_at: new Date().toISOString()
+    };
+    try {
+      broadcastToRoom(roomId, 'new_message', publicDeparture);
+    } catch {}
+    try {
+      broadcastToRoom(roomId, 'room_updated', { roomId });
+    } catch {}
+    return res.json({ ok: true, seat_number: seat.seat_number });
   });
 
   router.post('/:id/ws-ticket', requireAuth, (req, res) => {
@@ -906,6 +1024,11 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     if (!seat) return res.status(404).json({ error: 'Participant seat not found.' });
     const muteVal = seat.is_muted ? 0 : 1;
     db.prepare('UPDATE room_seats SET is_muted = ? WHERE id = ?').run(muteVal, seat.id);
+    db.prepare(`
+      INSERT INTO room_spectators (room_id, user_id, status, is_muted)
+      VALUES (?, ?, 'preview', ?)
+      ON CONFLICT(room_id, user_id) DO UPDATE SET is_muted = excluded.is_muted
+    `).run(roomId, targetUserId, muteVal);
     broadcastToRoom(roomId, 'room_updated', { roomId });
     return res.json({ ok: true, is_muted: Boolean(muteVal) });
   });
