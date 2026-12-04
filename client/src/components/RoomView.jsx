@@ -77,6 +77,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
   const chatContainerRef = useRef(null);
   const fileInputRef = useRef(null);
+  const roomFetchSequenceRef = useRef(0);
   const translationCacheRef = useRef(new Set());
   const translationRunRef = useRef(0);
   const targetLanguage = appLanguage.split('-')[0].toLowerCase();
@@ -89,13 +90,16 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   );
 
   const fetchRoom = useCallback(async () => {
+    const requestId = ++roomFetchSequenceRef.current;
     try {
       const res = await apiFetch(`/api/rooms/${roomId}`);
+      if (requestId !== roomFetchSequenceRef.current) return;
       setData(res);
       setSceneMood(res.room.active_scene_mood || '');
       setPreviewSecs(res.viewer_state?.preview_seconds_remaining ?? null);
       setError('');
     } catch (err) {
+      if (requestId !== roomFetchSequenceRef.current) return;
       setError(err.message);
     } finally {
       setLoading(false);
@@ -657,7 +661,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                     }}
                     className="mt-1.5 rounded-md border border-rose-400/30 bg-rose-500/15 px-2 py-1 text-[9px] font-semibold text-rose-200 hover:bg-rose-500/25"
                   >
-                    Leave Seat
+                    {t('room.leave')}
                   </button>
                 )}
 
@@ -1262,8 +1266,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             tabIndex={-1}
             className="w-full max-w-sm rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-3"
           >
-            <h3 id="leave-seat-dialog-title" className="font-semibold text-white">Leave this cast seat?</h3>
-            <p className="text-xs text-slate-300">Your seat will become available. You can join again later if it is still open.</p>
+            <h3 id="leave-seat-dialog-title" className="font-semibold text-white">{t('room.leaveConfirmTitle')}</h3>
+            <p className="text-xs text-slate-300">{t('room.leaveConfirmDescription')}</p>
             <div className="flex gap-2">
               <button
                 type="button"
@@ -1278,7 +1282,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 disabled={leavingSeat}
                 className="flex-1 rounded-xl bg-rose-600 py-2 text-xs font-semibold text-white disabled:opacity-60"
               >
-                {leavingSeat ? 'Leaving...' : 'Leave Seat'}
+                {leavingSeat ? t('room.leaving') : t('room.leave')}
               </button>
             </div>
           </div>

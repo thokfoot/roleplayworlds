@@ -519,7 +519,8 @@ test('End-to-end Roleplay Worlds API: auth, 6-seat room, masking + silent alert,
       method: 'POST',
       token: masterToken
     });
-    assert.equal(foreignLeave.status, 404);
+    assert.equal(foreignLeave.status, 200);
+    assert.equal(foreignLeave.data.already_left, true);
 
     const rejoinRes = await api(srv.baseUrl, '/api/rooms/1/join-cast', {
       method: 'POST',
@@ -527,6 +528,34 @@ test('End-to-end Roleplay Worlds API: auth, 6-seat room, masking + silent alert,
       body: { seat_number: 2, character_id: charId }
     });
     assert.equal(rejoinRes.status, 200);
+    const episodesAfterRejoin = srv.db.prepare('SELECT episodes_played FROM characters WHERE id = ?').get(charId).episodes_played;
+
+    const muteRes = await api(srv.baseUrl, '/api/rooms/1/moderation/mute', {
+      method: 'POST',
+      token: masterToken,
+      body: { user_id: userLogin.data.user.id }
+    });
+    assert.equal(muteRes.status, 200);
+    const leaveMuted = await api(srv.baseUrl, '/api/rooms/1/leave', {
+      method: 'POST',
+      token: userToken
+    });
+    assert.equal(leaveMuted.status, 200);
+    const rejoinMuted = await api(srv.baseUrl, '/api/rooms/1/join-cast', {
+      method: 'POST',
+      token: userToken,
+      body: { seat_number: 2, character_id: charId }
+    });
+    assert.equal(rejoinMuted.status, 200);
+    assert.equal(srv.db.prepare('SELECT is_muted FROM room_seats WHERE room_id = 1 AND seat_number = 2').get().is_muted, 1);
+    assert.equal(srv.db.prepare('SELECT episodes_played FROM characters WHERE id = ?').get(charId).episodes_played, episodesAfterRejoin);
+
+    const unmuteRes = await api(srv.baseUrl, '/api/rooms/1/moderation/mute', {
+      method: 'POST',
+      token: masterToken,
+      body: { user_id: userLogin.data.user.id }
+    });
+    assert.equal(unmuteRes.status, 200);
 
     // 5. Send 5 masked-word hits -> message delivers cleanly with masking, no popup/error, and triggers Silent Admin Alert!
     const msgRes = await api(srv.baseUrl, '/api/rooms/1/messages', {
