@@ -42,6 +42,12 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     keyGenerator: (req) => `leave:user:${req.user?.id || getClientIp(req)}`,
     message: 'Too many leave requests. Please wait a moment.'
   });
+  const joinAccountLimiter = createRateLimiter({
+    windowMs: 60 * 1000,
+    max: 10,
+    keyGenerator: (req) => `join:user:${req.user?.id || getClientIp(req)}`,
+    message: 'Too many seat join attempts. Please wait a moment.'
+  });
 
   function getLiveRoomOrRespond(roomId, res) {
     const room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(roomId);
@@ -372,7 +378,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
   });
 
   // Join an empty cast seat (only requires no payment if room.cast_price_inr === 0; paid seats use /api/payments/checkout)
-  router.post('/:id/join-cast', requireAuth, (req, res) => {
+  router.post('/:id/join-cast', requireAuth, joinAccountLimiter, (req, res) => {
     const roomId = Number(req.params.id);
     const seatNumber = Number(req.body.seat_number);
     const characterId = Number(req.body.character_id);
