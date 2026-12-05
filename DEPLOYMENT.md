@@ -21,6 +21,19 @@ This repo supports two topologies. Both are automated by the workflows in `.gith
    - `PORT` (default 4000)
 5. Schedule `npm run backup` (or call `node server/scripts/backup-db.mjs`) on the host daily; snapshots go to `server/data/backups/` with retention `BACKUP_KEEP` (default 14).
 
+### Render (Blueprint or dashboard)
+`render.yaml` deploys the single container (API + WebSocket + built PWA) on the Starter plan
+with a 1 GB disk at `/data`. Blueprints cannot store secrets, so `CLIENT_ORIGIN`, `JWT_SECRET`,
+`BACKUP_ENCRYPTION_KEY`, `TELEGRAM_*`, `RESEND_API_KEY` and `OTP_EMAIL_FROM` are prompted at
+creation (`sync: false`) — take their values from your local `server/.env`.
+
+- Health check path: `/api/health`; the service must stay on one instance (SQLite + in-memory WebSocket hub).
+- `CLIENT_ORIGIN` must be the service's public URL (`https://<service>.onrender.com`), not localhost.
+- Disks are mounted root-owned, so `docker-entrypoint.sh` chowns `/data` and then drops to the `node` user.
+- After the first successful deploy, register the Telegram webhook against that URL:
+  `CLIENT_ORIGIN=https://<service>.onrender.com npm --prefix server run telegram:webhook`
+- Free plan has no disk and sleeps after idle time; use Starter or larger for real data.
+
 ## Option B: Cloudflare Pages (Frontend PWA) + API Server + Supabase
 1. **Frontend on Cloudflare Pages** — automated by `.github/workflows/deploy-pages.yml`:
    - Repo secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`

@@ -1,0 +1,62 @@
+# Render Blueprint for Roleplay Worlds (single container: API + WebSocket + built PWA).
+# Dashboard: New > Blueprint > pick this repo. Secrets are prompted at creation
+# (sync: false) because they must never live in git.
+services:
+  - type: web
+    name: roleplay-worlds
+    runtime: docker
+    plan: starter
+    region: oregon
+    branch: thokfoot-batch-1-security-concurrency
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    disk:
+      name: rw-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "4000"
+      - key: DB_PATH
+        value: /data/roleplay.sqlite
+      - key: TEMP_UPLOAD_DIR
+        value: /data/temp
+      - key: APPROVED_MEDIA_DIR
+        value: /data/approved
+      - key: BACKUP_DIR
+        value: /data/backups
+      - key: BACKUP_KEEP
+        value: "14"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: DEMO_OTP_MODE
+        value: "false"
+      - key: AUTH_MODE
+        value: otp_webhook
+      - key: PAYMENT_MODE
+        value: disabled
+      - key: MEDIA_UPLOADS_ENABLED
+        value: "false"
+      - key: MEDIA_SCANNER_MODE
+        value: local_heuristic
+      # Values below come from the local server/.env file; paste them in the
+      # Render prompt so they stay out of the repository.
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: BACKUP_ENCRYPTION_KEY
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_BOT_USERNAME
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: OTP_EMAIL_FROM
+        sync: false
