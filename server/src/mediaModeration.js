@@ -150,8 +150,20 @@ export function cleanupOrphanedTempFiles(db, {
   for (const entry of fs.readdirSync(config.tempUploadDir, { withFileTypes: true })) {
     if (!entry.isFile() || referenced.has(entry.name)) continue;
     const filePath = path.join(config.tempUploadDir, entry.name);
-    if (fs.statSync(filePath).mtimeMs >= cutoff) continue;
-    fs.unlinkSync(filePath);
+    // Another sweep/process can remove the file between readdir and stat.
+    let stat = null;
+    try {
+      stat = fs.statSync(filePath);
+    } catch (err) {
+      if (err?.code !== 'ENOENT') throw err;
+    }
+    if (!stat || stat.mtimeMs >= cutoff) continue;
+    try {
+      fs.unlinkSync(filePath);
+    } catch (err) {
+      if (err?.code !== 'ENOENT') throw err;
+      continue;
+    }
     removed.push(entry.name);
   }
 
@@ -163,8 +175,19 @@ export function cleanupOrphanedTempFiles(db, {
   for (const entry of fs.readdirSync(config.approvedMediaDir, { withFileTypes: true })) {
     if (!entry.isFile() || !/^med_[A-Za-z0-9._-]+$/.test(entry.name) || approvedMediaReferences.has(entry.name)) continue;
     const filePath = path.join(config.approvedMediaDir, entry.name);
-    if (fs.statSync(filePath).mtimeMs >= cutoff) continue;
-    fs.unlinkSync(filePath);
+    let stat = null;
+    try {
+      stat = fs.statSync(filePath);
+    } catch (err) {
+      if (err?.code !== 'ENOENT') throw err;
+    }
+    if (!stat || stat.mtimeMs >= cutoff) continue;
+    try {
+      fs.unlinkSync(filePath);
+    } catch (err) {
+      if (err?.code !== 'ENOENT') throw err;
+      continue;
+    }
     removed.push(entry.name);
   }
   return removed;

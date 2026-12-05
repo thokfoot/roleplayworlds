@@ -1,0 +1,117 @@
+import { ArrowRight, ChevronLeft, Clock, Sparkles, Users } from 'lucide-react';
+import { useI18n } from '../i18n/I18nProvider.jsx';
+import { getWorldArtUrl } from '../lib/art';
+
+export function SectionHeading({ index, eyebrow, title, subtitle, action, id, className = '' }) {
+  return (
+    <div className={`flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between ${className}`}>
+      <div className="min-w-0">
+        <p className="rw-eyebrow text-[10px] tracking-[0.18em]">
+          <span className="rw-eyebrow-rule" aria-hidden="true" />
+          {index ? <span className="hidden text-ivory/35 sm:inline">{index}</span> : null}
+          <span className="truncate">{eyebrow}</span>
+        </p>
+        <h2 id={id} className="rw-display mt-2 text-[1.7rem] leading-none text-ivory sm:mt-2.5 sm:text-[clamp(1.9rem,3.6vw,2.9rem)] sm:leading-[0.98]">
+          {title}
+        </h2>
+        {subtitle ? <p className="mt-2 line-clamp-2 max-w-xl text-[11px] leading-relaxed text-slate-300 sm:text-sm">{subtitle}</p> : null}
+      </div>
+      {action ? <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">{action}</div> : null}
+    </div>
+  );
+}
+
+export function PageHeader({ eyebrow, title, subtitle, action, backLabel, onBack }) {
+  return (
+    <header className="mb-7">
+      {onBack ? (
+        <button type="button" onClick={onBack} className="rw-btn rw-btn-ghost -ml-2 mb-4 min-h-9 px-2 text-xs text-fuchsia-300">
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          {backLabel}
+        </button>
+      ) : null}
+      <div className="flex flex-wrap items-end justify-between gap-5">
+        <div className="min-w-0">
+          {eyebrow ? (
+            <p className="rw-eyebrow">
+              <span className="rw-eyebrow-rule" aria-hidden="true" />
+              {eyebrow}
+            </p>
+          ) : null}
+          <h1 className="rw-display mt-2.5 text-[clamp(2rem,4.4vw,3.4rem)] text-ivory">{title}</h1>
+          {subtitle ? <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-slate-300">{subtitle}</p> : null}
+        </div>
+        {action ? <div className="flex flex-wrap items-center gap-2">{action}</div> : null}
+      </div>
+    </header>
+  );
+}
+
+export function WorldCard({ world, live = false, onOpen }) {
+  const { t } = useI18n();
+
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(world.id)}
+      className="rw-card rw-card-lift group flex h-full w-full flex-col overflow-hidden text-left"
+    >
+      <span className="rw-sheen relative block aspect-[16/10] w-full overflow-hidden border-b border-line/70" style={{ background: world.backdrop_gradient }}>
+        {world.slug ? (
+          <img
+            src={getWorldArtUrl(world.slug)}
+            alt=""
+            loading="lazy"
+            onError={(e) => { e.currentTarget.style.display = 'none'; }}
+            className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
+          />
+        ) : null}
+        <span className="absolute inset-0 bg-gradient-to-t from-[#0f0b1a] via-transparent to-transparent" />
+        <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-fuchsia-100 backdrop-blur-md">
+          <Sparkles className="h-3 w-3" aria-hidden="true" />
+          {world.category}
+        </span>
+        {live ? (
+          <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-300/45 bg-emerald-600/35 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white backdrop-blur-md">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-200" aria-hidden="true" />
+            {t('explore.liveTag')}
+          </span>
+        ) : null}
+      </span>
+
+      <span className="flex flex-1 flex-col gap-2 p-4">
+        <span className="rw-display block text-[1.3rem] leading-tight text-ivory line-clamp-2">{world.title}</span>
+        {world.description ? (
+          <span className="block text-[13px] leading-relaxed text-slate-300 line-clamp-2">{world.description}</span>
+        ) : null}
+
+        <span className="mt-auto flex items-center justify-between gap-2 pt-2">
+          <span className="flex min-w-0 items-center gap-3 text-[11px] font-medium text-slate-300">
+            <span className="inline-flex items-center gap-1">
+              <Clock className="h-3.5 w-3.5 text-ember" aria-hidden="true" />
+              {t('hero.h0')}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Users className="h-3.5 w-3.5 text-fuchsia-300" aria-hidden="true" />
+              {t('worlds.castRoles', { count: world.roles?.length || 5 })}
+            </span>
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/20 bg-white/[0.07] px-3 py-1.5 text-[11px] font-semibold text-ivory transition group-hover:border-fuchsia-400/50 group-hover:bg-fuchsia-500/25">
+            {t('worlds.exploreStory')}
+            <ArrowRight className="h-3 w-3" aria-hidden="true" />
+          </span>
+        </span>
+      </span>
+    </button>
+  );
+}
+
+export function EmptyState({ title, description, action }) {
+  return (
+    <div className="rw-card-inset px-6 py-12 text-center">
+      <p className="text-sm font-semibold text-ivory">{title}</p>
+      {description ? <p className="mx-auto mt-1.5 max-w-sm text-xs text-slate-300">{description}</p> : null}
+      {action ? <div className="mt-5 flex justify-center">{action}</div> : null}
+    </div>
+  );
+}

@@ -1,0 +1,23 @@
+# Keep secrets and local state out of the image build context.
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+.git
+.github
+supabase
+docs
+
+**/node_modules
+client/dist
+
+server/data
+server/storage
+**/*.sqlite
+**/*.sqlite-*
+**/*.enc
+**/*.log
+.DS_Store

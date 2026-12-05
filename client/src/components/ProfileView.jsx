@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, CheckCircle2, Clock, Lock, ShieldCheck, Upload, XCircle } from 'lucide-react';
 import { apiFetch, resolveMediaUrl } from '../api';
+import { PageHeader } from './ui';
 
 export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
   const [displayName, setDisplayName] = useState(currentUser?.display_name || '');
@@ -104,145 +105,158 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
 
   if (!currentUser) return null;
 
-  return (
-    <div className="max-w-3xl mx-auto space-y-5">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-bold text-white">Profile & Photo</h2>
-        </div>
-        {onBack && (
-          <button
-            onClick={onBack}
-            className="min-h-11 shrink-0 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-slate-200 hover:bg-white/[0.08]"
-          >
-            Back
-          </button>
-        )}
-      </div>
+  const statusChip = latestRequest ? {
+    pending: { icon: Clock, label: 'Pending Admin Approval', className: 'border-amber-400/30 bg-amber-500/10 text-amber-200' },
+    approved: { icon: CheckCircle2, label: 'Approved', className: 'border-emerald-400/30 bg-emerald-500/10 text-emerald-200' },
+    rejected: { icon: XCircle, label: 'Rejected', className: 'border-rose-400/30 bg-rose-500/10 text-rose-200' }
+  }[latestRequest.status] : null;
 
-      {error && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200">
+  return (
+    <div className="mx-auto max-w-4xl">
+      <PageHeader
+        eyebrow="Account"
+        title="Profile & Photo"
+        subtitle="Your public face in the lobby, and the private details that stay yours."
+        backLabel="Back"
+        onBack={onBack}
+      />
+
+      {error ? (
+        <div className="mb-5 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
           {error}
         </div>
-      )}
+      ) : null}
 
-      {/* Privacy & Scope Notice */}
-      <div className="flex items-start gap-2.5 rounded-2xl border border-cyan-500/25 bg-cyan-500/10 p-3.5 text-xs text-cyan-100">
-        <Lock className="h-4 w-4 text-cyan-300 shrink-0 mt-0.5" />
+      {/* Identity card */}
+      <section className="rw-card mb-5 flex flex-col gap-5 p-6 sm:flex-row sm:items-center">
+        <div className="relative shrink-0">
+          <img
+            src={localPreview || resolveMediaUrl(currentUser.avatar_url)}
+            alt={currentUser.display_name}
+            className="h-24 w-24 rounded-full bg-slate-800 object-cover ring-2 ring-fuchsia-400/40"
+          />
+          <span className="absolute -bottom-1 -right-1 rounded-full bg-fuchsia-600 p-2 ring-2 ring-[#0f0b1a]">
+            <Camera className="h-3.5 w-3.5 text-white" aria-hidden="true" />
+          </span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <h2 className="rw-display text-3xl leading-tight text-ivory">{currentUser.display_name}</h2>
+          <p className="text-xs text-slate-300">@{currentUser.username}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="rw-badge border border-fuchsia-400/30 bg-fuchsia-500/10 text-fuchsia-200">
+              {currentUser.role}
+            </span>
+            <span className="rw-badge border border-white/10 bg-white/[0.04] text-slate-300">
+              <ShieldCheck className="h-2.5 w-2.5" aria-hidden="true" />
+              Verified account
+            </span>
+          </div>
+          {bio ? <p className="mt-3 max-w-lg text-xs leading-relaxed text-slate-300">{bio}</p> : null}
+        </div>
+      </section>
+
+      <div className="mb-5 flex items-start gap-3 rounded-2xl border border-cyan-500/25 bg-cyan-500/[0.08] p-4">
+        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
         <div>
-          <div className="font-semibold text-white">Photo privacy</div>
-          <p className="mt-0.5 text-[11px] text-cyan-200/90">
+          <div className="text-xs font-bold text-white">Photo privacy</div>
+          <p className="mt-0.5 text-[11px] leading-relaxed text-cyan-100/85">
             New photos need admin approval. Your profile photo stays private in rooms; only your character portrait appears in seats and chat.
           </p>
         </div>
       </div>
 
       <div className="grid gap-5 md:grid-cols-2">
-        {/* Upload Profile Photo Card */}
-        <form onSubmit={handleUploadSubmit} className="rounded-2xl border border-white/10 bg-slate-900 p-5 space-y-4">
-          <div className="flex items-center gap-3.5">
-            <div className="relative">
-              <img
-                src={localPreview || resolveMediaUrl(currentUser.avatar_url)}
-                alt={currentUser.display_name}
-                className="h-20 w-20 rounded-full object-cover bg-slate-800 ring-2 ring-fuchsia-500/40"
-              />
-              <span className="absolute -bottom-1 -right-1 rounded-full bg-fuchsia-600 p-1.5 ring-2 ring-slate-900">
-                <Camera className="h-3.5 w-3.5 text-white" />
-              </span>
-            </div>
-            <div className="min-w-0">
-              <div className="font-bold text-white text-sm truncate">{currentUser.display_name}</div>
-              <div className="text-xs text-slate-400">@{currentUser.username}</div>
-              <span className="mt-1 inline-block rounded-full bg-fuchsia-500/15 border border-fuchsia-500/30 px-2 py-0.5 text-[10px] font-semibold uppercase text-fuchsia-200">
-                {currentUser.role}
-              </span>
-            </div>
+        {/* Profile photo */}
+        <form onSubmit={handleUploadSubmit} className="rw-card flex flex-col gap-4 p-5">
+          <div>
+            <p className="rw-eyebrow">
+              <span className="rw-eyebrow-rule" aria-hidden="true" />
+              Portrait
+            </p>
+            <h3 className="rw-display mt-1.5 text-2xl text-ivory">Change your photo</h3>
           </div>
 
-          <div className="space-y-2">
-            <label className="block text-xs font-medium text-slate-300">
-              Choose Profile Image (PNG, JPG, WebP • Max 2 MB)
-            </label>
+          <label className="block cursor-pointer">
+            <span className="rw-label">Profile image (PNG, JPG, WebP · max 2 MB)</span>
             <input
               ref={fileInputRef}
               type="file"
               accept="image/png,image/jpeg,image/webp"
               onChange={handleFileChange}
-              className="block w-full text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-white/20"
+              className="block w-full text-xs text-slate-300 file:mr-3 file:rounded-full file:border-0 file:bg-white/10 file:px-3.5 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-white/20"
             />
-          </div>
+          </label>
 
           <button
             type="submit"
             disabled={!selectedFile || uploading}
-            className="min-h-11 w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-fuchsia-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-fuchsia-500 disabled:opacity-45"
+            className="rw-btn rw-btn-primary w-full text-xs"
           >
-            <Upload className="h-3.5 w-3.5" />
-            {uploading ? 'Uploading...' : 'Submit for approval'}
+            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+            {uploading ? 'Uploading…' : 'Submit for approval'}
           </button>
 
-          {latestRequest && (
-            <div className="rounded-xl border border-white/10 bg-slate-950 p-3 text-[11px] space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400">Latest Upload</span>
-                {latestRequest.status === 'pending' && (
-                  <span className="inline-flex items-center gap-1 font-semibold text-amber-300">
-                    <Clock className="h-3 w-3" /> Pending Admin Approval
+          {latestRequest ? (
+            <div className="rw-card-inset space-y-1.5 p-3.5 text-[11px]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-slate-300">Latest upload</span>
+                {statusChip ? (
+                  <span className={`rw-badge border ${statusChip.className}`}>
+                    <statusChip.icon className="h-2.5 w-2.5" aria-hidden="true" />
+                    {statusChip.label}
                   </span>
-                )}
-                {latestRequest.status === 'approved' && (
-                  <span className="inline-flex items-center gap-1 font-semibold text-emerald-300">
-                    <CheckCircle2 className="h-3 w-3" /> Approved
-                  </span>
-                )}
-                {latestRequest.status === 'rejected' && (
-                  <span className="inline-flex items-center gap-1 font-semibold text-rose-300">
-                    <XCircle className="h-3 w-3" /> Rejected
-                  </span>
-                )}
+                ) : null}
               </div>
-              <div className="text-slate-300 truncate">{latestRequest.original_filename}</div>
-              {latestRequest.moderation_notes && (
-                <div className="text-slate-400">{latestRequest.moderation_notes}</div>
-              )}
+              <div className="truncate text-slate-300">{latestRequest.original_filename}</div>
+              {latestRequest.moderation_notes ? (
+                <div className="text-slate-300">{latestRequest.moderation_notes}</div>
+              ) : null}
             </div>
-          )}
+          ) : null}
         </form>
 
-        {/* Account Details Form */}
-        <form onSubmit={handleSaveDetails} className="rounded-2xl border border-white/10 bg-slate-900 p-5 space-y-3 text-xs">
-          <div className="flex items-center gap-2 font-bold text-sm text-white">
-            <ShieldCheck className="h-4 w-4 text-emerald-400" />
-            Profile Details
-          </div>
+        {/* Details */}
+        <form onSubmit={handleSaveDetails} className="rw-card flex flex-col gap-4 p-5">
           <div>
-            <label className="mb-1 block text-slate-300">Display Name</label>
+            <p className="rw-eyebrow">
+              <span className="rw-eyebrow-rule" aria-hidden="true" />
+              Details
+            </p>
+            <h3 className="rw-display mt-1.5 text-2xl text-ivory">About you</h3>
+          </div>
+
+          <div>
+            <label className="rw-label" htmlFor="profile-display-name">Display name</label>
             <input
+              id="profile-display-name"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               maxLength={40}
               required
-              className="min-h-11 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white"
+              className="rw-field"
             />
           </div>
+
           <div>
-            <label className="mb-1 block text-slate-300">Bio</label>
+            <label className="rw-label" htmlFor="profile-bio">Bio</label>
             <textarea
-              rows={4}
+              id="profile-bio"
+              rows={5}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               maxLength={220}
               placeholder="Tell others what kind of Roleplay Worlds you enjoy..."
-              className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white"
+              className="rw-field resize-none"
             />
+            <p className="mt-1.5 text-right text-[10px] text-slate-500">{bio.length}/220</p>
           </div>
+
           <button
             type="submit"
             disabled={savingProfile}
-            className="min-h-11 w-full rounded-xl bg-white/10 px-4 py-2.5 font-semibold text-white hover:bg-white/20 disabled:opacity-50"
+            className="rw-btn rw-btn-quiet mt-auto w-full text-xs"
           >
-            {savingProfile ? 'Saving...' : 'Save Profile Details'}
+            {savingProfile ? 'Saving…' : 'Save profile details'}
           </button>
         </form>
       </div>

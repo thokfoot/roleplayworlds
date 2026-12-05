@@ -5,7 +5,7 @@ import express from 'express';
 import multer from 'multer';
 import { config } from '../config.js';
 import { sanitizeUser, signToken } from '../auth.js';
-import { autoLiftExpiredStatus, createUserWithStarterCharacter } from '../db.js';
+import { autoLiftExpiredStatus, createUserWithStarterCharacter, logSecurityAudit } from '../db.js';
 import { deleteMediaFiles, ensureStorageDirs, inspectProfileImageFile } from '../mediaModeration.js';
 import { createRateLimiter, getClientIp } from '../rateLimit.js';
 
@@ -18,6 +18,7 @@ export function createAuthRoutes(db, { requireAuth }) {
     limits: { fileSize: 2 * 1024 * 1024 }
   });
   const profilePhotoLimiter = createRateLimiter({
+    db,
     windowMs: 15 * 60 * 1000,
     max: 6,
     keyGenerator: (req) => (req.user?.id ? `profimg:user:${req.user.id}` : `profimg:ip:${getClientIp(req)}`),
@@ -26,12 +27,14 @@ export function createAuthRoutes(db, { requireAuth }) {
 
   const normalizePhone = (req) => String(req.body?.phone || '').replace(/\D/g, '').slice(-10);
   const requestOtpIpLimiter = createRateLimiter({
+    db,
     windowMs: 15 * 60 * 1000,
     max: 10,
     keyGenerator: (req) => `reqotp:ip:${getClientIp(req)}`,
     message: 'Too many OTP requests from this IP. Please wait before trying again.'
   });
   const requestOtpPhoneLimiter = createRateLimiter({
+    db,
     windowMs: 15 * 60 * 1000,
     max: 4,
     keyGenerator: (req) => {
@@ -41,12 +44,14 @@ export function createAuthRoutes(db, { requireAuth }) {
     message: 'Too many OTP requests for this phone number. Please wait before trying again.'
   });
   const verifyOtpIpLimiter = createRateLimiter({
+    db,
     windowMs: 15 * 60 * 1000,
     max: 15,
     keyGenerator: (req) => `verotp:ip:${getClientIp(req)}`,
     message: 'Too many OTP verification attempts from this IP. Please wait.'
   });
   const verifyOtpPhoneLimiter = createRateLimiter({
+    db,
     windowMs: 15 * 60 * 1000,
     max: 6,
     keyGenerator: (req) => {
@@ -55,7 +60,18 @@ export function createAuthRoutes(db, { requireAuth }) {
     },
     message: 'Too many OTP verification attempts for this phone number. Please wait.'
   });
+  const appealLimiter = createRateLimiter({
+    db,
+    windowMs: 24 * 60 * 60 * 1000,
+    max: 3,
+    keyGenerator: (req) => {
+      const p = normalizePhone(req);
+      return p.length === 10 ? `appeal:phone:${p}` : null;
+    },
+    message: 'Too many appeals for this number. Please wait before submitting again.'
+  });
   const bypassIpLimiter = createRateLimiter({
+    db,
     windowMs: 15 * 60 * 1000,
     max: 15,
     keyGenerator: (req) => `bypass:ip:${getClientIp(req)}`,
@@ -122,6 +138,12 @@ export function createAuthRoutes(db, { requireAuth }) {
     const code = String(req.body.code || '').trim();
     const { username, display_name, dob_declared, guidelines_accepted, role } = req.body;
 
+    if (String(role || '').trim().toLowerCase() === 'admin') {
+      return res.status(403).json({
+        error: 'Admin accounts cannot be created or signed in through public phone OTP. Use an Admin access code.'
+      });
+    }
+
     if (phone.length !== 10 || !code) {
       return res.status(400).json({ error: 'Phone and OTP code are required.' });
     }
@@ -173,6 +195,70 @@ export function createAuthRoutes(db, { requireAuth }) {
     return res.json({ token, user: sanitizeUser(user) });
   });
 
+  // Restricted accounts can appeal without signing in. The OTP proves control
+  // of the phone number; the appeal itself never grants a session token.
+  router.post('/appeal', appealLimiter, verifyOtpIpLimiter, verifyOtpPhoneLimiter, (req, res) => {
+    const phone = normalizePhone(req);
+    const code = String(req.body.code || '').trim();
+    const message = String(req.body.message || '').trim().slice(0, 1000);
+    if (phone.length !== 10 || !code) {
+      return res.status(400).json({ error: 'Phone and OTP code are required.' });
+    }
+    if (message.length < 20) {
+      return res.status(400).json({ error: 'Describe the situation in at least 20 characters.' });
+    }
+
+    const otpRow = db.prepare(`
+      SELECT * FROM otp_codes
+      WHERE phone = ? AND code = ? AND used = 0 AND expires_at > ?
+      ORDER BY id DESC LIMIT 1
+    `).get(phone, code, new Date().toISOString());
+    if (!otpRow) return res.status(400).json({ error: 'Invalid or expired OTP.' });
+
+    const user = db.prepare('SELECT * FROM users WHERE phone = ?').get(phone);
+    if (!user) return res.status(404).json({ error: 'No account is linked to this number.' });
+    if (user.account_status === 'active') {
+      return res.status(409).json({ error: 'This account is active; no appeal is needed.' });
+    }
+    const openAppeal = db.prepare(`
+      SELECT id FROM account_appeals
+      WHERE user_id = ? AND status IN ('pending','under_review')
+    `).get(user.id);
+    if (openAppeal) {
+      return res.status(409).json({ error: 'You already have an appeal under review.' });
+    }
+
+    db.prepare('UPDATE otp_codes SET used = 1 WHERE id = ?').run(otpRow.id);
+    const info = db.prepare('INSERT INTO account_appeals (user_id, message) VALUES (?, ?)')
+      .run(user.id, message);
+    const appealId = Number(info.lastInsertRowid);
+
+    const admins = db.prepare("SELECT id FROM users WHERE role = 'admin' AND account_status = 'active'").all();
+    for (const admin of admins) {
+      db.prepare(`
+        INSERT INTO notifications (user_id, kind, title, body)
+        VALUES (?, 'appeal_received', 'Account appeal received', ?)
+      `).run(admin.id, `${user.username} appealed a ${user.account_status} restriction (#APL-${appealId}).`);
+    }
+
+    logSecurityAudit(db, {
+      actorUserId: user.id,
+      scope: 'account',
+      action: 'appeal_submitted',
+      target: `user#${user.id}`,
+      reason: `Appeal #${appealId}`
+    });
+
+    return res.status(201).json({
+      ok: true,
+      appeal: {
+        id: appealId,
+        status: 'pending',
+        created_at: new Date().toISOString()
+      }
+    });
+  });
+
   // Demo quick-login for local testing / evaluation (strictly disabled in production & invite-only mode)
   router.post('/demo-login', (req, res) => {
     if (config.isProduction || config.authMode !== 'demo' || !config.demoOtpMode) {
@@ -214,6 +300,10 @@ export function createAuthRoutes(db, { requireAuth }) {
     const found = db.prepare('SELECT * FROM users WHERE id = ?').get(row.target_user_id);
     if (!found) {
       return res.status(404).json({ error: 'Target account no longer exists.' });
+    }
+
+    if (String(req.body.as_role || '').trim().toLowerCase() === 'admin' && found.role !== 'admin') {
+      return res.status(403).json({ error: 'This access code is not authorized for Admin sign-in.' });
     }
 
     const user = autoLiftExpiredStatus(db, found);

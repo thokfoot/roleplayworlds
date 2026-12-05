@@ -34,32 +34,32 @@ export function RoomsManagementView({ adminRooms, showEnded = false, onReload, o
 
   return (
     <div className="space-y-4 text-xs">
-      <div className="rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-3">
+      <div className="rounded-2xl border border-white/10 bg-[#0f0b1a] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 font-bold text-white text-sm">
             <DoorOpen className="h-4 w-4 text-fuchsia-300" />
             {showEnded ? 'Room History' : 'Live Room Queue'}
           </div>
         <div className="relative w-full sm:w-56">
-            <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-2" />
+            <Search className="h-3.5 w-3.5 text-slate-300 absolute left-3 top-2" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search code, title, master..."
-            className="min-h-11 w-full rounded-xl border border-white/10 bg-slate-950 pl-8 pr-3 py-1.5 text-white"
+            className="min-h-11 w-full rounded-xl border border-white/10 bg-[#090612] pl-8 pr-3 py-1.5 text-white"
             />
           </div>
         </div>
 
         {visibleRooms.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/10 bg-slate-950/60 p-6 text-center text-slate-400">
+          <div className="rounded-xl border border-dashed border-white/10 bg-[#090612]/60 p-6 text-center text-slate-300">
             {showEnded ? 'No ended rooms recorded.' : 'No rooms are currently live.'}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-white/10 text-[11px] text-slate-400">
+                <tr className="border-b border-white/10 text-[11px] text-slate-300">
                   <th className="py-2 pr-3 font-medium">Room ID & Title</th>
                   <th className="py-2 pr-3 font-medium">Master</th>
                   <th className="py-2 pr-3 font-medium">Status</th>
@@ -80,7 +80,7 @@ export function RoomsManagementView({ adminRooms, showEnded = false, onReload, o
                     <td className="py-2.5 pr-3 text-slate-300">@{rm.master_username}</td>
                     <td className="py-2.5 pr-3">
                       <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
-                        rm.status === 'live' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-800 text-slate-400'
+                        rm.status === 'live' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-800 text-slate-300'
                       }`}>
                         {rm.status}
                       </span>
@@ -113,54 +113,54 @@ export function RoomsManagementView({ adminRooms, showEnded = false, onReload, o
             aria-modal="true"
             aria-labelledby="admin-room-drawer-title"
             tabIndex={-1}
-            className="h-full max-h-dvh w-full max-w-lg bg-slate-950 border-l border-white/10 p-5 overflow-y-auto space-y-5 shadow-2xl"
+            className="h-full max-h-dvh w-full max-w-lg bg-[#090612] border-l border-white/10 p-5 overflow-y-auto space-y-5 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-2 border-b border-white/10 pb-3">
               <div>
                 <div className="font-mono text-xs text-fuchsia-300">{selectedRoom.code}</div>
                 <h3 id="admin-room-drawer-title" className="text-base font-bold text-white">{selectedRoom.title}</h3>
-                <div className="text-[11px] text-slate-400">
+                <div className="text-[11px] text-slate-300">
                   Master @{selectedRoom.master_username} • Status: {selectedRoom.status}
                 </div>
               </div>
-              <button type="button" data-dialog-initial-focus onClick={() => setSelectedRoomId(null)} aria-label="Close room details" className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white">
+              <button type="button" data-dialog-initial-focus onClick={() => setSelectedRoomId(null)} aria-label="Close room details" className="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white">
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             {/* Room Pricing & Access Settings */}
-            <div className="rounded-xl border border-white/10 bg-slate-900 p-4 space-y-3">
+            <div className="rounded-xl border border-white/10 bg-[#0f0b1a] p-4 space-y-3">
               <div className="font-semibold text-white">Room Pricing & Access Settings</div>
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[10px] text-slate-400 mb-1">Cast ₹</label>
+                  <label className="block text-[10px] text-slate-300 mb-1">Cast ₹</label>
                   <input
                     type="number"
                     min={0}
                     max={999}
                     value={draft.cast_price_inr}
                     onChange={(e) => setDraft((d) => ({ ...d, cast_price_inr: Number(e.target.value) }))}
-                    className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-1.5 text-white"
+                    className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-1.5 text-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-slate-400 mb-1">Spectator ₹</label>
+                  <label className="block text-[10px] text-slate-300 mb-1">Spectator ₹</label>
                   <input
                     type="number"
                     min={0}
                     max={499}
                     value={draft.spectator_price_inr}
                     onChange={(e) => setDraft((d) => ({ ...d, spectator_price_inr: Number(e.target.value) }))}
-                    className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-1.5 text-white"
+                    className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-1.5 text-white"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-[10px] text-slate-400 mb-1">Access Mode</label>
+                <label className="block text-[10px] text-slate-300 mb-1">Access Mode</label>
                 <select
                   value={draft.spectator_access}
                   onChange={(e) => setDraft((d) => ({ ...d, spectator_access: e.target.value }))}
-                  className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white"
+                  className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2 text-white"
                 >
                   <option value="open_preview">5-Min Free Preview</option>
                   <option value="approval_only">Approval Only</option>
@@ -178,14 +178,14 @@ export function RoomsManagementView({ adminRooms, showEnded = false, onReload, o
             </div>
 
             {/* Seat Management */}
-            <div className="rounded-xl border border-white/10 bg-slate-900 p-4 space-y-2.5">
+            <div className="rounded-xl border border-white/10 bg-[#0f0b1a] p-4 space-y-2.5">
               <div className="font-semibold text-white">Seat Management</div>
               <div className="space-y-1.5">
                 {selectedRoom.seats?.filter((s) => s.seat_number > 1).map((s) => (
-                  <div key={s.id} className="flex items-center justify-between rounded-xl border border-white/10 bg-slate-950 px-3 py-2">
+                  <div key={s.id} className="flex items-center justify-between rounded-xl border border-white/10 bg-[#090612] px-3 py-2">
                     <div>
                       <div className="font-medium text-white">#{s.seat_number} {s.role_name}</div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="text-[11px] text-slate-300">
                         {s.character_name_snapshot || s.occupant_type}
                       </div>
                     </div>

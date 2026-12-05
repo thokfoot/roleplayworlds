@@ -49,22 +49,19 @@ export async function apiFetch(path, options = {}) {
   return data;
 }
 
-export function connectRoomSocket(roomId, onEvent) {
-  let wsBase;
-  if (API_BASE) {
-    wsBase = API_BASE.replace(/^http/, 'ws');
-  } else {
-    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    wsBase = `${proto}//${window.location.host}`;
-  }
+function resolveWsBase() {
+  if (API_BASE) return API_BASE.replace(/^http/, 'ws');
+  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${proto}//${window.location.host}`;
+}
 
+function connectTicketSocket({ ticketPath, query, onEvent, errorMessage }) {
   let ws = null;
   let closed = false;
-  apiFetch(`/api/rooms/${encodeURIComponent(roomId)}/ws-ticket`, { method: 'POST' })
+  apiFetch(ticketPath, { method: 'POST' })
     .then(({ ticket }) => {
       if (closed) return;
-      const url = `${wsBase}/ws?roomId=${encodeURIComponent(roomId)}`;
-      ws = new WebSocket(url, ['rw-ticket', `rw-ticket.${ticket}`]);
+      ws = new WebSocket(`${resolveWsBase()}/ws?${query}`, ['rw-ticket', `rw-ticket.${ticket}`]);
 
       ws.onmessage = (evt) => {
         try {
@@ -73,7 +70,7 @@ export function connectRoomSocket(roomId, onEvent) {
           // Ignore malformed server packets.
         }
       };
-      ws.onerror = () => onEvent({ type: 'connection_error', payload: { error: 'Room connection failed.' } });
+      ws.onerror = () => onEvent({ type: 'connection_error', payload: { error: errorMessage } });
     })
     .catch((err) => {
       if (!closed) onEvent({ type: 'connection_error', payload: { error: err.message } });
@@ -85,4 +82,22 @@ export function connectRoomSocket(roomId, onEvent) {
       if (ws && ws.readyState < WebSocket.CLOSING) ws.close();
     }
   };
+}
+
+export function connectRoomSocket(roomId, onEvent) {
+  return connectTicketSocket({
+    ticketPath: `/api/rooms/${encodeURIComponent(roomId)}/ws-ticket`,
+    query: `roomId=${encodeURIComponent(roomId)}`,
+    onEvent,
+    errorMessage: 'Room connection failed.'
+  });
+}
+
+export function connectSessionSocket(sessionId, onEvent) {
+  return connectTicketSocket({
+    ticketPath: `/api/communities/sessions/${encodeURIComponent(sessionId)}/ws-ticket`,
+    query: `sessionId=${encodeURIComponent(sessionId)}`,
+    onEvent,
+    errorMessage: 'Session connection failed.'
+  });
 }

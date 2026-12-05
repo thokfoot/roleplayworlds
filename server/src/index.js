@@ -14,6 +14,7 @@ import {
 } from './backup.js';
 import { isOffsiteBackupConfigured, uploadEncryptedBackupToOffsite } from './offsiteBackup.js';
 import { cleanupOrphanedTempFiles } from './mediaModeration.js';
+import { startSessionReminderScheduler } from './sessionReminders.js';
 
 try {
   assertProductionConfig();
@@ -23,11 +24,12 @@ try {
 }
 
 const db = getDb();
-let hubRef = { broadcastToRoom: () => {}, disconnectUser: () => {} };
+let hubRef = { broadcastToRoom: () => {}, broadcastToSession: () => {}, disconnectUser: () => {} };
 
 const { app } = createApp({
   db,
   broadcastToRoom: (roomId, eventType, payload) => hubRef.broadcastToRoom(roomId, eventType, payload),
+  broadcastToSession: (sessionId, eventType, payload) => hubRef.broadcastToSession(sessionId, eventType, payload),
   disconnectUser: (userId) => hubRef.disconnectUser(userId)
 });
 
@@ -56,6 +58,9 @@ const mediaCleanupTimer = setInterval(() => {
   }
 }, 24 * 60 * 60 * 1000);
 if (typeof mediaCleanupTimer.unref === 'function') mediaCleanupTimer.unref();
+
+// Reminder sweep: notify active community members shortly before a session starts.
+const sessionReminderTimer = startSessionReminderScheduler(db, { intervalMs: 60_000 });
 
 // Automated WAL-safe SQLite backups with integrity check & retention
 let backupTimer = null;
@@ -102,8 +107,16 @@ if (config.dbPath && config.dbPath !== ':memory:') {
 
 function shutdown() {
   clearInterval(expiryTimer);
+  clearInterval(sessionReminderTimer);
   if (backupTimer) clearInterval(backupTimer);
-  server.close(() => process.exit(0));
+  server.close(() => {
+    try {
+      db.close();
+    } catch {
+      // Exiting anyway; a failed close must not block shutdown.
+    }
+    process.exit(0);
+  });
 }
 process.once('SIGINT', shutdown);
 process.once('SIGTERM', shutdown);

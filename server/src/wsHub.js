@@ -4,6 +4,11 @@ import { autoLiftExpiredStatus } from './db.js';
 import { config } from './config.js';
 import { getRoomContentAccess } from './roomAccess.js';
 
+// One hub serves two channel types:
+//   room:<id>    - Story Worlds episodes (existing behaviour, unchanged)
+//   session:<id> - community group sessions (text chat only)
+// Both require a one-use, channel-scoped ticket and re-check access on every
+// broadcast and heartbeat, so a removed member stops receiving messages fast.
 export function attachWsHub(server, db) {
   const maxPayload = 4 * 1024;
   const maxConnectionsPerIp = 20;
@@ -16,25 +21,24 @@ export function attachWsHub(server, db) {
       return protocols.has('rw-ticket') ? 'rw-ticket' : false;
     }
   });
-  const roomClients = new Map(); // roomId -> Set<ws>
+  const channelClients = new Map(); // channelKey -> Set<ws>
   const userClients = new Map();
   const ipConnections = new Map();
 
-  function addClientToRoom(roomId, ws) {
-    const key = String(roomId);
-    if (!roomClients.has(key)) roomClients.set(key, new Set());
-    roomClients.get(key).add(ws);
-    ws.roomId = key;
+  function addClientToChannel(channelKey, ws) {
+    if (!channelClients.has(channelKey)) channelClients.set(channelKey, new Set());
+    channelClients.get(channelKey).add(ws);
+    ws.channelKey = channelKey;
   }
 
   function removeClient(ws) {
-    if (ws.roomId) {
-      const set = roomClients.get(ws.roomId);
+    if (ws.channelKey) {
+      const set = channelClients.get(ws.channelKey);
       if (set) {
         set.delete(ws);
-        if (set.size === 0) roomClients.delete(ws.roomId);
+        if (set.size === 0) channelClients.delete(ws.channelKey);
       }
-      ws.roomId = null;
+      ws.channelKey = null;
     }
     if (ws.userId) {
       const set = userClients.get(ws.userId);
@@ -52,29 +56,63 @@ export function attachWsHub(server, db) {
     }
   }
 
+  function getSessionMembership(sessionRow, userId) {
+    if (!sessionRow || sessionRow.status !== 'live') return null;
+    return db.prepare("SELECT * FROM community_members WHERE community_id = ? AND user_id = ? AND status = 'active'")
+      .get(sessionRow.community_id, userId) || null;
+  }
+
+  function sendPacket(ws, packet) {
+    if (ws.readyState === 1) ws.send(packet);
+  }
+
   function broadcastToRoom(roomId, eventType, payload) {
-    const set = roomClients.get(String(roomId));
+    const set = channelClients.get(`room:${roomId}`);
     if (!set) return;
     const packet = JSON.stringify({ type: eventType, payload, timestamp: new Date().toISOString() });
     for (const client of set) {
-      if (client.readyState === 1) {
-        if (eventType === 'room_ended') {
-          client.send(packet);
-          client.close(1000, 'Room ended');
-          continue;
-        }
-        const room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(Number(roomId));
-        if (!getRoomContentAccess(db, room, client.userId).allowed) {
-          client.close(1008, 'Room access expired');
-          continue;
-        }
-        if (eventType === 'new_message' && payload?.sender_user_id) {
-          const blocked = db.prepare('SELECT 1 FROM user_blocks WHERE blocker_user_id = ? AND blocked_user_id = ?')
-            .get(client.userId, payload.sender_user_id);
-          if (blocked) continue;
-        }
+      if (client.readyState !== 1) continue;
+      if (eventType === 'room_ended') {
         client.send(packet);
+        client.close(1000, 'Room ended');
+        continue;
       }
+      const room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(Number(roomId));
+      if (!getRoomContentAccess(db, room, client.userId).allowed) {
+        client.close(1008, 'Room access expired');
+        continue;
+      }
+      if (eventType === 'new_message' && payload?.sender_user_id) {
+        const blocked = db.prepare('SELECT 1 FROM user_blocks WHERE blocker_user_id = ? AND blocked_user_id = ?')
+          .get(client.userId, payload.sender_user_id);
+        if (blocked) continue;
+      }
+      client.send(packet);
+    }
+  }
+
+  function broadcastToSession(sessionId, eventType, payload) {
+    const set = channelClients.get(`session:${sessionId}`);
+    if (!set) return;
+    const packet = JSON.stringify({ type: eventType, payload, timestamp: new Date().toISOString() });
+    for (const client of set) {
+      if (client.readyState !== 1) continue;
+      if (eventType === 'session_ended') {
+        client.send(packet);
+        client.close(1000, 'Session ended');
+        continue;
+      }
+      const session = db.prepare('SELECT * FROM community_sessions WHERE id = ?').get(Number(sessionId));
+      if (!getSessionMembership(session, client.userId)) {
+        client.close(1008, 'Session access ended');
+        continue;
+      }
+      if (eventType === 'new_session_message' && payload?.sender_user_id) {
+        const blocked = db.prepare('SELECT 1 FROM user_blocks WHERE blocker_user_id = ? AND blocked_user_id = ?')
+          .get(client.userId, payload.sender_user_id);
+        if (blocked) continue;
+      }
+      client.send(packet);
     }
   }
 
@@ -111,18 +149,20 @@ export function attachWsHub(server, db) {
     return parsed.host.toLowerCase() === String(host || '').toLowerCase();
   }
 
-  function consumeTicket(ticket, roomId) {
+  function consumeTicket(channel, ticket) {
     const tokenHash = crypto.createHash('sha256').update(ticket).digest('hex');
+    const table = channel.kind === 'room' ? 'websocket_tickets' : 'community_session_tickets';
+    const idColumn = channel.kind === 'room' ? 'room_id' : 'session_id';
     db.exec('BEGIN IMMEDIATE');
     try {
-      const row = db.prepare('SELECT user_id, expires_at FROM websocket_tickets WHERE token_hash = ? AND room_id = ?')
-        .get(tokenHash, roomId);
+      const row = db.prepare(`SELECT user_id, expires_at FROM ${table} WHERE token_hash = ? AND ${idColumn} = ?`)
+        .get(tokenHash, channel.id);
       if (!row || new Date(row.expires_at).getTime() <= Date.now()) {
-        db.prepare('DELETE FROM websocket_tickets WHERE token_hash = ?').run(tokenHash);
+        db.prepare(`DELETE FROM ${table} WHERE token_hash = ?`).run(tokenHash);
         db.exec('COMMIT');
         return null;
       }
-      db.prepare('DELETE FROM websocket_tickets WHERE token_hash = ?').run(tokenHash);
+      db.prepare(`DELETE FROM ${table} WHERE token_hash = ?`).run(tokenHash);
       db.exec('COMMIT');
       return row.user_id;
     } catch (err) {
@@ -137,6 +177,26 @@ export function attachWsHub(server, db) {
     socket.destroy();
   }
 
+  function resolveChannel(url) {
+    const roomId = Number(url.searchParams.get('roomId'));
+    const sessionId = Number(url.searchParams.get('sessionId'));
+    const hasRoom = Number.isSafeInteger(roomId) && roomId > 0;
+    const hasSession = Number.isSafeInteger(sessionId) && sessionId > 0;
+    if (hasRoom === hasSession) return null;
+    return hasRoom
+      ? { kind: 'room', id: roomId, key: `room:${roomId}` }
+      : { kind: 'session', id: sessionId, key: `session:${sessionId}` };
+  }
+
+  function channelStillAllows(channel, userId) {
+    if (channel.kind === 'room') {
+      const room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(channel.id);
+      return getRoomContentAccess(db, room, userId).allowed;
+    }
+    const session = db.prepare('SELECT * FROM community_sessions WHERE id = ?').get(channel.id);
+    return Boolean(getSessionMembership(session, userId));
+  }
+
   server.on('upgrade', (req, socket, head) => {
     let url;
     try {
@@ -145,9 +205,9 @@ export function attachWsHub(server, db) {
       rejectUpgrade(socket, 401);
       return;
     }
-    const roomId = Number(url.searchParams.get('roomId'));
+    const channel = resolveChannel(url);
     const ticketProtocol = getTicketProtocol(req);
-    if (url.pathname !== '/ws' || !Number.isSafeInteger(roomId) || roomId < 1
+    if (url.pathname !== '/ws' || !channel
       || !isAllowedOrigin(req.headers.origin, req.headers.host, Boolean(req.socket.encrypted))
       || !ticketProtocol) {
       rejectUpgrade(socket, 403);
@@ -162,16 +222,15 @@ export function attachWsHub(server, db) {
 
     let userId;
     try {
-      userId = consumeTicket(ticketProtocol.slice('rw-ticket.'.length), roomId);
+      userId = consumeTicket(channel, ticketProtocol.slice('rw-ticket.'.length));
     } catch {
       rejectUpgrade(socket, 401);
       return;
     }
     const found = userId ? db.prepare('SELECT * FROM users WHERE id = ?').get(userId) : null;
     const user = found ? autoLiftExpiredStatus(db, found) : null;
-    const room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(roomId);
     if (!user || user.account_status === 'banned' || user.account_status === 'suspended'
-      || !getRoomContentAccess(db, room, user.id).allowed) {
+      || !channelStillAllows(channel, user.id)) {
       rejectUpgrade(socket, 403);
       return;
     }
@@ -183,9 +242,10 @@ export function attachWsHub(server, db) {
     ipConnections.set(clientIp, (ipConnections.get(clientIp) || 0) + 1);
     wss.handleUpgrade(req, socket, head, (ws) => {
       ws.userId = user.id;
-      ws.roomId = String(roomId);
+      ws.channel = channel;
+      ws.channelKey = channel.key;
       ws.clientIp = clientIp;
-      addClientToRoom(roomId, ws);
+      addClientToChannel(channel.key, ws);
       if (!userClients.has(user.id)) userClients.set(user.id, new Set());
       userClients.get(user.id).add(ws);
       wss.emit('connection', ws, req);
@@ -198,14 +258,18 @@ export function attachWsHub(server, db) {
     ws.on('message', (raw) => {
       try {
         const data = JSON.parse(String(raw));
-        if (data.type === 'subscribe_room' && String(data.roomId) === ws.roomId) {
-          const room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(Number(ws.roomId));
-          if (getRoomContentAccess(db, room, ws.userId).allowed) return;
+        if (ws.channel?.kind === 'room' && data.type === 'subscribe_room' && String(data.roomId) === String(ws.channel.id)) {
+          const room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(Number(ws.channel.id));
+          if (room && getRoomContentAccess(db, room, ws.userId).allowed) return;
+        }
+        if (ws.channel?.kind === 'session' && data.type === 'subscribe_session' && String(data.sessionId) === String(ws.channel.id)) {
+          const session = db.prepare('SELECT * FROM community_sessions WHERE id = ?').get(Number(ws.channel.id));
+          if (session && getSessionMembership(session, ws.userId)) return;
         }
       } catch {
         // Malformed or unauthorized socket messages are rejected without logging their contents.
       }
-      ws.close(1008, 'Invalid room subscription');
+      ws.close(1008, 'Invalid channel subscription');
     });
 
     ws.on('close', () => removeClient(ws));
@@ -219,9 +283,8 @@ export function attachWsHub(server, db) {
         continue;
       }
       const user = db.prepare('SELECT * FROM users WHERE id = ?').get(ws.userId);
-      const room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(Number(ws.roomId));
-      if (!user || !getRoomContentAccess(db, room, ws.userId).allowed) {
-        ws.close(1008, 'Room access expired');
+      if (!user || !ws.channel || !channelStillAllows(ws.channel, ws.userId)) {
+        ws.close(1008, 'Channel access expired');
         continue;
       }
       ws.isAlive = false;
@@ -237,5 +300,5 @@ export function attachWsHub(server, db) {
     for (const client of clients) client.close(1008, 'Account access revoked');
   }
 
-  return { broadcastToRoom, disconnectUser, wss };
+  return { broadcastToRoom, broadcastToSession, disconnectUser, wss };
 }

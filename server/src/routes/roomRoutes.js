@@ -6,6 +6,7 @@ import { getActiveRoomPass } from '../db.js';
 import { createRateLimiter, getClientIp } from '../rateLimit.js';
 import { expireElapsedRooms, isRoomExpired } from '../roomExpiry.js';
 import { applyWordMasking } from '../wordMasker.js';
+import { normalizeLanguageCode } from '../language.js';
 import { getRoomContentAccess } from '../roomAccess.js';
 import { requestGoogleTranslations } from '../googleTranslation.js';
 
@@ -13,24 +14,28 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
   const router = express.Router();
 
   const messageAccountLimiter = createRateLimiter({
+    db,
     windowMs: 60 * 1000,
     max: 30,
     keyGenerator: (req) => `msg:user:${req.user?.id || getClientIp(req)}`,
     message: 'You are sending messages too quickly. Please wait a moment.'
   });
   const messageIpLimiter = createRateLimiter({
+    db,
     windowMs: 60 * 1000,
     max: 60,
     keyGenerator: (req) => `msg:ip:${getClientIp(req)}`,
     message: 'Too many room messages from this IP. Please slow down.'
   });
   const translationAccountLimiter = createRateLimiter({
+    db,
     windowMs: 60 * 1000,
     max: 20,
     keyGenerator: (req) => `translation:user:${req.user?.id || getClientIp(req)}`,
     message: 'Too many translation requests. Please wait a moment.'
   });
   const translationIpLimiter = createRateLimiter({
+    db,
     windowMs: 60 * 1000,
     max: 60,
     keyGenerator: (req) => `translation:ip:${getClientIp(req)}`,
@@ -62,6 +67,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
             slug: theme.slug,
             title: theme.title,
             category: theme.category,
+            language_code: theme.language_code ?? null,
             backdrop_gradient: theme.backdrop_gradient,
             ambient_label: theme.ambient_label,
             polls: JSON.parse(theme.polls_json || '[]')
@@ -116,6 +122,16 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     const spectatorPrice = Math.max(0, Math.min(499, Number(req.body.spectator_price_inr ?? 19)));
     const spectatorAccess = req.body.spectator_access === 'approval_only' ? 'approval_only' : 'open_preview';
 
+    const requestedLanguage = req.body.language_code == null ? '' : String(req.body.language_code).trim();
+    const requestedLanguageCode = requestedLanguage ? normalizeLanguageCode(requestedLanguage) : null;
+    if (requestedLanguage && !requestedLanguageCode) {
+      return res.status(400).json({ error: 'language_code must be an ISO 639-1 code such as en or hi.' });
+    }
+    // Episode language lives on the room, not the theme: the same story may be
+    // hosted in another language. An unset value inherits the story language, and
+    // a story with no confirmed language leaves the room language unknown (NULL).
+    const roomLanguageCode = requestedLanguageCode ?? theme.language_code ?? null;
+
     const themeRoles = JSON.parse(theme.roles_json || '[]');
     const customRoles = Array.isArray(req.body.roles) && req.body.roles.length === 5 ? req.body.roles : themeRoles;
     if (customRoles.length !== 5) {
@@ -144,9 +160,9 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       db.exec('BEGIN IMMEDIATE');
       transactionStarted = true;
       const info = db.prepare(`
-        INSERT INTO rooms (code, master_user_id, theme_id, title, description, duration_minutes, cast_price_inr, spectator_price_inr, spectator_access, active_scene_mood, status, ends_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'live', ?)
-      `).run(code, req.user.id, theme.id, title, description, duration, castPrice, spectatorPrice, spectatorAccess, theme.ambient_label, endsAt);
+        INSERT INTO rooms (code, master_user_id, theme_id, language_code, title, description, duration_minutes, cast_price_inr, spectator_price_inr, spectator_access, active_scene_mood, status, ends_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'live', ?)
+      `).run(code, req.user.id, theme.id, roomLanguageCode, title, description, duration, castPrice, spectatorPrice, spectatorAccess, theme.ambient_label, endsAt);
       roomId = Number(info.lastInsertRowid);
 
       const insertSeat = db.prepare(`

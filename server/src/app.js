@@ -14,10 +14,18 @@ import { createRoomRoutes } from './routes/roomRoutes.js';
 import { createPaymentRoutes } from './routes/paymentRoutes.js';
 import { createSafetyRoutes } from './routes/safetyRoutes.js';
 import { createAdminRoutes } from './routes/adminRoutes.js';
+import { createCommunityRoutes } from './routes/communityRoutes.js';
+import { createMeRoutes } from './routes/meRoutes.js';
+import { createActivityRoutes } from './routes/activityRoutes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-export function createApp({ db: customDb = null, broadcastToRoom = () => {}, disconnectUser = () => {} } = {}) {
+export function createApp({
+  db: customDb = null,
+  broadcastToRoom = () => {},
+  broadcastToSession = () => {},
+  disconnectUser = () => {}
+} = {}) {
   const db = customDb || getDb();
   const app = express();
   app.set('trust proxy', config.trustProxy);
@@ -39,6 +47,15 @@ export function createApp({ db: customDb = null, broadcastToRoom = () => {}, dis
       payment_mode: config.paymentMode,
       media_uploads_enabled: config.mediaUploadsEnabled,
       offsite_backup_configured: isOffsiteBackupConfigured(config),
+      features: {
+        communities: true,
+        activities: true,
+        scheduled_sessions: true,
+        text_scaling: true,
+        monetization: false,
+        direct_messages: false,
+        explicit_adult_roleplay: false
+      },
       time: new Date().toISOString()
     });
   });
@@ -49,6 +66,9 @@ export function createApp({ db: customDb = null, broadcastToRoom = () => {}, dis
   app.use('/api/rooms', createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, broadcastToRoom }));
   app.use('/api/payments', createPaymentRoutes(db, { requireAuth, requireRole, broadcastToRoom }));
   app.use('/api', createSafetyRoutes(db, { requireAuth, optionalAuth, broadcastToRoom }));
+  app.use('/api/communities', createCommunityRoutes(db, { requireAuth, optionalAuth, broadcastToSession }));
+  app.use('/api/me', createMeRoutes(db, { requireAuth }));
+  app.use('/api/activities', createActivityRoutes(db, { requireAuth, optionalAuth }));
   app.use('/api/admin', createAdminRoutes(db, { requireAuth, requireRole, broadcastToRoom, disconnectUser }));
   app.use((err, req, res, next) => {
     if (!req.path.startsWith('/api')) return next(err);

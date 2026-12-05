@@ -49,3 +49,20 @@ This repo supports two topologies. Both are automated by the workflows in `.gith
 | Razorpay/Cashfree keys + approval | `paymentRoutes.js` | integrate + webhook verify |
 | Rekognition/Sightengine key | `mediaModeration.js` | integrate + env |
 | Supabase project URL/key | runtime data layer | only after SQLite→Supabase migration |
+
+## Option C: Low-cost VPS with Docker Compose (recommended for SQLite)
+
+Cheapest reliable target: **Hetzner Cloud CX22** (~EUR 3.79/month) with a 40 GB disk.
+Oracle Cloud Always Free is a zero-cost alternative. Free plans at Render/Railway/Fly do
+not include a persistent disk, so SQLite data would be lost on restart.
+
+1. Point an A record (for example `api.example.com`) at the VPS.
+2. `cp deploy/.env.production.example .env.production` and fill every value.
+3. `echo "DOMAIN=api.example.com" > .env`
+4. `docker compose up -d --build`
+5. Caddy provisions TLS automatically; check `https://api.example.com/api/health`.
+
+The compose stack keeps SQLite and encrypted backups in the `rw_data` volume
+(`DB_PATH=/data/roleplay.sqlite`). Copy `/data/backups` off the host or set `BACKUP_S3_*`.
+Privacy Policy and Terms of Service are now served in-app from the footer; have counsel
+review the copy before launch.

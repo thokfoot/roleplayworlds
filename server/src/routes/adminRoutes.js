@@ -639,7 +639,8 @@ export function createAdminRoutes(db, { requireAuth, requireRole, broadcastToRoo
       ok: true,
       token_record: tokenRecord,
       raw_token: rawToken,
-      login_path: `/?bypass_token=${rawToken}`
+      // The code is returned once for manual entry and is never placed in a URL.
+      login_path: '/'
     });
   });
 
@@ -861,6 +862,265 @@ export function createAdminRoutes(db, { requireAuth, requireRole, broadcastToRoo
     });
     broadcastToRoom(roomId, 'room_updated', { roomId });
     return res.json({ ok: true });
+  });
+
+  // ---- Platform expansion: communities, categories, flags, sessions, analytics ----
+  router.get('/communities', (req, res) => {
+    const rows = db.prepare(`
+      SELECT c.*, u.username AS host_username, u.display_name AS host_display_name,
+        (SELECT COUNT(*) FROM community_members m WHERE m.community_id = c.id AND m.status = 'active') AS member_count,
+        (SELECT COUNT(*) FROM community_sessions s WHERE s.community_id = c.id AND s.status = 'live') AS live_session_count
+      FROM communities c
+      LEFT JOIN users u ON u.id = c.host_user_id
+      ORDER BY c.id DESC LIMIT 100
+    `).all();
+    return res.json({ communities: rows });
+  });
+
+  router.post('/communities/:id/status', (req, res) => {
+    const community = db.prepare('SELECT * FROM communities WHERE id = ?').get(Number(req.params.id));
+    if (!community) return res.status(404).json({ error: 'Community not found.' });
+    const status = String(req.body.status || '').trim().toLowerCase();
+    if (!['active', 'suspended', 'archived'].includes(status)) {
+      return res.status(400).json({ error: 'Status must be active, suspended or archived.' });
+    }
+    db.prepare("UPDATE communities SET status = ?, updated_at = datetime('now') WHERE id = ?")
+      .run(status, community.id);
+    if (status !== 'active') {
+      db.prepare("UPDATE community_sessions SET status = 'cancelled', ended_at = COALESCE(ended_at, ?) WHERE community_id = ? AND status IN ('scheduled','live')")
+        .run(new Date().toISOString(), community.id);
+    }
+    logAdminAudit(db, {
+      moderatorId: req.user.id,
+      eventType: 'community_status',
+      oldValue: community.status,
+      newValue: status,
+      reason: String(req.body.reason || 'Community moderation action')
+    });
+    return res.json({ ok: true, status });
+  });
+
+  router.get('/categories', (req, res) => {
+    const categories = db.prepare('SELECT * FROM community_categories ORDER BY sort_order ASC, id ASC').all();
+    return res.json({ categories });
+  });
+
+  router.post('/categories', (req, res) => {
+    const label = String(req.body.label || '').trim().slice(0, 60);
+    const slug = String(req.body.slug || label).trim().toLowerCase()
+      .normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+    if (!label || !slug) return res.status(400).json({ error: 'Category label and slug are required.' });
+    if (db.prepare('SELECT 1 FROM community_categories WHERE slug = ?').get(slug)) {
+      return res.status(409).json({ error: 'Category slug already exists.' });
+    }
+    const info = db.prepare('INSERT INTO community_categories (slug, label, sort_order) VALUES (?, ?, ?)')
+      .run(slug, label, Number(db.prepare('SELECT COALESCE(MAX(sort_order), 0) + 1 AS next FROM community_categories').get().next));
+    logAdminAudit(db, {
+      moderatorId: req.user.id,
+      eventType: 'category_created',
+      oldValue: '',
+      newValue: slug,
+      reason: 'Community category added'
+    });
+    return res.status(201).json({ category: db.prepare('SELECT * FROM community_categories WHERE id = ?').get(info.lastInsertRowid) });
+  });
+
+  router.patch('/categories/:id', (req, res) => {
+    const category = db.prepare('SELECT * FROM community_categories WHERE id = ?').get(Number(req.params.id));
+    if (!category) return res.status(404).json({ error: 'Category not found.' });
+    const label = req.body.label === undefined ? category.label : String(req.body.label).trim().slice(0, 60);
+    const isActive = req.body.is_active === undefined ? category.is_active : (req.body.is_active ? 1 : 0);
+    const sortOrder = req.body.sort_order === undefined ? category.sort_order : Number(req.body.sort_order) || 0;
+    if (!label) return res.status(400).json({ error: 'Category label is required.' });
+    db.prepare('UPDATE community_categories SET label = ?, is_active = ?, sort_order = ? WHERE id = ?')
+      .run(label, isActive, sortOrder, category.id);
+    logAdminAudit(db, {
+      moderatorId: req.user.id,
+      eventType: 'category_updated',
+      oldValue: `${category.label}/${category.is_active}`,
+      newValue: `${label}/${isActive}`,
+      reason: 'Community category updated'
+    });
+    return res.json({ category: db.prepare('SELECT * FROM community_categories WHERE id = ?').get(category.id) });
+  });
+
+  router.get('/feature-flags', (req, res) => {
+    return res.json({ flags: db.prepare('SELECT * FROM feature_flags ORDER BY key ASC').all() });
+  });
+
+  router.patch('/feature-flags/:key', (req, res) => {
+    const flag = db.prepare('SELECT * FROM feature_flags WHERE key = ?').get(String(req.params.key));
+    if (!flag) return res.status(404).json({ error: 'Feature flag not found.' });
+    const enabled = Boolean(req.body.enabled);
+    if (['monetization', 'media_uploads', 'direct_messages', 'explicit_adult_roleplay'].includes(flag.key) && enabled) {
+      return res.status(403).json({
+        error: 'This feature stays disabled until its separate legal, provider or safety approval is complete.'
+      });
+    }
+    db.prepare("UPDATE feature_flags SET enabled = ?, updated_by_user_id = ?, updated_at = datetime('now') WHERE key = ?")
+      .run(enabled ? 1 : 0, req.user.id, flag.key);
+    logAdminAudit(db, {
+      moderatorId: req.user.id,
+      eventType: 'feature_flag',
+      oldValue: `${flag.key}=${flag.enabled}`,
+      newValue: `${flag.key}=${enabled ? 1 : 0}`,
+      reason: String(req.body.reason || 'Feature flag update')
+    });
+    return res.json({ flag: db.prepare('SELECT * FROM feature_flags WHERE key = ?').get(flag.key) });
+  });
+
+  router.get('/sessions', (req, res) => {
+    const rows = db.prepare(`
+      SELECT s.*, c.name AS community_name, u.display_name AS host_display_name
+      FROM community_sessions s
+      JOIN communities c ON c.id = s.community_id
+      LEFT JOIN users u ON u.id = s.host_user_id
+      ORDER BY CASE s.status WHEN 'live' THEN 0 WHEN 'scheduled' THEN 1 ELSE 2 END, s.id DESC
+      LIMIT 100
+    `).all();
+    return res.json({ sessions: rows });
+  });
+
+  router.get('/community-reports', (req, res) => {
+    const status = String(req.query.status || '').trim().toLowerCase();
+    const allowed = ['received', 'under_review', 'action_taken', 'no_violation', 'closed'];
+    const baseSelect = `
+      SELECT r.*, c.name AS community_name, c.slug AS community_slug,
+        u.username AS reporter_username
+      FROM community_reports r
+      JOIN communities c ON c.id = r.community_id
+      LEFT JOIN users u ON u.id = r.reporter_user_id
+    `;
+    const rows = allowed.includes(status)
+      ? db.prepare(`${baseSelect} WHERE r.status = ? ORDER BY r.id DESC LIMIT 100`).all(status)
+      : db.prepare(`${baseSelect} ORDER BY r.id DESC LIMIT 100`).all();
+    return res.json({ reports: rows });
+  });
+
+  router.patch('/community-reports/:id', (req, res) => {
+    const report = db.prepare('SELECT * FROM community_reports WHERE id = ?')
+      .get(Number(req.params.id));
+    if (!report) return res.status(404).json({ error: 'Community report not found.' });
+    const status = String(req.body.status || '').trim().toLowerCase();
+    const allowed = ['received', 'under_review', 'action_taken', 'no_violation', 'closed'];
+    if (!allowed.includes(status)) {
+      return res.status(400).json({ error: 'Unknown community report status.' });
+    }
+    db.prepare(`
+      UPDATE community_reports
+      SET status = ?, reviewed_by_user_id = ?, updated_at = datetime('now')
+      WHERE id = ?
+    `).run(status, req.user.id, report.id);
+    logAdminAudit(db, {
+      moderatorId: req.user.id,
+      eventType: 'community_report_status',
+      oldValue: report.status,
+      newValue: status,
+      reason: String(req.body.reason || 'Community report reviewed')
+    });
+    return res.json({
+      report: db.prepare('SELECT * FROM community_reports WHERE id = ?').get(report.id)
+    });
+  });
+
+  router.get('/appeals', (req, res) => {
+    const status = String(req.query.status || '').trim().toLowerCase();
+    const allowed = ['pending', 'under_review', 'approved', 'rejected'];
+    const baseSelect = `
+      SELECT a.*, u.username, u.display_name, u.phone, u.account_status AS account_status_now
+      FROM account_appeals a
+      JOIN users u ON u.id = a.user_id
+    `;
+    const rows = allowed.includes(status)
+      ? db.prepare(`${baseSelect} WHERE a.status = ? ORDER BY a.id DESC LIMIT 100`).all(status)
+      : db.prepare(`${baseSelect} ORDER BY CASE a.status WHEN 'pending' THEN 0 WHEN 'under_review' THEN 1 ELSE 2 END, a.id DESC LIMIT 100`).all();
+    return res.json({ appeals: rows });
+  });
+
+  router.patch('/appeals/:id', (req, res) => {
+    const appeal = db.prepare('SELECT * FROM account_appeals WHERE id = ?')
+      .get(Number(req.params.id));
+    if (!appeal) return res.status(404).json({ error: 'Appeal not found.' });
+    if (!['pending', 'under_review'].includes(appeal.status)) {
+      return res.status(409).json({ error: 'This appeal has already been decided.' });
+    }
+    const decision = String(req.body.decision || '').trim().toLowerCase();
+    if (!['approve', 'reject'].includes(decision)) {
+      return res.status(400).json({ error: 'Decision must be approve or reject.' });
+    }
+    const note = String(req.body.note || '').trim().slice(0, 500);
+    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(appeal.user_id);
+    if (!user) return res.status(404).json({ error: 'Appeal account not found.' });
+
+    const nextStatus = decision === 'approve' ? 'approved' : 'rejected';
+    if (decision === 'approve') applyAccountStatus(user.id, 'active', null);
+    db.prepare(`
+      UPDATE account_appeals
+      SET status = ?, decision_note = ?, reviewed_by_user_id = ?, updated_at = datetime('now')
+      WHERE id = ?
+    `).run(nextStatus, note, req.user.id, appeal.id);
+
+    db.prepare(`
+      INSERT INTO notifications (user_id, kind, title, body)
+      VALUES (?, ?, ?, ?)
+    `).run(
+      user.id,
+      decision === 'approve' ? 'appeal_approved' : 'appeal_rejected',
+      decision === 'approve' ? 'Appeal approved' : 'Appeal rejected',
+      decision === 'approve'
+        ? 'Your account restriction was lifted. You can sign in again.'
+        : `Your appeal was rejected.${note ? ` ${note}` : ''}`
+    );
+
+    logAdminAudit(db, {
+      moderatorId: req.user.id,
+      eventType: 'account_appeal',
+      oldValue: appeal.status,
+      newValue: nextStatus,
+      reason: note || 'Appeal reviewed from admin console'
+    });
+
+    return res.json({
+      ok: true,
+      status: nextStatus,
+      appeal: db.prepare('SELECT * FROM account_appeals WHERE id = ?').get(appeal.id)
+    });
+  });
+
+  router.get('/analytics', (req, res) => {
+    const count = (sql) => db.prepare(sql).get().cnt;
+    return res.json({
+      users: {
+        total: count('SELECT COUNT(*) AS cnt FROM users'),
+        active: count("SELECT COUNT(*) AS cnt FROM users WHERE account_status = 'active'"),
+        restricted: count("SELECT COUNT(*) AS cnt FROM users WHERE account_status IN ('muted','suspended','banned')")
+      },
+      communities: {
+        total: count('SELECT COUNT(*) AS cnt FROM communities'),
+        active: count("SELECT COUNT(*) AS cnt FROM communities WHERE status = 'active'"),
+        memberships: count("SELECT COUNT(*) AS cnt FROM community_members WHERE status = 'active'"),
+        pending_requests: count("SELECT COUNT(*) AS cnt FROM community_members WHERE status = 'pending'")
+      },
+      sessions: {
+        live: count("SELECT COUNT(*) AS cnt FROM community_sessions WHERE status = 'live'"),
+        scheduled: count("SELECT COUNT(*) AS cnt FROM community_sessions WHERE status = 'scheduled'")
+      },
+      story_worlds: {
+        live_rooms: count("SELECT COUNT(*) AS cnt FROM rooms WHERE status = 'live'"),
+        ended_rooms: count("SELECT COUNT(*) AS cnt FROM rooms WHERE status = 'ended'")
+      },
+      safety: {
+        open_reports: count("SELECT COUNT(*) AS cnt FROM reports WHERE status NOT IN ('closed','no_violation')"),
+        pending_media: count("SELECT COUNT(*) AS cnt FROM media_items WHERE moderation_status = 'pending_review'"),
+        pending_profile_photos: count("SELECT COUNT(*) AS cnt FROM profile_avatar_requests WHERE status = 'pending'"),
+        open_community_reports: count("SELECT COUNT(*) AS cnt FROM community_reports WHERE status NOT IN ('closed','no_violation')"),
+        pending_appeals: count("SELECT COUNT(*) AS cnt FROM account_appeals WHERE status IN ('pending','under_review')")
+      },
+      monetization: {
+        payment_mode: config.paymentMode,
+        paid_records: count("SELECT COUNT(*) AS cnt FROM payments WHERE status = 'paid'")
+      }
+    });
   });
 
   router.get('/audit-logs', (req, res) => {

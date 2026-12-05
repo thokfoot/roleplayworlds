@@ -315,6 +315,25 @@ test('OTP request delivers through the webhook and the delivered code verifies',
     });
     assert.equal(verify.status, 200);
     assert.ok(verify.data.token);
+
+    // Public phone OTP must never create or sign in an Admin account
+    const adminPhone = '9876543212';
+    const adminReq = await api(srv.baseUrl, '/api/auth/request-otp', { method: 'POST', body: { phone: adminPhone } });
+    assert.equal(adminReq.status, 200);
+    const adminCode = payloads[payloads.length - 1].code;
+    const adminVerify = await api(srv.baseUrl, '/api/auth/verify-otp', {
+      method: 'POST',
+      body: {
+        phone: adminPhone,
+        code: adminCode,
+        username: 'fake_admin',
+        display_name: 'Fake Admin',
+        dob_declared: '1990-01-01',
+        guidelines_accepted: true,
+        role: 'admin'
+      }
+    });
+    assert.equal(adminVerify.status, 403);
   } finally {
     config.demoOtpMode = originalDemo;
     config.otpWebhookUrl = originalUrl;
@@ -676,6 +695,13 @@ test('Admin Console backend: bypass logins, complimentary room passes, room mana
     });
     assert.equal(createBypass.status, 201);
     assert.ok(createBypass.data.raw_token.startsWith('rwbp_'));
+
+    // Admin sign-in needs an Admin-owned code; a participant code is rejected without being consumed
+    const adminMismatch = await api(srv.baseUrl, '/api/auth/bypass-login', {
+      method: 'POST',
+      body: { bypass_token: createBypass.data.raw_token, as_role: 'admin' }
+    });
+    assert.equal(adminMismatch.status, 403);
 
     // Bypass login must still work even when DEMO_OTP_MODE is false
     config.demoOtpMode = false;
@@ -1089,6 +1115,59 @@ test('Room creation and cast seating remain unique under concurrent requests', a
     });
     assert.equal(duplicateRoles.status, 400);
     assert.equal(srv.db.prepare("SELECT COUNT(*) AS count FROM rooms WHERE master_user_id = 2 AND status = 'live'").get().count, 0);
+  } finally {
+    await srv.close();
+  }
+});
+
+test('Story and episode language codes are stored, exposed and never inferred', async () => {
+  const srv = await startTestServer();
+  try {
+    const themes = await api(srv.baseUrl, '/api/themes');
+    assert.equal(themes.status, 200);
+    const seeded = themes.data.themes.find((theme) => theme.slug === 'midnight-train');
+    assert.ok(seeded, 'seeded theme should exist');
+    assert.equal(seeded.language_code, 'hi');
+
+    const master = await api(srv.baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'master_meera' } });
+    srv.db.prepare("UPDATE rooms SET status = 'ended' WHERE id = 1").run();
+
+    const inherited = await api(srv.baseUrl, '/api/rooms', {
+      method: 'POST',
+      token: master.data.token,
+      body: { theme_id: seeded.id, duration_minutes: 20 }
+    });
+    assert.equal(inherited.status, 201);
+    assert.equal(inherited.data.room.language_code, 'hi');
+    assert.equal(srv.db.prepare('SELECT language_code FROM rooms WHERE id = ?').get(inherited.data.room.id).language_code, 'hi');
+
+    srv.db.prepare("UPDATE rooms SET status = 'ended' WHERE id = ?").run(inherited.data.room.id);
+    const explicit = await api(srv.baseUrl, '/api/rooms', {
+      method: 'POST',
+      token: master.data.token,
+      body: { theme_id: seeded.id, duration_minutes: 20, language_code: 'en' }
+    });
+    assert.equal(explicit.status, 201);
+    assert.equal(explicit.data.room.language_code, 'en');
+    assert.equal(srv.db.prepare('SELECT language_code FROM rooms WHERE id = ?').get(explicit.data.room.id).language_code, 'en');
+
+    srv.db.prepare("UPDATE rooms SET status = 'ended' WHERE id = ?").run(explicit.data.room.id);
+    const invalid = await api(srv.baseUrl, '/api/rooms', {
+      method: 'POST',
+      token: master.data.token,
+      body: { theme_id: seeded.id, duration_minutes: 20, language_code: 'not a code' }
+    });
+    assert.equal(invalid.status, 400);
+
+    srv.db.prepare('UPDATE themes SET language_code = NULL WHERE id = ?').run(seeded.id);
+    const unknown = await api(srv.baseUrl, '/api/rooms', {
+      method: 'POST',
+      token: master.data.token,
+      body: { theme_id: seeded.id, duration_minutes: 20 }
+    });
+    assert.equal(unknown.status, 201);
+    assert.equal(unknown.data.room.language_code, null);
+    assert.equal(unknown.data.room.theme.language_code, null);
   } finally {
     await srv.close();
   }
@@ -2206,5 +2285,25 @@ test('AI NPC characters display * label, emit typing indicator, and reply with h
     await new Promise((resClose) => server.close(resClose));
     db.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+
+test('production seeding creates story content but no demo accounts or rooms', async () => {
+  // A fresh production database must never contain the seeded demo logins
+  // (including the default Admin phone) or the demo live rooms.
+  const previous = config.isProduction;
+  config.isProduction = true;
+  try {
+    const prodDb = getDb(':memory:');
+    const count = (sql) => prodDb.prepare(sql).get().n;
+    assert.equal(count('SELECT COUNT(*) AS n FROM users'), 0);
+    assert.equal(count("SELECT COUNT(*) AS n FROM users WHERE role = 'admin'"), 0);
+    assert.equal(count('SELECT COUNT(*) AS n FROM rooms'), 0);
+    assert.ok(count('SELECT COUNT(*) AS n FROM themes') > 0);
+    assert.ok(count('SELECT COUNT(*) AS n FROM word_dictionary') > 0);
+    prodDb.close();
+  } finally {
+    config.isProduction = previous;
   }
 });

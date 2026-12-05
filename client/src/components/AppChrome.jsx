@@ -1,0 +1,409 @@
+import { useState } from 'react';
+import {
+  Bell, ChevronDown, Compass, Crown, Globe, Home, LogIn, Search, Shield,
+  ShieldCheck, Sparkles, Theater, Trophy, User, Users
+} from 'lucide-react';
+import { resolveMediaUrl } from '../api';
+import { useI18n } from '../i18n/I18nProvider.jsx';
+
+function Brand({ onClick, compact = false }) {
+  const { t } = useI18n();
+  return (
+    <button onClick={onClick} className="group flex min-w-0 items-center gap-3 text-left">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-fuchsia-500 via-purple-600 to-indigo-600 shadow-lg shadow-fuchsia-600/25 ring-1 ring-white/20 transition group-hover:scale-105">
+        <Theater className="h-5 w-5 text-white" aria-hidden="true" />
+      </span>
+      <span className="min-w-0">
+        <span className={`block whitespace-nowrap font-extrabold uppercase text-ivory ${compact ? 'text-[10px] tracking-[0.02em]' : 'text-[12px] tracking-[0.16em]'}`}>
+          {t('app.name')}
+        </span>
+        {!compact ? (
+          <span className="block text-[9px] font-semibold uppercase tracking-[0.24em] text-slate-500">
+            {t('landing.liveTag')}
+          </span>
+        ) : null}
+      </span>
+    </button>
+  );
+}
+
+function RailItem({ icon: Icon, label, active, onClick, tone = 'default' }) {
+  const activeTone = tone === 'ember'
+    ? 'from-amber-400 to-orange-500 text-black'
+    : 'from-fuchsia-500 to-indigo-600 text-white';
+  return (
+    <button
+      onClick={onClick}
+      aria-current={active ? 'page' : undefined}
+      className={`rw-sheen group relative flex w-full items-center gap-3 overflow-hidden rounded-xl px-2.5 py-2 text-[13px] font-semibold transition ${
+        active
+          ? 'bg-white/[0.07] text-ivory shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1),0_16px_36px_-28px_rgba(217,70,239,0.7)]'
+          : 'text-slate-300 hover:bg-white/[0.04] hover:text-slate-100'
+      }`}
+    >
+      <span
+        className={`grid h-8 w-8 shrink-0 place-items-center rounded-[0.6rem] transition ${
+          active
+            ? `bg-gradient-to-br ${activeTone} shadow-md`
+            : 'bg-white/[0.035] text-slate-300 group-hover:text-slate-200'
+        }`}
+      >
+        <Icon className="h-4 w-4" aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1 truncate text-left">{label}</span>
+      {active ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-fuchsia-400" /> : null}
+    </button>
+  );
+}
+
+export function DesktopSidebar({ nav, onNavigate, currentUser, rooms = [], onOpenAuth, onLogout }) {
+  const { t, appLanguage, setAppLanguage, registry, messages } = useI18n();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const primary = [
+    { id: 'lobby', label: t('nav.home'), Icon: Home },
+    { id: 'explore', label: t('nav.exploreWorlds'), Icon: Compass },
+    { id: 'communities', label: t('nav.communities'), Icon: Users },
+    { id: 'games', label: t('nav.games'), Icon: Trophy }
+  ];
+  const secondary = [
+    { id: 'myspace', label: t('nav.mySpace'), Icon: User, auth: true },
+    { id: 'flow', label: t('nav.flow'), Icon: Sparkles },
+    { id: 'profile', label: t('nav.profile'), Icon: User, auth: true },
+    { id: 'characters', label: t('menu.characters'), Icon: Users, auth: true },
+    { id: 'studio', label: t('menu.masterStudio'), Icon: Crown, auth: true },
+    { id: 'safety', label: t('menu.safety'), Icon: ShieldCheck, auth: true },
+    { id: 'notifications', label: t('menu.notifications'), Icon: Bell, auth: true },
+    { id: 'referrals', label: t('menu.referrals'), Icon: Globe, auth: true }
+  ];
+  if (currentUser?.role === 'admin') {
+    secondary.push({ id: 'admin', label: t('menu.adminPanel'), Icon: Shield, auth: true });
+  }
+
+  const go = (item) => {
+    if (item.auth && !currentUser) {
+      onOpenAuth();
+      return;
+    }
+    setMenuOpen(false);
+    onNavigate(item.id);
+  };
+
+  return (
+    <aside className="fixed inset-y-0 left-0 z-40 hidden w-[17.5rem] flex-col border-r border-white/[0.07] bg-[#0a0713]/60 shadow-[18px_0_60px_-45px_rgba(0,0,0,0.95)] backdrop-blur-2xl lg:flex">
+      <div className="px-4 pb-5 pt-5">
+        <Brand onClick={() => onNavigate('lobby')} />
+      </div>
+
+      <nav aria-label={t('nav.home')} className="space-y-1 px-3">
+        {primary.map((item) => (
+          <RailItem
+            key={item.id}
+            icon={item.Icon}
+            label={item.label}
+            active={nav === item.id}
+            onClick={() => go(item)}
+          />
+        ))}
+      </nav>
+
+      <div className="mx-5 my-4 rw-divider" />
+
+      <div className="flex-1 overflow-y-auto px-3 pb-3">
+        <p className="px-2.5 pb-2 text-[9px] font-bold uppercase tracking-[0.24em] text-slate-600">
+          {t('menu.account', { role: currentUser?.role || 'guest' })}
+        </p>
+        <nav aria-label={t('nav.profile')} className="space-y-1">
+          {secondary.map((item) => (
+            <RailItem
+              key={item.id}
+              icon={item.Icon}
+              label={item.label}
+              active={nav === item.id}
+              onClick={() => go(item)}
+              tone={item.id === 'studio' ? 'ember' : 'default'}
+            />
+          ))}
+        </nav>
+      </div>
+
+      <div className="space-y-3 border-t border-white/[0.06] p-3">
+        {rooms.length > 0 ? (
+          <button
+            onClick={() => onNavigate('lobby')}
+            className="group flex w-full items-center gap-2.5 rounded-xl border border-emerald-400/20 bg-emerald-500/[0.07] px-3 py-2.5 text-left"
+          >
+            <span className="relative flex h-2 w-2 shrink-0">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[11px] font-bold text-emerald-100">
+                {t('home.liveRooms', { count: rooms.length })}
+              </span>
+              <span className="block truncate text-[10px] text-emerald-200/60">{t('rooms.onAirEyebrow')}</span>
+            </span>
+          </button>
+        ) : null}
+
+        <label className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-slate-300">
+          <Globe className="h-3.5 w-3.5 shrink-0 text-fuchsia-300" aria-hidden="true" />
+          <select
+            aria-label={t('nav.language')}
+            value={appLanguage}
+            onChange={(e) => setAppLanguage(e.target.value)}
+            className="min-w-0 flex-1 bg-transparent text-[11px] text-slate-300 outline-none"
+          >
+            {registry.map((l) => {
+              const complete = Boolean(messages[l.code]?._meta?.complete);
+              return (
+                <option key={l.code} value={l.code} disabled={!complete} className="bg-slate-900 text-slate-200">
+                  {complete ? l.label : `${l.label} (${t('lang.comingSoonShort')})`}
+                </option>
+              );
+            })}
+          </select>
+        </label>
+
+        {currentUser ? (
+          <div className="relative">
+            <button
+              onClick={() => setMenuOpen((v) => !v)}
+              className="flex w-full items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] p-2 text-left transition hover:bg-white/[0.06]"
+            >
+              <img
+                src={resolveMediaUrl(currentUser.avatar_url)}
+                alt=""
+                className="h-9 w-9 shrink-0 rounded-full bg-slate-800 object-cover ring-1 ring-white/20"
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-xs font-bold text-ivory">{currentUser.display_name || currentUser.username}</span>
+                <span className="block truncate text-[10px] uppercase tracking-[0.14em] text-fuchsia-300">{currentUser.role}</span>
+              </span>
+              <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-slate-500 transition ${menuOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+            </button>
+
+            {menuOpen ? (
+              <div className="absolute bottom-full left-0 z-50 mb-2 w-full overflow-hidden rounded-2xl border border-white/10 bg-[#0f0b1a] p-1.5 text-xs shadow-2xl">
+                <button onClick={() => { setMenuOpen(false); onNavigate('profile'); }} className="min-h-10 w-full rounded-lg px-3 py-2 text-left font-semibold text-fuchsia-200 hover:bg-fuchsia-500/10">My Profile &amp; Photo</button>
+                <button onClick={() => { setMenuOpen(false); onNavigate('characters'); }} className="min-h-10 w-full rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-white/[0.06]">{t('menu.characters')}</button>
+                <button onClick={() => { setMenuOpen(false); onNavigate('studio'); }} className="min-h-10 w-full rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-white/[0.06]">{t('menu.masterStudio')}</button>
+                <button onClick={() => { setMenuOpen(false); onLogout(); }} className="mt-1 min-h-10 w-full rounded-lg px-3 py-2 text-left text-rose-300 hover:bg-rose-500/10">{t('menu.signOut')}</button>
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <button onClick={onOpenAuth} className="rw-btn rw-btn-primary w-full text-xs">
+            <LogIn className="h-4 w-4" aria-hidden="true" />
+            {t('nav.loginJoin')}
+          </button>
+        )}
+      </div>
+    </aside>
+  );
+}
+
+export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = [], onOpenAuth, onLogout }) {
+  const { t, appLanguage, setAppLanguage, registry, messages } = useI18n();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const links = [
+    { id: 'explore', label: t('nav.exploreWorlds'), action: () => onNavigate('explore') },
+    { id: 'communities', label: t('nav.communities'), action: () => onNavigate('communities') },
+    { id: 'games', label: t('nav.games'), action: () => onNavigate('games') },
+    { id: 'live', label: t('nav.liveRooms'), action: () => onGoLive() },
+    { id: 'flow', label: t('nav.howItWorks'), action: () => onNavigate('flow') }
+  ];
+
+  const menuItem = 'min-h-10 w-full rounded-lg px-3 py-2 text-left transition hover:bg-white/[0.06]';
+
+  return (
+    <header className="sticky top-0 z-40 hidden border-b border-white/[0.07] bg-[#08060d]/80 backdrop-blur-2xl lg:block">
+      <div className="mx-auto flex h-16 w-full max-w-[1280px] items-center gap-5 px-6">
+        <Brand onClick={() => onNavigate('lobby')} />
+
+        <nav aria-label={t('nav.home')} className="flex items-center gap-0.5">
+          {links.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => { setMenuOpen(false); item.action(); }}
+              aria-current={nav === item.id ? 'page' : undefined}
+              className={`rw-sheen relative rounded-full px-3.5 py-2 text-[12px] font-semibold transition ${
+                nav === item.id
+                  ? 'bg-white/[0.08] text-ivory shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]'
+                  : 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="ml-auto flex items-center gap-2">
+          <label className="flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5">
+            <Globe className="h-3 w-3 text-fuchsia-300" aria-hidden="true" />
+            <select
+              aria-label={t('nav.language')}
+              value={appLanguage}
+              onChange={(e) => setAppLanguage(e.target.value)}
+              className="max-w-[4.5rem] bg-transparent text-[10px] font-bold uppercase text-slate-300 outline-none"
+            >
+              {registry.map((l) => {
+                const complete = Boolean(messages[l.code]?._meta?.complete);
+                return (
+                  <option key={l.code} value={l.code} disabled={!complete} className="bg-slate-900 text-slate-200">
+                    {l.code.split('-')[0].toUpperCase()}
+                  </option>
+                );
+              })}
+            </select>
+          </label>
+
+          {currentUser ? (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setMenuOpen((value) => !value)}
+                aria-expanded={menuOpen}
+                className="flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.04] py-1 pl-1 pr-2.5 transition hover:bg-white/[0.07]"
+              >
+                <img
+                  src={resolveMediaUrl(currentUser.avatar_url)}
+                  alt=""
+                  className="h-8 w-8 rounded-full bg-slate-800 object-cover ring-1 ring-white/20"
+                />
+                <span className="max-w-[7rem] truncate text-[11px] font-semibold text-ivory">
+                  {currentUser.display_name || currentUser.username}
+                </span>
+                <ChevronDown className={`h-3.5 w-3.5 text-slate-400 transition ${menuOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+              </button>
+
+              {menuOpen ? (
+                <div className="rw-glass absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl p-1.5 text-xs">
+                  <button onClick={() => { setMenuOpen(false); onNavigate('profile'); }} className={`${menuItem} font-semibold text-fuchsia-200 hover:bg-fuchsia-500/10`}>{t('nav.profile')}</button>
+                  <button onClick={() => { setMenuOpen(false); onNavigate('characters'); }} className={`${menuItem} text-slate-200`}>{t('menu.characters')}</button>
+                  <button onClick={() => { setMenuOpen(false); onNavigate('studio'); }} className={`${menuItem} text-slate-200`}>{t('menu.masterStudio')}</button>
+                  <button onClick={() => { setMenuOpen(false); onNavigate('safety'); }} className={`${menuItem} text-slate-200`}>{t('menu.safety')}</button>
+                  <button onClick={() => { setMenuOpen(false); onNavigate('notifications'); }} className={`${menuItem} text-slate-200`}>{t('menu.notifications')}</button>
+                  <button onClick={() => { setMenuOpen(false); onNavigate('referrals'); }} className={`${menuItem} text-slate-200`}>{t('menu.referrals')}</button>
+                  {currentUser.role === 'admin' ? (
+                    <button onClick={() => { setMenuOpen(false); onNavigate('admin'); }} className={`${menuItem} text-slate-200`}>{t('menu.adminPanel')}</button>
+                  ) : null}
+                  <div className="my-1 rw-divider" />
+                  <button onClick={() => { setMenuOpen(false); onLogout(); }} className={`${menuItem} text-rose-300 hover:bg-rose-500/10`}>{t('menu.signOut')}</button>
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5">
+              <button onClick={onOpenAuth} className="rw-btn rw-btn-ghost min-h-9 px-3 text-[11px] text-slate-200">
+                {t('nav.login')}
+              </button>
+              <button onClick={onOpenAuth} className="rw-btn rw-btn-primary min-h-9 px-4 text-[11px]">
+                {t('nav.join')}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
+
+const PAGE_LABELS = {
+  lobby: 'nav.home',
+  explore: 'worlds.title',
+  flow: 'nav.flow',
+  communities: 'nav.communities',
+  community: 'nav.communities',
+  games: 'nav.games',
+  myspace: 'nav.mySpace',
+  profile: 'nav.profile',
+  characters: 'menu.characters',
+  studio: 'menu.masterStudio',
+  safety: 'menu.safety',
+  notifications: 'menu.notifications',
+  referrals: 'menu.referrals',
+  admin: 'menu.adminPanel',
+  'theme-detail': 'theme.detailTitle'
+};
+
+export function DesktopTopBar({ nav, rooms = [], onNavigate }) {
+  const { t } = useI18n();
+  const label = t(PAGE_LABELS[nav] || 'nav.home');
+
+  return (
+    <div className="sticky top-0 z-30 hidden items-center justify-between gap-6 border-b border-white/[0.07] bg-[#08060d]/60 px-8 py-3 backdrop-blur-xl lg:flex">
+      <div className="min-w-0">
+        <p className="text-[9px] font-bold uppercase tracking-[0.28em] text-slate-500">{t('app.name')}</p>
+        <div className="truncate text-sm font-bold text-ivory">{label}</div>
+      </div>
+
+      <div className="flex items-center gap-2.5">
+        <button
+          onClick={() => onNavigate('explore')}
+          className="flex min-w-[16rem] items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-4 py-2 text-xs text-slate-500 transition hover:border-fuchsia-400/30 hover:text-slate-300"
+        >
+          <Search className="h-3.5 w-3.5" aria-hidden="true" />
+          {t('explore.searchPlaceholder')}
+        </button>
+        {rooms.length > 0 ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1.5 text-[11px] font-semibold text-emerald-200">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            {t('home.liveRooms', { count: rooms.length })}
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export function MobileTopBar({ currentUser, onNavigate, onOpenAuth }) {
+  const { t, appLanguage, setAppLanguage, registry, messages } = useI18n();
+  return (
+    <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#08060d]/65 backdrop-blur-xl lg:hidden">
+      <div className="flex items-center justify-between gap-2 px-4 py-2.5">
+        <Brand onClick={() => onNavigate('lobby')} compact />
+        <div className="flex items-center gap-1.5">
+                        <label className="flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-[10px] font-bold text-slate-300">
+            <Globe className="h-3 w-3 text-fuchsia-300" aria-hidden="true" />
+            <select
+              aria-label={t('nav.language')}
+              value={appLanguage}
+              onChange={(e) => setAppLanguage(e.target.value)}
+              className="max-w-[4.5rem] bg-transparent text-[10px] font-bold text-slate-200 outline-none"
+            >
+              {registry.map((l) => {
+                const complete = Boolean(messages[l.code]?._meta?.complete);
+                return (
+                  <option key={l.code} value={l.code} disabled={!complete} className="bg-slate-900 text-slate-200">
+                    {l.code.split('-')[0].toUpperCase()}
+                  </option>
+                );
+              })}
+            </select>
+          </label>
+          {currentUser ? (
+            <button onClick={() => onNavigate('profile')} className="rounded-full p-0.5 ring-1 ring-white/15">
+              <img
+                src={resolveMediaUrl(currentUser.avatar_url)}
+                alt=""
+                className="h-8 w-8 rounded-full bg-slate-800 object-cover"
+              />
+            </button>
+          ) : (
+            <button onClick={onOpenAuth} className="rw-btn rw-btn-primary min-h-9 px-3.5 text-[11px]">
+              {t('nav.join')}
+            </button>
+          )}
+        </div>
+      </div>
+      {!Boolean(messages[appLanguage]?._meta?.complete) ? (
+        <div className="border-t border-white/[0.06] bg-amber-500/10 px-4 py-1 text-center text-[10px] text-amber-200">
+          {t('lang.incomplete')}
+        </div>
+      ) : null}
+    </header>
+  );
+}

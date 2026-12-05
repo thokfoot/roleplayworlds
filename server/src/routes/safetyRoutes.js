@@ -366,8 +366,40 @@ export function createSafetyRoutes(db, { requireAuth, optionalAuth, broadcastToR
   // Public Profile (Master reputation or Participant public info — zero sensitive PII)
   router.get('/users/:id/public', optionalAuth, (req, res) => {
     const targetId = Number(req.params.id);
-    const u = db.prepare('SELECT id, username, display_name, avatar_url, bio, role, payout_kyc_status, created_at FROM users WHERE id = ?').get(targetId);
+    const u = db.prepare('SELECT id, username, display_name, avatar_url, bio, role, payout_kyc_status, created_at, age_band FROM users WHERE id = ?').get(targetId);
     if (!u) return res.status(404).json({ error: 'Profile not found.' });
+
+    const viewerId = req.user?.id ?? null;
+    const isSelf = viewerId === targetId;
+    const prefs = db.prepare('SELECT profile_visibility, age_visibility FROM user_preferences WHERE user_id = ?').get(targetId);
+    const visibility = prefs?.profile_visibility || 'public';
+
+    // Profile visibility is enforced here, server-side. Private profiles are
+    // never served to anyone else; members-only profiles are reduced to the
+    // public handle unless the viewer shares an active community.
+    if (visibility === 'private' && !isSelf) {
+      return res.status(403).json({ error: 'This profile is private.' });
+    }
+    const sharesCommunity = viewerId && !isSelf
+      ? Boolean(db.prepare(`
+          SELECT 1 FROM community_members a
+          JOIN community_members b ON b.community_id = a.community_id
+          WHERE a.user_id = ? AND b.user_id = ? AND a.status = 'active' AND b.status = 'active'
+          LIMIT 1
+        `).get(viewerId, targetId))
+      : false;
+    if (visibility === 'members' && !isSelf && !sharesCommunity) {
+      return res.json({
+        profile: {
+          id: u.id,
+          username: u.username,
+          display_name: u.display_name,
+          avatar_url: u.avatar_url,
+          role: u.role,
+          restricted: true
+        }
+      });
+    }
 
     const characters = db.prepare('SELECT id, name, avatar_url, bio, personality, badges_json, episodes_played FROM characters WHERE user_id = ?').all(targetId)
       .map((c) => ({ ...c, badges: JSON.parse(c.badges_json || '[]') }));
@@ -379,6 +411,11 @@ export function createSafetyRoutes(db, { requireAuth, optionalAuth, broadcastToR
     const isBlocked = req.user
       ? Boolean(db.prepare('SELECT 1 FROM user_blocks WHERE blocker_user_id = ? AND blocked_user_id = ?').get(req.user.id, targetId))
       : false;
+    const interests = db.prepare('SELECT interest_key FROM user_interests WHERE user_id = ? ORDER BY interest_key ASC')
+      .all(targetId).map((row) => row.interest_key);
+    const communityCount = db.prepare("SELECT COUNT(*) AS cnt FROM community_members WHERE user_id = ? AND status = 'active'")
+      .get(targetId).cnt;
+    const ageBand = prefs?.age_visibility === 'band' ? String(u.age_band || '') : '';
 
     return res.json({
       profile: {
@@ -393,6 +430,9 @@ export function createSafetyRoutes(db, { requireAuth, optionalAuth, broadcastToR
         follower_count: followerCount,
         is_following: isFollowing,
         is_blocked: isBlocked,
+        interests,
+        age_band: ageBand,
+        community_count: communityCount,
         characters
       }
     });

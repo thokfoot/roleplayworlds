@@ -56,7 +56,8 @@ export function provisionInitialAdminInvite(db, { username = 'admin_arya', phone
     adminUsername: adminUser.username,
     tokenPrefix,
     rawToken,
-    loginPath: `/?bypass_token=${rawToken}`,
+    // Access codes are never embedded in a URL; the operator pastes the code manually.
+    loginPath: '/',
     expiresAt
   };
 }
@@ -88,8 +89,12 @@ if (isMain) {
       ? config.clientOrigin.replace(/\/+$/, '')
       : `http://localhost:${config.port}`;
     console.log(`Initial 1-time Admin invite created for @${res.adminUsername} (${res.tokenPrefix}, expires ${res.expiresAt}).`);
-    console.log('Open this URL once on the operator browser (do NOT commit or share publicly):');
-    console.log(`${baseUrl}${res.loginPath}`);
+    console.log('');
+    console.log('Admin login URL (contains no access code, safe to bookmark):');
+    console.log(`  ${baseUrl}${res.loginPath}`);
+    console.log('');
+    console.log('One-time access code (paste it into the Admin login modal; shown only once):');
+    console.log(`  ${res.rawToken}`);
   } finally {
     db.close();
   }
