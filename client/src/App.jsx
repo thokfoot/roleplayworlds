@@ -1101,9 +1101,9 @@ export default function App() {
         user={currentUser}
         interests={interests}
         onClose={() => setOnboardingOpen(false)}
-        onComplete={({ intent }) => {
+        onComplete={({ primary_mode }) => {
           setActiveRoomId(null);
-          setNav(intent === 'host' ? 'studio' : 'explore');
+          setNav(primary_mode === 'owner' ? 'studio' : 'communities');
           loadAccount();
         }}
       />

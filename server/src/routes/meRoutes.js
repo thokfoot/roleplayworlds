@@ -7,6 +7,7 @@ import { getNotificationPrefs, sanitizeNotificationPatch } from '../notification
 const TEXT_SCALES = new Set(['normal', 'large', 'xlarge']);
 const PROFILE_VISIBILITIES = new Set(['public', 'members', 'private']);
 const AGE_VISIBILITIES = new Set(['hidden', 'band']);
+const PRIMARY_MODES = new Set(['audience', 'owner', 'both']);
 const INTEREST_KEYS = new Set(INTERESTS);
 const DELETION_GRACE_DAYS = 14;
 
@@ -18,6 +19,7 @@ function getPreferences(db, userId) {
   const row = db.prepare('SELECT * FROM user_preferences WHERE user_id = ?').get(userId);
   return {
     interface_language: row?.interface_language || '',
+    primary_mode: row?.primary_mode || 'audience',
     community_language: row?.community_language || '',
     profile_visibility: row?.profile_visibility || 'public',
     age_visibility: row?.age_visibility || 'hidden',
@@ -87,6 +89,13 @@ export function createMeRoutes(db, { requireAuth }) {
       }
       next.community_language = value;
     }
+    if (req.body.primary_mode !== undefined) {
+      const value = clean(req.body.primary_mode, 12).toLowerCase();
+      if (!PRIMARY_MODES.has(value)) {
+        return res.status(400).json({ error: 'Primary mode must be audience, owner or both.' });
+      }
+      next.primary_mode = value;
+    }
     if (req.body.profile_visibility !== undefined) {
       const value = clean(req.body.profile_visibility, 12).toLowerCase();
       if (!PROFILE_VISIBILITIES.has(value)) {
@@ -111,10 +120,11 @@ export function createMeRoutes(db, { requireAuth }) {
 
     db.prepare(`
       INSERT INTO user_preferences
-        (user_id, interface_language, community_language, profile_visibility, age_visibility, text_scale, notification_prefs_json, dm_policy, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 'disabled', datetime('now'))
+        (user_id, interface_language, primary_mode, community_language, profile_visibility, age_visibility, text_scale, notification_prefs_json, dm_policy, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'disabled', datetime('now'))
       ON CONFLICT(user_id) DO UPDATE SET
         interface_language = excluded.interface_language,
+        primary_mode = excluded.primary_mode,
         community_language = excluded.community_language,
         profile_visibility = excluded.profile_visibility,
         age_visibility = excluded.age_visibility,
@@ -124,6 +134,7 @@ export function createMeRoutes(db, { requireAuth }) {
     `).run(
       req.user.id,
       next.interface_language,
+      next.primary_mode,
       next.community_language,
       next.profile_visibility,
       next.age_visibility,

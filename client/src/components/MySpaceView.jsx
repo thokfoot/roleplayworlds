@@ -27,7 +27,7 @@ export function MySpaceView({
   const { t, registry, setAppLanguage, messages } = useI18n();
   const [prefs, setPrefs] = useState(preferences || {
     interface_language: '', community_language: '', profile_visibility: 'public',
-    age_visibility: 'hidden', text_scale: 'normal'
+    age_visibility: 'hidden', text_scale: 'normal', primary_mode: 'audience'
   });
   const [selectedInterests, setSelectedInterests] = useState(interests || []);
   const [deletion, setDeletion] = useState(deletionRequest || null);
@@ -42,7 +42,7 @@ export function MySpaceView({
   useEffect(() => {
     setPrefs(preferences || {
       interface_language: '', community_language: '', profile_visibility: 'public',
-      age_visibility: 'hidden', text_scale: 'normal'
+      age_visibility: 'hidden', text_scale: 'normal', primary_mode: 'audience'
     });
   }, [preferences]);
 
@@ -385,6 +385,22 @@ export function MySpaceView({
                 <option key={code} value={code}>{code.toUpperCase()}</option>
               ))}
             </select>
+          </div>
+          <div>
+            <label className="rw-label" htmlFor="pref-primary-mode">Your mode</label>
+            <select
+              id="pref-primary-mode"
+              value={prefs.primary_mode || 'audience'}
+              onChange={(e) => savePrefs({ primary_mode: e.target.value })}
+              className="rw-field"
+            >
+              <option value="audience">Audience — discover and join</option>
+              <option value="owner">Group owner — create and host</option>
+              <option value="both">Both</option>
+            </select>
+            <p className="mt-1 text-[10px] leading-relaxed text-slate-500">
+              Switches where the app takes you next. You can change this anytime.
+            </p>
           </div>
           <div>
             <label className="rw-label" htmlFor="pref-text-scale">

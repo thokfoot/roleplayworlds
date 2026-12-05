@@ -510,6 +510,8 @@ export function initSchema(db) {
       category_slug TEXT NOT NULL,
       language_code TEXT NOT NULL DEFAULT '',
       audience TEXT NOT NULL DEFAULT 'adults' CHECK(audience IN ('adults')),
+      age_group TEXT NOT NULL DEFAULT 'adults',
+      min_age INTEGER NOT NULL DEFAULT 18,
       visibility TEXT NOT NULL DEFAULT 'public' CHECK(visibility IN ('public','private')),
       rules TEXT NOT NULL DEFAULT '',
       max_participants INTEGER NOT NULL DEFAULT 50,
@@ -573,6 +575,7 @@ export function initSchema(db) {
     CREATE TABLE IF NOT EXISTS user_preferences (
       user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
       interface_language TEXT NOT NULL DEFAULT '',
+      primary_mode TEXT NOT NULL DEFAULT 'audience',
       community_language TEXT NOT NULL DEFAULT '',
       profile_visibility TEXT NOT NULL DEFAULT 'public' CHECK(profile_visibility IN ('public','members','private')),
       age_visibility TEXT NOT NULL DEFAULT 'hidden' CHECK(age_visibility IN ('hidden','band')),
@@ -652,6 +655,19 @@ export function initSchema(db) {
   }
   if (!userColumns.some((col) => col.name === 'deleted_at')) {
     db.exec('ALTER TABLE users ADD COLUMN deleted_at TEXT DEFAULT NULL');
+  }
+
+  // Migration: role choice and adult age-group foundation.
+  const prefColumns = db.prepare('PRAGMA table_info(user_preferences)').all();
+  if (!prefColumns.some((col) => col.name === 'primary_mode')) {
+    db.exec("ALTER TABLE user_preferences ADD COLUMN primary_mode TEXT NOT NULL DEFAULT 'audience'");
+  }
+  const communityColumns = db.prepare('PRAGMA table_info(communities)').all();
+  if (!communityColumns.some((col) => col.name === 'age_group')) {
+    db.exec("ALTER TABLE communities ADD COLUMN age_group TEXT NOT NULL DEFAULT 'adults'");
+  }
+  if (!communityColumns.some((col) => col.name === 'min_age')) {
+    db.exec('ALTER TABLE communities ADD COLUMN min_age INTEGER NOT NULL DEFAULT 18');
   }
 
   // Migration: per-story language (themes) and per-episode language (rooms).

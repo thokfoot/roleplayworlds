@@ -74,6 +74,8 @@ function communitySummary(db, row, viewerId) {
     category_slug: row.category_slug,
     language_code: row.language_code || '',
     audience: row.audience,
+    age_group: row.age_group || 'adults',
+    min_age: Number(row.min_age || 18),
     visibility: row.visibility,
     max_participants: row.max_participants,
     status: row.status,
@@ -151,6 +153,14 @@ function validateCommunityBody(db, body, { partial = false } = {}) {
     }
     values.max_participants = max;
   }
+  if (body.age_group !== undefined) {
+    // Adult spaces only until age assurance and moderation for minors exist.
+    if (clean(body.age_group, 20).toLowerCase() !== 'adults') {
+      return { error: 'Teen and child communities are not available yet.' };
+    }
+  }
+  if (!partial) values.age_group = 'adults';
+
   return { values };
 }
 
@@ -272,8 +282,8 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
     }
 
     const info = db.prepare(`
-      INSERT INTO communities (slug, name, description, category_slug, language_code, visibility, rules, max_participants, host_user_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO communities (slug, name, description, category_slug, language_code, visibility, rules, max_participants, host_user_id, age_group, min_age)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'adults', 18)
     `).run(
       slug,
       values.name,
