@@ -269,6 +269,7 @@ payment review are all signed off.
 | --- | --- |
 | `docs/PHASE0_AUDIT.md` | Spec-vs-code gap analysis, reuse plan, schema proposal |
 | `docs/SESSION_SUMMARY.md` | **This file** — running handoff |
+| `docs/wireframes.html` | Low-fidelity wireframes for every primary screen (desktop + mobile), with per-frame annotations |
 | `docs/PLATFORM_EXPANSION.md` | Record of the earlier Phase 1–5 social layer |
 | `docs/FRONTEND_REDESIGN_RECORD.md` | Home page / desktop redesign record |
 | `server/src/ageBands.js` | Age band model and helpers (single source of truth) |
