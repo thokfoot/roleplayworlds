@@ -208,10 +208,14 @@ export function HomeView({
   rooms = [],
   endedRooms = [],
   themes = [],
+  communities = [],
   activities = [],
   publicStatus = 'loading',
   onRefresh,
+  onOpenCommunities = () => {},
+  onOpenCommunity = () => {},
   onOpenGames = () => {},
+  onCreateCommunity = () => {},
   onOpenRoom,
   onRequireAuth,
   onOpenStudio,
@@ -419,13 +423,84 @@ export function HomeView({
         </div>
       </section>
 
-      
-
-      {/* ── 01 Live now ──────────────────────────────────────── */}
-      <section id="live-rooms" className="scroll-mt-24 border-b border-line/60 py-9 lg:py-14">
+      {/* ── 01 Communities ──────────────────────────────────── */}
+      <section id="communities" className="scroll-mt-24 border-b border-line/60 py-9 lg:py-14">
         <div className="space-y-5">
           <SectionHeading
             index="01"
+            eyebrow={t('home.communitiesEyebrow')}
+            title={t('home.communitiesTitle')}
+            subtitle={t('home.communitiesSubtitle')}
+            action={(
+              <button type="button" onClick={onOpenCommunities} className="rw-btn rw-btn-quiet min-h-10 px-4 text-xs">
+                {t('home.viewAllCommunities')}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+          />
+
+          {communities.length === 0 ? (
+            <div className="rw-glass flex flex-col items-start gap-4 rounded-3xl px-5 py-7 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-fuchsia-500/25 to-indigo-600/25 ring-1 ring-white/15">
+                  <Users className="h-5 w-5 text-fuchsia-200" aria-hidden="true" />
+                </span>
+                <div>
+                  <h3 className="text-[15px] font-bold text-ivory">{t('home.communitiesEmptyTitle')}</h3>
+                  <p className="mt-1 max-w-md text-[13px] leading-relaxed text-slate-300">
+                    {t('home.communitiesEmptyBody')}
+                  </p>
+                </div>
+              </div>
+              <button type="button" onClick={onCreateCommunity} className="rw-btn rw-btn-primary min-h-11 shrink-0 px-5 text-xs">
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {t('home.createCommunity')}
+              </button>
+            </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {communities.slice(0, 3).map((community) => (
+                <button
+                  key={community.id}
+                  type="button"
+                  onClick={() => onOpenCommunity(community.id)}
+                  className="rw-card rw-card-lift flex h-full flex-col gap-3 p-5 text-left"
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="rw-badge border border-fuchsia-400/25 bg-fuchsia-500/10 text-fuchsia-200">
+                      {categoryLabel(community.category_slug)}
+                    </span>
+                    {community.live_session_count > 0 ? (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.12em] text-emerald-200">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                        {t('communities.liveNow', { count: community.live_session_count })}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="rw-display block text-[1.3rem] leading-tight text-ivory line-clamp-2">{community.name}</span>
+                  <span className="block text-[13px] leading-relaxed text-slate-300 line-clamp-3">{community.description}</span>
+                  <span className="mt-auto flex items-center justify-between gap-2 pt-1 text-[11px] text-slate-400">
+                    <span className="inline-flex items-center gap-1">
+                      <Users className="h-3.5 w-3.5 text-fuchsia-300" aria-hidden="true" />
+                      {t('communities.memberCount', { count: community.member_count })}
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-semibold text-fuchsia-300">
+                      {t('home.openCommunity')}
+                      <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* ── 02 Live now ──────────────────────────────────────── */}
+      <section id="live-rooms" className="scroll-mt-24 border-b border-line/60 py-9 lg:py-14">
+        <div className="space-y-5">
+          <SectionHeading
+            index="02"
             eyebrow={t('rooms.onAirEyebrow')}
             title={t('nav.liveRooms')}
             subtitle={t('rooms.liveSubtitle')}
@@ -582,7 +657,7 @@ export function HomeView({
       <section id="story-worlds" className="scroll-mt-24 border-b border-line/60 py-9 lg:py-14">
         <div className="space-y-5">
           <SectionHeading
-            index="02"
+            index="03"
             eyebrow={t('worlds.eyebrow')}
             title={t('worlds.homeTitle')}
             action={(
@@ -654,11 +729,11 @@ export function HomeView({
         </div>
       </section>
 
-      {/* ── 03 Games & activities ───────────────────────────── */}
+      {/* ── 04 Games & activities ───────────────────────────── */}
       <section id="games" className="scroll-mt-24 border-b border-line/60 py-9 lg:py-14">
         <div className="space-y-5">
           <SectionHeading
-            index="03"
+            index="04"
             eyebrow={t('home.gamesEyebrow')}
             title={t('home.gamesTitle')}
             subtitle={t('home.gamesSubtitle')}
@@ -701,11 +776,11 @@ export function HomeView({
         </div>
       </section>
 
-      {/* ── 04 How it works ─────────────────────────────────── */}
+      {/* ── 05 How it works ─────────────────────────────────── */}
       <section id="how" className="scroll-mt-24 border-b border-line/60 py-9 lg:py-14">
         <div className="space-y-5">
           <SectionHeading
-            index="04"
+            index="05"
             eyebrow={t('section.how')}
             title={t('landing.howSubtitle')}
           />
@@ -749,12 +824,12 @@ export function HomeView({
         </div>
       </section>
 
-      {/* ── 05 Recaps ───────────────────────────────────────── */}
+      {/* ── 04 Recaps ───────────────────────────────────────── */}
       {recaps.length > 0 ? (
         <section className="border-b border-line/60 py-9 lg:py-14">
           <div className="space-y-5">
             <SectionHeading
-              index="05"
+              index="06"
               eyebrow={t('landing.recapTag')}
               title={t('landing.recentEpisodes')}
               action={(
@@ -805,11 +880,11 @@ export function HomeView({
         </section>
       ) : null}
 
-      {/* ── 06 Safety ───────────────────────────────────────── */}
+      {/* ── 07 Safety ───────────────────────────────────────── */}
       <section className="border-b border-line/60 py-9 lg:py-12">
         <div className="space-y-5">
           <SectionHeading
-            index="06"
+            index="07"
             eyebrow={t('home.safetyEyebrow')}
             title={t('home.safetyTitle')}
             subtitle={t('home.safetyBody')}
@@ -835,7 +910,7 @@ export function HomeView({
         </div>
       </section>
 
-      {/* ── 07 Host CTA ─────────────────────────────────────── */}
+      {/* ── 08 Host CTA ─────────────────────────────────────── */}
       <section className="py-8 lg:py-12">
         <div className="rw-panel flex flex-col items-start justify-between gap-5 p-5 sm:flex-row sm:items-center sm:p-8">
           <div className="min-w-0">
