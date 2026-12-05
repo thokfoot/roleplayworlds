@@ -945,5 +945,10 @@
   "auth.appealSubmitting": "Submitting…",
   "auth.appealBackToLogin": "Back to sign in",
   "auth.appealSubmittedTitle": "Appeal received",
-  "auth.appealSubmittedBody": "Your appeal (#{id}) is queued for moderation review. You will be notified when a decision is made."
+  "auth.appealSubmittedBody": "Your appeal (#{id}) is queued for moderation review. You will be notified when a decision is made.",
+  "auth.telegramOtp": "Get OTP on Telegram",
+  "auth.telegramLinkHint": "Open the Telegram bot, tap “Share my phone”, then come back and send your OTP.",
+  "auth.telegramLinked": "Telegram linked. Your OTP will arrive in the chat.",
+  "auth.telegramWaiting": "Waiting for Telegram…",
+  "auth.emailLabel": "Email (optional, backup OTP)"
 }

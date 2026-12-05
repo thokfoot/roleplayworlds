@@ -947,5 +947,10 @@
   "auth.appealSubmitting": "تقديم…",
   "auth.appealBackToLogin": "العودة لتسجيل الدخول",
   "auth.appealSubmittedTitle": "تم استلام الاستئناف",
-  "auth.appealSubmittedBody": "الالتماس الخاص بك (#{id}) في قائمة الانتظار لمراجعة الإشراف. سيتم إعلامك عند اتخاذ القرار."
+  "auth.appealSubmittedBody": "الالتماس الخاص بك (#{id}) في قائمة الانتظار لمراجعة الإشراف. سيتم إعلامك عند اتخاذ القرار.",
+  "auth.telegramOtp": "احصل على رمز OTP عبر Telegram",
+  "auth.telegramLinkHint": "افتح بوت Telegram، واضغط على «Share my phone»، ثم أرسل رمز OTP.",
+  "auth.telegramLinked": "تم ربط Telegram. سيصل رمز OTP في المحادثة.",
+  "auth.telegramWaiting": "بانتظار Telegram…",
+  "auth.emailLabel": "البريد الإلكتروني (اختياري، رمز احتياطي)"
 }

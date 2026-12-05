@@ -21,16 +21,21 @@ function parseTrustProxy(raw) {
   return raw;
 }
 
-function parseAuthMode(demoOtpMode, otpWebhookUrl) {
+function parseAuthMode(demoOtpMode, hasDeliveryChannel) {
   const raw = String(process.env.AUTH_MODE || '').trim().toLowerCase();
   if (raw) return raw;
   if (demoOtpMode) return 'demo';
-  if (otpWebhookUrl) return 'otp_webhook';
+  if (hasDeliveryChannel) return 'otp_webhook';
   return isProduction ? 'otp_webhook' : 'demo';
 }
 
 const demoOtpMode = optionalBoolean('DEMO_OTP_MODE', !isProduction);
 const otpWebhookUrl = process.env.OTP_WEBHOOK_URL || '';
+const telegramBotToken = process.env.TELEGRAM_BOT_TOKEN || '';
+const telegramBotUsername = (process.env.TELEGRAM_BOT_USERNAME || '').replace(/^@/, '').trim();
+const resendApiKey = process.env.RESEND_API_KEY || '';
+const otpEmailFrom = process.env.OTP_EMAIL_FROM || '';
+const hasOtpDeliveryChannel = Boolean(otpWebhookUrl || telegramBotToken || (resendApiKey && otpEmailFrom));
 
 export const config = {
   isProduction,
@@ -42,10 +47,15 @@ export const config = {
   approvedMediaDir: process.env.APPROVED_MEDIA_DIR || path.join(serverRoot, 'storage', 'approved'),
   clientOrigin: process.env.CLIENT_ORIGIN || '*',
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
-  authMode: parseAuthMode(demoOtpMode, otpWebhookUrl),
+  authMode: parseAuthMode(demoOtpMode, hasOtpDeliveryChannel),
   demoOtpMode,
   otpWebhookUrl,
   otpWebhookToken: process.env.OTP_WEBHOOK_TOKEN || '',
+  telegramBotToken,
+  telegramBotUsername,
+  telegramWebhookSecret: process.env.TELEGRAM_WEBHOOK_SECRET || '',
+  resendApiKey,
+  otpEmailFrom,
   paymentMode: process.env.PAYMENT_MODE || 'disabled',
   mediaUploadsEnabled: optionalBoolean('MEDIA_UPLOADS_ENABLED', false),
   maskAlertThreshold: Number(process.env.MASK_ALERT_THRESHOLD || 5),
@@ -77,8 +87,14 @@ export function validateProductionConfig(cfg = config) {
   if (!['invite_only', 'otp_webhook', 'demo'].includes(effectiveAuthMode)) {
     errors.push('AUTH_MODE must be invite_only or otp_webhook in production.');
   }
-  if (effectiveAuthMode === 'otp_webhook' && !cfg.demoOtpMode && !cfg.otpWebhookUrl) {
-    errors.push('OTP_WEBHOOK_URL is required when DEMO_OTP_MODE=false in production.');
+  const hasDeliveryChannel = Boolean(
+    cfg.otpWebhookUrl || cfg.telegramBotToken || (cfg.resendApiKey && cfg.otpEmailFrom)
+  );
+  if (effectiveAuthMode === 'otp_webhook' && !cfg.demoOtpMode && !hasDeliveryChannel) {
+    errors.push('OTP delivery is not configured: set TELEGRAM_BOT_TOKEN, OTP_WEBHOOK_URL, or RESEND_API_KEY + OTP_EMAIL_FROM when DEMO_OTP_MODE=false in production.');
+  }
+  if (cfg.telegramBotToken && !cfg.telegramBotUsername) {
+    errors.push('TELEGRAM_BOT_USERNAME is required when TELEGRAM_BOT_TOKEN is set (deep links use it).');
   }
   if (!cfg.jwtSecret || cfg.jwtSecret === 'dev-roleplay-worlds-secret-change-in-prod' || cfg.jwtSecret.length < 32) {
     errors.push('JWT_SECRET must be a unique secret of at least 32 characters in production.');

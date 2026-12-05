@@ -947,5 +947,10 @@
   "auth.appealSubmitting": "জমা দেওয়া হচ্ছে...",
   "auth.appealBackToLogin": "সাইন ইন করতে ফিরে যান",
   "auth.appealSubmittedTitle": "আপিল গৃহীত হয়েছে",
-  "auth.appealSubmittedBody": "আপনার আবেদন (#{id}) মডারেশন পর্যালোচনার জন্য সারিবদ্ধ। সিদ্ধান্ত নেওয়া হলে আপনাকে জানানো হবে।"
+  "auth.appealSubmittedBody": "আপনার আবেদন (#{id}) মডারেশন পর্যালোচনার জন্য সারিবদ্ধ। সিদ্ধান্ত নেওয়া হলে আপনাকে জানানো হবে।",
+  "auth.telegramOtp": "Telegram-এ OTP নিন",
+  "auth.telegramLinkHint": "Telegram বট খুলুন, “Share my phone” চাপুন, তারপর OTP পাঠান।",
+  "auth.telegramLinked": "Telegram সংযুক্ত হয়েছে। আপনার OTP চ্যাটে আসবে।",
+  "auth.telegramWaiting": "Telegram-এর অপেক্ষা…",
+  "auth.emailLabel": "ইমেইল (ঐচ্ছিক, ব্যাকআপ OTP)"
 }

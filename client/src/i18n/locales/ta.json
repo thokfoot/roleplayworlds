@@ -947,5 +947,10 @@
   "auth.appealSubmitting": "சமர்ப்பிக்கிறது…",
   "auth.appealBackToLogin": "மீண்டும் உள்நுழைய",
   "auth.appealSubmittedTitle": "மேல்முறையீடு பெறப்பட்டது",
-  "auth.appealSubmittedBody": "உங்கள் மேல்முறையீடு (#{id}) மதிப்பாய்வுக்கு வரிசையில் உள்ளது. முடிவு எடுக்கப்படும்போது உங்களுக்குத் தெரிவிக்கப்படும்."
+  "auth.appealSubmittedBody": "உங்கள் மேல்முறையீடு (#{id}) மதிப்பாய்வுக்கு வரிசையில் உள்ளது. முடிவு எடுக்கப்படும்போது உங்களுக்குத் தெரிவிக்கப்படும்.",
+  "auth.telegramOtp": "Telegram-ல் OTP பெறுங்கள்",
+  "auth.telegramLinkHint": "Telegram bot-ஐ திறந்து, “Share my phone” தட்டி, பின்னர் OTP அனுப்புங்கள்.",
+  "auth.telegramLinked": "Telegram இணைக்கப்பட்டது. உங்கள் OTP அரட்டையில் வரும்.",
+  "auth.telegramWaiting": "Telegram-க்காக காத்திருக்கிறது…",
+  "auth.emailLabel": "மின்னஞ்சல் (விருப்பம், காப்பு OTP)"
 }

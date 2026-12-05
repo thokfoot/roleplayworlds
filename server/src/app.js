@@ -8,6 +8,8 @@ import { getDb } from './db.js';
 import { isOffsiteBackupConfigured } from './offsiteBackup.js';
 import { createAuthMiddleware } from './auth.js';
 import { createAuthRoutes } from './routes/authRoutes.js';
+import { createTelegramRoutes } from './routes/telegramRoutes.js';
+import { otpDeliveryKind } from './otpDelivery.js';
 import { createCharacterRoutes } from './routes/characterRoutes.js';
 import { createThemeRoutes } from './routes/themeRoutes.js';
 import { createRoomRoutes } from './routes/roomRoutes.js';
@@ -43,7 +45,7 @@ export function createApp({
       auth_mode: config.authMode,
       invite_only: config.authMode === 'invite_only',
       demo_otp_mode: config.demoOtpMode,
-      otp_delivery: config.authMode === 'invite_only' ? 'invite_only' : (config.demoOtpMode ? 'demo' : (config.otpWebhookUrl ? 'webhook' : 'unconfigured')),
+      otp_delivery: config.authMode === 'invite_only' ? 'invite_only' : (config.demoOtpMode ? 'demo' : otpDeliveryKind(config)),
       payment_mode: config.paymentMode,
       media_uploads_enabled: config.mediaUploadsEnabled,
       offsite_backup_configured: isOffsiteBackupConfigured(config),
@@ -61,6 +63,7 @@ export function createApp({
   });
 
   app.use('/api/auth', createAuthRoutes(db, { requireAuth }));
+  app.use('/api/telegram', createTelegramRoutes(db));
   app.use('/api/characters', createCharacterRoutes(db, { requireAuth }));
   app.use('/api/themes', createThemeRoutes(db, { requireAuth, requireRole }));
   app.use('/api/rooms', createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, broadcastToRoom }));

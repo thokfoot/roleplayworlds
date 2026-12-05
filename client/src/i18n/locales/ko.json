@@ -947,5 +947,10 @@
   "auth.appealSubmitting": "제출 중…",
   "auth.appealBackToLogin": "로그인으로 돌아가기",
   "auth.appealSubmittedTitle": "항소 접수됨",
-  "auth.appealSubmittedBody": "귀하의 이의신청(#{id})이 검토를 위해 대기 중입니다. 결정이 내려지면 귀하에게 통보될 것입니다."
+  "auth.appealSubmittedBody": "귀하의 이의신청(#{id})이 검토를 위해 대기 중입니다. 결정이 내려지면 귀하에게 통보될 것입니다.",
+  "auth.telegramOtp": "Telegram으로 OTP 받기",
+  "auth.telegramLinkHint": "Telegram 봇을 열고 “Share my phone”을 누른 뒤 OTP를 보내세요.",
+  "auth.telegramLinked": "Telegram이 연결되었습니다. OTP가 채팅으로 도착합니다.",
+  "auth.telegramWaiting": "Telegram 대기 중…",
+  "auth.emailLabel": "이메일 (선택, 백업 OTP)"
 }

@@ -945,5 +945,10 @@
   "auth.appealSubmitting": "सबमिट हो रही है…",
   "auth.appealBackToLogin": "साइन इन पर वापस",
   "auth.appealSubmittedTitle": "अपील प्राप्त हुई",
-  "auth.appealSubmittedBody": "आपकी अपील (#{id}) मॉडरेशन समीक्षा के लिए कतार में है। निर्णय होने पर आपको सूचित किया जाएगा।"
+  "auth.appealSubmittedBody": "आपकी अपील (#{id}) मॉडरेशन समीक्षा के लिए कतार में है। निर्णय होने पर आपको सूचित किया जाएगा।",
+  "auth.telegramOtp": "Telegram par OTP lein",
+  "auth.telegramLinkHint": "Telegram bot kholein, “Share my phone” tap karein, phir wapas aakar OTP bhejein.",
+  "auth.telegramLinked": "Telegram jud gaya. Aapka OTP chat mein aayega.",
+  "auth.telegramWaiting": "Telegram ka intezaar…",
+  "auth.emailLabel": "Email (optional, backup OTP)"
 }

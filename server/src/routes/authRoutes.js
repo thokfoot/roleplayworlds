@@ -8,6 +8,8 @@ import { sanitizeUser, signToken } from '../auth.js';
 import { autoLiftExpiredStatus, createUserWithStarterCharacter, logSecurityAudit } from '../db.js';
 import { deleteMediaFiles, ensureStorageDirs, inspectProfileImageFile } from '../mediaModeration.js';
 import { createRateLimiter, getClientIp } from '../rateLimit.js';
+import { deliverOtp, hasOtpDeliveryChannel, isTelegramConfigured } from '../otpDelivery.js';
+import { LINK_TTL_MINUTES } from './telegramRoutes.js';
 
 export function createAuthRoutes(db, { requireAuth }) {
   const router = express.Router();
@@ -70,6 +72,16 @@ export function createAuthRoutes(db, { requireAuth }) {
     },
     message: 'Too many appeals for this number. Please wait before submitting again.'
   });
+  const telegramLinkLimiter = createRateLimiter({
+    db,
+    windowMs: 15 * 60 * 1000,
+    max: 6,
+    keyGenerator: (req) => {
+      const p = normalizePhone(req);
+      return p.length === 10 ? `tglink:phone:${p}` : null;
+    },
+    message: 'Too many Telegram link requests for this number. Please wait before trying again.'
+  });
   const bypassIpLimiter = createRateLimiter({
     db,
     windowMs: 15 * 60 * 1000,
@@ -88,44 +100,71 @@ export function createAuthRoutes(db, { requireAuth }) {
     if (phone.length !== 10) {
       return res.status(400).json({ error: 'Enter a valid 10-digit Indian mobile number.' });
     }
-    if (!config.demoOtpMode && !config.otpWebhookUrl) {
-      return res.status(503).json({ error: 'Real SMS OTP delivery is not configured for this deployment.' });
+    const email = String(req.body.email || '').trim().toLowerCase();
+    if (!config.demoOtpMode && !hasOtpDeliveryChannel()) {
+      return res.status(503).json({ error: 'OTP delivery is not configured for this deployment.' });
+    }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: 'Enter a valid email address for email OTP delivery.' });
     }
     const code = config.demoOtpMode ? '123456' : String(Math.floor(100000 + Math.random() * 900000));
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
     const info = db.prepare('INSERT INTO otp_codes (phone, code, expires_at) VALUES (?, ?, ?)').run(phone, code, expiresAt);
 
+    let delivery = { channel: 'demo' };
     if (!config.demoOtpMode) {
       try {
-        const headers = { 'content-type': 'application/json' };
-        if (config.otpWebhookToken) {
-          headers.authorization = `Bearer ${config.otpWebhookToken}`;
-        }
-        const response = await fetch(config.otpWebhookUrl, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
-            phone,
-            code,
-            message: `Your Roleplay Worlds OTP is ${code}. It expires in 10 minutes.`
-          }),
-          signal: AbortSignal.timeout(5000)
-        });
-        if (!response.ok) {
-          throw new Error(`webhook status ${response.status}`);
-        }
+        delivery = await deliverOtp(db, { phone, code, email });
       } catch (err) {
         db.prepare('DELETE FROM otp_codes WHERE id = ?').run(info.lastInsertRowid);
-        console.error('OTP webhook delivery failed:', err.message);
+        console.error('OTP delivery failed:', err.message);
         return res.status(502).json({ error: 'Could not send OTP. Please try again.' });
       }
     }
 
     return res.json({
       ok: true,
-      message: config.demoOtpMode ? 'Demo OTP generated (use 123456).' : 'OTP sent to mobile number.',
+      message: config.demoOtpMode ? 'Demo OTP generated (use 123456).' : `OTP sent via ${delivery.channel}.`,
+      channel: delivery.channel,
       demo_otp: config.demoOtpMode ? code : undefined
     });
+  });
+
+  // Telegram OTP linking: the site issues a short-lived deep-link token. The bot
+  // only binds phone -> chat after the user shares that same number as a
+  // Telegram contact, so a leaked token cannot hijack someone else's OTP.
+  router.post('/telegram/link', requestOtpIpLimiter, telegramLinkLimiter, (req, res) => {
+    if (config.authMode === 'invite_only') {
+      return res.status(403).json({ error: 'Closed beta is invite-only. OTP login is disabled.' });
+    }
+    if (!isTelegramConfigured() || !config.telegramBotUsername) {
+      return res.status(503).json({ error: 'Telegram OTP is not configured for this deployment.' });
+    }
+    const phone = normalizePhone(req);
+    if (phone.length !== 10) {
+      return res.status(400).json({ error: 'Enter a valid 10-digit Indian mobile number.' });
+    }
+
+    const token = crypto.randomBytes(18).toString('hex');
+    const expiresAt = new Date(Date.now() + LINK_TTL_MINUTES * 60 * 1000).toISOString();
+    db.prepare('DELETE FROM telegram_link_tokens WHERE phone = ? AND used = 0').run(phone);
+    db.prepare('INSERT INTO telegram_link_tokens (token, phone, expires_at) VALUES (?, ?, ?)')
+      .run(token, phone, expiresAt);
+
+    return res.json({
+      ok: true,
+      url: `https://t.me/${config.telegramBotUsername}?start=${token}`,
+      expires_in_seconds: LINK_TTL_MINUTES * 60
+    });
+  });
+
+  router.get('/telegram/link-status', requestOtpIpLimiter, (req, res) => {
+    const phone = String(req.query.phone || '').replace(/\D/g, '').slice(-10);
+    if (phone.length !== 10) {
+      return res.status(400).json({ error: 'Enter a valid 10-digit Indian mobile number.' });
+    }
+    const row = db.prepare('SELECT linked_at FROM telegram_links WHERE phone = ?').get(phone);
+    return res.json({ linked: Boolean(row), linked_at: row?.linked_at || null });
   });
 
   router.post('/verify-otp', verifyOtpIpLimiter, verifyOtpPhoneLimiter, (req, res) => {

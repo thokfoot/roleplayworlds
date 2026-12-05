@@ -166,7 +166,7 @@ test('Production config validation rejects unsafe defaults and accepts safe valu
     mediaScannerMode: 'local_heuristic',
     backupEncryptionKey: 'a'.repeat(64)
   });
-  assert.deepEqual(missingWebhook, ['OTP_WEBHOOK_URL is required when DEMO_OTP_MODE=false in production.']);
+  assert.deepEqual(missingWebhook, ['OTP delivery is not configured: set TELEGRAM_BOT_TOKEN, OTP_WEBHOOK_URL, or RESEND_API_KEY + OTP_EMAIL_FROM when DEMO_OTP_MODE=false in production.']);
   assert.throws(() => assertProductionConfig({
     isProduction: true,
     demoOtpMode: true,
@@ -255,9 +255,13 @@ test('OTP request fails closed when demo mode is off and no webhook is configure
   const srv = await startTestServer();
   const originalDemo = config.demoOtpMode;
   const originalUrl = config.otpWebhookUrl;
+  const originalTelegramToken = config.telegramBotToken;
+  const originalResendKey = config.resendApiKey;
   try {
     config.demoOtpMode = false;
     config.otpWebhookUrl = '';
+    config.telegramBotToken = '';
+    config.resendApiKey = '';
     const response = await api(srv.baseUrl, '/api/auth/request-otp', {
       method: 'POST',
       body: { phone: '9876543210' }
@@ -266,6 +270,8 @@ test('OTP request fails closed when demo mode is off and no webhook is configure
   } finally {
     config.demoOtpMode = originalDemo;
     config.otpWebhookUrl = originalUrl;
+    config.telegramBotToken = originalTelegramToken;
+    config.resendApiKey = originalResendKey;
     await srv.close();
   }
 });

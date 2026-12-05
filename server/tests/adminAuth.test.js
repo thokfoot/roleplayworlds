@@ -461,10 +461,14 @@ test('Admin auth: demo OTP codes are never returned when demo mode is off', asyn
   const prevDemo = config.demoOtpMode;
   const prevAuthMode = config.authMode;
   const prevWebhook = config.otpWebhookUrl;
+  const prevTelegramToken = config.telegramBotToken;
+  const prevResendKey = config.resendApiKey;
   try {
     config.authMode = 'otp_webhook';
     config.demoOtpMode = false;
     config.otpWebhookUrl = '';
+    config.telegramBotToken = '';
+    config.resendApiKey = '';
     const res = await api(srv.baseUrl, '/api/auth/request-otp', { method: 'POST', body: { phone: '9000009999' } });
     assert.equal(res.status, 503);
     assert.equal(res.data.demo_otp, undefined);
@@ -473,6 +477,8 @@ test('Admin auth: demo OTP codes are never returned when demo mode is off', asyn
     config.demoOtpMode = prevDemo;
     config.authMode = prevAuthMode;
     config.otpWebhookUrl = prevWebhook;
+    config.telegramBotToken = prevTelegramToken;
+    config.resendApiKey = prevResendKey;
     await srv.close();
   }
 });

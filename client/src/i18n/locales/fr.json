@@ -947,5 +947,10 @@
   "auth.appealSubmitting": "Soumission…",
   "auth.appealBackToLogin": "Retour pour vous connecter",
   "auth.appealSubmittedTitle": "Appel reçu",
-  "auth.appealSubmittedBody": "Votre appel (#{id}) est mis en file d'attente pour examen de modération. Vous serez informé lorsqu’une décision sera prise."
+  "auth.appealSubmittedBody": "Votre appel (#{id}) est mis en file d'attente pour examen de modération. Vous serez informé lorsqu’une décision sera prise.",
+  "auth.telegramOtp": "Recevoir l'OTP sur Telegram",
+  "auth.telegramLinkHint": "Ouvre le bot Telegram, touche « Share my phone », puis envoie ton OTP.",
+  "auth.telegramLinked": "Telegram lié. Ton OTP arrivera dans la discussion.",
+  "auth.telegramWaiting": "En attente de Telegram…",
+  "auth.emailLabel": "E-mail (facultatif, OTP de secours)"
 }

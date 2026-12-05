@@ -947,5 +947,10 @@
   "auth.appealSubmitting": "Enviando…",
   "auth.appealBackToLogin": "Voltar para fazer login",
   "auth.appealSubmittedTitle": "Recurso recebido",
-  "auth.appealSubmittedBody": "Sua contestação (#{id}) está na fila para análise de moderação. Você será notificado quando uma decisão for tomada."
+  "auth.appealSubmittedBody": "Sua contestação (#{id}) está na fila para análise de moderação. Você será notificado quando uma decisão for tomada.",
+  "auth.telegramOtp": "Receber OTP no Telegram",
+  "auth.telegramLinkHint": "Abra o bot do Telegram, toque em “Share my phone” e depois envie seu OTP.",
+  "auth.telegramLinked": "Telegram vinculado. Seu OTP chegará no chat.",
+  "auth.telegramWaiting": "Aguardando o Telegram…",
+  "auth.emailLabel": "E-mail (opcional, OTP de reserva)"
 }

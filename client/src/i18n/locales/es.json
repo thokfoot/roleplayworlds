@@ -947,5 +947,10 @@
   "auth.appealSubmitting": "Sumisión…",
   "auth.appealBackToLogin": "Volver para iniciar sesión",
   "auth.appealSubmittedTitle": "Recurso recibido",
-  "auth.appealSubmittedBody": "Su apelación (#{id}) está en cola para revisión de moderación. Se le notificará cuando se tome una decisión."
+  "auth.appealSubmittedBody": "Su apelación (#{id}) está en cola para revisión de moderación. Se le notificará cuando se tome una decisión.",
+  "auth.telegramOtp": "Recibir OTP por Telegram",
+  "auth.telegramLinkHint": "Abre el bot de Telegram, toca «Share my phone» y luego envía tu OTP.",
+  "auth.telegramLinked": "Telegram vinculado. Tu OTP llegará al chat.",
+  "auth.telegramWaiting": "Esperando a Telegram…",
+  "auth.emailLabel": "Correo electrónico (opcional, OTP de respaldo)"
 }

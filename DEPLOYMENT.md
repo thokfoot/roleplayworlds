@@ -9,8 +9,11 @@ This repo supports two topologies. Both are automated by the workflows in `.gith
 4. Set environment variables (see `server/.env.example`):
    - `NODE_ENV=production` (startup refuses unsafe production values)
    - `JWT_SECRET` = strong random 64-char secret
-   - `DEMO_OTP_MODE=false` (real OTP delivery is configured via `OTP_WEBHOOK_URL` below — no code edits needed)
-   - `OTP_WEBHOOK_URL=https://...` (required when demo OTP is off; the server POSTs `{phone, code, message}` and fails closed on non-2xx)
+   - `DEMO_OTP_MODE=false` (real OTP delivery is configured via the channels below — no code edits needed)
+   - `TELEGRAM_BOT_TOKEN` + `TELEGRAM_BOT_USERNAME` (recommended: free per-message OTP delivery; users link their number from the login modal)
+   - `TELEGRAM_WEBHOOK_SECRET` (optional but recommended; verified via `X-Telegram-Bot-Api-Secret-Token` and passed to `setWebhook` as `secret_token`)
+   - `RESEND_API_KEY` + `OTP_EMAIL_FROM` (optional email fallback; the server calls the Resend HTTP API directly)
+   - `OTP_WEBHOOK_URL=https://...` (optional SMS adapter; the server POSTs `{phone, code, message}` and fails closed on non-2xx)
    - `PAYMENT_MODE=disabled` for the text-only pilot (sandbox is rejected in production; a real gateway integration is still required before enabling payments)
    - `MEDIA_UPLOADS_ENABLED=false` for the text-only pilot
    - `CLIENT_ORIGIN=https://yourdomain.com`
@@ -31,7 +34,7 @@ This repo supports two topologies. Both are automated by the workflows in `.gith
    - Run `supabase/schema.sql` in the Supabase SQL Editor when moving beyond single-instance SQLite. Note: the runtime currently uses SQLite; the Supabase schema is the documented migration path, not yet wired into `server/src/db.js`.
 
 ## Production Pre-Launch Checklist
-- [ ] Set `DEMO_OTP_MODE=false` and point `OTP_WEBHOOK_URL` at a real SMS OTP provider (or leave demo OTP off and startup will refuse to run without it).
+- [ ] Set `DEMO_OTP_MODE=false` and configure at least one OTP channel: Telegram (`TELEGRAM_BOT_TOKEN` + `TELEGRAM_BOT_USERNAME`), email (`RESEND_API_KEY` + `OTP_EMAIL_FROM`), or an SMS provider via `OTP_WEBHOOK_URL` (startup refuses to run with none). Register the webhook with `npm --prefix server run telegram:webhook` (uses `CLIENT_ORIGIN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` and prints `getWebhookInfo`).
 - [ ] Obtain written payment-gateway approval (Razorpay/Cashfree) for the Bold Romantic Non-Explicit Roleplay category — otherwise keep `PAYMENT_MODE=disabled` and hide paid seats.
 - [ ] Plug AWS Rekognition / Sightengine into `server/src/mediaModeration.js` (default is `local_heuristic`); set `MEDIA_UPLOADS_ENABLED=true` only after that.
 - [ ] Verify gateway webhook signatures before unlocking seats.
@@ -44,7 +47,9 @@ This repo supports two topologies. Both are automated by the workflows in `.gith
 | `JWT_SECRET`, `CLIENT_ORIGIN` | host env / `server/.env` | set at deploy |
 | Cloudflare `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | GitHub repo secrets | create in Cloudflare dashboard |
 | `VITE_API_BASE`, `API_HEALTH_URL` | GitHub repo variables | set after API host exists |
-| SMS OTP provider | `OTP_WEBHOOK_URL` env | set at deploy (webhook receives `{phone, code, message}`) |
+| Telegram OTP bot | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` env | create with @BotFather, then run `npm --prefix server run telegram:webhook` |
+| Email OTP (optional) | `RESEND_API_KEY`, `OTP_EMAIL_FROM` env | Resend account + verified sender domain |
+| SMS OTP provider (optional) | `OTP_WEBHOOK_URL` env | set at deploy (webhook receives `{phone, code, message}`) |
 | Google Cloud Translation | `GOOGLE_TRANSLATE_API_KEY` server env | optional; chat text is sent to Google only when a user enables translation |
 | Razorpay/Cashfree keys + approval | `paymentRoutes.js` | integrate + webhook verify |
 | Rekognition/Sightengine key | `mediaModeration.js` | integrate + env |

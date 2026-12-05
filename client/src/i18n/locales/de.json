@@ -947,5 +947,10 @@
   "auth.appealSubmitting": "Einreichen…",
   "auth.appealBackToLogin": "Zurück zur Anmeldung",
   "auth.appealSubmittedTitle": "Einspruch eingegangen",
-  "auth.appealSubmittedBody": "Ihr Einspruch (#{id}) befindet sich zur Moderationsprüfung in der Warteschlange. Sie werden benachrichtigt, wenn eine Entscheidung getroffen wurde."
+  "auth.appealSubmittedBody": "Ihr Einspruch (#{id}) befindet sich zur Moderationsprüfung in der Warteschlange. Sie werden benachrichtigt, wenn eine Entscheidung getroffen wurde.",
+  "auth.telegramOtp": "OTP per Telegram erhalten",
+  "auth.telegramLinkHint": "Öffne den Telegram-Bot, tippe auf „Share my phone“ und sende dann dein OTP.",
+  "auth.telegramLinked": "Telegram verknüpft. Dein OTP kommt im Chat an.",
+  "auth.telegramWaiting": "Warte auf Telegram…",
+  "auth.emailLabel": "E-Mail (optional, Backup-OTP)"
 }

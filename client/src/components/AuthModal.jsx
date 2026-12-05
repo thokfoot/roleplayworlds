@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { KeyRound, Lock, Phone, ShieldCheck, Sparkles, Theater, UserRound, X } from 'lucide-react';
+import { KeyRound, Lock, Phone, Send, ShieldCheck, Sparkles, Theater, UserRound, X } from 'lucide-react';
 import { apiFetch, setStoredToken } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { useDialogA11y } from '../hooks/useDialogA11y.js';
@@ -17,6 +17,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
   const dialogRef = useDialogA11y(open, onClose);
 
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
   const [bypassCode, setBypassCode] = useState('');
   const [demoOtpHint, setDemoOtpHint] = useState('');
@@ -30,6 +31,8 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
   const [appealOtpSent, setAppealOtpSent] = useState(false);
   const [appealMessage, setAppealMessage] = useState('');
   const [appealDone, setAppealDone] = useState(null);
+  const [telegramState, setTelegramState] = useState('idle'); // idle | pending | linked | error
+  const [telegramError, setTelegramError] = useState('');
 
   const isAdmin = role === 'admin';
 
@@ -43,9 +46,32 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
       setAppealOtpSent(false);
       setAppealMessage('');
       setAppealDone(null);
+      setTelegramState('idle');
+      setTelegramError('');
       setStep(inviteOnly || role === 'admin' ? 'bypass' : 'phone');
     }
   }, [open, inviteOnly, role]);
+
+  // Poll the link status only while the user is expected to finish linking in
+  // Telegram, so a closed modal or idle screen never keeps a timer running.
+  useEffect(() => {
+    if (!open || telegramState !== 'pending') return undefined;
+    const digits = phone.replace(/\D/g, '').slice(-10);
+    if (digits.length !== 10) return undefined;
+    let cancelled = false;
+    const timer = setInterval(async () => {
+      try {
+        const res = await apiFetch(`/api/auth/telegram/link-status?phone=${digits}`);
+        if (!cancelled && res.linked) setTelegramState('linked');
+      } catch {
+        // Keep polling; a transient failure should not cancel the link attempt.
+      }
+    }, 3000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [open, telegramState, phone]);
 
   async function handleAppealRequestOtp(e) {
     e.preventDefault();
@@ -212,6 +238,30 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
     );
   }
 
+  async function handleTelegramLink() {
+    setError('');
+    setTelegramError('');
+    const digits = phone.replace(/\D/g, '').slice(-10);
+    if (digits.length !== 10) {
+      setError('Enter a valid 10-digit Indian mobile number.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await apiFetch('/api/auth/telegram/link', {
+        method: 'POST',
+        body: JSON.stringify({ phone: digits })
+      });
+      setTelegramState('pending');
+      window.open(res.url, '_blank', 'noopener,noreferrer');
+    } catch (err) {
+      setTelegramState('error');
+      setTelegramError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function handleRequestOtp(e) {
     e.preventDefault();
     setLoading(true);
@@ -219,7 +269,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
     try {
       const res = await apiFetch('/api/auth/request-otp', {
         method: 'POST',
-        body: JSON.stringify({ phone })
+        body: JSON.stringify({ phone, email: email.trim() || undefined })
       });
       if (res.demo_otp) setDemoOtpHint(res.demo_otp);
       setStep('otp');
@@ -383,11 +433,39 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                   />
                 </div>
               </div>
+              <div>
+                <label htmlFor="auth-email" className="mb-1 block text-xs text-slate-300">{t('auth.emailLabel')}</label>
+                <input
+                  id="auth-email"
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 text-white"
+                />
+              </div>
               {error && <div role="alert" className="text-xs text-rose-400">{error}</div>}
               <button type="submit" disabled={loading} className="w-full rounded-xl bg-fuchsia-600 py-2.5 font-semibold text-white hover:bg-fuchsia-500">
                 {loading ? t('auth.sendingOtp') : t('auth.sendOtp')}
               </button>
             </form>
+            <button
+              type="button"
+              onClick={handleTelegramLink}
+              disabled={loading || telegramState === 'pending'}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-sky-500/40 bg-sky-500/10 py-2.5 text-sm font-semibold text-sky-100 transition hover:bg-sky-500/20 disabled:opacity-60"
+            >
+              <Send className="h-4 w-4" aria-hidden="true" />
+              {telegramState === 'pending' ? t('auth.telegramWaiting') : t('auth.telegramOtp')}
+            </button>
+            {telegramState === 'pending' && (
+              <p className="text-[11px] leading-relaxed text-slate-400">{t('auth.telegramLinkHint')}</p>
+            )}
+            {telegramState === 'linked' && (
+              <p className="text-[11px] text-emerald-300">{t('auth.telegramLinked')}</p>
+            )}
+            {telegramError && <p role="alert" className="text-[11px] text-rose-400">{telegramError}</p>}
             <button
               type="button"
               onClick={() => { setError(''); setStep('bypass'); }}

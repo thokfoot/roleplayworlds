@@ -947,5 +947,10 @@
   "auth.appealSubmitting": "送信中…",
   "auth.appealBackToLogin": "サインインに戻る",
   "auth.appealSubmittedTitle": "異議申し立てを受理しました",
-  "auth.appealSubmittedBody": "あなたの異議申し立て (#{id}) はモデレーション審査のためにキューに入れられています。決定がなされましたらお知らせいたします。"
+  "auth.appealSubmittedBody": "あなたの異議申し立て (#{id}) はモデレーション審査のためにキューに入れられています。決定がなされましたらお知らせいたします。",
+  "auth.telegramOtp": "TelegramでOTPを受け取る",
+  "auth.telegramLinkHint": "Telegramボットを開き、「Share my phone」をタップしてからOTPを送信してください。",
+  "auth.telegramLinked": "Telegramを連携しました。OTPはチャットに届きます。",
+  "auth.telegramWaiting": "Telegramを待っています…",
+  "auth.emailLabel": "メールアドレス（任意・予備OTP）"
 }

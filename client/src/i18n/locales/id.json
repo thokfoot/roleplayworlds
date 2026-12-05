@@ -947,5 +947,10 @@
   "auth.appealSubmitting": "Mengirimkan…",
   "auth.appealBackToLogin": "Kembali untuk masuk",
   "auth.appealSubmittedTitle": "Banding diterima",
-  "auth.appealSubmittedBody": "Banding Anda (#{id}) dimasukkan dalam antrean untuk ditinjau moderasi. Anda akan diberitahu ketika keputusan dibuat."
+  "auth.appealSubmittedBody": "Banding Anda (#{id}) dimasukkan dalam antrean untuk ditinjau moderasi. Anda akan diberitahu ketika keputusan dibuat.",
+  "auth.telegramOtp": "Dapatkan OTP di Telegram",
+  "auth.telegramLinkHint": "Buka bot Telegram, ketuk “Share my phone”, lalu kirim OTP Anda.",
+  "auth.telegramLinked": "Telegram tertaut. OTP Anda akan datang di chat.",
+  "auth.telegramWaiting": "Menunggu Telegram…",
+  "auth.emailLabel": "Email (opsional, OTP cadangan)"
 }

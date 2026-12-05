@@ -91,6 +91,30 @@ export const SCHEMA_MIGRATIONS = [
           ON account_appeals(status, id);
       `);
     }
+  },
+  {
+    version: 7,
+    name: 'telegram-otp-links',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS telegram_links (
+          phone TEXT PRIMARY KEY,
+          chat_id TEXT NOT NULL,
+          telegram_user_id TEXT,
+          linked_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE TABLE IF NOT EXISTS telegram_link_tokens (
+          token TEXT PRIMARY KEY,
+          phone TEXT NOT NULL,
+          chat_id TEXT,
+          expires_at TEXT NOT NULL,
+          used INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE INDEX IF NOT EXISTS idx_telegram_link_tokens_chat
+          ON telegram_link_tokens(chat_id);
+      `);
+    }
   }
 ];
 

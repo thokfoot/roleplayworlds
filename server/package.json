@@ -9,7 +9,8 @@
     "test": "node --test tests/*.test.js",
     "backup": "node scripts/backup-db.mjs",
     "restore": "node scripts/restore-backup.mjs",
-    "admin:invite": "node scripts/provision-admin-invite.mjs"
+    "admin:invite": "node scripts/provision-admin-invite.mjs",
+    "telegram:webhook": "node scripts/set-telegram-webhook.mjs"
   },
   "dependencies": {
     "cors": "^2.8.5",
