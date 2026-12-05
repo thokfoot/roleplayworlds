@@ -7,6 +7,7 @@ import {
 import { apiFetch, getStoredToken, resolveMediaUrl, setStoredToken } from './api';
 import { useI18n } from './i18n/I18nProvider.jsx';
 import { AuthModal } from './components/AuthModal';
+import { OnboardingModal, isOnboarded } from './components/OnboardingModal';
 import { LegalModal } from './components/LegalModal';
 import { RoomView } from './components/RoomView';
 import { ReportModal } from './components/ReportModal';
@@ -54,6 +55,7 @@ export default function App() {
   const roomReturnPendingRef = useRef(false);
   const previousRoomIdRef = useRef(null);
   const [authOpen, setAuthOpen] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [legalDoc, setLegalDoc] = useState(null);
   const [reportTarget, setReportTarget] = useState(null);
   const [communitiesCreateOpen, setCommunitiesCreateOpen] = useState(false);
@@ -193,6 +195,17 @@ export default function App() {
       setCurrentUser(null);
     }
   }, []);
+
+  // After sign-in (or on a returning session) ask once where the person wants
+  // to start, then let them pick a genre. Admins skip it.
+  useEffect(() => {
+    if (!currentUser) {
+      setOnboardingOpen(false);
+      return;
+    }
+    if (currentUser.role === 'admin') return;
+    if (!isOnboarded(currentUser)) setOnboardingOpen(true);
+  }, [currentUser]);
 
   useEffect(() => {
     loadPublic();
@@ -1083,6 +1096,18 @@ export default function App() {
       )}
 
       <LegalModal doc={legalDoc} onClose={() => setLegalDoc(null)} />
+      <OnboardingModal
+        open={onboardingOpen && Boolean(currentUser)}
+        user={currentUser}
+        interests={interests}
+        onClose={() => setOnboardingOpen(false)}
+        onComplete={({ intent }) => {
+          setActiveRoomId(null);
+          setNav(intent === 'host' ? 'studio' : 'explore');
+          loadAccount();
+        }}
+      />
+
       <AuthModal
         open={authOpen}
         inviteOnly={Boolean(systemStatus.invite_only)}
