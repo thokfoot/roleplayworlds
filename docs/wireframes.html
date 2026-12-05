@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Roleplay Worlds — Wireframes</title>
+<style>
+  :root{
+    --ink:#111827; --ink2:#4b5563; --ink3:#9ca3af;
+    --line:#cbd5e1; --line2:#e5e7eb; --fill:#f3f4f6; --fill2:#e5e7eb;
+    --accent:#6b7280; --paper:#ffffff; --canvas:#f8fafc;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--canvas);color:var(--ink);
+    font:14px/1.5 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  .page{max-width:1180px;margin:0 auto;padding:48px 28px 96px}
+  header.doc{border-bottom:2px solid var(--ink);padding-bottom:22px;margin-bottom:34px}
+  header.doc h1{margin:0 0 6px;font-size:30px;letter-spacing:-0.02em}
+  header.doc p{margin:0;color:var(--ink2);max-width:70ch}
+  .meta{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:16px;font-size:12px;color:var(--ink2)}
+  .meta b{color:var(--ink)}
+
+  nav.toc{display:flex;flex-wrap:wrap;gap:6px;margin:26px 0 8px}
+  nav.toc a{font-size:12px;text-decoration:none;border:1px solid var(--line);
+    border-radius:999px;padding:5px 11px;background:#fff}
+  nav.toc a:hover{border-color:var(--ink3)}
+
+  section.screen{margin:56px 0 0;scroll-margin-top:20px}
+  .screenHead{display:flex;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);
+    padding-bottom:8px;margin-bottom:18px}
+  .screenHead .num{font:600 12px/1 ui-monospace,monospace;color:#fff;background:var(--ink);
+    border-radius:4px;padding:5px 7px;flex:none}
+  .screenHead h2{margin:0;font-size:18px;letter-spacing:-0.01em}
+  .screenHead .path{margin-left:auto;font:12px ui-monospace,monospace;color:var(--ink3)}
+  .lede{margin:-6px 0 20px;color:var(--ink2);max-width:82ch}
+
+  /* ---------- frame chrome ---------- */
+  .frames{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+  .frame{background:#fff;border:1px solid var(--line);border-radius:10px;
+    box-shadow:0 1px 2px rgba(15,23,42,.06);overflow:hidden}
+  .frame.desktop{width:100%;max-width:1080px}
+  .frame.mobile{width:390px;flex:none}
+  .frame.mobile .viewport{height:720px;overflow:hidden}
+  .bar{display:flex;align-items:center;gap:6px;padding:7px 10px;background:var(--fill);
+    border-bottom:1px solid var(--line2)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--line)}
+  .bar .url{margin-left:8px;font:11px ui-monospace,monospace;color:var(--ink2);
+    background:#fff;border:1px solid var(--line2);border-radius:4px;padding:2px 8px;flex:1}
+  .bar .tag{margin-left:auto;font:600 10px ui-monospace,monospace;color:var(--ink2);
+    letter-spacing:.08em;text-transform:uppercase}
+  .viewport{padding:16px;background:#fff}
+
+  /* ---------- wireframe primitives ---------- */
+  .box{border:1px solid var(--line);border-radius:6px;background:#fff}
+  .box.dash{border-style:dashed;border-color:var(--ink3);background:repeating-linear-gradient(
+      135deg,#fff 0 6px,#fafafa 6px 12px)}
+  .fill{background:var(--fill);border:1px solid var(--line2);border-radius:6px}
+  .solid{background:var(--fill2)}
+  .row{display:flex;gap:10px;align-items:center}
+  .row.wrap{flex-wrap:wrap}
+  .col{display:flex;flex-direction:column;gap:10px}
+  .grow{flex:1;min-width:0}
+  .between{justify-content:space-between}
+  .center{justify-content:center;align-items:center}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    border:1px solid var(--ink2);border-radius:6px;padding:7px 12px;font-size:11px;font-weight:600;
+    background:#fff;color:var(--ink);white-space:nowrap}
+  .btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .btn.ghost{border-color:var(--line);color:var(--ink2)}
+  .btn.sm{padding:4px 8px;font-size:10px}
+
+  .input{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:6px;
+    padding:7px 10px;font-size:11px;color:var(--ink3);background:#fff}
+  .chip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;
+    padding:4px 10px;font-size:10px;color:var(--ink2);background:#fff;white-space:nowrap}
+  .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+  .avatar{width:34px;height:34px;border-radius:50%;background:var(--fill2);
+    border:1px solid var(--line);flex:none}
+  .avatar.sm{width:22px;height:22px}
+  .avatar.lg{width:54px;height:54px}
+
+  .line{height:8px;border-radius:3px;background:var(--fill2)}
+  .line.w80{width:80%}.line.w60{width:60%}.line.w40{width:40%}.line.w25{width:25%}
+  .line.dark{background:var(--line)}
+  .line.tall{height:12px}
+  .thumb{border:1px solid var(--line2);border-radius:5px;background:
+    repeating-linear-gradient(45deg,#f8fafc 0 8px,#f1f5f9 8px 16px);
+    display:grid;place-items:center;color:var(--ink3);font-size:10px}
+
+  .h{font-weight:700;font-size:13px;letter-spacing:-0.01em}
+  .sub{font-size:10px;color:var(--ink2);text-transform:uppercase;letter-spacing:.12em}
+  .tiny{font-size:10px;color:var(--ink2)}
+  .cap{font:10px ui-monospace,monospace;color:var(--ink3)}
+
+  .badge{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:1px 5px;
+    font:600 9px ui-monospace,monospace;color:var(--ink2);background:#fff}
+  .badge.solid{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+  /* app chrome */
+  .appbar{display:flex;align-items:center;gap:14px;border:1px solid var(--line);border-radius:8px;
+    padding:8px 12px;background:#fff}
+  .logo{width:26px;height:26px;border-radius:7px;background:var(--fill2);border:1px solid var(--line);
+    display:grid;place-items:center;font:700 10px ui-monospace,monospace;color:var(--ink2)}
+  .navitems{display:flex;gap:2px;align-items:center}
+  .navitem{font-size:11px;padding:6px 9px;border-radius:6px;color:var(--ink2)}
+  .navitem.on{background:var(--fill);color:var(--ink);font-weight:700}
+  .shell{display:grid;grid-template-columns:196px 1fr;gap:12px}
+  .rail{border:1px solid var(--line);border-radius:8px;padding:10px;background:#fff}
+  .railitem{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;font-size:11px;
+    color:var(--ink2)}
+  .railitem.on{background:var(--fill);color:var(--ink);font-weight:700}
+  .ic{width:14px;height:14px;border:1.5px solid var(--ink3);border-radius:3px;flex:none}
+  .tabbar{display:flex;border-top:1px solid var(--line);padding:6px 4px;background:#fff}
+  .tab{flex:1;display:grid;place-items:center;gap:3px;font-size:9px;color:var(--ink3)}
+  .tab.on{color:var(--ink);font-weight:700}
+  .tab .ic{width:16px;height:16px}
+
+  /* annotations */
+  .notes{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:6px;max-width:1080px}
+  .notes li{font-size:12px;color:var(--ink2);padding-left:24px;position:relative}
+  .notes li b{color:var(--ink)}
+  .notes li .n{position:absolute;left:0;top:1px;width:16px;height:16px;border-radius:50%;
+    border:1px solid var(--ink3);font:600 9px/14px ui-monospace,monospace;text-align:center;color:var(--ink2)}
+  .callout{position:relative}
+  .marker{position:absolute;top:-7px;left:-7px;width:16px;height:16px;border-radius:50%;
+    background:#fff;border:1px solid var(--ink2);font:600 9px/14px ui-monospace,monospace;
+    text-align:center;color:var(--ink);z-index:2}
+
+  .legend{display:flex;flex-wrap:wrap;gap:18px;margin-top:16px;font-size:11px;color:var(--ink2)}
+  .legend span{display:flex;align-items:center;gap:7px}
+  .swatch{width:26px;height:16px;border:1px solid var(--line);border-radius:3px;background:#fff}
+  .swatch.d{background:var(--fill)}.swatch.s{background:var(--fill2)}
+  .swatch.dash{background:repeating-linear-gradient(135deg,#fff 0 4px,#f1f5f9 4px 8px);
+    border-style:dashed;border-color:var(--ink3)}
+
+  .divide{height:1px;background:var(--line2);margin:10px 0}
+  .pad{padding:10px}
+  .padlg{padding:14px}
+  .stack{display:grid;gap:8px}
+  .mt{margin-top:10px}
+  @media (max-width:760px){
+    .frame.mobile{width:100%;max-width:390px}
+    .shell{grid-template-columns:1fr}
+    .rail{display:none}
+  }
+  @media print{
+    body{background:#fff}
+    .page{max-width:none;padding:0}
+    section.screen{break-inside:avoid;page-break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="doc">
+  <h1>Roleplay Worlds — Site Wireframes</h1>
+  <p>Low-fidelity layout wireframes for every primary surface of the current build.
+     Boxes are layout, not styling: a solid outline is a real component, a dashed box is a
+     placeholder or an empty state, and the grey bars are text. Annotations below each frame
+     state what the region is for and which behaviour the build already has.</p>
+  <div class="meta">
+    <span><b>Source of truth:</b> <code>client/src/App.jsx</code>, <code>AppChrome.jsx</code>, view components</span>
+    <span><b>Desktop:</b> 1080 px canvas (≥1024)</span>
+    <span><b>Mobile:</b> 390 × 720</span>
+    <span><b>Revision:</b> da178e8</span>
+  </div>
+  <div class="legend">
+    <span><i class="swatch"></i> component bounds</span>
+    <span><i class="swatch d"></i> filled region</span>
+    <span><i class="swatch s"></i> image / avatar</span>
+    <span><i class="swatch dash"></i> placeholder or empty state</span>
+    <span><i class="line" style="display:inline-block;width:40px"></i> text line</span>
+  </div>
+  <nav class="toc">
+    <a href="#s1">1 Global chrome</a>
+    <a href="#s2">2 Home / Lobby</a>
+    <a href="#s3">3 Explore Worlds</a>
+    <a href="#s4">4 Communities</a>
+    <a href="#s5">5 Create community</a>
+    <a href="#s6">6 Community detail</a>
+    <a href="#s7">7 Story room</a>
+    <a href="#s8">8 My Space</a>
+    <a href="#s9">9 Safety</a>
+    <a href="#s10">10 Notifications</a>
+    <a href="#s11">11 Sign in</a>
+    <a href="#s12">12 Onboarding</a>
+    <a href="#s13">13 Admin</a>
+    <a href="#s14">14 States</a>
+  </nav>
+</header>
+
+<!-- ============================================================ 1 -->
+<section class="screen" id="s1">
+  <div class="screenHead">
+    <span class="num">01</span>
+    <h2>Global chrome</h2>
+    <span class="path">AppChrome.jsx</span>
+  </div>
+  <p class="lede">Three chrome variants: a public top nav for signed-out visitors, a persistent
+     left rail plus top bar once signed in, and a mobile top bar with a five-item bottom tab bar.
+     There is no router — a single <code>nav</code> value decides which screen renders, and an
+     <code>activeRoomId</code> overlays the room on top of whatever was open.</p>
+
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i>
+        <span class="url">roleplay.worlds/</span><span class="tag">signed out · top nav</span></div>
+      <div class="viewport">
+        <div class="row between" style="gap:18px">
+          <div class="row" style="gap:8px">
+            <span class="logo">RW</span><span class="h">Roleplay Worlds</span>
+          </div>
+          <div class="navitems">
+            <span class="navitem">Explore Worlds</span>
+            <span class="navitem">Communities</span>
+            <span class="navitem">Games</span>
+            <span class="navitem">Live Rooms</span>
+            <span class="navitem">How It Works</span>
+          </div>
+          <div class="row">
+            <span class="input" style="width:190px">Search worlds, rooms, people</span>
+            <span class="chip">EN</span>
+            <span class="btn ghost">Sign in</span>
+            <span class="btn primary">Get started</span>
+          </div>
+        </div>
+        <div class="divide"></div>
+        <div class="row between">
+          <span class="tiny">Secondary bar: live-room ticker + current section breadcrumb</span>
+          <span class="cap">sticky</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame desktop">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i>
+        <span class="url">roleplay.worlds/communities</span><span class="tag">signed in · rail + top bar</span></div>
+      <div class="viewport">
+        <div class="appbar">
+          <span class="logo">RW</span>
+          <div class="navitems">
+            <span class="navitem">Explore Worlds</span>
+            <span class="navitem on">Communities</span>
+            <span class="navitem">Games</span>
+            <span class="navitem">Live Rooms</span>
+            <span class="navitem">How It Works</span>
+          </div>
+          <div class="row" style="margin-left:auto">
+            <span class="chip">EN</span>
+            <span class="chip">Text size A</span>
+            <span class="chip">🔔</span>
+            <div class="row" style="gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 8px 3px 3px">
+              <span class="avatar sm"></span>
+              <span class="tiny">Meera ▾</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="shell mt">
+          <div class="rail">
+            <div class="tiny" style="letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px">Main</div>
+            <div class="railitem"><span class="ic"></span>Home</div>
+            <div class="railitem"><span class="ic"></span>Explore Worlds</div>
+            <div class="railitem on"><span class="ic"></span>Communities</div>
+            <div class="railitem"><span class="ic"></span>Games</div>
+            <div class="divide"></div>
+            <div class="tiny" style="letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px">You</div>
+            <div class="railitem"><span class="ic"></span>My Space</div>
+            <div class="railitem"><span class="ic"></span>Flow</div>
+            <div class="railitem"><span class="ic"></span>Profile</div>
+            <div class="railitem"><span class="ic"></span>Characters</div>
+            <div class="railitem"><span class="ic"></span>Master Studio</div>
+            <div class="railitem"><span class="ic"></span>Safety</div>
+            <div class="railitem"><span class="ic"></span>Notifications</div>
+            <div class="railitem"><span class="ic"></span>Referrals</div>
+            <div class="railitem"><span class="ic"></span>Admin panel <span class="badge">admin</span></div>
+            <div class="divide"></div>
+            <div class="fill pad" style="font-size:10px;color:var(--ink2)">
+              Mode: <b>Audience</b><br><span class="btn sm mt" style="width:100%">Switch to Group Owner</span>
+            </div>
+          </div>
+          <div class="box dash" style="min-height:420px;display:grid;place-items:center">
+            <span class="cap">screen region (see following frames)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame mobile">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i>
+        <span class="tag">mobile</span></div>
+      <div class="viewport">
+        <div class="row between">
+          <span class="logo">RW</span>
+          <div class="row" style="gap:6px">
+            <span class="chip" style="padding:3px 7px">EN</span>
+            <span class="avatar sm"></span>
+          </div>
+        </div>
+        <div class="box dash" style="height:520px;margin-top:12px;display:grid;place-items:center">
+          <span class="cap">scrollable screen body</span>
+        </div>
+        <div class="tabbar" style="margin:12px -16px -16px">
+          <div class="tab"><span class="ic"></span>Live</div>
+          <div class="tab"><span class="ic"></span>Explore</div>
+          <div class="tab on"><span class="ic"></span>Communities</div>
+          <div class="tab"><span class="ic"></span>My Space</div>
+          <div class="tab"><span class="ic"></span>More</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ol class="notes">
+    <li><span class="n">1</span><b>Signed-out visitors get the full catalogue.</b> Communities and worlds are readable without an account; joining, chatting and reporting require sign-in.</li>
+    <li><span class="n">2</span><b>The rail is the only navigation on desktop.</b> Fifteen <code>nav</code> values: home, explore, communities, community, games, myspace, flow, profile, characters, studio, safety, notifications, referrals, theme-detail, admin.</li>
+    <li><span class="n">3</span><b>Mode is a choice, not a lock.</b> The rail footer and the avatar menu both switch Audience ⇄ Group Owner, persisted as <code>primary_mode</code>; nothing is hidden by choosing one.</li>
+    <li><span class="n">4</span><b>Mobile keeps five tabs.</b> Everything else (profile, safety, studio, referrals, admin) lives under <i>More</i>, which opens the same avatar menu as desktop.</li>
+    <li><span class="n">5</span><b>Room overlay.</b> Opening a live room sets <code>activeRoomId</code> and renders the room full-bleed; closing returns to the previous screen, not to home.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ 2 -->
+<section class="screen" id="s2">
+  <div class="screenHead">
+    <span class="num">02</span>
+    <h2>Home / Lobby</h2>
+    <span class="path">HomeView.jsx · nav=home</span>
+  </div>
+  <p class="lede">Marketing-shaped for visitors, dashboard-shaped for members: one hero, then the
+     communities strip (the product's new centre of gravity), then live story rooms with their
+     own filter bar.</p>
+
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="url">roleplay.worlds/</span><span class="tag">desktop</span></div>
+      <div class="viewport">
+        <div class="box" style="display:grid;grid-template-columns:1fr 1fr;min-height:250px">
+          <div class="col padlg" style="justify-content:center">
+            <span class="chip" style="align-self:flex-start">● Live now</span>
+            <div class="line dark tall" style="width:92%;height:22px"></div>
+            <div class="line dark tall" style="width:70%;height:22px"></div>
+            <div class="line w80"></div>
+            <div class="line w60"></div>
+            <div class="row wrap mt">
+              <span class="btn primary">Explore live rooms</span>
+              <span class="btn">Explore worlds</span>
+              <span class="btn ghost">Free preview</span>
+            </div>
+            <span class="tiny">No card required · text only</span>
+          </div>
+          <div class="thumb" style="border-radius:0;border:0;border-left:1px solid var(--line2);min-height:240px">
+            hero artwork (approved illustration)
+          </div>
+        </div>
+
+        <div class="row between mt" style="margin-top:22px">
+          <div class="col" style="gap:4px">
+            <span class="sub">Communities</span>
+            <span class="h" style="font-size:16px">Find your people</span>
+            <span class="tiny">Age-banded spaces that run on conversation, not schedules alone</span>
+          </div>
+          <span class="btn ghost">View all communities →</span>
+        </div>
+        <div class="grid3 mt">
+          <div class="box pad">
+            <div class="row"><span class="avatar"></span><span class="grow"><div class="line w80"></div><div class="line w40 mt" style="margin-top:5px"></div></span></div>
+            <div class="line w60 mt"></div>
+            <div class="row mt between"><span class="chip">25-44</span><span class="tiny">128 members</span></div>
+          </div>
+          <div class="box pad">
+            <div class="row"><span class="avatar"></span><span class="grow"><div class="line w60"></div><div class="line w40 mt" style="margin-top:5px"></div></span></div>
+            <div class="line w80 mt"></div>
+            <div class="row mt between"><span class="chip">45-59</span><span class="tiny">42 members</span></div>
+          </div>
+          <div class="box dash pad" style="display:grid;place-items:center;text-align:center">
+            <div class="col center">
+              <span class="avatar"></span>
+              <span class="tiny">No communities yet</span>
+              <span class="btn sm">Create a community</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="row between mt" style="margin-top:24px">
+          <div class="col" style="gap:4px">
+            <span class="sub">On air</span>
+            <span class="h" style="font-size:16px">Live story rooms</span>
+          </div>
+          <span class="btn ghost">See all →</span>
+        </div>
+        <div class="row wrap mt">
+          <span class="input grow" style="max-width:280px">Search live rooms</span>
+          <span class="chip">↻ Refresh</span>
+          <span class="chip on">All categories</span>
+          <span class="chip">Romance</span>
+          <span class="chip">Drama</span>
+          <span class="chip">Mystery</span>
+          <span class="chip">Duration ▾</span>
+          <span class="chip">Language ▾</span>
+        </div>
+        <div class="grid3 mt">
+          <div class="box"><div class="thumb" style="height:92px;border:0;border-bottom:1px solid var(--line2)">room art</div>
+            <div class="pad stack">
+              <div class="row between"><span class="badge solid">LIVE</span><span class="badge">6/6 seats</span></div>
+              <div class="line w80"></div><div class="line w40"></div>
+              <div class="row between"><span class="tiny">Master · Meera</span><span class="btn sm">Preview</span></div>
+            </div>
+          </div>
+          <div class="box"><div class="thumb" style="height:92px;border:0;border-bottom:1px solid var(--line2)">room art</div>
+            <div class="pad stack">
+              <div class="row between"><span class="badge solid">LIVE</span><span class="badge">3/6 seats</span></div>
+              <div class="line w60"></div><div class="line w40"></div>
+              <div class="row between"><span class="tiny">Master · Rohan</span><span class="btn sm">Preview</span></div>
+            </div>
+          </div>
+          <div class="box"><div class="thumb" style="height:92px;border:0;border-bottom:1px solid var(--line2)">room art</div>
+            <div class="pad stack">
+              <div class="row between"><span class="badge">Starting soon</span><span class="badge">5/6</span></div>
+              <div class="line w80"></div><div class="line w25"></div>
+              <div class="row between"><span class="tiny">Master · Arya</span><span class="btn sm">Preview</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame mobile">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="tag">mobile</span></div>
+      <div class="viewport">
+        <div class="row between"><span class="logo">RW</span><span class="row"><span class="chip" style="padding:3px 7px">EN</span><span class="avatar sm"></span></span></div>
+        <div class="box mt" style="height:210px;display:grid;place-items:center">
+          <div class="col" style="padding:14px;width:100%">
+            <span class="chip" style="align-self:flex-start">● Live now</span>
+            <div class="line dark tall" style="width:90%;height:18px;margin-top:10px"></div>
+            <div class="line dark tall" style="width:65%;height:18px"></div>
+            <div class="line w80 mt"></div>
+            <div class="btn primary mt">Explore live rooms</div>
+          </div>
+        </div>
+        <div class="col mt" style="gap:8px">
+          <div class="row between"><span class="h">Communities</span><span class="tiny">View all →</span></div>
+          <div class="box pad"><div class="row"><span class="avatar"></span><div class="grow"><div class="line w80"></div><div class="line w40 mt" style="margin-top:5px"></div></div><span class="chip">25-44</span></div></div>
+          <div class="box pad"><div class="row"><span class="avatar"></span><div class="grow"><div class="line w60"></div><div class="line w40 mt" style="margin-top:5px"></div></div><span class="chip">18+</span></div></div>
+        </div>
+        <div class="row between mt"><span class="h">Live story rooms</span><span class="tiny">See all →</span></div>
+        <div class="row wrap mt"><span class="chip on">All</span><span class="chip">Romance</span><span class="chip">Drama</span><span class="chip">Mystery</span></div>
+        <div class="box pad mt"><div class="row between"><span class="badge solid">LIVE</span><span class="badge">4/6</span></div><div class="line w80 mt"></div><div class="line w40 mt" style="margin-top:5px"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <ol class="notes">
+    <li><span class="n">1</span><b>Two calls to action, two intentions.</b> “Explore live rooms” serves the story-first visitor; “Explore worlds” and the communities strip serve the new community-first visitor.</li>
+    <li><span class="n">2</span><b>The communities strip ships its own empty state</b> with a real <i>Create a community</i> action, so a fresh platform never shows a dead band.</li>
+    <li><span class="n">3</span><b>Live-room filters are client-side chips plus a search field.</b> Category chips collapse behind “More” past the visible row.</li>
+    <li><span class="n">4</span><b>Counts are real only.</b> No synthetic member numbers, no invented “verified” ticks.</li>
+    <li><span class="n">5</span><b>Mobile stacks hero → communities → live rooms</b> and keeps the same bottom tab bar; the search field moves above the chips.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ 3 -->
+<section class="screen" id="s3">
+  <div class="screenHead">
+    <span class="num">03</span>
+    <h2>Explore Worlds</h2>
+    <span class="path">ExploreView.jsx · nav=explore</span>
+  </div>
+  <p class="lede">The story-world catalogue: a filter rail, a responsive card grid, and a detail panel
+     for the selected world with its roles and entry point.</p>
+
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="url">roleplay.worlds/explore</span><span class="tag">desktop</span></div>
+      <div class="viewport">
+        <div class="row between">
+          <div class="col" style="gap:4px"><span class="sub">Catalogue</span><span class="h" style="font-size:20px">Explore story worlds</span>
+            <span class="tiny">Pick a world, then a room inside it</span></div>
+          <span class="input" style="width:240px">Search worlds</span>
+        </div>
+        <div class="row wrap mt">
+          <span class="chip on">All</span><span class="chip">Romance</span><span class="chip">Drama</span>
+          <span class="chip">Mystery</span><span class="chip">Fantasy</span><span class="chip">Slice of life</span>
+          <span class="chip" style="margin-left:auto">Language ▾</span>
+          <span class="chip">Sort ▾</span>
+        </div>
+        <div class="grid3 mt" style="margin-top:16px">
+          <div class="box"><div class="thumb" style="height:100px;border:0;border-bottom:1px solid var(--line2)">world art</div>
+            <div class="pad stack"><div class="line w80"></div><div class="line w60"></div>
+              <div class="row between"><span class="chip">4 rooms live</span><span class="btn sm">Open</span></div></div></div>
+          <div class="box"><div class="thumb" style="height:100px;border:0;border-bottom:1px solid var(--line2)">world art</div>
+            <div class="pad stack"><div class="line w60"></div><div class="line w40"></div>
+              <div class="row between"><span class="chip">Quiet</span><span class="btn sm">Open</span></div></div></div>
+          <div class="box"><div class="thumb" style="height:100px;border:0;border-bottom:1px solid var(--line2)">world art</div>
+            <div class="pad stack"><div class="line w80"></div><div class="line w40"></div>
+              <div class="row between"><span class="chip">2 rooms live</span><span class="btn sm">Open</span></div></div></div>
+        </div>
+        <div class="box mt padlg" style="margin-top:18px">
+          <div class="row between">
+            <div class="row"><span class="thumb" style="width:64px;height:64px">art</span>
+              <div class="col" style="gap:5px"><span class="h">World title</span><div class="line w80" style="width:220px"></div>
+                <div class="line w40" style="width:120px"></div></div></div>
+            <span class="btn primary">Enter a room</span>
+          </div>
+          <div class="divide"></div>
+          <span class="tiny">Roles in this world</span>
+          <div class="row wrap mt"><span class="chip">Master</span><span class="chip">Lead</span><span class="chip">Rival</span><span class="chip">Confidant</span><span class="chip">Spectator</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="frame mobile">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="tag">mobile</span></div>
+      <div class="viewport">
+        <div class="h" style="font-size:18px">Explore story worlds</div>
+        <div class="input mt">Search worlds</div>
+        <div class="row wrap mt"><span class="chip on">All</span><span class="chip">Romance</span><span class="chip">Drama</span></div>
+        <div class="box mt"><div class="thumb" style="height:96px;border:0;border-bottom:1px solid var(--line2)">world art</div>
+          <div class="pad stack"><div class="line w80"></div><div class="row between"><span class="chip">3 live</span><span class="btn sm">Open</span></div></div></div>
+        <div class="box mt"><div class="thumb" style="height:96px;border:0;border-bottom:1px solid var(--line2)">world art</div>
+          <div class="pad stack"><div class="line w60"></div><div class="row between"><span class="chip">Quiet</span><span class="btn sm">Open</span></div></div></div>
+      </div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n">1</span><b>Filters are horizontal and sticky</b> on desktop; the detail panel sits under the grid rather than in a sidebar, so mobile keeps the same reading order.</li>
+    <li><span class="n">2</span><b>“Rooms live” is a real count</b> of live rooms for that world; a world with none shows <i>Quiet</i> rather than a fake figure.</li>
+    <li><span class="n">3</span><b>Roles are listed before entry</b> so a member knows which seat they are taking; seat limits stay enforced by the room, not the catalogue.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ 4 -->
+<section class="screen" id="s4">
+  <div class="screenHead">
+    <span class="num">04</span>
+    <h2>Communities catalogue</h2>
+    <span class="path">CommunitiesView.jsx · nav=communities</span>
+  </div>
+  <p class="lede">The most important screen in the new product. Page header with a create action,
+     one search field and four filters — category, language, visibility and age band — then the
+     card grid. Age is a filter, not a hidden ranking signal.</p>
+
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="url">roleplay.worlds/communities</span><span class="tag">desktop</span></div>
+      <div class="viewport">
+        <div class="row between">
+          <div class="col" style="gap:4px">
+            <span class="sub">Communities</span>
+            <span class="h" style="font-size:20px">Find a space that fits your life stage</span>
+            <span class="tiny">Every space is adult-only today. Age bands filter who a space is built for.</span>
+          </div>
+          <span class="btn primary">+ Create community</span>
+        </div>
+
+        <div class="row wrap mt" style="margin-top:16px">
+          <span class="input grow" style="min-width:240px">Search communities by name or purpose</span>
+          <span class="chip">Category ▾</span>
+          <span class="chip">Language ▾</span>
+          <span class="chip">Visibility ▾</span>
+          <span class="chip on">Age: Any adult ▾</span>
+        </div>
+        <div class="row wrap mt" style="gap:6px">
+          <span class="tiny" style="margin-right:4px">Age</span>
+          <span class="chip on">Any adult</span><span class="chip">18-24</span><span class="chip">25-44</span>
+          <span class="chip">45-59</span><span class="chip">60+</span>
+        </div>
+
+        <div class="grid3 mt" style="margin-top:18px">
+          <div class="box" style="overflow:hidden">
+            <div class="thumb" style="height:88px;border:0;border-bottom:1px solid var(--line2)">cover</div>
+            <div class="pad stack">
+              <div class="row between"><span class="h">Community name</span><span class="badge">25-44</span></div>
+              <div class="line w80"></div><div class="line w60"></div>
+              <div class="row wrap" style="gap:5px"><span class="chip">Private</span><span class="chip">Approval</span><span class="chip">Book club</span></div>
+              <div class="row between"><span class="tiny">👥 128 · 3 sessions</span><span class="btn sm">Open</span></div>
+            </div>
+          </div>
+          <div class="box" style="overflow:hidden">
+            <div class="thumb" style="height:88px;border:0;border-bottom:1px solid var(--line2)">cover</div>
+            <div class="pad stack">
+              <div class="row between"><span class="h">Community name</span><span class="badge">60+</span></div>
+              <div class="line w60"></div><div class="line w40"></div>
+              <div class="row wrap" style="gap:5px"><span class="chip">Public</span><span class="chip">Walking</span></div>
+              <div class="row between"><span class="tiny">👥 42 · 1 session</span><span class="btn sm">Open</span></div>
+            </div>
+          </div>
+          <div class="box" style="overflow:hidden">
+            <div class="thumb" style="height:88px;border:0;border-bottom:1px solid var(--line2)">cover</div>
+            <div class="pad stack">
+              <div class="row between"><span class="h">Community name</span><span class="badge">18+</span></div>
+              <div class="line w80"></div><div class="line w40"></div>
+              <div class="row wrap" style="gap:5px"><span class="chip">Public</span><span class="chip">Games</span><span class="chip">Joined</span></div>
+              <div class="row between"><span class="tiny">👥 310 · 6 sessions</span><span class="btn sm">Open</span></div>
+            </div>
+          </div>
+          <div class="box" style="overflow:hidden">
+            <div class="thumb" style="height:88px;border:0;border-bottom:1px solid var(--line2)">cover</div>
+            <div class="pad stack">
+              <div class="row between"><span class="h">Community name</span><span class="badge">45-59</span></div>
+              <div class="line w60"></div><div class="line w40"></div>
+              <div class="row wrap" style="gap:5px"><span class="chip">Private</span><span class="chip">Careers</span></div>
+              <div class="row between"><span class="tiny">👥 76 · 2 sessions</span><span class="btn sm">Open</span></div>
+            </div>
+          </div>
+          <div class="box" style="overflow:hidden">
+            <div class="thumb" style="height:88px;border:0;border-bottom:1px solid var(--line2)">cover</div>
+            <div class="pad stack">
+              <div class="row between"><span class="h">Community name</span><span class="badge">18-24</span></div>
+              <div class="line w80"></div><div class="line w40"></div>
+              <div class="row wrap" style="gap:5px"><span class="chip">Public</span><span class="chip">Study</span></div>
+              <div class="row between"><span class="tiny">👥 204 · 4 sessions</span><span class="btn sm">Open</span></div>
+            </div>
+          </div>
+          <div class="box dash" style="display:grid;place-items:center;min-height:200px;text-align:center">
+            <div class="col center"><span class="avatar"></span><span class="tiny">Nothing matches these filters</span><span class="btn sm">Clear filters</span></div>
+          </div>
+        </div>
+
+        <div class="row between mt" style="margin-top:20px">
+          <span class="tiny">Showing 5 of 5 spaces</span>
+          <div class="row"><span class="btn ghost sm">Prev</span><span class="chip on">1</span><span class="btn ghost sm">Next</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame mobile">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="tag">mobile</span></div>
+      <div class="viewport">
+        <div class="row between"><span class="h" style="font-size:18px">Communities</span><span class="btn sm primary">+ Create</span></div>
+        <div class="input mt">Search communities</div>
+        <div class="row wrap mt"><span class="chip">Category ▾</span><span class="chip">Language ▾</span><span class="chip">Visibility ▾</span></div>
+        <div class="row wrap mt" style="gap:5px"><span class="chip on">Any adult</span><span class="chip">18-24</span><span class="chip">25-44</span><span class="chip">45-59</span><span class="chip">60+</span></div>
+        <div class="box mt"><div class="thumb" style="height:84px;border:0;border-bottom:1px solid var(--line2)">cover</div>
+          <div class="pad stack"><div class="row between"><span class="h">Community name</span><span class="badge">25-44</span></div>
+            <div class="line w80"></div><div class="row between"><span class="tiny">👥 128</span><span class="btn sm">Open</span></div></div></div>
+        <div class="box mt"><div class="thumb" style="height:84px;border:0;border-bottom:1px solid var(--line2)">cover</div>
+          <div class="pad stack"><div class="row between"><span class="h">Community name</span><span class="badge">60+</span></div>
+            <div class="line w60"></div><div class="row between"><span class="tiny">👥 42</span><span class="btn sm">Open</span></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <ol class="notes">
+    <li><span class="n">1</span><b>Age band is visible on every card</b> and is also its own filter row, so nobody has to open a space to learn who it is for.</li>
+    <li><span class="n">2</span><b>The age filter hides bands above the viewer's own.</b> A 22-year-old sees 18-24 and 18+; the 45-59 and 60+ chips are not offered, because the server would refuse those spaces anyway.</li>
+    <li><span class="n">3</span><b>Privacy is stated in the card</b> (Public / Private / Approval required) before the click, matching what the join endpoint will do.</li>
+    <li><span class="n">4</span><b>Counts come from the API</b> — members and sessions are real aggregates; no card invents a number.</li>
+    <li><span class="n">5</span><b>Empty state keeps the filters visible</b> and offers <i>Clear filters</i> rather than a blank page.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ 5 -->
+<section class="screen" id="s5">
+  <div class="screenHead">
+    <span class="num">05</span>
+    <h2>Create community</h2>
+    <span class="path">CommunitiesView.jsx · modal</span>
+  </div>
+  <p class="lede">Today one scrollable modal. The wireframe keeps it one screen but groups the fields
+     into labelled bands, because the age picker is a policy decision and should never look like a
+     cosmetic option.</p>
+
+  <div class="frames">
+    <div class="frame desktop" style="max-width:760px">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="url">communities · create</span><span class="tag">modal</span></div>
+      <div class="viewport" style="background:#f1f5f9;padding:22px">
+        <div class="box" style="max-width:600px;margin:0 auto">
+          <div class="padlg">
+            <div class="row between">
+              <div class="col" style="gap:3px"><span class="sub">New space</span><span class="h" style="font-size:18px">Create a community</span></div>
+              <span class="btn ghost sm">✕</span>
+            </div>
+
+            <div class="divide"></div>
+            <span class="tiny">1 · What it is</span>
+            <div class="stack mt">
+              <span class="input">Community name</span>
+              <span class="input" style="height:56px;align-items:flex-start;padding-top:9px">What members will do here — one or two sentences</span>
+              <div class="row"><span class="chip">Category ▾</span><span class="chip">Language ▾</span></div>
+            </div>
+
+            <div class="divide" style="margin-top:16px"></div>
+            <span class="tiny">2 · Who it is for</span>
+            <div class="box dash pad mt" style="margin-top:8px">
+              <span class="tiny" style="font-weight:700;color:var(--ink)">Age band</span>
+              <div class="row wrap mt" style="gap:6px">
+                <span class="chip on">18+ any adult</span><span class="chip">18-24</span>
+                <span class="chip">25-44</span><span class="chip">45-59</span><span class="chip">60+</span>
+                <span class="chip" style="opacity:.45;text-decoration:line-through">13-17</span>
+                <span class="chip" style="opacity:.45;text-decoration:line-through">Under 13</span>
+              </div>
+              <span class="tiny mt" style="display:block;margin-top:8px">
+                You can create for your own band or a younger adult band. Teen and child spaces are not open yet.
+              </span>
+            </div>
+
+            <div class="divide" style="margin-top:16px"></div>
+            <span class="tiny">3 · Who can get in</span>
+            <div class="row mt" style="gap:8px">
+              <span class="chip on">Public</span><span class="chip">Private</span><span class="chip">Approval required</span>
+            </div>
+
+            <div class="divide" style="margin-top:16px"></div>
+            <span class="tiny">4 · House rules</span>
+            <div class="stack mt">
+              <span class="input" style="height:64px;align-items:flex-start;padding-top:9px">Rules members agree to on join</span>
+              <label class="row" style="gap:8px;font-size:11px;color:var(--ink2)"><span class="box" style="width:14px;height:14px"></span> Members must accept the rules to post</label>
+            </div>
+
+            <div class="row between mt" style="margin-top:18px">
+              <span class="btn ghost">Cancel</span>
+              <span class="btn primary">Create community</span>
+            </div>
+            <div class="tiny mt" style="margin-top:8px;text-align:right">A <b>General</b> channel is created automatically.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame mobile">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="tag">mobile sheet</span></div>
+      <div class="viewport" style="background:#f1f5f9;padding:0">
+        <div class="box" style="border-radius:14px 14px 0 0;min-height:680px">
+          <div class="padlg">
+            <div class="row between"><span class="h">Create a community</span><span class="btn ghost sm">✕</span></div>
+            <div class="stack mt">
+              <span class="input">Community name</span>
+              <span class="input" style="height:56px;align-items:flex-start">Description</span>
+              <div class="row"><span class="chip">Category ▾</span><span class="chip">Language ▾</span></div>
+            </div>
+            <div class="divide"></div>
+            <span class="tiny">Age band</span>
+            <div class="row wrap mt" style="gap:6px"><span class="chip on">18+</span><span class="chip">18-24</span><span class="chip">25-44</span><span class="chip">45-59</span><span class="chip">60+</span></div>
+            <div class="divide"></div>
+            <span class="tiny">Access</span>
+            <div class="row mt" style="gap:6px"><span class="chip on">Public</span><span class="chip">Private</span><span class="chip">Approval</span></div>
+            <div class="divide"></div>
+            <span class="tiny">Rules</span>
+            <span class="input mt" style="height:64px;align-items:flex-start">House rules</span>
+            <div class="btn primary mt" style="width:100%">Create community</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ol class="notes">
+    <li><span class="n">1</span><b>Age is a disabled-state row, not a hidden rule.</b> Teen and child bands render struck through with the reason, which mirrors the server's refusal.</li>
+    <li><span class="n">2</span><b>The picker only offers eligible bands</b>; the server still re-checks the owner's own band on submit, so a crafted request cannot open a 60+ space from a 19-year-old account.</li>
+    <li><span class="n">3</span><b>Rules are written at creation</b>, because the join flow shows them before membership and the chat requires acceptance.</li>
+    <li><span class="n">4</span><b>Mobile is a bottom sheet</b> that spans the viewport height and scrolls internally; the action stays at the end of the content, not floating over it.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ 6 -->
+<section class="screen" id="s6">
+  <div class="screenHead">
+    <span class="num">06</span>
+    <h2>Community detail</h2>
+    <span class="path">CommunityView.jsx · nav=community</span>
+  </div>
+  <p class="lede">Header with membership actions, then three stacked blocks — rules, chat, sessions.
+     No tabs: a member scrolls and finds everything, and a non-member sees the rules and a locked
+     chat instead of an empty one.</p>
+
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="url">roleplay.worlds/communities/42</span><span class="tag">desktop · member</span></div>
+      <div class="viewport">
+        <div class="row" style="gap:8px"><span class="btn ghost sm">← Back</span><span class="badge">25-44</span><span class="badge">Private</span></div>
+        <div class="row between mt" style="margin-top:12px">
+          <div class="row" style="gap:12px">
+            <span class="thumb" style="width:64px;height:64px;border-radius:10px">cover</span>
+            <div class="col" style="gap:4px">
+              <span class="h" style="font-size:20px">Community name</span>
+              <div class="line w60" style="width:300px"></div>
+              <span class="tiny">Hosted by Meera · 128 members · 3 upcoming sessions</span>
+            </div>
+          </div>
+          <div class="row">
+            <span class="btn">Follow host</span>
+            <span class="btn ghost">⚑ Report</span>
+            <span class="btn ghost">Leave</span>
+          </div>
+        </div>
+
+        <div class="grid2 mt" style="margin-top:18px;grid-template-columns:1.35fr .95fr">
+          <div class="col">
+            <div class="box pad">
+              <div class="row between"><span class="h" style="font-size:13px">House rules</span><span class="tiny">Agreed on join</span></div>
+              <div class="stack mt"><div class="line w80"></div><div class="line w60"></div><div class="line w40"></div></div>
+            </div>
+
+            <div class="box" style="overflow:hidden">
+              <div class="row between pad" style="border-bottom:1px solid var(--line2)">
+                <span class="h" style="font-size:13px">💬 General</span>
+                <div class="row"><span class="chip">Members only</span><span class="tiny">142 messages</span></div>
+              </div>
+              <div class="col pad" style="gap:12px;height:300px;overflow:hidden">
+                <div class="row" style="align-items:flex-start">
+                  <span class="avatar sm"></span>
+                  <div class="grow"><div class="row between"><span class="tiny"><b>Rohan</b> · 09:41</span><span class="cap">⚑</span></div>
+                    <div class="line w80 mt" style="margin-top:4px"></div><div class="line w60"></div></div>
+                </div>
+                <div class="row" style="align-items:flex-start">
+                  <span class="avatar sm"></span>
+                  <div class="grow"><div class="row between"><span class="tiny"><b>Arya</b> · 09:42</span><span class="cap">⚑</span></div>
+                    <div class="line w60 mt" style="margin-top:4px"></div></div>
+                </div>
+                <div class="row" style="align-items:flex-start">
+                  <span class="avatar sm"></span>
+                  <div class="grow"><div class="row between"><span class="tiny"><b>You</b> · 09:44</span><span class="cap">sent</span></div>
+                    <div class="line w40 mt" style="margin-top:4px"></div></div>
+                </div>
+                <div class="box dash" style="text-align:center;padding:6px;font-size:10px;color:var(--ink2)">Blocked member's messages are hidden here</div>
+              </div>
+              <div class="pad" style="border-top:1px solid var(--line2)">
+                <div class="row"><span class="input grow">Write a message…</span><span class="btn primary">Send</span></div>
+                <span class="tiny" style="display:block;margin-top:5px">Messages are word-masked and rate-limited. 5 s refresh.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="col">
+            <div class="box pad">
+              <div class="row between"><span class="h" style="font-size:13px">Sessions</span><span class="btn sm">+ Schedule</span></div>
+              <div class="stack mt">
+                <div class="row between box pad" style="padding:8px"><div class="col" style="gap:4px"><div class="line w80" style="width:120px"></div><span class="tiny">Today · 20:00 · 45 min</span></div><span class="btn sm">Open</span></div>
+                <div class="row between box pad" style="padding:8px"><div class="col" style="gap:4px"><div class="line w60" style="width:100px"></div><span class="tiny">Sat · 18:30</span></div><span class="btn sm">Open</span></div>
+              </div>
+            </div>
+            <div class="box pad">
+              <div class="row between"><span class="h" style="font-size:13px">Members</span><span class="tiny">View all</span></div>
+              <div class="row wrap mt"><span class="avatar"></span><span class="avatar"></span><span class="avatar"></span><span class="avatar"></span><span class="avatar"></span><span class="avatar"></span></div>
+            </div>
+            <div class="box pad">
+              <div class="row between"><span class="h" style="font-size:13px">For the host</span><span class="badge">owner</span></div>
+              <div class="stack mt">
+                <span class="btn sm" style="width:100%">Join requests (2)</span>
+                <span class="btn sm" style="width:100%">Moderation queue (1)</span>
+                <span class="btn sm" style="width:100%">Manage members</span>
+                <span class="btn sm" style="width:100%">Invite by phone</span>
+                <span class="btn sm" style="width:100%">Edit community</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame mobile">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="tag">mobile · non-member</span></div>
+      <div class="viewport">
+        <div class="row between"><span class="btn ghost sm">←</span><span class="badge">25-44</span><span class="btn ghost sm">⚑</span></div>
+        <div class="row mt" style="gap:10px"><span class="thumb" style="width:52px;height:52px;border-radius:10px">cover</span>
+          <div class="col" style="gap:3px"><span class="h">Community name</span><span class="tiny">Hosted by Meera · 128 members</span></div></div>
+        <div class="btn primary mt" style="width:100%">Join community</div>
+        <div class="box pad mt"><span class="h" style="font-size:12px">House rules</span>
+          <div class="stack mt"><div class="line w80"></div><div class="line w60"></div><div class="line w40"></div></div></div>
+        <div class="box dash mt" style="padding:22px;text-align:center">
+          <div class="col center"><span class="h" style="font-size:13px">Chat is for members</span>
+            <span class="tiny">Join to read and post in General</span>
+            <span class="btn primary sm">Join community</span></div>
+        </div>
+        <div class="box pad mt"><div class="row between"><span class="h" style="font-size:12px">Sessions</span><span class="tiny">3 upcoming</span></div>
+          <div class="row between box pad mt" style="padding:8px"><div class="col" style="gap:4px"><div class="line w80" style="width:100px"></div><span class="tiny">Today · 20:00</span></div><span class="btn sm">Open</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <ol class="notes">
+    <li><span class="n">1</span><b>Rules come before chat</b> on purpose: a visitor reads what the space expects before they can post in it.</li>
+    <li><span class="n">2</span><b>Chat is members-only.</b> A non-member gets the locked panel with a join action, never a read-only feed of other people's conversation.</li>
+    <li><span class="n">3</span><b>Each message has one action: Report.</b> No reply or reaction control exists yet; the columns are in the schema but the UI does not promise them.</li>
+    <li><span class="n">4</span><b>Blocked senders disappear</b> from the feed server-side, which is why the placeholder notes hidden messages rather than a client-side filter.</li>
+    <li><span class="n">5</span><b>The host column is conditional.</b> Join requests, moderation queue, member management and edit only render for the owner.</li>
+    <li><span class="n">6</span><b>Polling, not sockets.</b> The composer footnote states the 5 s refresh so nobody expects instant delivery.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ 7 -->
+<section class="screen" id="s7">
+  <div class="screenHead">
+    <span class="num">07</span>
+    <h2>Story room</h2>
+    <span class="path">RoomView.jsx · overlay</span>
+  </div>
+  <p class="lede">Full-bleed overlay, unchanged by the community work. Header with back, title, timer,
+     follow and report; the cast grid of six seats; then the story stream and composer.</p>
+
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="url">roleplay.worlds/room/7</span><span class="tag">desktop</span></div>
+      <div class="viewport">
+        <div class="row between" style="border:1px solid var(--line);border-radius:8px;padding:10px">
+          <div class="row"><span class="btn ghost sm">←</span>
+            <div class="col" style="gap:3px"><span class="h">Room title · chapter 2</span>
+              <span class="tiny">World name · Master Meera · ● 12:04</span></div></div>
+          <div class="row"><span class="chip">Follow +</span><span class="chip">⚑ Report</span><span class="chip">☰</span></div>
+        </div>
+
+        <div class="row between mt" style="margin-top:14px"><span class="tiny">Cast · 6 seats</span><span class="tiny">3 open</span></div>
+        <div class="row mt" style="gap:8px">
+          <div class="box pad" style="flex:1;text-align:center"><span class="avatar" style="margin:0 auto"></span><div class="line w60 mt" style="margin:6px auto 0"></div><span class="badge mt" style="display:inline-block;margin-top:6px">Master</span></div>
+          <div class="box pad" style="flex:1;text-align:center"><span class="avatar" style="margin:0 auto"></span><div class="line w60 mt" style="margin:6px auto 0"></div><span class="badge mt" style="display:inline-block;margin-top:6px">Lead</span></div>
+          <div class="box pad" style="flex:1;text-align:center"><span class="avatar" style="margin:0 auto"></span><div class="line w60 mt" style="margin:6px auto 0"></div><span class="badge mt" style="display:inline-block;margin-top:6px">Taken</span></div>
+          <div class="box dash pad" style="flex:1;text-align:center;display:grid;place-items:center"><span class="tiny">Open seat</span></div>
+          <div class="box dash pad" style="flex:1;text-align:center;display:grid;place-items:center"><span class="tiny">Open seat</span></div>
+          <div class="box dash pad" style="flex:1;text-align:center;display:grid;place-items:center"><span class="tiny">Open seat</span></div>
+        </div>
+
+        <div class="grid2 mt" style="margin-top:14px;grid-template-columns:1.5fr 1fr">
+          <div class="box" style="overflow:hidden">
+            <div class="row between pad" style="border-bottom:1px solid var(--line2)"><span class="h" style="font-size:12px">Story</span><span class="chip">Masked words on</span></div>
+            <div class="col pad" style="gap:12px;height:250px;overflow:hidden">
+              <div><span class="tiny"><b>Meera</b> · Master</span><div class="line w80 mt" style="margin-top:4px"></div><div class="line w60"></div></div>
+              <div><span class="tiny"><b>Rohan</b> · Lead</span><div class="line w80 mt" style="margin-top:4px"></div></div>
+              <div><span class="tiny"><b>Arya</b> · Spectator</span><div class="line w40 mt" style="margin-top:4px"></div></div>
+            </div>
+            <div class="pad" style="border-top:1px solid var(--line2)">
+              <div class="row"><span class="input grow">Speak as your character…</span><span class="btn primary">Send</span></div>
+            </div>
+          </div>
+          <div class="col">
+            <div class="box pad"><span class="h" style="font-size:12px">Story decision</span>
+              <div class="line w80 mt" style="margin-top:6px"></div>
+              <div class="row wrap mt" style="gap:6px"><span class="btn sm">Allow</span><span class="btn ghost sm">Deny</span></div></div>
+            <div class="box pad"><span class="h" style="font-size:12px">Spectators</span>
+              <div class="row wrap mt" style="gap:5px"><span class="chip">14 watching</span><span class="chip">Preview 03:12</span></div></div>
+            <div class="box pad"><span class="h" style="font-size:12px">Polls &amp; recap</span>
+              <div class="stack mt"><span class="btn sm" style="width:100%">Vote in poll</span><span class="btn sm" style="width:100%">View recap</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame mobile">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="tag">mobile</span></div>
+      <div class="viewport">
+        <div class="row between"><span class="btn ghost sm">←</span><div class="col" style="gap:2px"><span class="tiny"><b>Room title</b></span><span class="tiny">● 12:04</span></div><span class="chip">☰</span></div>
+        <div class="row mt" style="gap:6px">
+          <div class="box pad" style="flex:1;text-align:center;padding:6px"><span class="avatar sm" style="margin:0 auto"></span><span class="tiny" style="display:block">Meera</span></div>
+          <div class="box pad" style="flex:1;text-align:center;padding:6px"><span class="avatar sm" style="margin:0 auto"></span><span class="tiny" style="display:block">Rohan</span></div>
+          <div class="box dash pad" style="flex:1;display:grid;place-items:center;padding:6px"><span class="tiny">Open</span></div>
+        </div>
+        <div class="box mt" style="height:340px"><div class="col pad" style="gap:12px"><div class="line w80"></div><div class="line w60"></div><div class="line w80"></div><div class="line w40"></div></div></div>
+        <div class="row mt"><span class="input grow">Speak as your character…</span><span class="btn primary">Send</span></div>
+      </div>
+    </div>
+  </div>
+
+  <ol class="notes">
+    <li><span class="n">1</span><b>The room is an overlay</b> — the back control returns to the world or community it was opened from.</li>
+    <li><span class="n">2</span><b>Seats are the primary interaction.</b> Six on desktop, three visible with horizontal scroll on mobile; an open seat is the call to action.</li>
+    <li><span class="n">3</span><b>Masking and rate limits are room-level,</b> unchanged from the pre-community build.</li>
+    <li><span class="n">4</span><b>Spectators see a preview countdown</b> and polls; they never get the composer.</li>
+    <li><span class="n">5</span><b>Community work must not alter this screen.</b> It is the regression boundary for Phase 3.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ 8 -->
+<section class="screen" id="s8">
+  <div class="screenHead">
+    <span class="num">08</span>
+    <h2>My Space</h2>
+    <span class="path">MySpaceView.jsx · nav=myspace</span>
+  </div>
+  <p class="lede">One long settings surface in sections: identity, interests, privacy, language,
+     notifications. Senior-friendly: labels are sentences, targets are large, nothing is hidden
+     behind an unlabelled icon.</p>
+
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="url">roleplay.worlds/my-space</span><span class="tag">desktop</span></div>
+      <div class="viewport">
+        <div class="row between">
+          <div class="row" style="gap:12px"><span class="avatar lg"></span>
+            <div class="col" style="gap:3px"><span class="h" style="font-size:20px">Meera</span>
+              <span class="tiny">@meera · joined March 2026 · 25-44</span></div></div>
+          <span class="btn">Edit photo</span>
+        </div>
+        <div class="grid2 mt" style="margin-top:18px">
+          <div class="col">
+            <div class="box padlg"><span class="h">Identity</span><div class="stack mt">
+              <span class="input">Display name</span><span class="input">Username</span>
+              <span class="input">About you</span></div>
+              <span class="btn primary mt">Save changes</span></div>
+            <div class="box padlg"><span class="h">Interests</span>
+              <div class="row wrap mt" style="gap:6px"><span class="chip on">Books</span><span class="chip">Walks</span><span class="chip on">Films</span><span class="chip">Music</span><span class="chip">Cooking</span><span class="chip">Gardening</span><span class="chip">Games</span></div></div>
+            <div class="box padlg"><span class="h">Privacy</span><div class="stack mt">
+              <div class="row between"><span class="tiny">Show my communities on my profile</span><span class="box" style="width:34px;height:18px;border-radius:9px"></span></div>
+              <div class="row between"><span class="tiny">Let hosts message me about sessions</span><span class="box" style="width:34px;height:18px;border-radius:9px"></span></div>
+              <div class="row between"><span class="tiny">Appear in member lists</span><span class="box" style="width:34px;height:18px;border-radius:9px"></span></div>
+            </div></div>
+          </div>
+          <div class="col">
+            <div class="box padlg"><span class="h">Language &amp; display</span>
+              <div class="stack mt"><span class="input">Interface language: English ▾</span>
+                <span class="input">Text size: Normal ▾</span>
+                <div class="row"><span class="chip">RTL preview</span><span class="chip">High contrast</span></div></div>
+              <span class="tiny mt" style="display:block;margin-top:8px">12 interface languages; right-to-left layouts mirror the whole page.</span></div>
+            <div class="box padlg"><span class="h">Notifications</span>
+              <div class="stack mt">
+                <div class="row between"><span class="tiny">Community announcements</span><span class="box" style="width:34px;height:18px;border-radius:9px"></span></div>
+                <div class="row between"><span class="tiny">Session reminders (30 min before)</span><span class="box" style="width:34px;height:18px;border-radius:9px"></span></div>
+                <div class="row between"><span class="tiny">Join request decisions</span><span class="box" style="width:34px;height:18px;border-radius:9px"></span></div>
+                <div class="row between"><span class="tiny">Moderation outcomes</span><span class="box" style="width:34px;height:18px;border-radius:9px"></span></div>
+              </div>
+              <span class="tiny mt" style="display:block;margin-top:8px">These sync to the account, not just this device.</span></div>
+            <div class="box padlg"><span class="h">Following</span>
+              <div class="stack mt"><div class="row between"><span class="tiny">Meera · host</span><span class="btn ghost sm">Unfollow</span></div>
+                <div class="row between"><span class="tiny">Arya · host</span><span class="btn ghost sm">Unfollow</span></div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="frame mobile">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="tag">mobile</span></div>
+      <div class="viewport">
+        <div class="row" style="gap:10px"><span class="avatar lg"></span><div class="col" style="gap:3px"><span class="h">Meera</span><span class="tiny">@meera · 25-44</span></div></div>
+        <div class="box pad mt"><span class="h" style="font-size:12px">Identity</span><div class="stack mt"><span class="input">Display name</span><span class="input">About you</span></div></div>
+        <div class="box pad mt"><span class="h" style="font-size:12px">Language &amp; display</span><span class="input mt">English ▾</span><span class="input mt">Text size: Normal ▾</span></div>
+        <div class="box pad mt"><span class="h" style="font-size:12px">Notifications</span>
+          <div class="row between mt"><span class="tiny">Announcements</span><span class="box" style="width:34px;height:18px;border-radius:9px"></span></div>
+          <div class="row between mt"><span class="tiny">Session reminders</span><span class="box" style="width:34px;height:18px;border-radius:9px"></span></div></div>
+      </div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n">1</span><b>Two columns are a reading aid, not a hierarchy.</b> Mobile keeps the same order: identity → language → notifications.</li>
+    <li><span class="n">2</span><b>Notification choices are server-side preferences</b>, saved to the account, so they follow the member across devices.</li>
+    <li><span class="n">3</span><b>Text size and contrast are first-class settings</b> here rather than buried in a menu, because the audience includes older members.</li>
+    <li><span class="n">4</span><b>No direct-message toggle.</b> DMs are disabled platform-wide, so the screen does not offer a setting that would do nothing.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ 9 -->
+<section class="screen" id="s9">
+  <div class="screenHead">
+    <span class="num">09</span>
+    <h2>Safety</h2>
+    <span class="path">App.jsx · nav=safety</span>
+  </div>
+  <p class="lede">Guidelines, block list and the appeal route in one place. The appeal path is public
+     by design: a suspended member signs in nowhere, but still needs a way to be heard.</p>
+
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="url">roleplay.worlds/safety</span><span class="tag">desktop</span></div>
+      <div class="viewport">
+        <div class="col" style="gap:4px"><span class="sub">Safety &amp; respect</span>
+          <span class="h" style="font-size:20px">How this platform keeps people safe</span>
+          <span class="tiny">Report, block, appeal — all handled by a person, not a bot.</span></div>
+        <div class="grid2 mt" style="margin-top:18px">
+          <div class="box padlg"><span class="h">Community guidelines</span>
+            <div class="stack mt"><div class="line w80"></div><div class="line w60"></div><div class="line w80"></div><div class="line w40"></div></div>
+            <span class="btn mt">Read the full guidelines</span></div>
+          <div class="col">
+            <div class="box padlg"><div class="row between"><span class="h">Blocked people</span><span class="badge">2</span></div>
+              <div class="stack mt">
+                <div class="row between"><span class="tiny"><b>@someone</b> · blocked 4 Mar</span><span class="btn ghost sm">Unblock</span></div>
+                <div class="row between"><span class="tiny"><b>@another</b> · blocked 19 Feb</span><span class="btn ghost sm">Unblock</span></div>
+              </div>
+              <span class="tiny mt" style="display:block;margin-top:8px">Blocked people cannot message you and their community messages are hidden.</span></div>
+            <div class="box padlg"><span class="h">Restricted account?</span>
+              <span class="tiny" style="display:block;margin-top:4px">Appeal without signing in — you only need the phone number on the account.</span>
+              <span class="btn mt">Submit an appeal</span></div>
+            <div class="box padlg"><span class="h">My reports</span>
+              <div class="stack mt"><div class="row between"><span class="tiny">#RW-1042 · message · under review</span><span class="badge">open</span></div>
+                <div class="row between"><span class="tiny">#RW-1031 · community · action taken</span><span class="badge">closed</span></div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="frame mobile">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="tag">mobile</span></div>
+      <div class="viewport">
+        <div class="h" style="font-size:18px">Safety &amp; respect</div>
+        <div class="box pad mt"><span class="h" style="font-size:12px">Guidelines</span><div class="stack mt"><div class="line w80"></div><div class="line w60"></div></div><span class="btn sm mt">Read guidelines</span></div>
+        <div class="box pad mt"><div class="row between"><span class="h" style="font-size:12px">Blocked people</span><span class="badge">2</span></div>
+          <div class="row between mt"><span class="tiny">@someone</span><span class="btn ghost sm">Unblock</span></div></div>
+        <div class="box pad mt"><span class="h" style="font-size:12px">Restricted account?</span><span class="btn sm mt">Submit an appeal</span></div>
+      </div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n">1</span><b>Blocking is enforced in the API</b>, not just hidden in this list; removing a block restores messages on the next poll.</li>
+    <li><span class="n">2</span><b>The appeal entry is unconditional.</b> It does not depend on the member being able to log in.</li>
+    <li><span class="n">3</span><b>Report numbers are shown</b> so a member can quote one to a moderator; there is no confidence score or public accusation.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ 10 -->
+<section class="screen" id="s10">
+  <div class="screenHead">
+    <span class="num">10</span>
+    <h2>Notifications</h2>
+    <span class="path">App.jsx · nav=notifications</span>
+  </div>
+  <p class="lede">A single list of account events — join decisions, session reminders, moderation
+     outcomes, community announcements — with a link back to the thing that happened.</p>
+
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="url">roleplay.worlds/notifications</span><span class="tag">desktop</span></div>
+      <div class="viewport">
+        <div class="row between"><div class="col" style="gap:4px"><span class="h" style="font-size:20px">Notifications</span>
+          <span class="tiny">Session reminders arrive 30 minutes before start.</span></div>
+          <span class="btn ghost">Mark all read</span></div>
+        <div class="box mt" style="margin-top:16px">
+          <div class="row between pad" style="border-bottom:1px solid var(--line2)">
+            <div class="row"><span class="avatar sm"></span><div class="col" style="gap:3px"><span class="tiny"><b>Your join request was approved</b></span><span class="tiny">Community name · 2 h ago</span></div></div>
+            <span class="btn sm">Open</span></div>
+          <div class="row between pad" style="border-bottom:1px solid var(--line2)">
+            <div class="row"><span class="avatar sm"></span><div class="col" style="gap:3px"><span class="tiny"><b>Session starts in 30 minutes</b></span><span class="tiny">Book circle · 20:00</span></div></div>
+            <span class="btn sm">Open</span></div>
+          <div class="row between pad" style="border-bottom:1px solid var(--line2)">
+            <div class="row"><span class="avatar sm"></span><div class="col" style="gap:3px"><span class="tiny"><b>Your report #RW-1031 was actioned</b></span><span class="tiny">Safety · yesterday</span></div></div>
+            <span class="btn sm">Open</span></div>
+          <div class="box dash" style="margin:14px;padding:22px;text-align:center"><span class="tiny">You are all caught up</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="frame mobile">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="tag">mobile</span></div>
+      <div class="viewport">
+        <div class="h" style="font-size:18px">Notifications</div>
+        <div class="box pad mt"><span class="tiny"><b>Join request approved</b><br>Community name · 2 h ago</span></div>
+        <div class="box pad mt"><span class="tiny"><b>Session in 30 minutes</b><br>Book circle · 20:00</span></div>
+        <div class="box dash mt" style="padding:18px;text-align:center"><span class="tiny">You are all caught up</span></div>
+      </div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n">1</span><b>Every notification has one action.</b> No notification is a dead end.</li>
+    <li><span class="n">2</span><b>Empty state is explicit</b> (“all caught up”) rather than a blank panel that looks broken.</li>
+    <li><span class="n">3</span><b>Announcements from a host appear here</b> only for members who kept community notifications on.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ 11 -->
+<section class="screen" id="s11">
+  <div class="screenHead">
+    <span class="num">11</span>
+    <h2>Sign in</h2>
+    <span class="path">AuthModal.jsx · phone → OTP</span>
+  </div>
+  <p class="lede">Phone first, then a one-time code, then profile details on first sign-in. The modal
+     also carries the invite-code path and the restricted-account appeal so a locked-out member
+     never reaches a dead end.</p>
+
+  <div class="frames">
+    <div class="frame desktop" style="max-width:860px">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="url">any page · sign in</span><span class="tag">modal · 3 steps</span></div>
+      <div class="viewport" style="background:#f1f5f9;padding:22px">
+        <div class="row" style="gap:16px;align-items:stretch">
+          <div class="box" style="flex:1;padding:16px;background:#fff">
+            <span class="sub">Step 1 of 3</span>
+            <div class="h mt" style="margin-top:6px">Enter your phone number</div>
+            <span class="tiny">We will send a six-digit code. No password to remember.</span>
+            <div class="stack mt"><span class="input">+91 98765 43210</span></div>
+            <span class="btn primary mt" style="width:100%">Send code</span>
+            <div class="divide"></div>
+            <div class="row between"><span class="tiny">Have an invite code?</span><span class="btn ghost sm">Use invite</span></div>
+            <div class="row between mt" style="margin-top:8px"><span class="tiny">Restricted account?</span><span class="btn ghost sm">Submit an appeal</span></div>
+          </div>
+          <div class="box" style="flex:1;padding:16px;background:#fff">
+            <span class="sub">Step 2 of 3</span>
+            <div class="h mt" style="margin-top:6px">Enter the code</div>
+            <span class="tiny">Sent to +91 98765 43210 · expires in 10 minutes</span>
+            <div class="row mt" style="gap:6px"><span class="box" style="width:34px;height:42px"></span><span class="box" style="width:34px;height:42px"></span><span class="box" style="width:34px;height:42px"></span><span class="box" style="width:34px;height:42px"></span><span class="box" style="width:34px;height:42px"></span><span class="box" style="width:34px;height:42px"></span></div>
+            <span class="btn primary mt" style="width:100%">Verify</span>
+            <div class="row between mt" style="margin-top:8px"><span class="tiny">Didn't get it?</span><span class="btn ghost sm">Resend</span></div>
+          </div>
+          <div class="box" style="flex:1;padding:16px;background:#fff">
+            <span class="sub">Step 3 · first time only</span>
+            <div class="h mt" style="margin-top:6px">Tell us who you are</div>
+            <div class="stack mt"><span class="input">Username</span><span class="input">Display name</span>
+              <span class="input">Date of birth</span>
+              <label class="row" style="gap:8px;font-size:11px;color:var(--ink2)"><span class="box" style="width:14px;height:14px"></span> I accept the guidelines</label></div>
+            <span class="btn primary mt" style="width:100%">Create account</span>
+            <span class="tiny mt" style="display:block;margin-top:8px">Under-18 accounts are refused. Your age band is derived from this date.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="frame mobile">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="tag">mobile sheet</span></div>
+      <div class="viewport" style="background:#f1f5f9;padding:0">
+        <div class="box" style="border-radius:14px 14px 0 0;padding:20px;min-height:660px">
+          <div class="row between"><span class="logo">RW</span><span class="btn ghost sm">✕</span></div>
+          <div class="h mt" style="font-size:18px;margin-top:14px">Sign in</div>
+          <span class="tiny">Enter your phone number to continue.</span>
+          <span class="input mt">+91 98765 43210</span>
+          <span class="btn primary mt" style="width:100%">Send code</span>
+          <div class="divide"></div>
+          <span class="btn ghost mt" style="width:100%">Have an invite code?</span>
+          <span class="btn ghost mt" style="width:100%">Restricted account? Submit an appeal</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n">1</span><b>Three steps, one visible at a time on mobile.</b> Desktop shows them side by side here only to document the sequence.</li>
+    <li><span class="n">2</span><b>OTP is rate-limited and single-use</b>; the demo code exists only when <code>DEMO_OTP_MODE</code> is on, never in production.</li>
+    <li><span class="n">3</span><b>Date of birth is collected once</b> and is what the age band is derived from; it is not asked again anywhere.</li>
+    <li><span class="n">4</span><b>The appeal path is inside the same modal</b> but talks to public endpoints and never issues a session.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ 12 -->
+<section class="screen" id="s12">
+  <div class="screenHead">
+    <span class="num">12</span>
+    <h2>Onboarding — audience or group owner</h2>
+    <span class="path">OnboardingModal.jsx · 2 steps</span>
+  </div>
+  <p class="lede">Immediately after the first sign-in: choose how you want to start, then pick
+     interests or a first space. The choice is a starting point and is switchable afterwards from
+     the rail footer or the avatar menu.</p>
+
+  <div class="frames">
+    <div class="frame desktop" style="max-width:820px">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="url">first sign-in</span><span class="tag">modal · step 1</span></div>
+      <div class="viewport" style="background:#f1f5f9;padding:22px">
+        <div class="box" style="padding:22px;background:#fff">
+          <span class="sub">Step 1 of 2</span>
+          <div class="h mt" style="font-size:20px;margin-top:6px">How do you want to start?</div>
+          <span class="tiny">You can change this any time — nothing is locked.</span>
+          <div class="grid2 mt" style="margin-top:16px">
+            <div class="box padlg" style="border:2px solid var(--ink)">
+              <div class="row between"><span class="h">Join as an audience member</span><span class="badge solid">chosen</span></div>
+              <div class="stack mt"><div class="line w80"></div><div class="line w60"></div></div>
+              <div class="row wrap mt" style="gap:5px"><span class="chip">Browse communities</span><span class="chip">Watch story rooms</span><span class="chip">Take a seat</span></div>
+            </div>
+            <div class="box padlg">
+              <div class="h">Become a group owner</div>
+              <div class="stack mt"><div class="line w80"></div><div class="line w60"></div></div>
+              <div class="row wrap mt" style="gap:5px"><span class="chip">Create a community</span><span class="chip">Host sessions</span><span class="chip">Run a story room</span></div>
+            </div>
+          </div>
+          <div class="row between mt" style="margin-top:18px"><span class="btn ghost">Skip for now</span><span class="btn primary">Continue</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame desktop" style="max-width:820px">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="url">first sign-in</span><span class="tag">modal · step 2</span></div>
+      <div class="viewport" style="background:#f1f5f9;padding:22px">
+        <div class="box" style="padding:22px;background:#fff">
+          <span class="sub">Step 2 of 2</span>
+          <div class="h mt" style="font-size:20px;margin-top:6px">What are you into?</div>
+          <span class="tiny">Pick a few interests so your first communities are worth opening.</span>
+          <div class="row wrap mt" style="gap:6px;margin-top:14px">
+            <span class="chip on">Books</span><span class="chip">Films</span><span class="chip on">Walks</span><span class="chip">Music</span>
+            <span class="chip">Cooking</span><span class="chip">Gardening</span><span class="chip">Games</span><span class="chip">Travel</span>
+            <span class="chip">Photography</span><span class="chip">Volunteering</span><span class="chip">Careers</span><span class="chip">Study</span>
+          </div>
+          <div class="divide"></div>
+          <span class="tiny">Suggested for your age band (25-44)</span>
+          <div class="grid3 mt" style="margin-top:8px">
+            <div class="box pad"><div class="line w80"></div><span class="tiny">128 members</span></div>
+            <div class="box pad"><div class="line w60"></div><span class="tiny">42 members</span></div>
+            <div class="box pad"><div class="line w80"></div><span class="tiny">76 members</span></div>
+          </div>
+          <div class="row between mt" style="margin-top:18px"><span class="btn ghost">Back</span><span class="btn primary">Finish</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame mobile">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="tag">mobile · owner path</span></div>
+      <div class="viewport" style="background:#f1f5f9;padding:0">
+        <div class="box" style="border-radius:14px 14px 0 0;padding:20px;min-height:660px">
+          <span class="sub">Your community space</span>
+          <div class="h mt" style="font-size:18px;margin-top:6px">Set up your first space</div>
+          <div class="stack mt"><span class="input">Community name</span><span class="input">What it is for</span>
+            <div class="row"><span class="chip on">18+</span><span class="chip">25-44</span></div>
+            <span class="input">House rules</span></div>
+          <span class="btn primary mt" style="width:100%">Create and invite</span>
+          <span class="btn ghost mt" style="width:100%">I'll do this later</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n">1</span><b>Two paths, one question.</b> The owner path leads straight into the create form; the audience path leads to interests.</li>
+    <li><span class="n">2</span><b>“Skip for now” exists</b> so onboarding never blocks the catalogue.</li>
+    <li><span class="n">3</span><b>Suggested communities are filtered by the member's age band</b> — the same eligibility rule the API enforces.</li>
+    <li><span class="n">4</span><b>Nothing here is permanent.</b> The mode indicator in the rail reflects the choice and can be changed at any time.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ 13 -->
+<section class="screen" id="s13">
+  <div class="screenHead">
+    <span class="num">13</span>
+    <h2>Admin console</h2>
+    <span class="path">AdminPanel.jsx · nav=admin</span>
+  </div>
+  <p class="lede">Staff-only. A rail of moderation areas, then a table with status actions. Hosts
+     and community moderators never reach this screen; their tools live inside the community.</p>
+
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="url">roleplay.worlds/admin</span><span class="tag">admin only</span></div>
+      <div class="viewport">
+        <div class="row between"><div class="col" style="gap:4px"><span class="sub">Platform</span>
+          <span class="h" style="font-size:20px">Admin console</span></div>
+          <span class="chip">Read-only audit log ↗</span></div>
+        <div class="shell mt" style="margin-top:16px;grid-template-columns:190px 1fr">
+          <div class="rail">
+            <div class="railitem on"><span class="ic"></span>Reports</div>
+            <div class="railitem"><span class="ic"></span>Community reports</div>
+            <div class="railitem"><span class="ic"></span>Account appeals</div>
+            <div class="railitem"><span class="ic"></span>Accounts</div>
+            <div class="railitem"><span class="ic"></span>Communities</div>
+            <div class="railitem"><span class="ic"></span>Rooms</div>
+            <div class="railitem"><span class="ic"></span>Media queue</div>
+          </div>
+          <div class="col">
+            <div class="row wrap"><span class="chip on">Open</span><span class="chip">Under review</span><span class="chip">Closed</span>
+              <span class="input grow" style="max-width:220px;margin-left:auto">Search report #</span></div>
+            <div class="box">
+              <div class="row pad" style="border-bottom:1px solid var(--line2);font-size:10px;color:var(--ink2);text-transform:uppercase;letter-spacing:.08em">
+                <span style="width:80px">Report</span><span class="grow">Target</span><span style="width:90px">Category</span><span style="width:80px">Priority</span><span style="width:130px">Action</span></div>
+              <div class="row pad" style="border-bottom:1px solid var(--line2)">
+                <span style="width:80px" class="cap">RW-1042</span>
+                <span class="grow tiny">Community message · @someone</span>
+                <span style="width:90px" class="tiny">Harassment</span>
+                <span style="width:80px"><span class="badge">high</span></span>
+                <span style="width:130px"><span class="btn sm">Review</span></span></div>
+              <div class="row pad" style="border-bottom:1px solid var(--line2)">
+                <span style="width:80px" class="cap">RW-1041</span>
+                <span class="grow tiny">Community · name</span>
+                <span style="width:90px" class="tiny">Spam</span>
+                <span style="width:80px"><span class="badge">normal</span></span>
+                <span style="width:130px"><span class="btn sm">Review</span></span></div>
+              <div class="row pad">
+                <span style="width:80px" class="cap">RW-1040</span>
+                <span class="grow tiny">Room · title</span>
+                <span style="width:90px" class="tiny">Off-topic</span>
+                <span style="width:80px"><span class="badge">low</span></span>
+                <span style="width:130px"><span class="btn sm">Review</span></span></div>
+            </div>
+            <div class="box dash pad" style="text-align:center"><span class="tiny">Moderators see one report at a time: evidence, reporter, target, decision note.</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="frame mobile">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="tag">mobile · admin</span></div>
+      <div class="viewport">
+        <div class="h" style="font-size:18px">Admin console</div>
+        <div class="row wrap mt"><span class="chip on">Reports</span><span class="chip">Appeals</span><span class="chip">Accounts</span></div>
+        <div class="box pad mt"><div class="row between"><span class="cap">RW-1042</span><span class="badge">high</span></div>
+          <span class="tiny">Community message · @someone</span>
+          <div class="row between mt"><span class="tiny">Harassment</span><span class="btn sm">Review</span></div></div>
+        <div class="box pad mt"><div class="row between"><span class="cap">RW-1041</span><span class="badge">normal</span></div>
+          <span class="tiny">Community · name</span>
+          <div class="row between mt"><span class="tiny">Spam</span><span class="btn sm">Review</span></div></div>
+      </div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n">1</span><b>One table, one job.</b> Filters narrow the queue; the row action opens the evidence for that single report.</li>
+    <li><span class="n">2</span><b>Community message reports live beside platform reports</b>, with their own tab so the two queues cannot be confused.</li>
+    <li><span class="n">3</span><b>Every decision writes an audit entry</b> and notifies the reporter; nothing closes silently.</li>
+    <li><span class="n">4</span><b>No bulk actions in the wireframe.</b> Moderation here is one case at a time by design.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ 14 -->
+<section class="screen" id="s14">
+  <div class="screenHead">
+    <span class="num">14</span>
+    <h2>Cross-cutting states</h2>
+    <span class="path">every screen</span>
+  </div>
+  <p class="lede">The states that decide whether the site feels honest: loading, empty, error,
+     permission-denied, and the text-size / RTL variants that the layout must survive.</p>
+
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="tag">state gallery</span></div>
+      <div class="viewport">
+        <div class="grid3">
+          <div class="box pad" style="min-height:150px">
+            <span class="tiny" style="font-weight:700">Loading</span>
+            <div class="stack mt"><div class="line w80"></div><div class="line w60"></div><div class="line w40"></div></div>
+            <span class="cap">skeleton rows, never a spinner-only page</span>
+          </div>
+          <div class="box dash pad" style="min-height:150px;display:grid;place-items:center;text-align:center">
+            <div class="col center"><span class="avatar"></span><span class="h" style="font-size:12px">No communities match</span><span class="tiny">Try clearing a filter or widening the age band.</span><span class="btn sm">Clear filters</span></div>
+          </div>
+          <div class="box pad" style="min-height:150px;border-color:var(--ink2)">
+            <span class="tiny" style="font-weight:700">Error</span>
+            <div class="h" style="font-size:12px;margin-top:6px">We couldn't load this space</div>
+            <span class="tiny">Your filters are kept. Nothing was lost.</span>
+            <span class="btn sm mt">Try again</span>
+            <span class="cap" style="display:block;margin-top:6px">error text is specific, not “Something went wrong”</span>
+          </div>
+          <div class="box pad" style="min-height:150px">
+            <span class="tiny" style="font-weight:700">Permission denied</span>
+            <div class="h" style="font-size:12px;margin-top:6px">This space is for 45-59 members</div>
+            <span class="tiny">You can browse spaces up to your own age band.</span>
+            <span class="btn sm mt">See eligible spaces</span>
+            <span class="cap" style="display:block;margin-top:6px">server returns 403, UI explains why</span>
+          </div>
+          <div class="box pad" style="min-height:150px">
+            <span class="tiny" style="font-weight:700">Text size ×1.3</span>
+            <div class="line dark tall" style="width:90%;height:14px;margin-top:8px"></div>
+            <div class="line" style="height:10px;width:85%;margin-top:6px"></div>
+            <div class="line" style="height:10px;width:70%;margin-top:6px"></div>
+            <span class="cap">same layout, larger lines, no clipping</span>
+          </div>
+          <div class="box pad" style="min-height:150px;direction:rtl">
+            <span class="tiny" style="font-weight:700">RTL (العربية)</span>
+            <div class="row mt" style="gap:8px"><span class="avatar sm"></span>
+              <div class="grow"><div class="line w80"></div><div class="line w40 mt" style="margin-top:5px"></div></div></div>
+            <div class="row mt"><span class="btn sm">فتح</span><span class="btn ghost sm">تجاهل</span></div>
+            <span class="cap">mirrored rails, icons keep meaning</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n">1</span><b>Every list has four states</b> — loading, empty, error, forbidden — and each keeps the user's context (filters, scroll, draft message).</li>
+    <li><span class="n">2</span><b>Errors name the thing that failed</b> and what survived; the wireframe copy is the standard to hold the build to.</li>
+    <li><span class="n">3</span><b>Age refusal is a permission state, not an error</b>, because the member did nothing wrong.</li>
+    <li><span class="n">4</span><b>RTL is a layout mirror, not a text swap.</b> Icons, chevrons and the rail order must flip with <code>dir="rtl"</code>.</li>
+    <li><span class="n">5</span><b>Text scaling is tested at ×1.3</b>; nothing may depend on fixed-height text containers.</li>
+  </ol>
+</section>
+
+<footer style="margin-top:64px;border-top:1px solid var(--line);padding-top:16px;color:var(--ink2);font-size:11px">
+  <b>Scope note.</b> These frames describe layout and behaviour only. Colour, type and imagery follow the
+  existing dark cinematic system (tokens in <code>client/src/index.css</code>) and are deliberately absent here.
+  Screens not drawn: Games, Flow / How It Works, Characters, Master Studio, Profile, Referrals, Theme detail —
+  each reuses the page-header + card-grid pattern shown in frames 3, 4 and 8.
+</footer>
+
+</div>
+</body>
+</html>
