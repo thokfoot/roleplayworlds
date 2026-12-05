@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ArrowRight, Check, Compass, Globe2, Lock, Plus, Radio, Search, Sparkles, Users, X
+  ArrowRight, Check, Compass, Globe2, Lock, Plus, Radio, Search, ShieldCheck, Sparkles, Users, X
 } from 'lucide-react';
 import { apiFetch } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import {
-  ALL_CATEGORIES, ALL_LANGUAGES, ALL_VISIBILITIES,
-  COMMUNITY_CATEGORIES, categoryLabel, membershipLabel
+  AGE_BAND_OPTIONS, ALL_CATEGORIES, ALL_LANGUAGES, ALL_VISIBILITIES,
+  COMMUNITY_CATEGORIES, ageBandLabel, categoryLabel, membershipLabel
 } from '../lib/social';
 import { PageHeader } from './ui';
 
@@ -51,6 +51,10 @@ function CommunityCard({ community, onOpen, onJoin, joining }) {
             {community.language_code.toUpperCase()}
           </span>
         ) : null}
+        <span className="inline-flex items-center gap-1 text-amber-200">
+          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+          {ageBandLabel(community.age_group, t)}
+        </span>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-3">
@@ -97,13 +101,14 @@ export function CommunitiesView({
   const [category, setCategory] = useState(ALL_CATEGORIES);
   const [language, setLanguage] = useState(ALL_LANGUAGES);
   const [visibility, setVisibility] = useState(ALL_VISIBILITIES);
+  const [ageGroup, setAgeGroup] = useState('all');
   const [liveOnly, setLiveOnly] = useState(false);
   const [mineOnly, setMineOnly] = useState(false);
   const [joiningId, setJoiningId] = useState(null);
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState({
     name: '', description: '', category_slug: 'books', language_code: '',
-    visibility: 'public', rules: '', max_participants: 50
+    visibility: 'public', rules: '', max_participants: 50, age_group: 'all_adults'
   });
   const [creating, setCreating] = useState(false);
 
@@ -129,6 +134,7 @@ export function CommunitiesView({
       if (category !== ALL_CATEGORIES) params.set('category', category);
       if (language !== ALL_LANGUAGES) params.set('language', language);
       if (visibility !== ALL_VISIBILITIES) params.set('visibility', visibility);
+      if (ageGroup !== 'all') params.set('age_group', ageGroup);
       if (liveOnly) params.set('live', '1');
       if (mineOnly) params.set('mine', '1');
       const res = await apiFetch(`/api/communities?${params.toString()}`);
@@ -138,7 +144,7 @@ export function CommunitiesView({
       setError(err.message);
       setStatus('error');
     }
-  }, [query, category, language, visibility, liveOnly, mineOnly]);
+  }, [query, category, language, visibility, ageGroup, liveOnly, mineOnly]);
 
   useEffect(() => {
     const timer = setTimeout(load, 220);
@@ -183,7 +189,7 @@ export function CommunitiesView({
       setShowCreate(false);
       setForm({
         name: '', description: '', category_slug: 'books', language_code: '',
-        visibility: 'public', rules: '', max_participants: 50
+        visibility: 'public', rules: '', max_participants: 50, age_group: 'all_adults'
       });
       onOpenCommunity(res.community.id);
     } catch (err) {
@@ -251,6 +257,20 @@ export function CommunitiesView({
               <option value={ALL_LANGUAGES}>{t('communitiesPage.allLanguages')}</option>
               {['en', 'hi', 'es', 'pt-BR', 'fr', 'de', 'ar', 'id', 'ja', 'ko', 'bn', 'ta'].map((code) => (
                 <option key={code} value={code}>{code.toUpperCase()}</option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-[11px] text-slate-300">
+            <ShieldCheck className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+            <select
+              aria-label={t('communities.ageFilterLabel')}
+              value={ageGroup}
+              onChange={(e) => setAgeGroup(e.target.value)}
+              className="max-w-[9rem] bg-transparent text-[11px] font-semibold text-slate-300 outline-none"
+            >
+              <option value="all">{t('communitiesPage.allAges')}</option>
+              {AGE_BAND_OPTIONS.map((band) => (
+                <option key={band.key} value={band.key}>{t(band.labelKey)}</option>
               ))}
             </select>
           </label>
@@ -421,6 +441,19 @@ export function CommunitiesView({
                 </select>
               </div>
               <div>
+                <label className="rw-label" htmlFor="community-age">{t('communitiesPage.ageLabel')}</label>
+                <select
+                  id="community-age"
+                  value={form.age_group}
+                  onChange={(e) => setForm({ ...form, age_group: e.target.value })}
+                  className="rw-field"
+                >
+                  {AGE_BAND_OPTIONS.map((band) => (
+                    <option key={band.key} value={band.key}>{t(band.labelKey)}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
                 <label className="rw-label" htmlFor="community-max">{t('communitiesPage.maxLabel')}</label>
                 <input
                   id="community-max"
@@ -448,7 +481,7 @@ export function CommunitiesView({
             </div>
 
             <p className="rounded-xl border border-cyan-500/25 bg-cyan-500/[0.07] px-3 py-2.5 text-[11px] leading-relaxed text-cyan-100/85">
-              {t('communitiesPage.audienceNote')}
+              {t('communitiesPage.ageHint')}
             </p>
 
             <div className="flex flex-col gap-2 sm:flex-row">

@@ -4,6 +4,8 @@
 // databases. Everything added after that baseline ships as a numbered,
 // single-shot migration recorded in schema_migrations, so an existing database
 // upgrades exactly once and a failed migration rolls back atomically.
+import { ageFromDob, bandForAge, bandMinAge, normalizeAgeBand } from './ageBands.js';
+
 export const SCHEMA_MIGRATIONS = [
   {
     version: 1,
@@ -89,6 +91,83 @@ export const SCHEMA_MIGRATIONS = [
         );
         CREATE INDEX IF NOT EXISTS idx_account_appeals_status
           ON account_appeals(status, id);
+      `);
+    }
+  },
+  {
+    version: 8,
+    name: 'age-bands-and-community-chat',
+    up: (db) => {
+      // Members: derive the stored band from the declared date of birth that
+      // signup already collects (18+ only). No new personal data is stored.
+      const updateBand = db.prepare('UPDATE users SET age_band = ? WHERE id = ?');
+      for (const user of db.prepare('SELECT id, dob_declared, age_band FROM users').all()) {
+        const band = bandForAge(ageFromDob(user.dob_declared)) || user.age_band || '';
+        if (band) updateBand.run(band, user.id);
+      }
+
+      // Communities: `adults` becomes the explicit "any adult" band, and every
+      // space gets a minimum age derived from its band.
+      const updateCommunity = db.prepare('UPDATE communities SET age_group = ?, min_age = ? WHERE id = ?');
+      for (const row of db.prepare('SELECT id, age_group, min_age FROM communities').all()) {
+        const band = normalizeAgeBand(row.age_group);
+        updateCommunity.run(band, bandMinAge(band), row.id);
+      }
+
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS community_channels (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          community_id INTEGER NOT NULL REFERENCES communities(id) ON DELETE CASCADE,
+          kind TEXT NOT NULL DEFAULT 'general' CHECK(kind IN ('general','topic','announcement','events')),
+          name TEXT NOT NULL DEFAULT 'General',
+          position INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          UNIQUE(community_id, kind, name)
+        );
+        CREATE INDEX IF NOT EXISTS idx_community_channels_community
+          ON community_channels(community_id, position, id);
+
+        CREATE TABLE IF NOT EXISTS community_messages (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          channel_id INTEGER NOT NULL REFERENCES community_channels(id) ON DELETE CASCADE,
+          community_id INTEGER NOT NULL REFERENCES communities(id) ON DELETE CASCADE,
+          sender_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+          sender_name_snapshot TEXT NOT NULL DEFAULT '',
+          sender_avatar_snapshot TEXT NOT NULL DEFAULT '',
+          content TEXT NOT NULL,
+          masked_content TEXT NOT NULL,
+          reply_to_id INTEGER REFERENCES community_messages(id) ON DELETE SET NULL,
+          pinned_at TEXT DEFAULT NULL,
+          edited_at TEXT DEFAULT NULL,
+          deleted_at TEXT DEFAULT NULL,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE INDEX IF NOT EXISTS idx_community_messages_channel
+          ON community_messages(channel_id, id);
+        CREATE INDEX IF NOT EXISTS idx_community_messages_community
+          ON community_messages(community_id, id);
+
+        CREATE TABLE IF NOT EXISTS community_message_reports (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          report_number TEXT UNIQUE NOT NULL,
+          community_id INTEGER NOT NULL REFERENCES communities(id) ON DELETE CASCADE,
+          message_id INTEGER NOT NULL REFERENCES community_messages(id) ON DELETE CASCADE,
+          reporter_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+          report_category TEXT NOT NULL,
+          description TEXT NOT NULL DEFAULT '',
+          status TEXT NOT NULL DEFAULT 'received' CHECK(status IN ('received','under_review','action_taken','no_violation','closed')),
+          reviewed_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE INDEX IF NOT EXISTS idx_community_message_reports_community
+          ON community_message_reports(community_id, status, id);
+      `);
+
+      // Every existing community keeps a readable default channel.
+      db.exec(`
+        INSERT OR IGNORE INTO community_channels (community_id, kind, name, position)
+        SELECT id, 'general', 'General', 0 FROM communities;
       `);
     }
   },

@@ -337,6 +337,27 @@ export default function App() {
     setNav('lobby');
   }
 
+  // Audience and owner are modes, not account types: switching persists the
+  // choice and moves the person to the matching surface. Neither is a lock-in.
+  const switchMode = useCallback(async (mode) => {
+    if (!currentUser) {
+      setAuthOpen(true);
+      return;
+    }
+    setActiveRoomId(null);
+    setNav(mode === 'owner' ? 'studio' : 'communities');
+    flash(mode === 'owner' ? t('menu.modeOwnerToast') : t('menu.modeAudienceToast'));
+    try {
+      const res = await apiFetch('/api/me/preferences', {
+        method: 'PATCH',
+        body: JSON.stringify({ primary_mode: mode })
+      });
+      setPreferences(res.preferences || null);
+    } catch (err) {
+      flash(err.message);
+    }
+  }, [currentUser, t]);
+
   return (
     <div className={`min-h-screen overflow-x-clip text-ivory ${mobileBottomNavVisible ? 'pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-0' : 'pb-0'}`}>
       <DesktopTopNav
@@ -347,6 +368,8 @@ export default function App() {
         rooms={rooms}
         onOpenAuth={() => setAuthOpen(true)}
         onLogout={logout}
+        onSwitchMode={switchMode}
+        primaryMode={preferences?.primary_mode || 'audience'}
       />
 
       <div>

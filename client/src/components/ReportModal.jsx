@@ -39,11 +39,14 @@ export function ReportModal({ target, onClose }) {
     setError('');
     try {
       const isCommunity = target.entityType === 'community';
+      const isCommunityMessage = target.entityType === 'community_message';
       const res = await apiFetch(
-        isCommunity ? `/api/communities/${target.entityId}/report` : '/api/reports',
+        isCommunityMessage
+          ? `/api/communities/messages/${target.entityId}/report`
+          : isCommunity ? `/api/communities/${target.entityId}/report` : '/api/reports',
         {
           method: 'POST',
-          body: JSON.stringify(isCommunity
+          body: JSON.stringify(isCommunity || isCommunityMessage
             ? { report_category: reason, description }
             : {
                 reported_entity_type: target.entityType,

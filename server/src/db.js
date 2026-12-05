@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { config } from './config.js';
 import { ACTIVITY_TEMPLATES, COMMUNITY_CATEGORIES, FEATURE_FLAGS } from './taxonomy.js';
 import { applyMigrations } from './schemaMigrations.js';
+import { ageFromDob, bandForAge } from './ageBands.js';
 
 let dbInstance = null;
 
@@ -104,10 +105,14 @@ export function createUserWithStarterCharacter(db, { phone, username, displayNam
   ];
   const avatarUrl = userAvatarPool[cleanPhone.charCodeAt(cleanPhone.length - 1 || 0) % userAvatarPool.length];
 
+  // The band is derived from the declared date of birth, never from the
+  // client's word, and is what age-eligible communities check at join time.
+  const ageBand = bandForAge(ageFromDob(dobDeclared)) || '';
+
   const info = db.prepare(`
-    INSERT INTO users (phone, username, display_name, viewer_code, avatar_url, role, dob_declared, guidelines_accepted)
-    VALUES (?, ?, ?, ?, ?, ?, ?, 1)
-  `).run(cleanPhone, finalUsername, finalDisplayName, viewerCode, avatarUrl, requestedRole, dobDeclared);
+    INSERT INTO users (phone, username, display_name, viewer_code, avatar_url, role, dob_declared, guidelines_accepted, age_band)
+    VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
+  `).run(cleanPhone, finalUsername, finalDisplayName, viewerCode, avatarUrl, requestedRole, dobDeclared, ageBand);
 
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid);
 

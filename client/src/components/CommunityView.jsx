@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { apiFetch, connectSessionSocket, resolveMediaUrl } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
-import { categoryLabel, SESSION_FORMATS } from '../lib/social';
+import { ageBandLabel, categoryLabel, SESSION_FORMATS } from '../lib/social';
 import { ReportModal } from './ReportModal';
 import { PageHeader } from './ui';
 
@@ -65,7 +65,13 @@ export function CommunityView({ communityId, currentUser, onBack, onRequireAuth,
   const [templates, setTemplates] = useState([]);
   const [activity, setActivity] = useState(null);
   const [busy, setBusy] = useState('');
-  const [reportOpen, setReportOpen] = useState(false);
+  const [reportTarget, setReportTarget] = useState(null);
+  const [channels, setChannels] = useState([]);
+  const [activeChannelId, setActiveChannelId] = useState(null);
+  const [chatMessages, setChatMessages] = useState([]);
+  const [chatDraft, setChatDraft] = useState('');
+  const [chatSending, setChatSending] = useState(false);
+  const [moderation, setModeration] = useState([]);
   const [schedule, setSchedule] = useState({ title: '', format: 'discussion', duration_minutes: 60, scheduled_for: '' });
   const [inviteName, setInviteName] = useState('');
   const socketRef = useRef(null);
@@ -121,6 +127,69 @@ export function CommunityView({ communityId, currentUser, onBack, onRequireAuth,
       socketRef.current = null;
     };
   }, [activeSession?.id, isMember, load, onToast, t]);
+
+  // The community keeps one persistent chat channel, independent of sessions.
+  useEffect(() => {
+    if (!isMember) {
+      setChannels([]);
+      setActiveChannelId(null);
+      setChatMessages([]);
+      return undefined;
+    }
+    let cancelled = false;
+    apiFetch(`/api/communities/${communityId}/channels`)
+      .then((res) => {
+        if (cancelled) return;
+        const list = res.channels || [];
+        setChannels(list);
+        setActiveChannelId((current) => current
+          || list.find((channel) => channel.kind === 'general')?.id
+          || list[0]?.id
+          || null);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [communityId, isMember]);
+
+  // Poll for new messages so a slow connection still catches up; messages are
+  // appended by id and never duplicated.
+  useEffect(() => {
+    if (!activeChannelId || !isMember) return undefined;
+    let cancelled = false;
+    let timer = null;
+    let lastId = 0;
+    setChatMessages([]);
+
+    async function pull() {
+      try {
+        const res = await apiFetch(`/api/communities/channels/${activeChannelId}/messages?after=${lastId}`);
+        if (cancelled) return;
+        const incoming = res.messages || [];
+        if (incoming.length) {
+          lastId = incoming[incoming.length - 1].id;
+          setChatMessages((current) => {
+            const seen = new Set(current.map((message) => message.id));
+            return [...current, ...incoming.filter((message) => !seen.has(message.id))];
+          });
+        }
+      } catch {
+        // A failed poll is retried on the next tick.
+      }
+      if (!cancelled) timer = setTimeout(pull, 5000);
+    }
+
+    pull();
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [activeChannelId, isMember]);
+
+  useEffect(() => {
+    if (!canManage) { setModeration([]); return undefined; }
+    let cancelled = false;
+    apiFetch(`/api/communities/${communityId}/moderation`)
+      .then((res) => { if (!cancelled) setModeration(res.reports || []); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [communityId, canManage]);
 
   useEffect(() => {
     if (!activeSession || !isMember) { setActivity(null); return undefined; }
@@ -200,6 +269,26 @@ export function CommunityView({ communityId, currentUser, onBack, onRequireAuth,
     }
   }
 
+  async function handleChatSend(e) {
+    e.preventDefault();
+    if (!chatDraft.trim() || !activeChannelId) return;
+    setChatSending(true);
+    try {
+      const res = await apiFetch(`/api/communities/channels/${activeChannelId}/messages`, {
+        method: 'POST',
+        body: JSON.stringify({ content: chatDraft.trim() })
+      });
+      setChatDraft('');
+      setChatMessages((current) => (
+        current.some((message) => message.id === res.message.id) ? current : [...current, res.message]
+      ));
+    } catch (err) {
+      onToast?.(err.message);
+    } finally {
+      setChatSending(false);
+    }
+  }
+
   async function handleSchedule(e) {
     e.preventDefault();
     await runAction('schedule', async () => {
@@ -265,7 +354,7 @@ export function CommunityView({ communityId, currentUser, onBack, onRequireAuth,
         </span>
         <span className="rw-badge border border-cyan-400/25 bg-cyan-500/10 text-cyan-200">
           <ShieldCheck className="h-2.5 w-2.5" aria-hidden="true" />
-          {t('communities.adultsOnly')}
+          {community.age_label || ageBandLabel(community.age_group, t)}
         </span>
         {community.host ? (
           <span className="text-[11px] text-slate-400">{t('communities.hostedBy')} {community.host.display_name}</span>
@@ -284,7 +373,12 @@ export function CommunityView({ communityId, currentUser, onBack, onRequireAuth,
         {currentUser ? (
           <button
             type="button"
-            onClick={() => setReportOpen(true)}
+            onClick={() => setReportTarget({
+              entityType: 'community',
+              entityId: community.id,
+              label: community.name,
+              previewText: community.description
+            })}
             className="rw-btn rw-btn-ghost min-h-8 px-2.5 text-[11px] text-rose-300"
           >
             <Flag className="h-3.5 w-3.5" aria-hidden="true" />
@@ -334,6 +428,82 @@ export function CommunityView({ communityId, currentUser, onBack, onRequireAuth,
               <section className="rw-card space-y-2 p-5">
                 <h2 className="text-sm font-bold text-ivory">{t('communities.rulesTitle')}</h2>
                 <p className="whitespace-pre-line text-[13px] leading-relaxed text-slate-300">{community.rules}</p>
+              </section>
+            ) : null}
+
+            {isMember ? (
+              <section className="rw-card overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 p-4">
+                  <h2 className="flex items-center gap-2 text-sm font-bold text-ivory">
+                    <MessageSquare className="h-4 w-4 text-fuchsia-300" aria-hidden="true" />
+                    {t('communities.chatTitle')}
+                  </h2>
+                  <span className="text-[10px] text-slate-400">{t('communities.chatSubtitle')}</span>
+                </div>
+
+                <div className="max-h-80 space-y-2 overflow-y-auto p-4">
+                  {chatMessages.length === 0 ? (
+                    <p className="py-6 text-center text-xs text-slate-400">{t('communities.chatEmpty')}</p>
+                  ) : (
+                    chatMessages.map((message) => (
+                      <div
+                        key={message.id}
+                        className={`flex items-start gap-2 ${message.sender_user_id === currentUser?.id ? 'flex-row-reverse text-right' : ''}`}
+                      >
+                        <img
+                          src={resolveMediaUrl(message.sender_avatar_snapshot)}
+                          alt=""
+                          className="mt-0.5 h-7 w-7 shrink-0 rounded-full bg-slate-800 object-cover ring-1 ring-white/15"
+                        />
+                        <div className="min-w-0 max-w-[85%] rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3 py-2">
+                          <div className="text-[10px] font-bold uppercase tracking-[0.1em] text-fuchsia-300">
+                            {message.sender_name_snapshot}
+                          </div>
+                          <p className="mt-0.5 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-slate-200">
+                            {message.masked_content}
+                          </p>
+                        </div>
+                        {message.sender_user_id !== currentUser?.id ? (
+                          <button
+                            type="button"
+                            onClick={() => setReportTarget({
+                              entityType: 'community_message',
+                              entityId: message.id,
+                              label: message.sender_name_snapshot,
+                              previewText: message.masked_content
+                            })}
+                            aria-label={t('communities.reportMessage')}
+                            title={t('communities.reportMessage')}
+                            className="mt-1 shrink-0 rounded-full p-1.5 text-slate-500 transition hover:bg-rose-500/15 hover:text-rose-300"
+                          >
+                            <Flag className="h-3 w-3" aria-hidden="true" />
+                          </button>
+                        ) : null}
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <form onSubmit={handleChatSend} className="flex items-center gap-2 border-t border-line/70 p-3">
+                  <label className="min-w-0 flex-1">
+                    <span className="sr-only">{t('communities.chatPlaceholder')}</span>
+                    <input
+                      value={chatDraft}
+                      onChange={(e) => setChatDraft(e.target.value)}
+                      maxLength={500}
+                      placeholder={t('communities.chatPlaceholder')}
+                      className="rw-field min-h-11 w-full rounded-full px-4 text-[13px]"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    disabled={chatSending || !chatDraft.trim()}
+                    className="rw-btn rw-btn-primary min-h-11 min-w-11 shrink-0 p-0"
+                    aria-label={t('communities.send')}
+                  >
+                    <Send className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </form>
               </section>
             ) : null}
 
@@ -673,6 +843,70 @@ export function CommunityView({ communityId, currentUser, onBack, onRequireAuth,
               <p className="text-[10px] leading-relaxed text-slate-500">{t('communities.membersPrivacyNote')}</p>
             </section>
 
+            {canManage ? (
+              <section className="rw-card space-y-3 p-5">
+                <h2 className="flex items-center gap-2 text-sm font-bold text-ivory">
+                  <Flag className="h-4 w-4 text-rose-300" aria-hidden="true" />
+                  {t('communities.moderationTitle')}
+                </h2>
+                {moderation.length === 0 ? (
+                  <p className="text-[11px] text-slate-400">{t('communities.moderationEmpty')}</p>
+                ) : (
+                  moderation.map((report) => (
+                    <div key={report.id} className="rw-card-inset space-y-2 p-3">
+                      <div className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.12em]">
+                        <span className="font-bold text-rose-300">{report.report_category.replaceAll('_', ' ')}</span>
+                        <span className="text-slate-500">{report.status.replaceAll('_', ' ')}</span>
+                      </div>
+                      <p className="text-[12px] leading-relaxed text-slate-200">
+                        <span className="font-semibold text-fuchsia-300">{report.message_author}: </span>
+                        {report.message_excerpt}
+                      </p>
+                      <p className="text-[10px] text-slate-500">
+                        {report.report_number} · @{report.reporter_username || 'unknown'}
+                      </p>
+                      {['received', 'under_review'].includes(report.status) ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => runAction(`resolve-${report.id}`, async () => {
+                              await apiFetch(`/api/communities/${communityId}/moderation/${report.id}`, {
+                                method: 'PATCH',
+                                body: JSON.stringify({ status: 'action_taken' })
+                              });
+                              setModeration((current) => current.map((row) => (
+                                row.id === report.id ? { ...row, status: 'action_taken' } : row
+                              )));
+                              onToast?.(t('communities.moderationUpdated'));
+                            })}
+                            className="rw-btn rw-btn-primary min-h-8 px-2.5 text-[11px]"
+                          >
+                            {t('communities.markHandled')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => runAction(`dismiss-${report.id}`, async () => {
+                              await apiFetch(`/api/communities/${communityId}/moderation/${report.id}`, {
+                                method: 'PATCH',
+                                body: JSON.stringify({ status: 'no_violation' })
+                              });
+                              setModeration((current) => current.map((row) => (
+                                row.id === report.id ? { ...row, status: 'no_violation' } : row
+                              )));
+                              onToast?.(t('communities.moderationUpdated'));
+                            })}
+                            className="rw-btn rw-btn-quiet min-h-8 px-2.5 text-[11px]"
+                          >
+                            {t('communities.noViolation')}
+                          </button>
+                        </div>
+                      ) : null}
+                    </div>
+                  ))
+                )}
+              </section>
+            ) : null}
+
             <section className="rw-card space-y-2 p-5">
               <h2 className="flex items-center gap-2 text-sm font-bold text-ivory">
                 <MessageSquare className="h-4 w-4 text-fuchsia-300" aria-hidden="true" />
@@ -685,13 +919,8 @@ export function CommunityView({ communityId, currentUser, onBack, onRequireAuth,
       )}
 
       <ReportModal
-        target={reportOpen && community ? {
-          entityType: 'community',
-          entityId: community.id,
-          label: community.name,
-          previewText: community.description
-        } : null}
-        onClose={() => setReportOpen(false)}
+        target={reportTarget}
+        onClose={() => setReportTarget(null)}
       />
     </div>
   );

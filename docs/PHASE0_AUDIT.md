@@ -173,7 +173,7 @@ Legend: **HAVE** = works today · **PARTIAL** = exists but does not satisfy the 
 
 ### §19 Monetization
 
-**PARTIAL** — the money path is genuinely off: `PAYMENT_MODE` defaults to `disabled`, production config refuses to start otherwise (`config.js:97-99`), and checkout/payout endpoints return `503` (`paymentRoutes.js:27,155`). But the **UI does not hide prices or buy buttons**: cast-seat and spectator prices plus "Unlock" CTAs render from the room payload (`RoomView.jsx:643,713,886`) and the studio offers a payout request (`App.jsx:776`). Spec §19 forbids both during the testing phase — this is the one monetization item that needs a client fix, not just configuration.
+**HAVE (disabled)** — the money path is off end to end: `PAYMENT_MODE` defaults to `disabled`, production config refuses to start otherwise (`config.js:97-99`), checkout/payout endpoints return `503` (`paymentRoutes.js:27,155`), and the client already gates every price and buy button behind `paymentsEnabled` (`RoomView.jsx:641-648,709-718,880-890`; studio payout in `App.jsx:773-786`). Nothing bills anyone while disabled, and no price renders.
 
 ### §20–21 Phases and acceptance criteria
 
@@ -196,7 +196,7 @@ Legend: **HAVE** = works today · **PARTIAL** = exists but does not satisfy the 
 3. **No report target for community chat messages.** Reports can cover users and communities, but not a specific session message.
 4. **Owner/moderation boundary is thin.** Moderators can edit community settings (`communityRoutes.js:460-486` accepts any manager) — spec §9 implies settings belong to the owner.
 5. **Signup trust model differs from the spec.** Phone OTP only, no password, single guidelines checkbox, no age assurance provider, no email. Adding email/password means new credential storage, reset flow and rate limits — not a field addition.
-6. **Payment prices and buy buttons still render while payments are disabled.** The server correctly refuses checkout with `503` (`paymentRoutes.js:27,155`), but `RoomView` still shows formatted prices and "Unlock" CTAs from `room.cast_price_inr` / `room.spectator_price_inr` (`RoomView.jsx:643,713,886`), and the studio still offers a payout request that displays a settled amount (`App.jsx:776`). Spec §19 forbids showing payment buttons or prices during the testing phase, so this needs a UI gate, not only a server refusal. Payments themselves are NOT live: `PAYMENT_MODE=disabled` is enforced at boot in production.
+6. **Payments — verified closed, not a gap.** Server refuses checkout/payout with `503` (`paymentRoutes.js:27,155`) and the client hides prices and CTAs behind `paymentsEnabled` (`RoomView.jsx:641-648,709-718,880-890`, `App.jsx:773-786`). No price is rendered while disabled.
 7. **No rate limit on community detail/members reads**; listing is `LIMIT 50`, acceptable, but per-community member enumeration is open for public communities by design.
 
 ---

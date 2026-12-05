@@ -50,6 +50,22 @@ export const INTERESTS = [
 
 export const SESSION_FORMATS = ['discussion', 'qa', 'hangout', 'activity'];
 
+// Mirrors server/src/ageBands.js. Every option is an adult band; teen spaces
+// stay closed until age assurance ships.
+export const AGE_BAND_OPTIONS = [
+  { key: 'all_adults', labelKey: 'communities.ageAll' },
+  { key: 'adults_18_24', labelKey: 'communities.age18_24' },
+  { key: 'adults_25_44', labelKey: 'communities.age25_44' },
+  { key: 'adults_45_59', labelKey: 'communities.age45_59' },
+  { key: 'adults_60_plus', labelKey: 'communities.age60_plus' }
+];
+
+export function ageBandLabel(key, t) {
+  const option = AGE_BAND_OPTIONS.find((band) => band.key === (key || 'all_adults'));
+  if (!option) return String(key || '');
+  return typeof t === 'function' ? t(option.labelKey) : option.key;
+}
+
 export const TEXT_SCALES = ['normal', 'large', 'xlarge'];
 
 export const ACTIVITY_KINDS = ['quiz', 'trivia', 'word_game', 'guess_song', 'prompt'];

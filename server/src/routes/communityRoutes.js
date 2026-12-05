@@ -3,6 +3,11 @@ import express from 'express';
 import { logSecurityAudit } from '../db.js';
 import { createRateLimiter, getClientIp } from '../rateLimit.js';
 import { isSupportedLanguage } from '../taxonomy.js';
+import {
+  AGE_BANDS, DEFAULT_AGE_BAND, ageFromDob, bandLabel, bandMeta, bandMinAge, isAgeEligible, isDisabledAgeBand, normalizeAgeBand
+} from '../ageBands.js';
+
+const AGE_BAND_OPTIONS = AGE_BANDS.map(({ key, label, min_age }) => ({ key, label, min_age }));
 import { applyWordMasking } from '../wordMasker.js';
 import { notificationEnabled } from '../notificationPrefs.js';
 
@@ -53,6 +58,37 @@ function notify(db, userId, kind, title, body) {
     .run(userId, kind, title, body);
 }
 
+// The band a space targets also defines the age a member must be to enter it.
+// Every stored value is normalised here so older rows (age_group = 'adults')
+// keep working without a data rewrite on read.
+function communityAgeBand(row) {
+  return normalizeAgeBand(row.age_group);
+}
+
+function communityMinAge(row) {
+  const stored = Number(row.min_age);
+  if (Number.isSafeInteger(stored) && stored >= 18) return stored;
+  return bandMinAge(communityAgeBand(row));
+}
+
+function ageEligibleForCommunity(row, age) {
+  if (typeof age !== 'number') return null;
+  return isAgeEligible(age, communityMinAge(row));
+}
+
+function ensureGeneralChannel(db, communityId) {
+  const existing = db.prepare("SELECT * FROM community_channels WHERE community_id = ? AND kind = 'general'").get(communityId);
+  if (existing) return existing;
+  db.prepare("INSERT OR IGNORE INTO community_channels (community_id, kind, name, position) VALUES (?, 'general', 'General', 0)")
+    .run(communityId);
+  return db.prepare("SELECT * FROM community_channels WHERE community_id = ? AND kind = 'general'").get(communityId) || null;
+}
+
+// Blocking must hide the blocked member's messages in both directions, so a
+// blocked person never appears in the blocker's chat and vice versa.
+const BLOCKED_SENDER_CLAUSE = `COALESCE(sender_user_id, 0) NOT IN (SELECT blocked_user_id FROM user_blocks WHERE blocker_user_id = ?)
+        AND COALESCE(sender_user_id, 0) NOT IN (SELECT blocker_user_id FROM user_blocks WHERE blocked_user_id = ?)`;
+
 function memberCount(db, communityId) {
   return db.prepare("SELECT COUNT(*) AS cnt FROM community_members WHERE community_id = ? AND status = 'active'")
     .get(communityId).cnt;
@@ -63,7 +99,7 @@ function liveSessionCount(db, communityId) {
     .get(communityId).cnt;
 }
 
-function communitySummary(db, row, viewerId) {
+function communitySummary(db, row, viewerId, viewerAgeValue = null) {
   const host = db.prepare('SELECT id, username, display_name, avatar_url FROM users WHERE id = ?').get(row.host_user_id);
   const membership = getMembership(db, row.id, viewerId);
   return {
@@ -74,8 +110,10 @@ function communitySummary(db, row, viewerId) {
     category_slug: row.category_slug,
     language_code: row.language_code || '',
     audience: row.audience,
-    age_group: row.age_group || 'adults',
-    min_age: Number(row.min_age || 18),
+    age_group: communityAgeBand(row),
+    age_label: bandLabel(communityAgeBand(row)),
+    min_age: communityMinAge(row),
+    age_eligible: ageEligibleForCommunity(row, viewerAgeValue),
     visibility: row.visibility,
     max_participants: row.max_participants,
     status: row.status,
@@ -153,13 +191,22 @@ function validateCommunityBody(db, body, { partial = false } = {}) {
     }
     values.max_participants = max;
   }
-  if (body.age_group !== undefined) {
-    // Adult spaces only until age assurance and moderation for minors exist.
-    if (clean(body.age_group, 20).toLowerCase() !== 'adults') {
+  if (!partial || body.age_group !== undefined) {
+    const requested = clean(body.age_group, 24).toLowerCase() || DEFAULT_AGE_BAND;
+    // Teen and child spaces stay closed until age assurance and moderation for
+    // minors exist; they are refused explicitly rather than silently ignored.
+    if (isDisabledAgeBand(requested)) {
       return { error: 'Teen and child communities are not available yet.' };
     }
+    const band = bandMeta(requested);
+    if (!band) return { error: 'Choose a valid age group.' };
+    values.age_group = band.key;
+    values.min_age = band.min_age;
   }
-  if (!partial) values.age_group = 'adults';
+  if (!partial) {
+    values.age_group = values.age_group || DEFAULT_AGE_BAND;
+    values.min_age = values.min_age || bandMinAge(DEFAULT_AGE_BAND);
+  }
 
   return { values };
 }
@@ -194,6 +241,13 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
     max: 30,
     keyGenerator: (req) => `community:join:${req.user?.id || getClientIp(req)}`,
     message: 'Too many join requests. Please wait before trying again.'
+  });
+  const channelMessageLimiter = createRateLimiter({
+    db,
+    windowMs: 60 * 1000,
+    max: 30,
+    keyGenerator: (req) => `community:msg:${req.user?.id || getClientIp(req)}`,
+    message: 'You are sending messages too quickly. Please wait a moment.'
   });
 
   function requireActiveUser(req, res) {
@@ -255,6 +309,21 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
     if (String(req.query.live || '') === '1') {
       filters.push("EXISTS (SELECT 1 FROM community_sessions s WHERE s.community_id = communities.id AND s.status = 'live')");
     }
+    const viewerAge = req.user ? ageFromDob(req.user.dob_declared) : null;
+    const requestedBand = clean(req.query.age_group, 24).toLowerCase();
+    if (requestedBand && requestedBand !== 'all') {
+      if (isDisabledAgeBand(requestedBand)) {
+        return res.status(400).json({ error: 'Teen and child communities are not available yet.' });
+      }
+      filters.push('age_group = ?');
+      params.push(normalizeAgeBand(requestedBand));
+    }
+    // A member only discovers spaces their own age can enter. Signed-out
+    // visitors see the adult catalogue; joining still requires an account.
+    if (typeof viewerAge === 'number') {
+      filters.push('min_age <= ?');
+      params.push(viewerAge);
+    }
     filters.push("status = 'active'");
     const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 24));
     const offset = Math.max(0, Number(req.query.offset) || 0);
@@ -265,7 +334,8 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
       LIMIT ? OFFSET ?
     `).all(...params, limit, offset);
     return res.json({
-      communities: rows.map((row) => communitySummary(db, row, req.user?.id)),
+      communities: rows.map((row) => communitySummary(db, row, req.user?.id, viewerAge)),
+      age_bands: AGE_BAND_OPTIONS,
       limit,
       offset
     });
@@ -276,6 +346,12 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
     const { values, error } = validateCommunityBody(db, req.body);
     if (error) return res.status(400).json({ error });
 
+    // A host can only open a space their own age may enter.
+    const hostAge = ageFromDob(req.user.dob_declared);
+    if (typeof hostAge === 'number' && !isAgeEligible(hostAge, values.min_age)) {
+      return res.status(400).json({ error: `You can only create a community for your own age group (${bandLabel(values.age_group)}) or a younger one.` });
+    }
+
     let slug = slugify(values.name) || `community-${Date.now().toString(36)}`;
     if (db.prepare('SELECT 1 FROM communities WHERE slug = ?').get(slug)) {
       slug = `${slug}-${Math.random().toString(36).slice(2, 6)}`;
@@ -283,7 +359,7 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
 
     const info = db.prepare(`
       INSERT INTO communities (slug, name, description, category_slug, language_code, visibility, rules, max_participants, host_user_id, age_group, min_age)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'adults', 18)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       slug,
       values.name,
@@ -293,12 +369,15 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
       values.visibility,
       values.rules || '',
       values.max_participants || 50,
-      req.user.id
+      req.user.id,
+      values.age_group,
+      values.min_age
     );
     db.prepare(`
       INSERT INTO community_members (community_id, user_id, role, status)
       VALUES (?, ?, 'host', 'active')
     `).run(info.lastInsertRowid, req.user.id);
+    ensureGeneralChannel(db, Number(info.lastInsertRowid));
 
     logSecurityAudit(db, {
       actorUserId: req.user.id,
@@ -322,13 +401,20 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
     }
 
     const row = loadCommunity(info.lastInsertRowid);
-    return res.status(201).json({ community: communitySummary(db, row, req.user.id) });
+    return res.status(201).json({ community: communitySummary(db, row, req.user.id, hostAge) });
   });
 
   router.get('/:id', optionalAuth, (req, res) => {
     const community = loadCommunity(req.params.id);
     if (!community) return res.status(404).json({ error: 'Community not found.' });
     if (community.status === 'archived') return res.status(410).json({ error: 'This community is archived.' });
+
+    const viewerAge = req.user ? ageFromDob(req.user.dob_declared) : null;
+    if (typeof viewerAge === 'number' && !isAgeEligible(viewerAge, communityMinAge(community))) {
+      return res.status(403).json({
+        error: `This community is for the ${bandLabel(communityAgeBand(community))} age group.`
+      });
+    }
 
     const membership = getMembership(db, community.id, req.user?.id);
     const canViewMembers = community.visibility === 'public' || isActiveMember(membership);
@@ -359,7 +445,7 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
 
     return res.json({
       community: {
-        ...communitySummary(db, community, req.user?.id),
+        ...communitySummary(db, community, req.user?.id, viewerAge),
         rules: community.rules
       },
       locked: false,
@@ -461,7 +547,11 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
     const community = loadCommunity(req.params.id);
     if (!community) return res.status(404).json({ error: 'Community not found.' });
     const membership = getMembership(db, community.id, req.user.id);
-    if (!isManager(membership)) return res.status(403).json({ error: 'Only the host or a moderator can edit this community.' });
+    // Settings belong to the owner. Moderators keep the member-level tools
+    // (removal, requests) but cannot change access, age or visibility.
+    if (!membership || membership.status !== 'active' || membership.role !== 'host') {
+      return res.status(403).json({ error: 'Only the owner can change this community.' });
+    }
 
     const { values, error } = validateCommunityBody(db, req.body, { partial: true });
     if (error) return res.status(400).json({ error });
@@ -489,6 +579,13 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
     const community = loadCommunity(req.params.id);
     if (!community) return res.status(404).json({ error: 'Community not found.' });
     if (community.status !== 'active') return res.status(410).json({ error: 'This community is not accepting members.' });
+
+    const memberAge = ageFromDob(req.user.dob_declared);
+    if (typeof memberAge === 'number' && !isAgeEligible(memberAge, communityMinAge(community))) {
+      return res.status(403).json({
+        error: `This community is for the ${bandLabel(communityAgeBand(community))} age group.`
+      });
+    }
 
     const existing = getMembership(db, community.id, req.user.id);
     if (existing && existing.status === 'active') {
@@ -873,10 +970,10 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
     const rows = db.prepare(`
       SELECT id, sender_user_id, sender_name_snapshot, sender_avatar_snapshot, masked_content, created_at
       FROM community_session_messages
-      WHERE session_id = ? AND id > ?
+      WHERE session_id = ? AND id > ? AND ${BLOCKED_SENDER_CLAUSE}
       ORDER BY id ASC
       LIMIT 100
-    `).all(session.id, after);
+    `).all(session.id, after, req.user.id, req.user.id);
     return res.json({ messages: rows });
   });
 
@@ -926,6 +1023,236 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
 
     broadcastToSession(session.id, 'new_session_message', message);
     return res.status(201).json({ message });
+  });
+
+  // ---- Persistent community chat ------------------------------------------
+  // A community keeps its conversation between sessions: one "General" channel
+  // per community, created with the community and lazily for older rows.
+
+  function loadChannel(channelId) {
+    const id = Number(channelId);
+    if (!Number.isSafeInteger(id) || id < 1) return null;
+    return db.prepare('SELECT * FROM community_channels WHERE id = ?').get(id) || null;
+  }
+
+  function requireChannelMembership(req, res) {
+    const channel = loadChannel(req.params.channelId);
+    if (!channel) {
+      res.status(404).json({ error: 'Channel not found.' });
+      return null;
+    }
+    const membership = getMembership(db, channel.community_id, req.user.id);
+    if (!isActiveMember(membership)) {
+      res.status(403).json({ error: 'Join this community to open its chat.' });
+      return null;
+    }
+    return channel;
+  }
+
+  function messageSelect(whereClause) {
+    return db.prepare(`
+      SELECT id, channel_id, community_id, sender_user_id, sender_name_snapshot,
+             sender_avatar_snapshot, masked_content, reply_to_id, pinned_at, edited_at, created_at
+      FROM community_messages
+      WHERE ${whereClause}
+    `);
+  }
+
+  router.get('/:id/channels', requireAuth, (req, res) => {
+    const community = loadCommunity(req.params.id);
+    if (!community) return res.status(404).json({ error: 'Community not found.' });
+    if (!isActiveMember(getMembership(db, community.id, req.user.id))) {
+      return res.status(403).json({ error: 'Join this community to open its chat.' });
+    }
+    ensureGeneralChannel(db, community.id);
+    const channels = db.prepare(`
+      SELECT c.id, c.kind, c.name, c.position,
+        (SELECT MAX(m.id) FROM community_messages m WHERE m.channel_id = c.id) AS last_message_id,
+        (SELECT COUNT(*) FROM community_messages m WHERE m.channel_id = c.id AND m.deleted_at IS NULL) AS message_count
+      FROM community_channels c
+      WHERE c.community_id = ?
+      ORDER BY c.position ASC, c.id ASC
+    `).all(community.id);
+    return res.json({ channels });
+  });
+
+  router.get('/channels/:channelId/messages', requireAuth, (req, res) => {
+    const channel = requireChannelMembership(req, res);
+    if (!channel) return undefined;
+    const after = Math.max(0, Number(req.query.after) || 0);
+    const messages = messageSelect(`
+      channel_id = ? AND id > ? AND deleted_at IS NULL AND ${BLOCKED_SENDER_CLAUSE}
+      ORDER BY id ASC LIMIT 100
+    `).all(channel.id, after, req.user.id, req.user.id);
+    return res.json({ messages });
+  });
+
+  router.post('/channels/:channelId/messages', requireAuth, channelMessageLimiter, (req, res) => {
+    if (!requireActiveUser(req, res)) return undefined;
+    const channel = requireChannelMembership(req, res);
+    if (!channel) return undefined;
+
+    const content = clean(req.body.content, 500);
+    if (!content) return res.status(400).json({ error: 'Message cannot be empty.' });
+
+    let replyToId = null;
+    if (req.body.reply_to_id !== undefined && req.body.reply_to_id !== null && req.body.reply_to_id !== '') {
+      const replyId = Number(req.body.reply_to_id);
+      const parent = Number.isSafeInteger(replyId) && replyId > 0
+        ? db.prepare('SELECT id FROM community_messages WHERE id = ? AND channel_id = ?').get(replyId, channel.id)
+        : null;
+      if (!parent) return res.status(400).json({ error: 'The message you replied to is not in this channel.' });
+      replyToId = parent.id;
+    }
+
+    const dictEntries = db.prepare('SELECT word, enabled FROM word_dictionary WHERE enabled = 1').all();
+    const { maskedText, matchCount, matchedTerms } = applyWordMasking(content, dictEntries);
+    if (matchCount > 0) {
+      logSecurityAudit(db, {
+        actorUserId: req.user.id,
+        scope: 'community_channel',
+        action: 'masked_words',
+        target: `channel#${channel.id}`,
+        reason: `${matchCount} masked term(s): ${matchedTerms.join(', ').slice(0, 200)}`
+      });
+    }
+
+    const info = db.prepare(`
+      INSERT INTO community_messages
+        (channel_id, community_id, sender_user_id, sender_name_snapshot, sender_avatar_snapshot, content, masked_content, reply_to_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      channel.id,
+      channel.community_id,
+      req.user.id,
+      clean(req.user.display_name || req.user.username, 40),
+      clean(req.user.avatar_url, 200),
+      maskedText,
+      maskedText,
+      replyToId
+    );
+
+    const message = messageSelect('id = ?').get(Number(info.lastInsertRowid));
+    return res.status(201).json({ message });
+  });
+
+  router.post('/messages/:messageId/report', requireAuth, (req, res) => {
+    const messageId = Number(req.params.messageId);
+    const message = Number.isSafeInteger(messageId) && messageId > 0
+      ? db.prepare('SELECT * FROM community_messages WHERE id = ? AND deleted_at IS NULL').get(messageId)
+      : null;
+    if (!message) return res.status(404).json({ error: 'Message not found.' });
+    if (!isActiveMember(getMembership(db, message.community_id, req.user.id))) {
+      return res.status(403).json({ error: 'Join this community to report its messages.' });
+    }
+
+    const category = clean(req.body.report_category, 40);
+    if (!COMMUNITY_REPORT_CATEGORIES.has(category)) {
+      return res.status(400).json({ error: 'Unknown report category.' });
+    }
+    const duplicate = db.prepare(`
+      SELECT report_number FROM community_message_reports
+      WHERE reporter_user_id = ? AND message_id = ? AND created_at >= datetime('now', '-60 seconds')
+    `).get(req.user.id, message.id);
+    if (duplicate) {
+      return res.status(409).json({ error: `Report already submitted (${duplicate.report_number}).` });
+    }
+
+    const reportNumber = `CMSG-${new Date().getFullYear()}-${String(Math.floor(100000 + Math.random() * 900000))}`;
+    const info = db.prepare(`
+      INSERT INTO community_message_reports
+        (report_number, community_id, message_id, reporter_user_id, report_category, description)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(
+      reportNumber,
+      message.community_id,
+      message.id,
+      req.user.id,
+      category,
+      clean(req.body.description, 500)
+    );
+
+    // The community's own moderators see it first; admins keep their global queue.
+    const managers = db.prepare(`
+      SELECT user_id FROM community_members
+      WHERE community_id = ? AND status = 'active' AND role IN ('host','moderator')
+    `).all(message.community_id);
+    for (const manager of managers) {
+      notify(db, manager.user_id, 'community_message_reported', 'Message reported',
+        `A message in your community was reported (${reportNumber}).`);
+    }
+    logSecurityAudit(db, {
+      actorUserId: req.user.id,
+      scope: 'community_message',
+      action: 'message_reported',
+      target: `message#${message.id}`,
+      reason: `${category}: ${reportNumber}`
+    });
+    notify(db, req.user.id, 'report', 'Report Received',
+      `We have received your report (${reportNumber}). The community moderators will review it.`);
+
+    return res.status(201).json({
+      ok: true,
+      report: {
+        id: Number(info.lastInsertRowid),
+        report_number: reportNumber,
+        status: 'received'
+      }
+    });
+  });
+
+  router.get('/:id/moderation', requireAuth, (req, res) => {
+    const community = loadCommunity(req.params.id);
+    if (!community) return res.status(404).json({ error: 'Community not found.' });
+    if (!isManager(getMembership(db, community.id, req.user.id))) {
+      return res.status(403).json({ error: 'Only the owner or a moderator can review reports.' });
+    }
+    const reports = db.prepare(`
+      SELECT r.id, r.report_number, r.report_category, r.description, r.status, r.created_at,
+             r.message_id, m.masked_content AS message_excerpt, m.sender_name_snapshot AS message_author,
+             m.channel_id, u.username AS reporter_username
+      FROM community_message_reports r
+      JOIN community_messages m ON m.id = r.message_id
+      LEFT JOIN users u ON u.id = r.reporter_user_id
+      WHERE r.community_id = ?
+      ORDER BY CASE r.status WHEN 'received' THEN 0 WHEN 'under_review' THEN 1 ELSE 2 END, r.id DESC
+      LIMIT 50
+    `).all(community.id);
+    return res.json({ reports });
+  });
+
+  router.patch('/:id/moderation/:reportId', requireAuth, (req, res) => {
+    const community = loadCommunity(req.params.id);
+    if (!community) return res.status(404).json({ error: 'Community not found.' });
+    if (!isManager(getMembership(db, community.id, req.user.id))) {
+      return res.status(403).json({ error: 'Only the owner or a moderator can review reports.' });
+    }
+    const status = clean(req.body.status, 20).toLowerCase();
+    if (!['under_review', 'action_taken', 'no_violation', 'closed'].includes(status)) {
+      return res.status(400).json({ error: 'Choose a valid report status.' });
+    }
+    const reportId = Number(req.params.reportId);
+    const report = Number.isSafeInteger(reportId) && reportId > 0
+      ? db.prepare('SELECT * FROM community_message_reports WHERE id = ? AND community_id = ?').get(reportId, community.id)
+      : null;
+    if (!report) return res.status(404).json({ error: 'Report not found.' });
+
+    db.prepare(`
+      UPDATE community_message_reports
+      SET status = ?, reviewed_by_user_id = ?, updated_at = datetime('now')
+      WHERE id = ?
+    `).run(status, req.user.id, report.id);
+    logSecurityAudit(db, {
+      actorUserId: req.user.id,
+      scope: 'community_message',
+      action: 'message_report_reviewed',
+      target: `report#${report.id}`,
+      reason: status
+    });
+    return res.json({
+      ok: true,
+      report: db.prepare('SELECT id, status, updated_at FROM community_message_reports WHERE id = ?').get(report.id)
+    });
   });
 
   return router;

@@ -56,7 +56,7 @@ function RailItem({ icon: Icon, label, active, onClick, tone = 'default' }) {
   );
 }
 
-export function DesktopSidebar({ nav, onNavigate, currentUser, rooms = [], onOpenAuth, onLogout }) {
+export function DesktopSidebar({ nav, onNavigate, currentUser, rooms = [], onOpenAuth, onLogout, onSwitchMode, primaryMode = 'audience' }) {
   const { t, appLanguage, setAppLanguage, registry, messages } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -188,7 +188,24 @@ export function DesktopSidebar({ nav, onNavigate, currentUser, rooms = [], onOpe
                 <button onClick={() => { setMenuOpen(false); onNavigate('profile'); }} className="min-h-10 w-full rounded-lg px-3 py-2 text-left font-semibold text-fuchsia-200 hover:bg-fuchsia-500/10">My Profile &amp; Photo</button>
                 <button onClick={() => { setMenuOpen(false); onNavigate('characters'); }} className="min-h-10 w-full rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-white/[0.06]">{t('menu.characters')}</button>
                 <button onClick={() => { setMenuOpen(false); onNavigate('studio'); }} className="min-h-10 w-full rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-white/[0.06]">{t('menu.masterStudio')}</button>
-                <button onClick={() => { setMenuOpen(false); onLogout(); }} className="mt-1 min-h-10 w-full rounded-lg px-3 py-2 text-left text-rose-300 hover:bg-rose-500/10">{t('menu.signOut')}</button>
+                <div className="my-1 rw-divider" />
+                <p className="px-3 pb-1 text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500">{t('menu.switchRole')}</p>
+                <button
+                  onClick={() => { setMenuOpen(false); onSwitchMode?.('audience'); }}
+                  aria-pressed={primaryMode === 'audience'}
+                  className={`min-h-10 w-full rounded-lg px-3 py-2 text-left hover:bg-white/[0.06] ${primaryMode === 'audience' ? 'font-semibold text-fuchsia-200' : 'text-slate-200'}`}
+                >
+                  {t('menu.audienceMode')}
+                </button>
+                <button
+                  onClick={() => { setMenuOpen(false); onSwitchMode?.('owner'); }}
+                  aria-pressed={primaryMode === 'owner'}
+                  className={`min-h-10 w-full rounded-lg px-3 py-2 text-left hover:bg-white/[0.06] ${primaryMode === 'owner' ? 'font-semibold text-fuchsia-200' : 'text-slate-200'}`}
+                >
+                  {t('menu.ownerMode')}
+                </button>
+                <div className="my-1 rw-divider" />
+                <button onClick={() => { setMenuOpen(false); onLogout(); }} className="min-h-10 w-full rounded-lg px-3 py-2 text-left text-rose-300 hover:bg-rose-500/10">{t('menu.signOut')}</button>
               </div>
             ) : null}
           </div>
@@ -203,7 +220,7 @@ export function DesktopSidebar({ nav, onNavigate, currentUser, rooms = [], onOpe
   );
 }
 
-export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = [], onOpenAuth, onLogout }) {
+export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = [], onOpenAuth, onLogout, onSwitchMode, primaryMode = 'audience' }) {
   const { t, appLanguage, setAppLanguage, registry, messages } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -290,6 +307,22 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
                   {currentUser.role === 'admin' ? (
                     <button onClick={() => { setMenuOpen(false); onNavigate('admin'); }} className={`${menuItem} text-slate-200`}>{t('menu.adminPanel')}</button>
                   ) : null}
+                  <div className="my-1 rw-divider" />
+                  <p className="px-3 pb-1 text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500">{t('menu.switchRole')}</p>
+                  <button
+                    onClick={() => { setMenuOpen(false); onSwitchMode?.('audience'); }}
+                    aria-pressed={primaryMode === 'audience'}
+                    className={`${menuItem} ${primaryMode === 'audience' ? 'font-semibold text-fuchsia-200 hover:bg-fuchsia-500/10' : 'text-slate-200'}`}
+                  >
+                    {t('menu.audienceMode')}
+                  </button>
+                  <button
+                    onClick={() => { setMenuOpen(false); onSwitchMode?.('owner'); }}
+                    aria-pressed={primaryMode === 'owner'}
+                    className={`${menuItem} ${primaryMode === 'owner' ? 'font-semibold text-fuchsia-200 hover:bg-fuchsia-500/10' : 'text-slate-200'}`}
+                  >
+                    {t('menu.ownerMode')}
+                  </button>
                   <div className="my-1 rw-divider" />
                   <button onClick={() => { setMenuOpen(false); onLogout(); }} className={`${menuItem} text-rose-300 hover:bg-rose-500/10`}>{t('menu.signOut')}</button>
                 </div>

@@ -95,7 +95,7 @@ test('Onboarding mode: defaults to audience, persists owner/both, and rejects un
   }
 });
 
-test('Communities are adult-only: age_group is fixed to adults and teen spaces are refused', async () => {
+test('Communities are adult-only: teen spaces are refused and the default band is 18+', async () => {
   const srv = await startTestServer();
   try {
     const host = createUserWithStarterCharacter(srv.db, {
@@ -126,7 +126,8 @@ test('Communities are adult-only: age_group is fixed to adults and teen spaces a
       body: base
     });
     assert.equal(created.status, 201);
-    assert.equal(created.data.community.age_group, 'adults');
+    assert.equal(created.data.community.age_group, 'all_adults');
+    assert.equal(created.data.community.age_label, '18+');
     assert.equal(created.data.community.min_age, 18);
   } finally {
     await srv.close();
