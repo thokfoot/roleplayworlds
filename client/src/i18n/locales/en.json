@@ -1147,5 +1147,16 @@
   "studio.changeRoomType": "Change room type",
   "studio.guestSeatsNote": "One host plus open guest seats. Guests join without a scripted character.",
   "worlds.roleplayCatalogue": "Roleplay catalogue",
-  "worlds.curatedArt": "Curated artwork"
+  "worlds.curatedArt": "Curated artwork",
+  "auth.nameRequired": "Enter your name (at least 2 characters). It is required to create an account.",
+  "auth.dobRequired": "Select your date of birth. Only people aged 18 or older can create an account.",
+  "auth.ageRequired": "Access restricted: you must be 18 or older to create an account.",
+  "auth.guidelinesRequired": "Tick “I accept the Community Guidelines (18+ non-explicit rules)” to create your account — the box is flashing.",
+  "auth.guidelinesRequiredServer": "Tick “I accept the Community Guidelines (18+ non-explicit rules)” — the box is flashing — then try again.",
+  "auth.codeExpires": "The code expires in {minutes} minutes.",
+  "auth.signupHint": "New account? Open “New here? Create your account” above and tick the 18+ Community Guidelines box before continuing.",
+  "auth.displayNamePlaceholder": "Your name (required)",
+  "auth.dobLabelRequired": "Date of birth (required, 18+)",
+  "auth.guidelinesAcceptRequired": "I accept the Community Guidelines (18+ non-explicit rules) — required.",
+  "ref.trackingNote": "Referral tracking is not enabled yet, so no clicks or earnings are counted here. Share your code — live numbers will appear once tracking ships."
 }

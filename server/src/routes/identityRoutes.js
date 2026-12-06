@@ -54,6 +54,11 @@ function isAdult(dobDeclared) {
   return ageMs / (365.25 * 24 * 60 * 60 * 1000) >= 18;
 }
 
+function isValidDisplayName(value) {
+  const name = String(value || '').trim();
+  return name.length >= 2 && name.length <= 40;
+}
+
 function listPasskeys(db, userId) {
   return db.prepare(`
     SELECT id, device_label, transports, created_at, last_used_at
@@ -283,6 +288,16 @@ export function createIdentityRoutes(db, {
     `).get(email);
 
     if (!row) {
+      // A consumed code is not an expired one; saying so stops users from
+      // reading a retry after a form error as a timeout.
+      const spent = db.prepare(`
+        SELECT id FROM email_login_codes
+        WHERE email = ? AND used = 1 AND datetime(expires_at) > datetime('now')
+        ORDER BY id DESC LIMIT 1
+      `).get(email);
+      if (spent) {
+        return res.status(409).json({ error: 'That code was already used. Request a new one.', code: 'EMAIL_CODE_ALREADY_USED' });
+      }
       return res.status(400).json({ error: 'That code has expired. Request a new one.', code: 'EMAIL_CODE_EXPIRED' });
     }
     if (Number(row.attempts) >= EMAIL_CODE_MAX_ATTEMPTS) {
@@ -294,17 +309,65 @@ export function createIdentityRoutes(db, {
       return res.status(400).json({ error: 'That code is not correct.', code: 'EMAIL_CODE_INVALID' });
     }
 
+    // Everything a *new* account needs is checked before the one-time code is
+    // spent. Otherwise a fixable form error (missing guidelines, taken username,
+    // under-18 declaration) burned the code and the retry said "expired".
+    if (row.purpose === 'link') {
+      if (!req.user || Number(req.user.id) !== Number(row.user_id)) {
+        return res.status(401).json({ error: 'Sign in again before linking this email.' });
+      }
+    } else if (!findUserByEmail(db, email).user) {
+      if (!isValidDisplayName(req.body?.display_name)) {
+        return res.status(400).json({
+          error: 'Enter your name (at least 2 characters) to create an account.',
+          code: 'NAME_REQUIRED'
+        });
+      }
+      if (!String(req.body?.dob_declared || '').trim()) {
+        return res.status(400).json({
+          error: 'Date of birth is required (18 or older).',
+          code: 'DOB_REQUIRED'
+        });
+      }
+      if (!req.body?.guidelines_accepted) {
+        return res.status(400).json({
+          error: 'You must accept the Community Guidelines (18+ Non-Explicit Rules).',
+          code: 'GUIDELINES_REQUIRED'
+        });
+      }
+      if (!isAdult(req.body?.dob_declared)) {
+        return res.status(403).json({
+          error: 'Access restricted: declared age must be 18 or above.',
+          code: 'AGE_RESTRICTED'
+        });
+      }
+      const desiredUsername = String(req.body?.username || '').trim();
+      if (desiredUsername && db.prepare('SELECT 1 FROM users WHERE lower(username) = lower(?)').get(desiredUsername)) {
+        return res.status(409).json({ error: 'That username is already taken. Choose another.', code: 'USERNAME_TAKEN' });
+      }
+    }
+
     const consumed = db.prepare('UPDATE email_login_codes SET used = 1 WHERE id = ? AND used = 0').run(row.id);
     if (consumed.changes !== 1) {
       return res.status(409).json({ error: 'That code was already used. Request a new one.' });
     }
+
+    // Any rejection after the code was spent hands it back, so a retry works.
+    const fail = (status, body) => {
+      try {
+        db.prepare('UPDATE email_login_codes SET used = 0 WHERE id = ?').run(row.id);
+      } catch {
+        // never mask the original failure
+      }
+      return res.status(status).json(body);
+    };
 
     let user;
     let created = false;
     try {
       if (row.purpose === 'link') {
         if (!req.user || Number(req.user.id) !== Number(row.user_id)) {
-          return res.status(401).json({ error: 'Sign in again before linking this email.' });
+          return fail(401, { error: 'Sign in again before linking this email.' });
         }
         db.exec('BEGIN IMMEDIATE');
         try {
@@ -335,7 +398,7 @@ export function createIdentityRoutes(db, {
       if (found.user) {
         user = found.user;
         if (user.account_status === 'banned' || user.account_status === 'suspended') {
-          return res.status(403).json({ error: `Account is ${user.account_status}. Contact support for appeal.` });
+          return fail(403, { error: `Account is ${user.account_status}. Contact support for appeal.` });
         }
         db.exec('BEGIN IMMEDIATE');
         try {
@@ -353,14 +416,26 @@ export function createIdentityRoutes(db, {
         }
         user = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
       } else {
+        if (!isValidDisplayName(req.body?.display_name)) {
+          return fail(400, {
+            error: 'Enter your name (at least 2 characters) to create an account.',
+            code: 'NAME_REQUIRED'
+          });
+        }
+        if (!String(req.body?.dob_declared || '').trim()) {
+          return fail(400, {
+            error: 'Date of birth is required (18 or older).',
+            code: 'DOB_REQUIRED'
+          });
+        }
         if (!req.body?.guidelines_accepted) {
-          return res.status(400).json({
+          return fail(400, {
             error: 'You must accept the Community Guidelines (18+ Non-Explicit Rules).',
             code: 'GUIDELINES_REQUIRED'
           });
         }
         if (!isAdult(req.body?.dob_declared)) {
-          return res.status(403).json({
+          return fail(403, {
             error: 'Access restricted: declared age must be 18 or above.',
             code: 'AGE_RESTRICTED'
           });
@@ -371,7 +446,7 @@ export function createIdentityRoutes(db, {
           user = createUserWithStarterCharacter(db, {
             email,
             username: req.body?.username,
-            displayName: req.body?.display_name || String(req.body?.username || '').trim(),
+            displayName: String(req.body?.display_name).trim(),
             dobDeclared: req.body?.dob_declared,
             role: 'participant'
           });
@@ -385,7 +460,7 @@ export function createIdentityRoutes(db, {
             // ignore
           }
           if (String(err.message || '').includes('UNIQUE')) {
-            return res.status(409).json({ error: 'That username is already taken. Choose another.' });
+            return fail(409, { error: 'That username is already taken. Choose another.', code: 'USERNAME_TAKEN' });
           }
           throw err;
         }
@@ -432,7 +507,7 @@ export function createIdentityRoutes(db, {
       });
     } catch (err) {
       const status = err.statusCode || 400;
-      return res.status(status).json({ error: err.message, code: err.code });
+      return fail(status, { error: err.message, code: err.code });
     }
   });
 

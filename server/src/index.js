@@ -121,6 +121,6 @@ function shutdown() {
 process.once('SIGINT', shutdown);
 process.once('SIGTERM', shutdown);
 
-server.listen(config.port, () => {
-  console.log(`Roleplay Worlds API + WS listening on http://localhost:${config.port}`);
+server.listen(config.port, config.host, () => {
+  console.log(`Roleplay Worlds API + WS listening on http://${config.host}:${config.port}`);
 });

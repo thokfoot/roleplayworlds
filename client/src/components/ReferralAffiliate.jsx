@@ -3,9 +3,8 @@ import { Check, Copy, Users, X } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 
 export function ReferralAffiliate({ user, onClose, asPage = false }) {
-  const { t, formatCurrency, formatNumber } = useI18n();
+  const { t, formatCurrency } = useI18n();
   const [copied, setCopied] = useState(false);
-  const [mode, setMode] = useState('demo');
   const referralCode = user?.viewer_code ? `RPW-${user.viewer_code}` : 'RPW-INVITE';
   const shareUrl = `${window.location.origin}/?ref=${encodeURIComponent(referralCode)}`;
 
@@ -30,24 +29,14 @@ export function ReferralAffiliate({ user, onClose, asPage = false }) {
         <div className="flex items-center gap-2 font-bold text-white text-sm">
           <Users className="h-4 w-4 text-emerald-400" /> {t('ref.title')}
         </div>
-        <div className="flex items-center gap-2">
-          <div className="flex rounded-lg border border-white/10 bg-[#090612] p-0.5 text-[11px]">
-            <button type="button" onClick={() => setMode('demo')} className={`min-h-10 px-2.5 rounded-md ${mode === 'demo' ? 'bg-fuchsia-600 text-white' : 'text-slate-300'}`}>
-              {t('common.demo')}
-            </button>
-            <button type="button" onClick={() => setMode('live')} className={`min-h-10 px-2.5 rounded-md ${mode === 'live' ? 'bg-fuchsia-600 text-white' : 'text-slate-300'}`}>
-              {t('common.liveLabel')}
-            </button>
-          </div>
-          {onClose && (
-            <button type="button" onClick={onClose} className="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white" aria-label={t('common.close')}>
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </div>
+        {onClose && (
+          <button type="button" onClick={onClose} className="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white" aria-label={t('common.close')}>
+            <X className="h-4 w-4" />
+          </button>
+        )}
       </div>
-      <div className={`rounded-xl border px-3 py-2 text-[11px] ${mode === 'demo' ? 'border-amber-500/30 bg-amber-500/10 text-amber-100' : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-100'}`}>
-        {mode === 'demo' ? t('ref.demoMode') : t('ref.liveMode')}
+      <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] leading-relaxed text-slate-300">
+        {t('ref.trackingNote')}
       </div>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#090612] p-3">
         <div className="min-w-0">
@@ -66,10 +55,10 @@ export function ReferralAffiliate({ user, onClose, asPage = false }) {
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {[
-          [t('ref.clicks'), mode === 'demo' ? formatNumber(128) : '—'],
-          [t('ref.signups'), mode === 'demo' ? formatNumber(24) : '—'],
-          [t('ref.conversions'), mode === 'demo' ? formatNumber(7) : '—'],
-          [t('ref.earnings'), mode === 'demo' ? formatCurrency(1240) : formatCurrency(0, 'INR', 2)]
+          [t('ref.clicks'), '—'],
+          [t('ref.signups'), '—'],
+          [t('ref.conversions'), '—'],
+          [t('ref.earnings'), formatCurrency(0, 'INR', 2)]
         ].map(([label, value]) => (
           <div key={label} className="rounded-xl border border-white/10 bg-[#090612] p-3">
             <div className="text-slate-300 text-[11px]">{label}</div>

@@ -7,10 +7,11 @@ services:
     runtime: docker
     plan: starter
     region: oregon
-    branch: thokfoot-batch-1-security-concurrency
+    branch: release/production-launch
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
-    autoDeploy: true
+    # Candidate configuration only: deploy manually after review.
+    autoDeploy: false
     disk:
       name: rw-data
       mountPath: /data
@@ -20,6 +21,8 @@ services:
         value: production
       - key: PORT
         value: "4000"
+      - key: HOST
+        value: "0.0.0.0"
       - key: DB_PATH
         value: /data/roleplay.sqlite
       - key: TEMP_UPLOAD_DIR

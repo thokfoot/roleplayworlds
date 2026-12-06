@@ -24,6 +24,53 @@ import { createActivityRoutes } from './routes/activityRoutes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// Public static serving rules. The client is a state-driven SPA (query params only),
+// so only "/" and the known section prefixes may receive index.html. Anything that
+// looks like a file, a dotfile, or an internal operational path is refused with 404
+// and never falls through to the shell or to disk.
+const SPA_SHELL_PREFIXES = [
+  '/genres', '/rooms', '/worlds', '/stories', '/story', '/communities', '/community',
+  '/how-it-works', '/safety', '/privacy', '/terms', '/my-space'
+];
+
+const BLOCKED_PATH_SEGMENTS = new Set([
+  'server', 'data', 'logs', 'log', 'backups', 'backup', 'ops', 'scripts', 'tests',
+  'node_modules', 'dist', 'storage'
+]);
+
+const BLOCKED_FILE_EXTENSIONS = new Set([
+  '.sqlite', '.sqlite3', '.sqlite-wal', '.sqlite-shm', '.db', '.db-wal', '.db-shm',
+  '.enc', '.log', '.bak', '.old', '.orig', '.env', '.ini', '.conf', '.cfg',
+  '.pem', '.key', '.p12', '.pfx', '.map', '.sql', '.ps1', '.sh'
+]);
+
+export function isBlockedPublicPath(rawPath) {
+  let decoded = rawPath;
+  try {
+    decoded = decodeURIComponent(rawPath);
+  } catch {
+    return true;
+  }
+  if (!decoded.startsWith('/') || decoded.includes('\0') || decoded.includes('..')) return true;
+  for (const segment of decoded.split('/').filter(Boolean)) {
+    const lower = segment.toLowerCase();
+    if (lower.startsWith('.')) return true;
+    if (BLOCKED_PATH_SEGMENTS.has(lower)) return true;
+    const dot = lower.lastIndexOf('.');
+    if (dot > 0 && BLOCKED_FILE_EXTENSIONS.has(lower.slice(dot))) return true;
+  }
+  return false;
+}
+
+export function servesSpaShell(rawPath) {
+  if (rawPath === '/') return true;
+  const lastSegment = rawPath.slice(rawPath.lastIndexOf('/') + 1);
+  // A path that names a file must be served by express.static or be a 404,
+  // never the SPA shell (that would turn missing assets into soft 200s).
+  if (lastSegment.includes('.')) return false;
+  return SPA_SHELL_PREFIXES.some((prefix) => rawPath === prefix || rawPath.startsWith(`${prefix}/`));
+}
+
 export function createApp({
   db: customDb = null,
   broadcastToRoom = () => {},
@@ -35,6 +82,34 @@ export function createApp({
   const db = customDb || getDb();
   const app = express();
   app.set('trust proxy', config.trustProxy);
+
+  app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    // Cross-site referrers keep only the origin (paths stay private) so Google
+    // Sign-In can verify which site embeds its button iframe.
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    res.setHeader('Content-Security-Policy', [
+      "default-src 'self'",
+      "script-src 'self' https://accounts.google.com",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
+      "img-src 'self' data: blob: https:",
+      "font-src 'self' data: https://fonts.gstatic.com",
+      "connect-src 'self' https: wss:",
+      "frame-src https://accounts.google.com",
+      "object-src 'none'",
+      "base-uri 'none'",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+      "manifest-src 'self'"
+    ].join('; '));
+    const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+    if (req.secure || forwardedProto === 'https') {
+      res.setHeader('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
+    }
+    next();
+  });
 
   app.use(cors({ origin: config.clientOrigin === '*' ? true : config.clientOrigin }));
   app.use(express.json({ limit: '2mb' }));
@@ -106,12 +181,21 @@ export function createApp({
     return res.status(status).json({ error: message });
   });
 
+  // Unknown API routes must not fall through to the SPA shell or Express's HTML page.
+  app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
+
   // Serve built Vite PWA client when present (single-server deploy or local production preview)
   const clientDist = path.resolve(__dirname, '..', '..', 'client', 'dist');
   if (fs.existsSync(clientDist)) {
-    app.use(express.static(clientDist));
+    app.use(express.static(clientDist, { index: false }));
     app.get('*', (req, res, next) => {
       if (req.path.startsWith('/api') || req.path.startsWith('/ws')) return next();
+      if (isBlockedPublicPath(req.path)) {
+        return res.status(404).type('text/plain; charset=utf-8').send('Not found');
+      }
+      if (!servesSpaShell(req.path)) {
+        return res.status(404).json({ error: 'Not found.' });
+      }
       return res.sendFile(path.join(clientDist, 'index.html'));
     });
   }

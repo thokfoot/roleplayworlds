@@ -3,6 +3,7 @@ import {
   ArrowLeft, CheckCircle2, Fingerprint, KeyRound, Mail, ShieldCheck, Ticket, X
 } from 'lucide-react';
 import { apiFetch, setStoredToken } from '../api';
+import { useI18n } from '../i18n/I18nProvider.jsx';
 import { useDialogA11y } from '../hooks/useDialogA11y';
 import { describePasskeyError, getPasskey, passkeysSupported } from '../lib/webauthn';
 
@@ -25,6 +26,7 @@ function loadGoogleScript() {
 }
 
 export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
+  const { t } = useI18n();
   const dialogRef = useDialogA11y(open, onClose);
   const [mode, setMode] = useState('email'); // email | passkey | google | code | appeal
   const [emailStep, setEmailStep] = useState('request'); // request | verify
@@ -33,9 +35,11 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
   const [devCode, setDevCode] = useState('');
   const [passCode, setPassCode] = useState('');
   const [showSignupFields, setShowSignupFields] = useState(false);
+  const [codeTtl, setCodeTtl] = useState(0);
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
-  const [dob, setDob] = useState('1998-01-01');
+  const [dob, setDob] = useState('');
+  const [flashTick, setFlashTick] = useState(0);
   const [guidelines, setGuidelines] = useState(false);
   const [bypassCode, setBypassCode] = useState('');
   const [appealPhone, setAppealPhone] = useState('');
@@ -55,6 +59,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
   const [signedInUser, setSignedInUser] = useState(null);
 
   const googleButtonRef = useRef(null);
+  const guidelinesRef = useRef(null);
   const profileRef = useRef({});
 
   profileRef.current = {
@@ -96,6 +101,82 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
     onClose?.();
   }
 
+  // The guidelines checkbox lives inside the collapsible signup panel. When the
+  // server rejects a new account for it, open that panel and say where to tick.
+  // The mandatory guidelines tick lives in the collapsible signup panel, so a
+  // missed tick flashes that box instead of only printing red text.
+  function flashGuidelines() {
+    setShowSignupFields(true);
+    setFlashTick((value) => value + 1);
+    window.setTimeout(() => {
+      guidelinesRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    }, 90);
+  }
+
+  function declaredAge(value) {
+    if (!value) return null;
+    const born = new Date(value);
+    if (Number.isNaN(born.getTime())) return null;
+    return (Date.now() - born.getTime()) / (365.25 * 24 * 60 * 60 * 1000);
+  }
+
+  // Name and date of birth are required for a new account, and the guidelines
+  // tick is mandatory. Checked here so a fixable mistake never spends a code.
+  function validateSignupForm() {
+    const name = displayName.trim();
+    const fillingSignup = showSignupFields && (username.trim() !== '' || name !== '' || dob !== '' || guidelines);
+    if (!fillingSignup) return true;
+    if (name.length < 2) {
+      setShowSignupFields(true);
+      setError(t('auth.nameRequired'));
+      return false;
+    }
+    if (!dob) {
+      setShowSignupFields(true);
+      setError(t('auth.dobRequired'));
+      return false;
+    }
+    const age = declaredAge(dob);
+    if (age === null || age < 18) {
+      setShowSignupFields(true);
+      setError(t('auth.ageRequired'));
+      return false;
+    }
+    if (!guidelines) {
+      flashGuidelines();
+      setError(t('auth.guidelinesRequired'));
+      return false;
+    }
+    return true;
+  }
+
+  function handleAuthError(input) {
+    const text = typeof input === 'string' ? input : String(input?.message || '');
+    const code = typeof input === 'string' ? '' : String(input?.code || input?.data?.code || '');
+    if (code === 'GUIDELINES_REQUIRED' || /community guidelines/i.test(text)) {
+      setShowSignupFields(true);
+      flashGuidelines();
+      setError(t('auth.guidelinesRequiredServer'));
+      return;
+    }
+    if (code === 'NAME_REQUIRED') {
+      setShowSignupFields(true);
+      setError(t('auth.nameRequired'));
+      return;
+    }
+    if (code === 'DOB_REQUIRED') {
+      setShowSignupFields(true);
+      setError(t('auth.dobRequired'));
+      return;
+    }
+    if (code === 'AGE_RESTRICTED') {
+      setShowSignupFields(true);
+      setError(t('auth.ageRequired'));
+      return;
+    }
+    setError(text);
+  }
+
   async function requestEmailCode(e) {
     e.preventDefault();
     setLoading(true);
@@ -106,6 +187,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
         body: JSON.stringify({ email })
       });
       if (res.dev_code) setDevCode(res.dev_code);
+      setCodeTtl(Number(res.expires_in_minutes) || 0);
       setEmailStep('verify');
     } catch (err) {
       setError(err.message);
@@ -133,7 +215,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
       });
       finish(res);
     } catch (err) {
-      setError(err.message);
+      handleAuthError(err);
     } finally {
       setLoading(false);
     }
@@ -155,7 +237,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
       });
       finish(res);
     } catch (err) {
-      setError(err?.name ? describePasskeyError(err) : err.message);
+      handleAuthError(err?.name ? describePasskeyError(err) : err);
     } finally {
       setLoading(false);
     }
@@ -171,7 +253,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
       });
       finish(res);
     } catch (err) {
-      setError(err.message);
+      handleAuthError(err);
     } finally {
       setLoading(false);
     }
@@ -280,30 +362,37 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
             className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 text-white"
           />
           <input
+            id="auth-display-name"
             aria-label="Display name"
+            required
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
-            placeholder="Display name"
+            placeholder={t('auth.displayNamePlaceholder')}
             className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 text-white"
           />
           <div>
-            <label htmlFor="auth-dob" className="text-[10px] text-slate-300">Date of birth (18+)</label>
+            <label htmlFor="auth-dob" className="text-[10px] text-slate-300">{t('auth.dobLabelRequired')}</label>
             <input
               id="auth-dob"
               type="date"
+              required
               value={dob}
               onChange={(e) => setDob(e.target.value)}
               className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 text-white"
             />
           </div>
-          <label className="flex cursor-pointer items-start gap-2 text-[11px] text-slate-300">
+          <label
+            key={flashTick}
+            ref={guidelinesRef}
+            className={`flex cursor-pointer items-start gap-2 rounded-xl p-1.5 text-[11px] text-slate-300 ${flashTick ? 'rw-guidelines-flash' : ''}`}
+          >
             <input
               type="checkbox"
               checked={guidelines}
               onChange={(e) => setGuidelines(e.target.checked)}
               className="mt-0.5 accent-fuchsia-500"
             />
-            <span>I accept the Community Guidelines (18+ non-explicit rules).</span>
+            <span>{t('auth.guidelinesAcceptRequired')}</span>
           </label>
         </div>
       ) : null}
@@ -423,10 +512,19 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
             )}
 
             {mode === 'email' && emailStep === 'verify' && (
-              <form onSubmit={verifyEmailCode} className="space-y-3 text-xs">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (validateSignupForm()) verifyEmailCode(e);
+                }}
+                className="space-y-3 text-xs"
+              >
                 <div className="text-[11px] text-slate-300">
                   Code sent to <strong className="text-white">{email}</strong>
                 </div>
+                {codeTtl > 0 && (
+                  <div className="text-[10px] text-slate-400">{t('auth.codeExpires', { minutes: codeTtl })}</div>
+                )}
                 {devCode && (
                   <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-3 py-2 text-emerald-200">
                     Development code: <strong className="font-mono">{devCode}</strong>
@@ -451,6 +549,11 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                 >
                   {loading ? 'Verifying…' : 'Verify & continue'}
                 </button>
+                {!guidelines && (
+                  <p className="text-[10px] leading-relaxed text-slate-400">
+                    {t('auth.signupHint')}
+                  </p>
+                )}
                 <button
                   type="button"
                   onClick={() => { setEmailStep('request'); setCode(''); setError(''); }}

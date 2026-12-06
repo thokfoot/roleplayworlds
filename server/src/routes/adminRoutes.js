@@ -414,13 +414,35 @@ export function createAdminRoutes(db, {
 
     if (approve) {
       let approvedFilename = med.approved_filename;
+      let movedNow = false;
       if (!approvedFilename) {
         const ext = path.extname(med.original_filename) || '.png';
         approvedFilename = `med_${Date.now()}_${Math.random().toString(36).slice(2, 8)}${ext}`;
-        promoteToApprovedStorage(med.temp_filename, approvedFilename);
+        // Promote first, and only mark the row approved when the file really
+        // landed in approved storage; otherwise the room would show a broken
+        // media card forever.
+        const moved = promoteToApprovedStorage(med.temp_filename, approvedFilename);
+        if (!moved) {
+          return res.status(500).json({ error: 'Uploaded file is missing from temporary storage.' });
+        }
+        movedNow = true;
       }
-      db.prepare("UPDATE media_items SET moderation_status = 'approved', approved_filename = ?, moderation_notes = ?, reviewed_at = datetime('now') WHERE id = ?")
-        .run(approvedFilename, notes, mediaId);
+      try {
+        db.exec('BEGIN IMMEDIATE');
+        db.prepare("UPDATE media_items SET moderation_status = 'approved', approved_filename = ?, moderation_notes = ?, reviewed_at = datetime('now') WHERE id = ?")
+          .run(approvedFilename, notes, mediaId);
+        db.prepare("INSERT INTO moderation_audit_logs (moderator_id, event_type, old_value, new_value, reason) VALUES (?, 'media_review', ?, ?, ?)")
+          .run(req.user.id, med.moderation_status, 'approved', notes);
+        db.exec('COMMIT');
+      } catch (err) {
+        try { db.exec('ROLLBACK'); } catch { /* ignore */ }
+        if (movedNow) {
+          try { deleteMediaFiles(null, approvedFilename); } catch { /* ignore */ }
+        }
+        return res.status(500).json({ error: 'Could not save the media decision. Please retry.' });
+      }
+      broadcastToRoom(med.room_id, 'room_updated', { roomId: med.room_id });
+      return res.json({ ok: true });
     } else {
       db.prepare("UPDATE media_items SET moderation_status = 'rejected', moderation_notes = ?, reviewed_at = datetime('now') WHERE id = ?")
         .run(notes, mediaId);
@@ -428,7 +450,7 @@ export function createAdminRoutes(db, {
     }
 
     db.prepare("INSERT INTO moderation_audit_logs (moderator_id, event_type, old_value, new_value, reason) VALUES (?, 'media_review', ?, ?, ?)")
-      .run(req.user.id, med.moderation_status, approve ? 'approved' : 'rejected', notes);
+      .run(req.user.id, med.moderation_status, 'rejected', notes);
 
     broadcastToRoom(med.room_id, 'room_updated', { roomId: med.room_id });
     return res.json({ ok: true });

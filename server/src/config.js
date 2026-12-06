@@ -48,6 +48,10 @@ export const config = {
   isProduction,
   allowTestHooks: !isProduction,
   port: Number(process.env.PORT || 4000),
+  // Bind loopback by default. Containers and managed hosts must set
+  // HOST=0.0.0.0 explicitly so external health checks and traffic can reach
+  // the process; direct local runs stay private to this machine.
+  host: (process.env.HOST || '127.0.0.1').trim() || '127.0.0.1',
   jwtSecret: process.env.JWT_SECRET || 'dev-roleplay-worlds-secret-change-in-prod',
   dbPath: process.env.DB_PATH || path.join(serverRoot, 'data', 'roleplay.sqlite'),
   tempUploadDir: process.env.TEMP_UPLOAD_DIR || path.join(serverRoot, 'storage', 'temp'),

@@ -347,7 +347,8 @@ test('Email OTP code is single-use, hashed at rest and rejects a wrong code', as
     assert.equal(ok.status, 200);
 
     const replay = await signupWithEmail(srv.baseUrl, { email, code });
-    assert.equal(replay.status, 400, 'a used code cannot sign in again');
+    assert.equal(replay.status, 409, 'a used code cannot sign in again');
+    assert.equal(replay.data.code, 'EMAIL_CODE_ALREADY_USED', 'a spent code is reported as used, not expired');
   } finally {
     await srv.close();
   }
@@ -1158,6 +1159,122 @@ test('Revoking a Root Admin is refused while only one active Root remains', asyn
     });
     assert.equal(res.status, 400);
     assert.equal(srv.db.prepare('SELECT role FROM users WHERE id = ?').get(root.user.id).role, 'admin');
+  } finally {
+    await srv.close();
+  }
+});
+
+test('a rejected signup does not burn the email code, so a corrected retry succeeds', async () => {
+  const srv = await startTestServer();
+  try {
+    const email = 'retry-after-form@example.com';
+    const code = await requestEmailCode(srv.baseUrl, email);
+
+    const rejected = await api(srv.baseUrl, '/api/auth/email/verify', {
+      method: 'POST',
+      body: {
+        email,
+        code,
+        username: 'retry_after_form',
+        display_name: 'Retry',
+        dob_declared: '1996-04-12',
+        guidelines_accepted: false
+      }
+    });
+    assert.equal(rejected.status, 400);
+    assert.equal(rejected.data.code, 'GUIDELINES_REQUIRED');
+
+    const row = srv.db.prepare('SELECT used, attempts FROM email_login_codes WHERE email = ? ORDER BY id DESC').get(email);
+    assert.equal(row.used, 0, 'the code must stay usable after a fixable validation error');
+    assert.equal(row.attempts, 0);
+
+    const ok = await signupWithEmail(srv.baseUrl, { email, code, username: 'retry_after_form' });
+    assert.equal(ok.status, 200, JSON.stringify(ok.data));
+    assert.equal(ok.data.created, true);
+  } finally {
+    await srv.close();
+  }
+});
+
+test('a taken username is rejected before the code is spent', async () => {
+  const srv = await startTestServer();
+  try {
+    participant(srv.db, 'taken_handle');
+    const email = 'taken-name@example.com';
+    const code = await requestEmailCode(srv.baseUrl, email);
+
+    const clash = await signupWithEmail(srv.baseUrl, { email, code, username: 'taken_handle' });
+    assert.equal(clash.status, 409);
+    assert.equal(clash.data.code, 'USERNAME_TAKEN');
+
+    const row = srv.db.prepare('SELECT used FROM email_login_codes WHERE email = ? ORDER BY id DESC').get(email);
+    assert.equal(row.used, 0, 'a username clash must not consume the code');
+
+    const ok = await signupWithEmail(srv.baseUrl, { email, code, username: 'free_handle' });
+    assert.equal(ok.status, 200, JSON.stringify(ok.data));
+  } finally {
+    await srv.close();
+  }
+});
+
+test('a signup needs a name before the code is spent', async () => {
+  const srv = await startTestServer();
+  try {
+    const email = 'no-name@example.com';
+    const code = await requestEmailCode(srv.baseUrl, email);
+
+    const rejected = await api(srv.baseUrl, '/api/auth/email/verify', {
+      method: 'POST',
+      body: {
+        email,
+        code,
+        username: 'no_name_yet',
+        display_name: '   ',
+        dob_declared: '1996-04-12',
+        guidelines_accepted: true
+      }
+    });
+    assert.equal(rejected.status, 400);
+    assert.equal(rejected.data.code, 'NAME_REQUIRED');
+
+    const row = srv.db.prepare('SELECT used, attempts FROM email_login_codes WHERE email = ? ORDER BY id DESC').get(email);
+    assert.equal(row.used, 0, 'the code must stay usable when the name is missing');
+    assert.equal(row.attempts, 0);
+
+    const ok = await signupWithEmail(srv.baseUrl, { email, code, username: 'no_name_yet' });
+    assert.equal(ok.status, 200, JSON.stringify(ok.data));
+    assert.equal(ok.data.created, true);
+  } finally {
+    await srv.close();
+  }
+});
+
+test('a signup needs a date of birth before the code is spent', async () => {
+  const srv = await startTestServer();
+  try {
+    const email = 'no-dob@example.com';
+    const code = await requestEmailCode(srv.baseUrl, email);
+
+    const rejected = await api(srv.baseUrl, '/api/auth/email/verify', {
+      method: 'POST',
+      body: {
+        email,
+        code,
+        username: 'no_dob_yet',
+        display_name: 'No Dob Yet',
+        dob_declared: '',
+        guidelines_accepted: true
+      }
+    });
+    assert.equal(rejected.status, 400);
+    assert.equal(rejected.data.code, 'DOB_REQUIRED');
+
+    const row = srv.db.prepare('SELECT used, attempts FROM email_login_codes WHERE email = ? ORDER BY id DESC').get(email);
+    assert.equal(row.used, 0, 'the code must stay usable when the date of birth is missing');
+
+    const ok = await signupWithEmail(srv.baseUrl, { email, code, username: 'no_dob_yet' });
+    assert.equal(ok.status, 200, JSON.stringify(ok.data));
+    assert.equal(ok.data.created, true);
   } finally {
     await srv.close();
   }
