@@ -327,14 +327,14 @@ test('Schema migrations are recorded once and are idempotent', async () => {
   try {
     const versions = srv.db.prepare('SELECT version FROM schema_migrations ORDER BY version ASC')
       .all().map((row) => Number(row.version));
-    assert.deepEqual(versions, [1, 2, 3, 4, 5, 6, 7, 8]);
+    assert.deepEqual(versions, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     assert.equal(applyMigrations(srv.db), 0);
 
     const columns = srv.db.prepare('PRAGMA table_info(user_preferences)').all()
       .map((column) => column.name);
     assert.ok(columns.includes('notification_prefs_json'));
 
-    for (const table of ['community_host_follows', 'community_reports', 'session_reminders', 'account_appeals', 'telegram_links', 'telegram_link_tokens', 'community_channels', 'community_messages', 'community_message_reports']) {
+    for (const table of ['community_host_follows', 'community_reports', 'session_reminders', 'account_appeals', 'telegram_links', 'telegram_link_tokens', 'community_channels', 'community_messages', 'community_message_reports', 'auth_identities', 'email_login_codes', 'webauthn_credentials', 'webauthn_challenges', 'access_passes', 'access_pass_redemptions']) {
       const row = srv.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?")
         .get(table);
       assert.ok(row, `${table} should exist`);

@@ -1,22 +1,80 @@
 import express from 'express';
 import { normalizeLanguageCode } from '../language.js';
+import { GENRES, isKnownGenre } from '../taxonomy.js';
+import {
+  generateAvatarOptions,
+  generateThemeVisualAssets,
+  imageProviderConfig,
+  VisualGenerationFailedError,
+  VisualProviderNotConfiguredError
+} from '../imageGeneration.js';
+import { resolveThemeVisuals } from '../themeVisuals.js';
+
+function persistThemeAssets(db, themeId, result) {
+  const upsert = db.prepare(`
+    INSERT INTO theme_assets (theme_id, kind, asset_key, url, provider, model, prompt, seed)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(theme_id, kind, asset_key) DO UPDATE SET
+      url = excluded.url,
+      provider = excluded.provider,
+      model = excluded.model,
+      prompt = excluded.prompt,
+      seed = excluded.seed,
+      created_at = datetime('now')
+  `);
+  for (const asset of result.assets) {
+    upsert.run(
+      themeId,
+      asset.kind,
+      asset.asset_key || '',
+      asset.url,
+      asset.provider || result.provider,
+      asset.model || result.model || '',
+      asset.prompt || '',
+      Number(asset.seed || 0)
+    );
+  }
+}
 
 export function createThemeRoutes(db, { requireAuth, requireRole }) {
   const router = express.Router();
 
+  router.get('/visual-provider', (req, res) => {
+    const config = imageProviderConfig();
+    return res.json({
+      provider: config.provider,
+      configured: config.configured,
+      // AI Horde and Pollinations accept anonymous calls.
+      needs_key: !['aihorde', 'pollinations'].includes(config.provider),
+      anonymous: config.anonymous,
+      model: config.model || (config.provider === 'aihorde' ? 'aihorde-default' : ''),
+      output: 'server-side'
+    });
+  });
+
   router.get('/', (req, res) => {
     const rows = db.prepare('SELECT * FROM themes ORDER BY is_curated DESC, id ASC').all();
-    const themes = rows.map((t) => ({
-      ...t,
-      roles: JSON.parse(t.roles_json || '[]'),
-      polls: JSON.parse(t.polls_json || '[]')
-    }));
-    return res.json({ themes });
+    const themes = rows.map((t) => {
+      const visuals = resolveThemeVisuals(t);
+      return {
+        ...t,
+        genre: t.genre || 'general',
+        roles: JSON.parse(t.roles_json || '[]'),
+        polls: JSON.parse(t.polls_json || '[]'),
+        ...visuals
+      };
+    });
+    return res.json({ themes, genres: GENRES });
   });
 
   router.post('/', requireAuth, requireRole('master', 'admin'), (req, res) => {
     const title = String(req.body.title || '').trim().slice(0, 70);
     const category = String(req.body.category || 'Bold Romance').trim().slice(0, 40);
+    const requestedGenre = String(req.body.genre || '').trim().toLowerCase();
+    if (requestedGenre && !isKnownGenre(requestedGenre)) {
+      return res.status(400).json({ error: 'genre must be one of the catalogue genres.' });
+    }
+    const genre = requestedGenre || 'general';
     const requestedLanguage = req.body.language_code == null ? '' : String(req.body.language_code).trim();
     const languageCode = requestedLanguage ? normalizeLanguageCode(requestedLanguage) : null;
     if (requestedLanguage && !languageCode) {
@@ -57,12 +115,13 @@ export function createThemeRoutes(db, { requireAuth, requireRole }) {
       : [{ question: 'Agla scene kis mod par le jayein?', options: ['Romantic Twist', 'Deep Secret', 'Dramatic Confrontation'] }];
 
     const info = db.prepare(`
-      INSERT INTO themes (slug, title, category, description, backdrop_gradient, ambient_label, roles_json, opening_prompt, polls_json, created_by_user_id, is_curated, language_code)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+      INSERT INTO themes (slug, title, category, genre, description, backdrop_gradient, ambient_label, roles_json, opening_prompt, polls_json, created_by_user_id, is_curated, language_code)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
     `).run(
       slug,
       title,
       category,
+      genre,
       description,
       backdropGradient,
       ambientLabel,
@@ -77,10 +136,132 @@ export function createThemeRoutes(db, { requireAuth, requireRole }) {
     return res.status(201).json({
       theme: {
         ...created,
+        ...resolveThemeVisuals(created),
         roles: JSON.parse(created.roles_json),
         polls: JSON.parse(created.polls_json)
       }
     });
+  });
+
+  // Generation is explicit. Opening a theme never regenerates or re-bills an
+  // image: a generated theme returns its stored assets. Only an admin may force
+  // a fresh generation; a Story Master may generate their own theme once.
+  router.post('/:id/visuals', requireAuth, requireRole('master', 'admin'), async (req, res) => {
+    const theme = db.prepare('SELECT * FROM themes WHERE id = ?').get(req.params.id);
+    if (!theme) return res.status(404).json({ error: 'Theme not found.' });
+    if (req.user.role !== 'admin' && theme.created_by_user_id !== req.user.id) {
+      return res.status(403).json({ error: 'You can only generate visuals for your own themes.' });
+    }
+
+    const regenerate = Boolean(req.body?.regenerate);
+    if (regenerate && req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'Only an admin can regenerate existing theme visuals.' });
+    }
+
+    const existingAssets = db.prepare('SELECT * FROM theme_assets WHERE theme_id = ?').all(theme.id);
+    const hasCoreAssets = existingAssets.some((a) => a.kind === 'thumbnail')
+      && existingAssets.some((a) => a.kind === 'background');
+    if (theme.visual_status === 'generated' && hasCoreAssets && !regenerate) {
+      return res.json({
+        cached: true,
+        theme: { ...theme, ...resolveThemeVisuals(theme) },
+        assets: existingAssets
+      });
+    }
+
+    const startedAt = Date.now();
+    try {
+      const result = await generateThemeVisualAssets({
+        ...theme,
+        roles: JSON.parse(theme.roles_json || '[]')
+      }, { db, regenerate });
+      const roles = JSON.parse(theme.roles_json || '[]');
+      const portraitByRole = new Map(result.portraits.map((p) => [p.role.toLowerCase(), p.url]));
+      const updatedRoles = roles.map((role, idx) => {
+        const matched = portraitByRole.get(String(role.role || '').toLowerCase());
+        return matched ? { ...role, avatar: matched } : role;
+      });
+
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        persistThemeAssets(db, theme.id, result);
+        db.prepare(`
+          UPDATE themes SET thumbnail_url = ?, background_url = ?, visual_status = ?,
+            visual_provider = ?, visual_prompt = ?, visual_seed = ?,
+            visual_generated_at = datetime('now'), roles_json = ?
+          WHERE id = ?
+        `).run(
+          result.thumbnail_url,
+          result.background_url,
+          result.partial ? 'partial' : 'generated',
+          result.provider,
+          result.assets.find((a) => a.kind === 'thumbnail')?.prompt || '',
+          result.seed,
+          JSON.stringify(updatedRoles),
+          theme.id
+        );
+        db.exec('COMMIT');
+      } catch (err) {
+        try { db.exec('ROLLBACK'); } catch { /* ignore */ }
+        throw err;
+      }
+
+      const updated = db.prepare('SELECT * FROM themes WHERE id = ?').get(theme.id);
+      return res.json({
+        cached: false,
+        provider: result.provider,
+        model: result.model,
+        anonymous: result.anonymous,
+        partial: result.partial,
+        failures: result.failures,
+        portraits: result.portraits,
+        duration_ms: Date.now() - startedAt,
+        theme: {
+          ...updated,
+          ...resolveThemeVisuals(updated),
+          roles: JSON.parse(updated.roles_json || '[]')
+        }
+      });
+    } catch (err) {
+      const status = err.statusCode || 502;
+      return res.status(status).json({
+        error: err.message,
+        code: err.code || 'VISUAL_GENERATION_FAILED',
+        details: err.details || null,
+        visuals: resolveThemeVisuals(theme)
+      });
+    }
+  });
+
+  // Reusable avatar generation. Returns fresh portrait options for a character
+  // in a theme; it never writes the user's profile photo or applies a choice.
+  router.post('/:id/avatar-options', requireAuth, async (req, res) => {
+    const theme = db.prepare('SELECT * FROM themes WHERE id = ?').get(req.params.id);
+    if (!theme) return res.status(404).json({ error: 'Theme not found.' });
+    const roleName = String(req.body?.role_name || 'Lead').trim().slice(0, 40);
+    const count = Math.max(1, Math.min(4, Number(req.body?.count) || 3));
+    try {
+      const result = await generateAvatarOptions({
+        theme: {
+          ...theme,
+          roles: JSON.parse(theme.roles_json || '[]')
+        },
+        roleName,
+        count
+      });
+      return res.json({
+        ...result,
+        theme_id: theme.id,
+        role_name: roleName,
+        profile_photo_untouched: true
+      });
+    } catch (err) {
+      return res.status(err.statusCode || 502).json({
+        error: err.message,
+        code: err.code || 'AVATAR_GENERATION_FAILED',
+        failures: err.details?.failures || []
+      });
+    }
   });
 
   return router;

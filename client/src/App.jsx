@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, Bell, Bot, ChevronDown, ChevronLeft, ChevronRight, Clock, Globe,
-  Compass, Crown, Eye, Flag, Headphones, Home, LayoutGrid, LogOut, MoreHorizontal, Play, Plus, Shield,
+  Compass, Crown, Eye, Flag, Headphones, Home, LayoutGrid, LogOut, MoreHorizontal, Play, Plus, Radio, Shield,
   ShieldCheck, Sparkles, Theater, User, Users, Wallet
 } from 'lucide-react';
 import { apiFetch, getStoredToken, resolveMediaUrl, setStoredToken } from './api';
@@ -22,11 +22,17 @@ import { HomeView } from './components/HomeView';
 import { ExploreView } from './components/ExploreView';
 import { CommunitiesView } from './components/CommunitiesView';
 import { CommunityView } from './components/CommunityView';
+import { MyCommunitiesView } from './components/MyCommunitiesView';
+import { OwnerDashboardView } from './components/OwnerDashboardView';
 import { GamesView } from './components/GamesView';
 import { MySpaceView } from './components/MySpaceView';
 import { PageHeader } from './components/ui';
 import { DesktopTopNav, MobileTopBar } from './components/AppChrome';
+import { RoomsView } from './components/RoomsView';
+import { GenresView } from './components/GenresView';
+import { AvatarStudioModal } from './components/AvatarStudioModal';
 import { getWorldArtUrl } from './lib/art';
+import { GENRES } from './lib/genres.js';
 
 export default function App() {
   // lobby | flow | explore | communities | community | games | myspace | profile |
@@ -44,8 +50,11 @@ export default function App() {
   const [endedRooms, setEndedRooms] = useState([]);
   const [themes, setThemes] = useState([]);
   const [communities, setCommunities] = useState([]);
+  const [myCommunities, setMyCommunities] = useState([]);
+  const [upcomingEvents, setUpcomingEvents] = useState([]);
   const [activityTemplates, setActivityTemplates] = useState([]);
   const [selectedCommunityId, setSelectedCommunityId] = useState(null);
+  const [selectedOwnerCommunityId, setSelectedOwnerCommunityId] = useState(null);
   const [preferences, setPreferences] = useState(null);
   const [interests, setInterests] = useState([]);
   const [deletionRequest, setDeletionRequest] = useState(null);
@@ -110,12 +119,19 @@ export default function App() {
   const [castPrice, setCastPrice] = useState(49);
   const [spectatorPrice, setSpectatorPrice] = useState(19);
   const [spectatorAccess, setSpectatorAccess] = useState('open_preview');
+  const [roomGenre, setRoomGenre] = useState('');
+  const [roomTopic, setRoomTopic] = useState('');
+  const [roomType, setRoomType] = useState('live');
+  const [roomCapacity, setRoomCapacity] = useState(6);
+  const [scheduledStart, setScheduledStart] = useState('');
+  const [avatarStudioChar, setAvatarStudioChar] = useState(null);
 
   // Custom theme form
   const [showThemeCreator, setShowThemeCreator] = useState(false);
   const [customThemeTitle, setCustomThemeTitle] = useState('');
   const [roomLanguage, setRoomLanguage] = useState('');
   const [customThemeCategory, setCustomThemeCategory] = useState(() => t('studio.defaultThemeCategory'));
+  const [customThemeGenre, setCustomThemeGenre] = useState('fantasy');
   const [customThemeDesc, setCustomThemeDesc] = useState('');
   const [customThemePrompt, setCustomThemePrompt] = useState('');
   const [customRolesCsv, setCustomRolesCsv] = useState(() => t('studio.defaultThemeRoles'));
@@ -176,6 +192,13 @@ export default function App() {
       setCharacters(charRes.characters || []);
       setNotifications(notifRes.notifications || []);
       setMyReports(rptRes.reports || []);
+
+      const [mineRes, eventsRes] = await Promise.all([
+        apiFetch('/api/communities/mine').catch(() => ({ communities: [] })),
+        apiFetch('/api/communities/events/upcoming').catch(() => ({ events: [] }))
+      ]);
+      setMyCommunities(mineRes.communities || []);
+      setUpcomingEvents(eventsRes.events || []);
 
       try {
         const prefRes = await apiFetch('/api/me/preferences');
@@ -267,17 +290,36 @@ export default function App() {
           theme_id: Number(selectedThemeId),
           master_character_name: masterCharName.trim() || undefined,
           title: roomTitle || undefined,
+          topic: roomTopic.trim() || undefined,
           duration_minutes: Number(roomDuration),
           cast_price_inr: Number(castPrice),
           spectator_price_inr: Number(spectatorPrice),
           spectator_access: spectatorAccess,
+          room_type: roomType,
+          capacity: Number(roomCapacity),
+          scheduled_start_at: roomType === 'scheduled' ? new Date(scheduledStart).toISOString() : undefined,
           language_code: roomLanguage || undefined
         })
       });
       flash(t('studio.roomStartedToast'));
       setRoomTitle('');
+      setRoomTopic('');
       await loadPublic();
       openRoom(res.room.id);
+    } catch (err) {
+      flash(err.message);
+    }
+  }
+
+  async function handleRegenerateThemeVisuals(themeId) {
+    try {
+      flash('Generating AI visuals…');
+      const res = await apiFetch(`/api/themes/${themeId}/visuals`, {
+        method: 'POST',
+        body: JSON.stringify({ regenerate: true })
+      });
+      await loadPublic();
+      flash(`Visuals regenerated with ${res.provider} in ${Math.round((res.duration_ms || 0) / 1000)}s`);
     } catch (err) {
       flash(err.message);
     }
@@ -292,6 +334,7 @@ export default function App() {
         body: JSON.stringify({
           title: customThemeTitle,
           category: customThemeCategory,
+          genre: customThemeGenre,
           description: customThemeDesc,
           opening_prompt: customThemePrompt,
           roles
@@ -333,6 +376,9 @@ export default function App() {
     setInterests([]);
     setDeletionRequest(null);
     setSelectedCommunityId(null);
+    setSelectedOwnerCommunityId(null);
+    setMyCommunities([]);
+    setUpcomingEvents([]);
     setActiveRoomId(null);
     setNav('lobby');
   }
@@ -345,7 +391,7 @@ export default function App() {
       return;
     }
     setActiveRoomId(null);
-    setNav(mode === 'owner' ? 'studio' : 'communities');
+    setNav(mode === 'owner' ? 'owner-dashboard' : 'communities');
     flash(mode === 'owner' ? t('menu.modeOwnerToast') : t('menu.modeAudienceToast'));
     try {
       const res = await apiFetch('/api/me/preferences', {
@@ -408,6 +454,7 @@ export default function App() {
             onRequireAuth={() => setAuthOpen(true)}
             onOpenStudio={() => { setActiveRoomId(null); setNav('studio'); }}
             onBackHome={() => { setActiveRoomId(null); setNav('lobby'); scrollToSection('live-rooms'); }}
+            onOpenRooms={() => { setActiveRoomId(null); setNav('rooms'); }}
           />
         ) : nav === 'lobby' ? (
           <HomeView
@@ -415,11 +462,14 @@ export default function App() {
             endedRooms={endedRooms}
             themes={themes}
             communities={communities}
+            myCommunities={myCommunities}
+            upcomingEvents={upcomingEvents}
             activities={activityTemplates}
             publicStatus={publicStatus}
             currentUser={currentUser}
             onRefresh={loadPublic}
             onOpenCommunities={() => { setActiveRoomId(null); setNav('communities'); }}
+            onOpenMyCommunities={() => { setActiveRoomId(null); setNav('my-communities'); }}
             onOpenCommunity={(id) => { setActiveRoomId(null); setSelectedCommunityId(id); setNav('community'); }}
             onOpenGames={() => { setActiveRoomId(null); setNav('games'); }}
             onCreateCommunity={() => {
@@ -445,6 +495,30 @@ export default function App() {
             }}
             onOpenHowItWorks={() => { setActiveRoomId(null); setNav('flow'); }}
           />
+        ) : nav === 'genres' ? (
+          <GenresView
+            themes={themes}
+            rooms={rooms}
+            onOpenWorld={(id) => { setActiveRoomId(null); setSelectedThemeIdRoute(id); setNav('theme-detail'); }}
+            onOpenRoom={openRoom}
+            onOpenStudio={() => {
+              if (!currentUser) { setAuthOpen(true); return; }
+              setActiveRoomId(null);
+              setNav('studio');
+            }}
+          />
+        ) : nav === 'rooms' ? (
+          <RoomsView
+            rooms={rooms}
+            publicStatus={publicStatus}
+            onOpenRoom={openRoom}
+            onOpenStudio={() => {
+              if (!currentUser) { setAuthOpen(true); return; }
+              setActiveRoomId(null);
+              setNav('studio');
+            }}
+            onExploreThemes={() => { setActiveRoomId(null); setNav('explore'); }}
+          />
         ) : nav === 'explore' ? (
           <ExploreView
             rooms={rooms}
@@ -467,6 +541,34 @@ export default function App() {
             openCreate={communitiesCreateOpen}
             onConsumeOpenCreate={() => setCommunitiesCreateOpen(false)}
           />
+        ) : nav === 'my-communities' ? (
+          <MyCommunitiesView
+            currentUser={currentUser}
+            onOpenCommunity={(id) => { setActiveRoomId(null); setSelectedCommunityId(id); setNav('community'); }}
+            onOpenDashboard={(id) => { setActiveRoomId(null); setSelectedOwnerCommunityId(id); setNav('owner-dashboard'); }}
+            onOpenDiscover={() => { setActiveRoomId(null); setNav('communities'); }}
+            onOpenCreate={() => {
+              if (!currentUser) { setAuthOpen(true); return; }
+              setActiveRoomId(null);
+              setCommunitiesCreateOpen(true);
+              setNav('communities');
+            }}
+            onRequireAuth={() => setAuthOpen(true)}
+            onToast={(msg) => flash(msg)}
+          />
+        ) : nav === 'owner-dashboard' ? (
+          <OwnerDashboardView
+            currentUser={currentUser}
+            initialCommunityId={selectedOwnerCommunityId}
+            onOpenCommunity={(id) => {
+              if (!id) return;
+              setActiveRoomId(null);
+              setSelectedCommunityId(id);
+              setNav('community');
+            }}
+            onRequireAuth={() => setAuthOpen(true)}
+            onToast={(msg) => flash(msg)}
+          />
         ) : nav === 'community' && selectedCommunityId ? (
           <CommunityView
             communityId={selectedCommunityId}
@@ -474,6 +576,11 @@ export default function App() {
             onBack={() => { setSelectedCommunityId(null); setNav('communities'); }}
             onRequireAuth={() => setAuthOpen(true)}
             onToast={(msg) => flash(msg)}
+            onManageCommunity={(id) => {
+              setActiveRoomId(null);
+              setSelectedOwnerCommunityId(id);
+              setNav('owner-dashboard');
+            }}
           />
         ) : nav === 'games' ? (
           <GamesView
@@ -536,12 +643,25 @@ export default function App() {
                         className="h-14 w-14 rounded-full bg-slate-800 object-cover ring-2 ring-fuchsia-400/30"
                       />
                       <div className="min-w-0">
-                        <div className="truncate text-sm font-bold text-ivory">{c.name}</div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <div className="truncate text-sm font-bold text-ivory">{c.name}</div>
+                          {c.avatar_ai_generated ? (
+                            <span className="rw-badge border border-cyan-300/30 bg-cyan-500/10 text-cyan-200">AI portrait</span>
+                          ) : null}
+                        </div>
                         <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-fuchsia-300">
                           {t('chars.episodesPlayed', { count: c.episodes_played })}
                         </div>
                       </div>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setAvatarStudioChar(c)}
+                      className="rw-btn rw-btn-quiet min-h-9 justify-center px-3 text-[11px]"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                      Generate AI portrait
+                    </button>
                     <p className="line-clamp-4 text-xs leading-relaxed text-slate-300">
                       {c.bio || t('chars.noBio')}
                     </p>
@@ -659,18 +779,41 @@ export default function App() {
                     </button>
                   </div>
 
-                  <div>
-                    <label className="rw-label" htmlFor="studio-theme">{t('studio.storyThemeLabel')}</label>
-                    <select
-                      id="studio-theme"
-                      value={selectedThemeId}
-                      onChange={(e) => setSelectedThemeId(e.target.value)}
-                      className="rw-field"
-                    >
-                      {themes.map((th) => (
-                        <option key={th.id} value={th.id}>{th.title} ({th.category})</option>
-                      ))}
-                    </select>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="rw-label" htmlFor="studio-genre">Genre</label>
+                      <select
+                        id="studio-genre"
+                        value={roomGenre}
+                        onChange={(e) => {
+                          const nextGenre = e.target.value;
+                          setRoomGenre(nextGenre);
+                          const match = themes.find((th) => !nextGenre || (th.genre || 'general') === nextGenre);
+                          if (match) setSelectedThemeId(String(match.id));
+                        }}
+                        className="rw-field"
+                      >
+                        <option value="">All genres</option>
+                        {GENRES.map((genre) => (
+                          <option key={genre.slug} value={genre.slug}>{genre.label}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="rw-label" htmlFor="studio-theme">{t('studio.storyThemeLabel')}</label>
+                      <select
+                        id="studio-theme"
+                        value={selectedThemeId}
+                        onChange={(e) => setSelectedThemeId(e.target.value)}
+                        className="rw-field"
+                      >
+                        {themes
+                          .filter((th) => !roomGenre || (th.genre || 'general') === roomGenre)
+                          .map((th) => (
+                            <option key={th.id} value={th.id}>{th.title} ({th.category})</option>
+                          ))}
+                      </select>
+                    </div>
                   </div>
 
                   <div>
@@ -708,6 +851,19 @@ export default function App() {
                       onChange={(e) => setRoomTitle(e.target.value)}
                       placeholder={t('studio.roomTitlePlaceholder')}
                       className="rw-field"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="rw-label" htmlFor="studio-topic">Topic description</label>
+                    <textarea
+                      id="studio-topic"
+                      rows={2}
+                      value={roomTopic}
+                      onChange={(e) => setRoomTopic(e.target.value)}
+                      maxLength={250}
+                      placeholder="What is this room about tonight? Keep it non-explicit."
+                      className="rw-field resize-none"
                     />
                   </div>
 
@@ -750,6 +906,48 @@ export default function App() {
                       />
                     </div>
                   </div>
+
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div>
+                      <label className="rw-label" htmlFor="studio-room-type">Room type</label>
+                      <select
+                        id="studio-room-type"
+                        value={roomType}
+                        onChange={(e) => setRoomType(e.target.value)}
+                        className="rw-field px-2"
+                      >
+                        <option value="live">Open now</option>
+                        <option value="scheduled">Scheduled</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="rw-label" htmlFor="studio-capacity">Capacity</label>
+                      <select
+                        id="studio-capacity"
+                        value={roomCapacity}
+                        onChange={(e) => setRoomCapacity(Number(e.target.value))}
+                        className="rw-field px-2"
+                      >
+                        {[2, 3, 4, 5, 6].map((size) => (
+                          <option key={size} value={size}>{size} seats ({size - 1} cast + host)</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="rw-label" htmlFor="studio-start">Start time</label>
+                      <input
+                        id="studio-start"
+                        type="datetime-local"
+                        value={scheduledStart}
+                        onChange={(e) => setScheduledStart(e.target.value)}
+                        disabled={roomType !== 'scheduled'}
+                        className="rw-field px-2 disabled:opacity-40"
+                      />
+                    </div>
+                  </div>
+                  <p className="text-[11px] leading-relaxed text-slate-400">
+                    One host plus up to five cast seats. A scheduled room stays closed to joins until its start time.
+                  </p>
 
                   <div>
                     <label className="rw-label" htmlFor="studio-access">{t('studio.spectatorAccessLabel')}</label>
@@ -841,6 +1039,17 @@ export default function App() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <input value={customThemeTitle} onChange={(e) => setCustomThemeTitle(e.target.value)} placeholder={t('studio.themeTitlePlaceholder')} required aria-label={t('studio.themeTitlePlaceholder')} className="rw-field" />
                   <input value={customThemeCategory} onChange={(e) => setCustomThemeCategory(e.target.value)} placeholder={t('studio.themeCategoryPlaceholder')} required aria-label={t('studio.themeCategoryPlaceholder')} className="rw-field" />
+                  <label className="block text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
+                    Genre
+                    <select value={customThemeGenre} onChange={(e) => setCustomThemeGenre(e.target.value)} className="rw-field mt-1.5 min-h-11 w-full text-[14px] font-semibold normal-case tracking-normal text-ivory">
+                      {GENRES.map((genre) => (
+                        <option key={genre.slug} value={genre.slug}>{genre.label}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <p className="text-[11px] leading-relaxed text-slate-400">
+                    A matching visual world is attached automatically when image generation is configured; until then curated fallback artwork is used. You can regenerate it later from the theme record.
+                  </p>
                 </div>
                 <input value={customThemeDesc} onChange={(e) => setCustomThemeDesc(e.target.value)} placeholder={t('studio.themeDescPlaceholder')} required aria-label={t('studio.themeDescPlaceholder')} className="rw-field" />
                 <textarea rows={2} value={customThemePrompt} onChange={(e) => setCustomThemePrompt(e.target.value)} placeholder={t('studio.themePromptPlaceholder')} required aria-label={t('studio.themePromptPlaceholder')} className="rw-field resize-none" />
@@ -961,7 +1170,7 @@ export default function App() {
                 {selectedThemeRoute.slug ? (
                   <>
                     <img
-                      src={getWorldArtUrl(selectedThemeRoute.slug)}
+                      src={selectedThemeRoute.thumbnail_url || getWorldArtUrl(selectedThemeRoute.slug)}
                       alt={selectedThemeRoute.title}
                       onError={(e) => { e.currentTarget.style.display = 'none'; }}
                       className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55"
@@ -969,10 +1178,16 @@ export default function App() {
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0f0b1a] via-[#0f0b1a]/45 to-transparent" />
                   </>
                 ) : null}
-                <div className="relative flex h-full items-end">
+                <div className="relative flex h-full flex-wrap items-end gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/40 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md">
                     <Headphones className="h-3.5 w-3.5" aria-hidden="true" /> {selectedThemeRoute.ambient_label}
                   </span>
+                  {selectedThemeRoute.is_ai_generated ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-300/40 bg-cyan-600/35 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md">
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                      AI-generated world · {selectedThemeRoute.visual_provider || 'provider'}
+                    </span>
+                  ) : null}
                 </div>
               </div>
 
@@ -1012,6 +1227,16 @@ export default function App() {
                 </p>
 
                 <div className="flex flex-wrap gap-2 border-t border-line/70 pt-5">
+                  {currentUser?.role === 'admin' ? (
+                    <button
+                      type="button"
+                      onClick={() => handleRegenerateThemeVisuals(selectedThemeRoute.id)}
+                      className="rw-btn rw-btn-ghost min-h-11 px-4 text-[13px] text-cyan-200"
+                    >
+                      <Sparkles className="h-4 w-4" aria-hidden="true" />
+                      Regenerate AI visuals
+                    </button>
+                  ) : null}
                   {(() => {
                     const liveRoom = rooms.find((r) => r.theme?.slug && r.theme.slug === selectedThemeRoute.slug);
                     return liveRoom ? (
@@ -1068,11 +1293,18 @@ export default function App() {
             <div className="relative flex h-[72px] items-center justify-between overflow-visible rounded-[1.4rem] border border-white/10 bg-[#0c0916]/85 px-1.5 shadow-[0_-10px_40px_-14px_rgba(0,0,0,0.95)] backdrop-blur-xl">
               {[
                 { id: 'lobby', label: t('nav.home'), Icon: Home },
-                { id: 'explore', label: t('nav.explore'), Icon: Compass }
+                { id: 'genres', label: 'Genres', Icon: LayoutGrid },
+                { id: 'rooms', label: 'Rooms', Icon: Compass },
+                { id: 'explore', label: t('nav.storyWorlds'), Icon: Sparkles },
+                { id: 'myspace', label: t('nav.mySpace'), Icon: User, auth: true }
               ].map((item) => (
                 <button
                   key={item.id}
-                  onClick={() => { setActiveRoomId(null); setNav(item.id); }}
+                  onClick={() => {
+                    if (item.auth && !currentUser) { setAuthOpen(true); return; }
+                    setActiveRoomId(null);
+                    setNav(item.id);
+                  }}
                   aria-current={nav === item.id ? 'page' : undefined}
                   className={`flex h-full flex-1 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium transition ${nav === item.id ? 'bg-white/[0.06] text-fuchsia-300' : 'text-slate-300'}`}
                 >
@@ -1080,39 +1312,6 @@ export default function App() {
                   {item.label}
                 </button>
               ))}
-
-              <button
-                onClick={() => {
-                  if (!currentUser) { setAuthOpen(true); return; }
-                  setActiveRoomId(null);
-                  setNav('studio');
-                }}
-                aria-label={t('home.createRoom')}
-                className="relative -mt-7 grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-fuchsia-500 via-purple-600 to-indigo-600 text-white shadow-[0_12px_28px_-12px_rgba(217,70,239,1)] ring-4 ring-[#08060d] active:scale-95"
-              >
-                <Plus className="h-6 w-6" aria-hidden="true" />
-              </button>
-
-              <button
-                onClick={() => { setActiveRoomId(null); setNav('communities'); }}
-                aria-current={nav === 'communities' || nav === 'community' ? 'page' : undefined}
-                className={`flex h-full flex-1 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium transition ${nav === 'communities' || nav === 'community' ? 'bg-white/[0.06] text-fuchsia-300' : 'text-slate-300'}`}
-              >
-                <Users className="h-[22px] w-[22px]" aria-hidden="true" />
-                {t('nav.communities')}
-              </button>
-              <button
-                onClick={() => {
-                  if (!currentUser) { setAuthOpen(true); return; }
-                  setActiveRoomId(null);
-                  setNav('myspace');
-                }}
-                aria-current={nav === 'myspace' || nav === 'profile' ? 'page' : undefined}
-                className={`flex h-full flex-1 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium transition ${nav === 'myspace' || nav === 'profile' ? 'bg-white/[0.06] text-fuchsia-300' : 'text-slate-300'}`}
-              >
-                <User className="h-[22px] w-[22px]" aria-hidden="true" />
-                {t('nav.mySpace')}
-              </button>
             </div>
           </div>
         </nav>
@@ -1145,6 +1344,16 @@ export default function App() {
       <ReportModal
         target={reportTarget}
         onClose={() => setReportTarget(null)}
+      />
+
+      <AvatarStudioModal
+        character={avatarStudioChar}
+        themes={themes}
+        onClose={() => setAvatarStudioChar(null)}
+        onApplied={() => {
+          loadAccount();
+          flash('AI portrait applied to your character. Your profile photo is unchanged.');
+        }}
       />
 
       <ThemePreviewModal

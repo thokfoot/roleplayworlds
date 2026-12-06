@@ -59,7 +59,7 @@ export function WorldCard({ world, live = false, onOpen }) {
       <span className="rw-sheen relative block aspect-[16/10] w-full overflow-hidden border-b border-line/70" style={{ background: world.backdrop_gradient }}>
         {world.slug ? (
           <img
-            src={getWorldArtUrl(world.slug)}
+            src={world.thumbnail_url || getWorldArtUrl(world.slug)}
             alt=""
             loading="lazy"
             onError={(e) => { e.currentTarget.style.display = 'none'; }}

@@ -7,6 +7,7 @@ import { createRateLimiter, getClientIp } from '../rateLimit.js';
 import { expireElapsedRooms, isRoomExpired } from '../roomExpiry.js';
 import { applyWordMasking } from '../wordMasker.js';
 import { normalizeLanguageCode } from '../language.js';
+import { resolveThemeVisuals } from '../themeVisuals.js';
 import { getRoomContentAccess } from '../roomAccess.js';
 import { requestGoogleTranslations } from '../googleTranslation.js';
 
@@ -67,6 +68,9 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
             slug: theme.slug,
             title: theme.title,
             category: theme.category,
+            genre: theme.genre || 'general',
+            thumbnail_url: resolveThemeVisuals(theme).thumbnail_url,
+            background_url: resolveThemeVisuals(theme).background_url,
             language_code: theme.language_code ?? null,
             backdrop_gradient: theme.backdrop_gradient,
             ambient_label: theme.ambient_label,
@@ -84,7 +88,13 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         : null,
       seats,
       occupied_participant_seats: occupiedParticipantSeats,
-      spectator_count: spectatorCount
+      spectator_count: spectatorCount,
+      seat_capacity: Number(room.capacity || 6),
+      cast_capacity: Math.max(1, Number(room.capacity || 6) - 1),
+      room_type: room.room_type || 'live',
+      topic: room.topic || room.description || '',
+      scheduled_start_at: room.scheduled_start_at || null,
+      has_started: !room.scheduled_start_at || new Date(room.scheduled_start_at).getTime() <= Date.now()
     };
   }
 
@@ -117,10 +127,30 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     }
 
     const title = String(req.body.title || theme.title).trim().slice(0, 80);
-    const description = String(req.body.description || theme.description).trim().slice(0, 250);
+    const topic = String(req.body.topic || '').trim().slice(0, 250);
+    const description = String(req.body.description || topic || theme.description).trim().slice(0, 250);
     const castPrice = Math.max(0, Math.min(999, Number(req.body.cast_price_inr ?? 49)));
     const spectatorPrice = Math.max(0, Math.min(499, Number(req.body.spectator_price_inr ?? 19)));
     const spectatorAccess = req.body.spectator_access === 'approval_only' ? 'approval_only' : 'open_preview';
+    const roomType = req.body.room_type === 'scheduled' ? 'scheduled' : 'live';
+    // One host + up to five cast seats: capacity counts the whole room, so 2 is
+    // a private duet and 6 is the full six-seat stage.
+    const capacity = Math.max(2, Math.min(6, Number(req.body.capacity) || 6));
+
+    let scheduledStartAt = null;
+    if (roomType === 'scheduled') {
+      const startsMs = new Date(String(req.body.scheduled_start_at || '')).getTime();
+      if (Number.isNaN(startsMs)) {
+        return res.status(400).json({ error: 'A scheduled room needs a valid scheduled_start_at date/time.' });
+      }
+      if (startsMs < Date.now() + 60 * 1000) {
+        return res.status(400).json({ error: 'The scheduled start time must be at least a minute in the future.' });
+      }
+      if (startsMs > Date.now() + 14 * 24 * 60 * 60 * 1000) {
+        return res.status(400).json({ error: 'Rooms can be scheduled at most 14 days ahead.' });
+      }
+      scheduledStartAt = new Date(startsMs).toISOString();
+    }
 
     const requestedLanguage = req.body.language_code == null ? '' : String(req.body.language_code).trim();
     const requestedLanguageCode = requestedLanguage ? normalizeLanguageCode(requestedLanguage) : null;
@@ -152,7 +182,8 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     const customMasterName = String(req.body.master_character_name || '').trim().slice(0, 40);
     const resolvedMasterName = customMasterName || (masterChar ? masterChar.name : req.user.display_name);
     const code = `RM-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
-    const endsAt = new Date(Date.now() + duration * 60 * 1000).toISOString();
+    const startsMs = scheduledStartAt ? new Date(scheduledStartAt).getTime() : Date.now();
+    const endsAt = new Date(startsMs + duration * 60 * 1000).toISOString();
 
     let roomId;
     let transactionStarted = false;
@@ -160,9 +191,9 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       db.exec('BEGIN IMMEDIATE');
       transactionStarted = true;
       const info = db.prepare(`
-        INSERT INTO rooms (code, master_user_id, theme_id, language_code, title, description, duration_minutes, cast_price_inr, spectator_price_inr, spectator_access, active_scene_mood, status, ends_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'live', ?)
-      `).run(code, req.user.id, theme.id, roomLanguageCode, title, description, duration, castPrice, spectatorPrice, spectatorAccess, theme.ambient_label, endsAt);
+        INSERT INTO rooms (code, master_user_id, theme_id, language_code, title, description, duration_minutes, cast_price_inr, spectator_price_inr, spectator_access, active_scene_mood, status, ends_at, room_type, capacity, scheduled_start_at, topic)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'live', ?, ?, ?, ?, ?)
+      `).run(code, req.user.id, theme.id, roomLanguageCode, title, description, duration, castPrice, spectatorPrice, spectatorAccess, theme.ambient_label, endsAt, roomType, capacity, scheduledStartAt, topic);
       roomId = Number(info.lastInsertRowid);
 
       const insertSeat = db.prepare(`
@@ -384,6 +415,22 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     if (!room) return;
     if (room.master_user_id === req.user.id) {
       return res.status(400).json({ error: 'You are already the Story Master of this room.' });
+    }
+    if (room.scheduled_start_at && new Date(room.scheduled_start_at).getTime() > Date.now()) {
+      return res.status(409).json({
+        error: 'This room has not opened yet. Check the scheduled start time.',
+        code: 'ROOM_NOT_STARTED',
+        scheduled_start_at: room.scheduled_start_at
+      });
+    }
+
+    const castCapacity = Math.max(1, Number(room.capacity || 6) - 1);
+    const occupiedCast = db.prepare(`
+      SELECT COUNT(*) AS count FROM room_seats
+      WHERE room_id = ? AND seat_number > 1 AND occupant_type IN ('participant', 'ai_npc')
+    `).get(roomId).count;
+    if (occupiedCast >= castCapacity) {
+      return res.status(409).json({ error: `All ${castCapacity} cast seats for this room are filled.`, code: 'ROOM_FULL' });
     }
 
     const existingSeat = db.prepare('SELECT * FROM room_seats WHERE room_id = ? AND user_id = ?').get(roomId, req.user.id);

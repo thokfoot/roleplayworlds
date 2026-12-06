@@ -76,6 +76,31 @@ function ageEligibleForCommunity(row, age) {
   return isAgeEligible(age, communityMinAge(row));
 }
 
+// Owners choose which default rooms a community starts with. "General" is the
+// only mandatory channel because every member needs one obvious place to talk;
+// the rest are optional and can be renamed, disabled or removed later.
+const DEFAULT_CHANNELS = [
+  { key: 'general', kind: 'general', name: 'General', description: 'Everyday conversation for the whole community.', position: 0, readOnly: 0 },
+  { key: 'introductions', kind: 'topic', name: 'Introductions', description: 'Say hello and tell the community a little about yourself.', position: 1, readOnly: 0 },
+  { key: 'announcements', kind: 'announcement', name: 'Announcements', description: 'Owner and moderator updates.', position: 2, readOnly: 1 },
+  { key: 'questions', kind: 'topic', name: 'Questions & Help', description: 'Ask anything and help each other out.', position: 3, readOnly: 0 },
+  { key: 'activities', kind: 'topic', name: 'Activities', description: 'Plans, games and meetups inside this community.', position: 4, readOnly: 0 }
+];
+
+function ensureDefaultChannels(db, communityId, requestedKeys = ['general']) {
+  const wanted = new Set(Array.isArray(requestedKeys) ? requestedKeys : ['general']);
+  wanted.add('general');
+  const insert = db.prepare(`
+    INSERT OR IGNORE INTO community_channels
+      (community_id, kind, name, description, position, is_default, is_read_only, is_active)
+    VALUES (?, ?, ?, ?, ?, 1, ?, 1)
+  `);
+  for (const channel of DEFAULT_CHANNELS) {
+    if (!wanted.has(channel.key) && channel.key !== 'general') continue;
+    insert.run(communityId, channel.kind, channel.name, channel.description, channel.position, channel.readOnly);
+  }
+}
+
 function ensureGeneralChannel(db, communityId) {
   const existing = db.prepare("SELECT * FROM community_channels WHERE community_id = ? AND kind = 'general'").get(communityId);
   if (existing) return existing;
@@ -115,6 +140,10 @@ function communitySummary(db, row, viewerId, viewerAgeValue = null) {
     min_age: communityMinAge(row),
     age_eligible: ageEligibleForCommunity(row, viewerAgeValue),
     visibility: row.visibility,
+    join_policy: row.join_policy || 'open',
+    cover_key: row.cover_key || '',
+    archived_at: row.archived_at || null,
+    last_activity_at: row.last_activity_at || row.created_at,
     max_participants: row.max_participants,
     status: row.status,
     host: host || null,
@@ -179,6 +208,19 @@ function validateCommunityBody(db, body, { partial = false } = {}) {
     const visibility = clean(body.visibility, 12).toLowerCase() || 'public';
     if (!['public', 'private'].includes(visibility)) return { error: 'Visibility must be public or private.' };
     values.visibility = visibility;
+  }
+  if (!partial || body.join_policy !== undefined) {
+    // A private community still means "ask first" unless the owner explicitly
+    // chooses another policy, so the old visibility-only behaviour is preserved.
+    const fallback = values.visibility === 'private' ? 'approval' : 'open';
+    const policy = clean(body.join_policy, 12).toLowerCase() || fallback;
+    if (!['open', 'approval', 'invite'].includes(policy)) {
+      return { error: 'Join policy must be open, approval or invite.' };
+    }
+    values.join_policy = policy;
+  }
+  if (!partial || body.cover_key !== undefined) {
+    values.cover_key = clean(body.cover_key, 30).toLowerCase().replace(/[^a-z0-9-]/g, '');
   }
   if (!partial || body.rules !== undefined) {
     values.rules = clean(body.rules, 1000);
@@ -358,8 +400,8 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
     }
 
     const info = db.prepare(`
-      INSERT INTO communities (slug, name, description, category_slug, language_code, visibility, rules, max_participants, host_user_id, age_group, min_age)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO communities (slug, name, description, category_slug, language_code, visibility, rules, max_participants, host_user_id, age_group, min_age, join_policy, cover_key)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       slug,
       values.name,
@@ -371,13 +413,15 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
       values.max_participants || 50,
       req.user.id,
       values.age_group,
-      values.min_age
+      values.min_age,
+      values.join_policy || 'open',
+      values.cover_key || ''
     );
     db.prepare(`
       INSERT INTO community_members (community_id, user_id, role, status)
       VALUES (?, ?, 'host', 'active')
     `).run(info.lastInsertRowid, req.user.id);
-    ensureGeneralChannel(db, Number(info.lastInsertRowid));
+    ensureDefaultChannels(db, Number(info.lastInsertRowid), req.body.default_channels);
 
     logSecurityAudit(db, {
       actorUserId: req.user.id,
@@ -404,6 +448,73 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
     return res.status(201).json({ community: communitySummary(db, row, req.user.id, hostAge) });
   });
 
+  // ---- Personal hub -------------------------------------------------------
+  // Every community the person belongs to or manages, ordered by real activity
+  // so a conversation can be resumed days later without searching again.
+  router.get('/mine', requireAuth, (req, res) => {
+    const rows = db.prepare(`
+      SELECT c.*, m.role AS membership_role, m.status AS membership_status, m.joined_at
+      FROM community_members m
+      JOIN communities c ON c.id = m.community_id
+      WHERE m.user_id = ? AND m.status IN ('active','pending','invited') AND c.status = 'active'
+      ORDER BY COALESCE(NULLIF(c.last_activity_at, ''), c.created_at) DESC, c.id DESC
+      LIMIT 100
+    `).all(req.user.id);
+
+    const viewerAge = ageFromDob(req.user.dob_declared);
+    const communities = rows.map((row) => {
+      const summary = communitySummary(db, row, req.user.id, viewerAge);
+      const unread = row.membership_status === 'active'
+        ? db.prepare(`
+            SELECT COUNT(*) AS cnt FROM community_messages msg
+            JOIN community_channels ch ON ch.id = msg.channel_id
+            WHERE msg.community_id = ? AND msg.deleted_at IS NULL AND ch.is_active = 1
+              AND msg.sender_user_id IS NOT ?
+              AND msg.id > COALESCE((SELECT last_read_message_id FROM community_channel_reads r
+                WHERE r.channel_id = msg.channel_id AND r.user_id = ?), 0)
+          `).get(row.id, req.user.id, req.user.id).cnt
+        : 0;
+      const lastMessage = db.prepare(`
+        SELECT msg.id, msg.masked_content, msg.sender_name_snapshot, msg.created_at, msg.channel_id
+        FROM community_messages msg
+        WHERE msg.community_id = ? AND msg.deleted_at IS NULL
+        ORDER BY msg.id DESC LIMIT 1
+      `).get(row.id) || null;
+      const nextEvent = db.prepare(`
+        SELECT id, title, kind, starts_at, status FROM community_events
+        WHERE community_id = ? AND status IN ('scheduled','live') AND datetime(starts_at) >= datetime('now', '-1 hour')
+        ORDER BY starts_at ASC LIMIT 1
+      `).get(row.id) || null;
+      return {
+        ...summary,
+        membership_role: row.membership_role,
+        unread_count: unread,
+        last_message: lastMessage,
+        next_event: nextEvent
+      };
+    });
+    return res.json({ communities });
+  });
+
+  // Upcoming events across the caller's communities. Kept separate from the
+  // temporary live-session list so the two lifecycles never blur together.
+  router.get('/events/upcoming', requireAuth, (req, res) => {
+    const events = db.prepare(`
+      SELECT e.*, c.name AS community_name, c.slug AS community_slug,
+             u.display_name AS host_name
+      FROM community_events e
+      JOIN communities c ON c.id = e.community_id
+      LEFT JOIN users u ON u.id = e.created_by_user_id
+      JOIN community_members m ON m.community_id = e.community_id
+      WHERE m.user_id = ? AND m.status = 'active' AND c.status = 'active'
+        AND e.status IN ('scheduled','live')
+        AND datetime(COALESCE(e.ends_at, e.starts_at)) >= datetime('now', '-2 hours')
+      ORDER BY e.starts_at ASC
+      LIMIT 50
+    `).all(req.user.id);
+    return res.json({ events });
+  });
+
   router.get('/:id', optionalAuth, (req, res) => {
     const community = loadCommunity(req.params.id);
     if (!community) return res.status(404).json({ error: 'Community not found.' });
@@ -423,7 +534,9 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
         community: communitySummary(db, community, req.user?.id),
         locked: true,
         sessions: [],
-        members: []
+        members: [],
+        events: [],
+        channel_count: 0
       });
     }
 
@@ -443,6 +556,14 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
       LIMIT 20
     `).all(community.id).map((row) => sessionSummary(db, row));
 
+    const events = db.prepare(`
+      SELECT id, title, description, kind, starts_at, ends_at, location, session_id, status
+      FROM community_events
+      WHERE community_id = ? AND status IN ('scheduled','live')
+      ORDER BY CASE status WHEN 'live' THEN 0 ELSE 1 END, starts_at ASC
+      LIMIT 20
+    `).all(community.id);
+
     return res.json({
       community: {
         ...communitySummary(db, community, req.user?.id, viewerAge),
@@ -451,6 +572,8 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
       locked: false,
       members,
       sessions,
+      events,
+      channel_count: db.prepare('SELECT COUNT(*) AS cnt FROM community_channels WHERE community_id = ? AND is_active = 1').get(community.id).cnt,
       can_manage: isManager(membership),
       is_host: membership?.status === 'active' && membership.role === 'host'
     });
@@ -595,7 +718,16 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
       return res.status(409).json({ error: 'This community is full.' });
     }
 
-    const status = community.visibility === 'private' ? 'pending' : 'active';
+    // Access is a separate decision from visibility: an open community accepts
+    // members immediately, an approval community queues them, and an invite-only
+    // community only admits people who already hold an invitation.
+    const joinPolicy = community.join_policy || (community.visibility === 'private' ? 'approval' : 'open');
+    if (joinPolicy === 'invite' && !(existing && existing.status === 'invited')) {
+      return res.status(403).json({ error: 'This community is invite-only. Ask the owner for an invitation.' });
+    }
+    // Only an approval queue delays membership. An open community admits
+    // immediately, and an invitation already proves the host's consent.
+    const status = joinPolicy === 'approval' ? 'pending' : 'active';
     if (existing) {
       db.prepare("UPDATE community_members SET status = ?, joined_at = datetime('now') WHERE id = ?")
         .run(status, existing.id);
@@ -939,6 +1071,10 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
     const nextStatus = session.status === 'scheduled' ? 'cancelled' : 'ended';
     db.prepare('UPDATE community_sessions SET status = ?, ended_at = ? WHERE id = ?')
       .run(nextStatus, new Date().toISOString(), session.id);
+    // The linked event closes with its session; the community, its members and
+    // its persistent channels are untouched by this update.
+    db.prepare("UPDATE community_events SET status = ? WHERE session_id = ?")
+      .run(nextStatus === 'cancelled' ? 'cancelled' : 'completed', session.id);
     broadcastToSession(session.id, 'session_ended', { sessionId: session.id });
     return res.json({ ok: true, status: nextStatus });
   });
@@ -1058,6 +1194,79 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
     `);
   }
 
+  function unreadForChannel(channelId, userId) {
+    return db.prepare(`
+      SELECT COUNT(*) AS cnt FROM community_messages m
+      WHERE m.channel_id = ? AND m.deleted_at IS NULL
+        AND COALESCE(m.sender_user_id, 0) <> ?
+        AND m.id > COALESCE((SELECT last_read_message_id FROM community_channel_reads r
+          WHERE r.channel_id = ? AND r.user_id = ?), 0)
+    `).get(channelId, userId, channelId, userId).cnt;
+  }
+
+  function channelList(communityId, userId) {
+    return db.prepare(`
+      SELECT c.id, c.kind, c.name, c.description, c.position, c.is_active,
+             c.is_read_only, c.is_default,
+        (SELECT MAX(m.id) FROM community_messages m WHERE m.channel_id = c.id) AS last_message_id,
+        (SELECT COUNT(*) FROM community_messages m WHERE m.channel_id = c.id AND m.deleted_at IS NULL) AS message_count
+      FROM community_channels c
+      WHERE c.community_id = ? AND c.is_active = 1
+      ORDER BY c.position ASC, c.id ASC
+    `).all(communityId).map((row) => ({
+      ...row,
+      unread_count: unreadForChannel(row.id, userId),
+      muted: Boolean(db.prepare(`
+        SELECT 1 FROM community_mutes
+        WHERE user_id = ? AND community_id = ? AND (channel_id = 0 OR channel_id = ?)
+      `).get(userId, communityId, row.id)),
+      last_message: db.prepare(`
+        SELECT id, sender_name_snapshot, masked_content, created_at FROM community_messages
+        WHERE channel_id = ? AND deleted_at IS NULL ORDER BY id DESC LIMIT 1
+      `).get(row.id) || null
+    }));
+  }
+
+  // Reactions are aggregated per emoji. `reacted` tells the viewer which of
+  // their own reactions can be toggled off.
+  function attachMessageMeta(rows, viewerId) {
+    if (!rows.length) return [];
+    const ids = rows.map((row) => row.id);
+    const placeholders = ids.map(() => '?').join(',');
+    const reactionRows = db.prepare(`
+      SELECT message_id, emoji, COUNT(*) AS count,
+             MAX(CASE WHEN user_id = ? THEN 1 ELSE 0 END) AS reacted
+      FROM community_message_reactions
+      WHERE message_id IN (${placeholders})
+      GROUP BY message_id, emoji
+      ORDER BY emoji ASC
+    `).all(viewerId, ...ids);
+    const byMessage = new Map();
+    for (const reaction of reactionRows) {
+      if (!byMessage.has(reaction.message_id)) byMessage.set(reaction.message_id, []);
+      byMessage.get(reaction.message_id).push({
+        emoji: reaction.emoji,
+        count: reaction.count,
+        reacted: Boolean(reaction.reacted)
+      });
+    }
+    const replyIds = [...new Set(rows.map((row) => row.reply_to_id).filter(Boolean))];
+    const replies = new Map();
+    if (replyIds.length) {
+      const replyPlaceholders = replyIds.map(() => '?').join(',');
+      for (const reply of db.prepare(`
+        SELECT id, sender_name_snapshot, masked_content FROM community_messages WHERE id IN (${replyPlaceholders})
+      `).all(...replyIds)) {
+        replies.set(reply.id, reply);
+      }
+    }
+    return rows.map((row) => ({
+      ...row,
+      reactions: byMessage.get(row.id) || [],
+      reply_preview: row.reply_to_id ? (replies.get(row.reply_to_id) || null) : null
+    }));
+  }
+
   router.get('/:id/channels', requireAuth, (req, res) => {
     const community = loadCommunity(req.params.id);
     if (!community) return res.status(404).json({ error: 'Community not found.' });
@@ -1065,32 +1274,178 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
       return res.status(403).json({ error: 'Join this community to open its chat.' });
     }
     ensureGeneralChannel(db, community.id);
-    const channels = db.prepare(`
-      SELECT c.id, c.kind, c.name, c.position,
-        (SELECT MAX(m.id) FROM community_messages m WHERE m.channel_id = c.id) AS last_message_id,
-        (SELECT COUNT(*) FROM community_messages m WHERE m.channel_id = c.id AND m.deleted_at IS NULL) AS message_count
-      FROM community_channels c
-      WHERE c.community_id = ?
-      ORDER BY c.position ASC, c.id ASC
-    `).all(community.id);
-    return res.json({ channels });
+    return res.json({ channels: channelList(community.id, req.user.id) });
+  });
+
+  // Channel structure is owner-level. A moderator keeps member tools (reports,
+  // removals) but cannot reshape the community the owner built.
+  function isOwner(communityId, userId) {
+    const membership = getMembership(db, communityId, userId);
+    return Boolean(membership && membership.status === 'active' && membership.role === 'host');
+  }
+
+  router.post('/:id/channels', requireAuth, (req, res) => {
+    const community = loadCommunity(req.params.id);
+    if (!community) return res.status(404).json({ error: 'Community not found.' });
+    if (!isOwner(community.id, req.user.id)) {
+      return res.status(403).json({ error: 'Only the owner can add channels.' });
+    }
+    const name = clean(req.body.name, 40);
+    if (name.length < 2) return res.status(400).json({ error: 'Channel name must be at least 2 characters.' });
+    const activeCount = db.prepare('SELECT COUNT(*) AS cnt FROM community_channels WHERE community_id = ? AND is_active = 1')
+      .get(community.id).cnt;
+    if (activeCount >= 12) return res.status(409).json({ error: 'A community can have at most 12 active channels.' });
+    const kind = ['topic', 'announcement', 'events'].includes(clean(req.body.kind, 12)) ? clean(req.body.kind, 12) : 'topic';
+    const readOnly = kind === 'announcement' || req.body.is_read_only === true ? 1 : 0;
+    try {
+      const info = db.prepare(`
+        INSERT INTO community_channels (community_id, kind, name, description, position, is_read_only, is_active)
+        VALUES (?, ?, ?, ?, ?, ?, 1)
+      `).run(
+        community.id,
+        kind,
+        name,
+        clean(req.body.description, 160),
+        activeCount,
+        readOnly
+      );
+      logSecurityAudit(db, {
+        actorUserId: req.user.id,
+        scope: 'community_channel',
+        action: 'channel_created',
+        target: `community#${community.id}:channel#${info.lastInsertRowid}`,
+        reason: name
+      });
+      const channel = db.prepare('SELECT * FROM community_channels WHERE id = ?').get(Number(info.lastInsertRowid));
+      return res.status(201).json({ channel });
+    } catch (err) {
+      return res.status(409).json({ error: 'A channel with that name already exists.' });
+    }
+  });
+
+  router.patch('/:id/channels/:channelId', requireAuth, (req, res) => {
+    const community = loadCommunity(req.params.id);
+    if (!community) return res.status(404).json({ error: 'Community not found.' });
+    if (!isOwner(community.id, req.user.id)) {
+      return res.status(403).json({ error: 'Only the owner can change channels.' });
+    }
+    const channel = db.prepare('SELECT * FROM community_channels WHERE id = ? AND community_id = ?')
+      .get(Number(req.params.channelId), community.id);
+    if (!channel) return res.status(404).json({ error: 'Channel not found.' });
+    const fields = [];
+    const values = [];
+    if (req.body.name !== undefined) {
+      const name = clean(req.body.name, 40);
+      if (name.length < 2) return res.status(400).json({ error: 'Channel name must be at least 2 characters.' });
+      fields.push('name = ?'); values.push(name);
+    }
+    if (req.body.description !== undefined) {
+      fields.push('description = ?'); values.push(clean(req.body.description, 160));
+    }
+    if (req.body.is_read_only !== undefined) {
+      fields.push('is_read_only = ?'); values.push(req.body.is_read_only ? 1 : 0);
+    }
+    if (!fields.length) return res.status(400).json({ error: 'Nothing to update.' });
+    db.prepare(`UPDATE community_channels SET ${fields.join(', ')} WHERE id = ?`).run(...values, channel.id);
+    logSecurityAudit(db, {
+      actorUserId: req.user.id,
+      scope: 'community_channel',
+      action: 'channel_updated',
+      target: `community#${community.id}:channel#${channel.id}`,
+      reason: fields.join(', ')
+    });
+    return res.json({ channel: db.prepare('SELECT * FROM community_channels WHERE id = ?').get(channel.id) });
+  });
+
+  // Disabling keeps the history: the channel is hidden from the member list but
+  // its messages remain in the database and can be restored.
+  router.delete('/:id/channels/:channelId', requireAuth, (req, res) => {
+    const community = loadCommunity(req.params.id);
+    if (!community) return res.status(404).json({ error: 'Community not found.' });
+    if (!isOwner(community.id, req.user.id)) {
+      return res.status(403).json({ error: 'Only the owner can disable channels.' });
+    }
+    const channel = db.prepare('SELECT * FROM community_channels WHERE id = ? AND community_id = ?')
+      .get(Number(req.params.channelId), community.id);
+    if (!channel) return res.status(404).json({ error: 'Channel not found.' });
+    if (channel.kind === 'general') return res.status(400).json({ error: 'The General channel cannot be disabled.' });
+    db.prepare('UPDATE community_channels SET is_active = 0 WHERE id = ?').run(channel.id);
+    logSecurityAudit(db, {
+      actorUserId: req.user.id,
+      scope: 'community_channel',
+      action: 'channel_disabled',
+      target: `community#${community.id}:channel#${channel.id}`,
+      reason: channel.name
+    });
+    return res.json({ ok: true });
+  });
+
+  router.post('/channels/:channelId/read', requireAuth, (req, res) => {
+    const channel = requireChannelMembership(req, res);
+    if (!channel) return undefined;
+    const requested = Number(req.body.last_message_id);
+    const lastMessage = Number.isSafeInteger(requested) && requested > 0
+      ? db.prepare('SELECT MAX(id) AS id FROM community_messages WHERE channel_id = ?').get(channel.id).id || 0
+      : 0;
+    const lastRead = Math.min(Math.max(0, Number.isSafeInteger(requested) ? requested : 0), lastMessage);
+    db.prepare(`
+      INSERT INTO community_channel_reads (channel_id, user_id, last_read_message_id, updated_at)
+      VALUES (?, ?, ?, datetime('now'))
+      ON CONFLICT(channel_id, user_id) DO UPDATE SET
+        last_read_message_id = MAX(last_read_message_id, excluded.last_read_message_id),
+        updated_at = datetime('now')
+    `).run(channel.id, req.user.id, lastRead);
+    return res.json({ ok: true, last_read_message_id: lastRead, unread_count: unreadForChannel(channel.id, req.user.id) });
   });
 
   router.get('/channels/:channelId/messages', requireAuth, (req, res) => {
     const channel = requireChannelMembership(req, res);
     if (!channel) return undefined;
     const after = Math.max(0, Number(req.query.after) || 0);
-    const messages = messageSelect(`
-      channel_id = ? AND id > ? AND deleted_at IS NULL AND ${BLOCKED_SENDER_CLAUSE}
-      ORDER BY id ASC LIMIT 100
-    `).all(channel.id, after, req.user.id, req.user.id);
-    return res.json({ messages });
+    const before = Math.max(0, Number(req.query.before) || 0);
+    const search = clean(req.query.q, 60);
+    const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 30));
+    const filters = [`channel_id = ?`, 'deleted_at IS NULL', BLOCKED_SENDER_CLAUSE];
+    const params = [channel.id, req.user.id, req.user.id];
+    if (search) {
+      filters.push('masked_content LIKE ?');
+      params.push(`%${search}%`);
+    }
+    if (after) {
+      const rows = db.prepare(`
+        SELECT * FROM community_messages WHERE ${filters.join(' AND ')} AND id > ?
+        ORDER BY id ASC LIMIT ?
+      `).all(...params, after, limit + 1);
+      const messages = rows.slice(0, limit);
+      return res.json({
+        messages: attachMessageMeta(messages, req.user.id),
+        has_more: rows.length > limit
+      });
+    }
+    const rows = db.prepare(`
+      SELECT * FROM community_messages WHERE ${filters.join(' AND ')}
+      ${before ? 'AND id < ?' : ''}
+      ORDER BY id DESC LIMIT ?
+    `).all(...params, ...(before ? [before] : []), limit + 1);
+    const page = rows.slice(0, limit).reverse();
+    return res.json({
+      messages: attachMessageMeta(page, req.user.id),
+      has_more: rows.length > limit,
+      oldest_id: page[0]?.id || null
+    });
   });
 
   router.post('/channels/:channelId/messages', requireAuth, channelMessageLimiter, (req, res) => {
     if (!requireActiveUser(req, res)) return undefined;
     const channel = requireChannelMembership(req, res);
     if (!channel) return undefined;
+    if (!channel.is_active) return res.status(409).json({ error: 'This channel is disabled.' });
+    if (channel.is_read_only) {
+      const membership = getMembership(db, channel.community_id, req.user.id);
+      if (!isManager(membership)) {
+        return res.status(403).json({ error: 'Only the owner and moderators can post in this channel.' });
+      }
+    }
 
     const content = clean(req.body.content, 500);
     if (!content) return res.status(400).json({ error: 'Message cannot be empty.' });
@@ -1134,6 +1489,230 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
 
     const message = messageSelect('id = ?').get(Number(info.lastInsertRowid));
     return res.status(201).json({ message });
+  });
+
+  // ---- Message actions -----------------------------------------------------
+  // Persistent chat needs the actions people expect in a long-lived group:
+  // edit and delete your own message, pin what matters, and react without
+  // writing a reply. Every action re-checks membership, never trusts a role
+  // sent by the client, and keeps deleted text out of the feed.
+  const REACTION_EMOJIS = new Set(['👍', '❤️', '😂', '😮', '🙏', '🔥']);
+
+  function loadMessage(messageId) {
+    const id = Number(messageId);
+    if (!Number.isSafeInteger(id) || id < 1) return null;
+    return db.prepare('SELECT * FROM community_messages WHERE id = ?').get(id) || null;
+  }
+
+  function maskForStore(content) {
+    const dictEntries = db.prepare('SELECT word, enabled FROM word_dictionary WHERE enabled = 1').all();
+    return applyWordMasking(content, dictEntries);
+  }
+
+  router.patch('/messages/:messageId', requireAuth, (req, res) => {
+    const message = loadMessage(req.params.messageId);
+    if (!message || message.deleted_at) return res.status(404).json({ error: 'Message not found.' });
+    if (message.sender_user_id !== req.user.id) {
+      return res.status(403).json({ error: 'You can only edit your own messages.' });
+    }
+    const content = clean(req.body.content, 500);
+    if (!content) return res.status(400).json({ error: 'Message cannot be empty.' });
+    const { maskedText } = maskForStore(content);
+    db.prepare(`
+      UPDATE community_messages
+      SET content = ?, masked_content = ?, edited_at = datetime('now')
+      WHERE id = ?
+    `).run(maskedText, maskedText, message.id);
+    return res.json({ message: messageSelect('id = ?').get(message.id) });
+  });
+
+  router.delete('/messages/:messageId', requireAuth, (req, res) => {
+    const message = loadMessage(req.params.messageId);
+    if (!message || message.deleted_at) return res.status(404).json({ error: 'Message not found.' });
+    const manager = isManager(getMembership(db, message.community_id, req.user.id));
+    if (message.sender_user_id !== req.user.id && !manager) {
+      return res.status(403).json({ error: 'You can only delete your own messages.' });
+    }
+    // Soft delete: the row stays for moderation and retention, members no
+    // longer receive its content.
+    db.prepare("UPDATE community_messages SET deleted_at = datetime('now') WHERE id = ?").run(message.id);
+    logSecurityAudit(db, {
+      actorUserId: req.user.id,
+      scope: 'community_channel',
+      action: 'message_deleted',
+      target: `message#${message.id}`,
+      reason: manager && message.sender_user_id !== req.user.id ? 'removed by moderator' : 'author deleted'
+    });
+    return res.json({ ok: true });
+  });
+
+  router.post('/messages/:messageId/pin', requireAuth, (req, res) => {
+    const message = loadMessage(req.params.messageId);
+    if (!message || message.deleted_at) return res.status(404).json({ error: 'Message not found.' });
+    if (!isManager(getMembership(db, message.community_id, req.user.id))) {
+      return res.status(403).json({ error: 'Only the owner or a moderator can pin messages.' });
+    }
+    const pinned = req.body.pinned === false ? null : new Date().toISOString();
+    db.prepare('UPDATE community_messages SET pinned_at = ? WHERE id = ?').run(pinned, message.id);
+    return res.json({ ok: true, pinned: Boolean(pinned) });
+  });
+
+  router.post('/messages/:messageId/reactions', requireAuth, (req, res) => {
+    const message = loadMessage(req.params.messageId);
+    if (!message || message.deleted_at) return res.status(404).json({ error: 'Message not found.' });
+    if (!isActiveMember(getMembership(db, message.community_id, req.user.id))) {
+      return res.status(403).json({ error: 'Join this community to react to its messages.' });
+    }
+    const emoji = String(req.body.emoji ?? '');
+    if (!REACTION_EMOJIS.has(emoji)) return res.status(400).json({ error: 'Choose a supported reaction.' });
+    const existing = db.prepare(`
+      SELECT 1 FROM community_message_reactions WHERE message_id = ? AND user_id = ? AND emoji = ?
+    `).get(message.id, req.user.id, emoji);
+    if (existing) {
+      db.prepare('DELETE FROM community_message_reactions WHERE message_id = ? AND user_id = ? AND emoji = ?')
+        .run(message.id, req.user.id, emoji);
+    } else {
+      db.prepare(`
+        INSERT OR IGNORE INTO community_message_reactions (message_id, user_id, emoji) VALUES (?, ?, ?)
+      `).run(message.id, req.user.id, emoji);
+    }
+    const [row] = attachMessageMeta([message], req.user.id);
+    return res.json({ ok: true, reactions: row.reactions });
+  });
+
+  // Muting is a personal notification choice, never a permission change.
+  router.post('/:id/mute', requireAuth, (req, res) => {
+    const community = loadCommunity(req.params.id);
+    if (!community) return res.status(404).json({ error: 'Community not found.' });
+    if (!isActiveMember(getMembership(db, community.id, req.user.id))) {
+      return res.status(403).json({ error: 'Join this community to change its notifications.' });
+    }
+    const channelId = Number(req.body.channel_id) || 0;
+    if (channelId) {
+      const channel = db.prepare('SELECT id FROM community_channels WHERE id = ? AND community_id = ?')
+        .get(channelId, community.id);
+      if (!channel) return res.status(404).json({ error: 'Channel not found.' });
+    }
+    db.prepare(`
+      INSERT OR IGNORE INTO community_mutes (user_id, community_id, channel_id) VALUES (?, ?, ?)
+    `).run(req.user.id, community.id, channelId);
+    return res.json({ ok: true, muted: true, channel_id: channelId });
+  });
+
+  router.delete('/:id/mute', requireAuth, (req, res) => {
+    const community = loadCommunity(req.params.id);
+    if (!community) return res.status(404).json({ error: 'Community not found.' });
+    const channelId = Number(req.query.channel_id) || 0;
+    db.prepare('DELETE FROM community_mutes WHERE user_id = ? AND community_id = ? AND channel_id = ?')
+      .run(req.user.id, community.id, channelId);
+    return res.json({ ok: true, muted: false, channel_id: channelId });
+  });
+
+  // ---- Events -------------------------------------------------------------
+  // An event is scheduled around a community; starting or ending its live
+  // session never removes the community, its channels or its membership.
+  const EVENT_KINDS = new Set(['social', 'discussion', 'game', 'story', 'other']);
+
+  function validateEventBody(body, { partial = false } = {}) {
+    const values = {};
+    if (!partial || body.title !== undefined) {
+      const title = clean(body.title, 80);
+      if (title.length < 3) return { error: 'Event title must be at least 3 characters.' };
+      values.title = title;
+    }
+    if (!partial || body.description !== undefined) values.description = clean(body.description, 280);
+    if (!partial || body.kind !== undefined) {
+      const kind = clean(body.kind, 12).toLowerCase() || 'social';
+      if (!EVENT_KINDS.has(kind)) return { error: 'Choose a valid event type.' };
+      values.kind = kind;
+    }
+    if (!partial || body.location !== undefined) values.location = clean(body.location, 80);
+    if (!partial || body.starts_at !== undefined) {
+      const starts = new Date(body.starts_at);
+      if (Number.isNaN(starts.getTime())) return { error: 'Choose a valid start time.' };
+      values.starts_at = starts.toISOString();
+    }
+    if (!partial || body.ends_at !== undefined) {
+      if (!body.ends_at) {
+        values.ends_at = null;
+      } else {
+        const ends = new Date(body.ends_at);
+        if (Number.isNaN(ends.getTime())) return { error: 'Choose a valid end time.' };
+        values.ends_at = ends.toISOString();
+      }
+    }
+    return { values };
+  }
+
+  router.post('/:id/events', requireAuth, (req, res) => {
+    const community = loadCommunity(req.params.id);
+    if (!community) return res.status(404).json({ error: 'Community not found.' });
+    if (!isManager(getMembership(db, community.id, req.user.id))) {
+      return res.status(403).json({ error: 'Only the owner or a moderator can schedule events.' });
+    }
+    if (community.status !== 'active') return res.status(410).json({ error: 'This community is not active.' });
+    const { values, error } = validateEventBody(req.body);
+    if (error) return res.status(400).json({ error });
+    if (values.ends_at && new Date(values.ends_at) <= new Date(values.starts_at)) {
+      return res.status(400).json({ error: 'The end time must be after the start time.' });
+    }
+    const info = db.prepare(`
+      INSERT INTO community_events
+        (community_id, created_by_user_id, title, description, kind, starts_at, ends_at, location, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'scheduled')
+    `).run(
+      community.id,
+      req.user.id,
+      values.title,
+      values.description || '',
+      values.kind,
+      values.starts_at,
+      values.ends_at || null,
+      values.location || ''
+    );
+    logSecurityAudit(db, {
+      actorUserId: req.user.id,
+      scope: 'community_event',
+      action: 'event_created',
+      target: `community#${community.id}:event#${info.lastInsertRowid}`,
+      reason: values.title
+    });
+    return res.status(201).json({
+      event: db.prepare('SELECT * FROM community_events WHERE id = ?').get(Number(info.lastInsertRowid))
+    });
+  });
+
+  router.patch('/:id/events/:eventId', requireAuth, (req, res) => {
+    const community = loadCommunity(req.params.id);
+    if (!community) return res.status(404).json({ error: 'Community not found.' });
+    if (!isManager(getMembership(db, community.id, req.user.id))) {
+      return res.status(403).json({ error: 'Only the owner or a moderator can change events.' });
+    }
+    const event = db.prepare('SELECT * FROM community_events WHERE id = ? AND community_id = ?')
+      .get(Number(req.params.eventId), community.id);
+    if (!event) return res.status(404).json({ error: 'Event not found.' });
+    const { values, error } = validateEventBody(req.body, { partial: true });
+    if (error) return res.status(400).json({ error });
+    const fields = Object.keys(values);
+    if (!fields.length) return res.status(400).json({ error: 'Nothing to update.' });
+    db.prepare(`UPDATE community_events SET ${fields.map((field) => `${field} = ?`).join(', ')} WHERE id = ?`)
+      .run(...fields.map((field) => values[field]), event.id);
+    return res.json({ event: db.prepare('SELECT * FROM community_events WHERE id = ?').get(event.id) });
+  });
+
+  // Cancelling keeps the event row for history; it never cascades to the
+  // community or to its channels.
+  router.delete('/:id/events/:eventId', requireAuth, (req, res) => {
+    const community = loadCommunity(req.params.id);
+    if (!community) return res.status(404).json({ error: 'Community not found.' });
+    if (!isManager(getMembership(db, community.id, req.user.id))) {
+      return res.status(403).json({ error: 'Only the owner or a moderator can cancel events.' });
+    }
+    const event = db.prepare('SELECT * FROM community_events WHERE id = ? AND community_id = ?')
+      .get(Number(req.params.eventId), community.id);
+    if (!event) return res.status(404).json({ error: 'Event not found.' });
+    db.prepare("UPDATE community_events SET status = 'cancelled' WHERE id = ?").run(event.id);
+    return res.json({ ok: true, status: 'cancelled' });
   });
 
   router.post('/messages/:messageId/report', requireAuth, (req, res) => {

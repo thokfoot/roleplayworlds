@@ -225,11 +225,12 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
   const [menuOpen, setMenuOpen] = useState(false);
 
   const links = [
-    { id: 'explore', label: t('nav.exploreWorlds'), action: () => onNavigate('explore') },
-    { id: 'communities', label: t('nav.communities'), action: () => onNavigate('communities') },
-    { id: 'games', label: t('nav.games'), action: () => onNavigate('games') },
-    { id: 'live', label: t('nav.liveRooms'), action: () => onGoLive() },
-    { id: 'flow', label: t('nav.howItWorks'), action: () => onNavigate('flow') }
+    { id: 'lobby', label: t('nav.home'), action: () => onNavigate('lobby') },
+    { id: 'genres', label: 'Genres & Themes', action: () => onNavigate('genres') },
+    { id: 'rooms', label: 'Explore Rooms', action: () => onNavigate('rooms') },
+    { id: 'live', label: 'Live Rooms', action: () => onGoLive() },
+    { id: 'explore', label: t('nav.storyWorlds'), action: () => onNavigate('explore') },
+    { id: 'flow', label: 'How It Works', action: () => onNavigate('flow') }
   ];
 
   const menuItem = 'min-h-10 w-full rounded-lg px-3 py-2 text-left transition hover:bg-white/[0.06]';
@@ -258,6 +259,16 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
+          {currentUser ? (
+            <button
+              type="button"
+              onClick={() => onNavigate('notifications')}
+              aria-label={t('menu.notifications')}
+              className="grid h-9 w-9 place-items-center rounded-full border border-white/[0.08] bg-white/[0.03] text-slate-300 transition hover:bg-white/[0.07] hover:text-white"
+            >
+              <Bell className="h-4 w-4" aria-hidden="true" />
+            </button>
+          ) : null}
           <label className="flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5">
             <Globe className="h-3 w-3 text-fuchsia-300" aria-hidden="true" />
             <select
@@ -298,7 +309,8 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
 
               {menuOpen ? (
                 <div className="rw-glass absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl p-1.5 text-xs">
-                  <button onClick={() => { setMenuOpen(false); onNavigate('profile'); }} className={`${menuItem} font-semibold text-fuchsia-200 hover:bg-fuchsia-500/10`}>{t('nav.profile')}</button>
+                  <button onClick={() => { setMenuOpen(false); onNavigate('myspace'); }} className={`${menuItem} font-semibold text-fuchsia-200 hover:bg-fuchsia-500/10`}>{t('nav.mySpace')}</button>
+                  <button onClick={() => { setMenuOpen(false); onNavigate('profile'); }} className={`${menuItem} text-slate-200`}>{t('nav.profile')}</button>
                   <button onClick={() => { setMenuOpen(false); onNavigate('characters'); }} className={`${menuItem} text-slate-200`}>{t('menu.characters')}</button>
                   <button onClick={() => { setMenuOpen(false); onNavigate('studio'); }} className={`${menuItem} text-slate-200`}>{t('menu.masterStudio')}</button>
                   <button onClick={() => { setMenuOpen(false); onNavigate('safety'); }} className={`${menuItem} text-slate-200`}>{t('menu.safety')}</button>

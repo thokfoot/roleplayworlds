@@ -9,6 +9,36 @@ export const SUPPORTED_LANGUAGES = [
   'en', 'hi', 'es', 'pt-BR', 'fr', 'de', 'ar', 'id', 'ja', 'ko', 'bn', 'ta'
 ];
 
+// Genres are catalogue metadata, not rooms. A genre can hold any number of
+// themes, and themes can be added without a schema change.
+export const GENRES = [
+  { slug: 'fantasy', label: 'Fantasy' },
+  { slug: 'romance', label: 'Romance' },
+  { slug: 'mystery', label: 'Mystery' },
+  { slug: 'thriller', label: 'Thriller' },
+  { slug: 'horror', label: 'Horror' },
+  { slug: 'adventure', label: 'Adventure' },
+  { slug: 'sci-fi', label: 'Science Fiction' },
+  { slug: 'comedy', label: 'Comedy' },
+  { slug: 'historical', label: 'Historical' },
+  { slug: 'supernatural', label: 'Supernatural' },
+  { slug: 'anime', label: 'Anime-inspired' },
+  { slug: 'gaming', label: 'Gaming' },
+  { slug: 'casual', label: 'Casual Conversations' },
+  { slug: 'friendship', label: 'Friendship' },
+  { slug: 'travel', label: 'Travel' },
+  { slug: 'education', label: 'Education' },
+  { slug: 'hobbies', label: 'Hobbies' },
+  { slug: 'drama', label: 'Drama' },
+  { slug: 'general', label: 'General Discussion' }
+];
+
+export const GENRE_SLUGS = GENRES.map((genre) => genre.slug);
+
+export function isKnownGenre(slug) {
+  return GENRE_SLUGS.includes(String(slug || '').trim());
+}
+
 export const COMMUNITY_CATEGORIES = [
   { slug: 'books', label: 'Books & Literature' },
   { slug: 'music', label: 'Music' },
@@ -22,7 +52,11 @@ export const COMMUNITY_CATEGORIES = [
   { slug: 'art', label: 'Art & Photography' },
   { slug: 'languages', label: 'Languages & Culture' },
   { slug: 'education', label: 'Education' },
-  { slug: 'lifestyle', label: 'Lifestyle & Hobbies' }
+  { slug: 'lifestyle', label: 'Lifestyle & Hobbies' },
+  { slug: 'gardening', label: 'Gardening' },
+  { slug: 'wellness', label: 'Health & Wellness' },
+  { slug: 'gaming', label: 'Games & Play' },
+  { slug: 'friendship', label: 'Friendship & Companionship' }
 ];
 
 export const INTERESTS = [

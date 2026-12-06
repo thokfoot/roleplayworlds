@@ -170,7 +170,7 @@
     <span><b>Source of truth:</b> <code>client/src/App.jsx</code>, <code>AppChrome.jsx</code>, view components</span>
     <span><b>Desktop:</b> 1080 px canvas (≥1024)</span>
     <span><b>Mobile:</b> 390 × 720</span>
-    <span><b>Revision:</b> da178e8</span>
+    <span><b>Revision:</b> permanent-community pass (migration v9)</span>
   </div>
   <div class="legend">
     <span><i class="swatch"></i> component bounds</span>
@@ -194,6 +194,15 @@
     <a href="#s12">12 Onboarding</a>
     <a href="#s13">13 Admin</a>
     <a href="#s14">14 States</a>
+    <a href="#s15">15 My Communities</a>
+    <a href="#s16">16 Persistent chat</a>
+    <a href="#s17">17 Owner dashboard</a>
+    <a href="#s18">18 Channels &amp; settings</a>
+    <a href="#s19">19 Create wizard</a>
+    <a href="#s20">20 Event calendar</a>
+    <a href="#s21">21 Accessibility</a>
+    <a href="#s22">22 Members &amp; moderation</a>
+    <a href="#s23">23 Search, session, archive</a>
   </nav>
 </header>
 
@@ -1442,11 +1451,569 @@
   </ol>
 </section>
 
+<!-- ============================================================ 15 -->
+<section class="screen" id="s15">
+  <div class="screenHead">
+    <span class="num">15</span>
+    <h2>My Communities — personal hub</h2>
+    <span class="path">MyCommunitiesView.jsx · nav=my-communities · GET /api/communities/mine</span>
+  </div>
+  <p class="lede">A permanent home for memberships the person already has. Every row answers three
+     questions without opening anything: what is my role, what did I miss, and what is coming next.
+     Unread counts and last messages are real API aggregates.</p>
+
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="url">roleplay.worlds/my-communities</span><span class="tag">desktop</span></div>
+      <div class="viewport">
+        <div class="row between">
+          <div class="col" style="gap:4px">
+            <span class="sub">Your hub</span>
+            <span class="h" style="font-size:20px">My Communities</span>
+            <span class="tiny">Everything you belong to or manage, with what happened while you were away.</span>
+          </div>
+          <span class="btn primary">+ Create community</span>
+        </div>
+        <div class="row wrap mt" style="margin-top:14px">
+          <span class="chip on">All</span><span class="chip">Owned</span><span class="chip">Moderating</span>
+          <span class="chip">Member</span><span class="chip">Pending</span>
+        </div>
+        <div class="grid2 mt" style="grid-template-columns:1.55fr .75fr;margin-top:16px;align-items:start">
+          <div class="stack">
+            <div class="box pad">
+              <div class="row between"><div class="row"><span class="badge solid">HOST</span><span class="badge">25-44</span><span class="badge">BOOK CLUB</span></div><span class="badge">12 unread</span></div>
+              <div class="h" style="font-size:15px;margin-top:6px">Late Night Book Club</div>
+              <div class="tiny">Asha: Chapter four is the one where everything changes.</div>
+              <div class="row between mt"><span class="tiny">Event · Fri 8:00 PM · Reading circle</span><span class="row"><span class="btn sm">Open</span><span class="btn ghost sm">Manage</span></span></div>
+            </div>
+            <div class="box pad">
+              <div class="row between"><div class="row"><span class="badge">MEMBER</span><span class="badge">60+</span><span class="badge">GARDENING</span></div><span class="badge">3 unread</span></div>
+              <div class="h" style="font-size:15px;margin-top:6px">Sunday Garden Circle</div>
+              <div class="tiny">Ravi: The monsoon cuttings have rooted already.</div>
+              <div class="row between mt"><span class="tiny">No upcoming event</span><span class="row"><span class="btn sm">Open</span><span class="btn ghost sm">Leave</span></span></div>
+            </div>
+            <div class="box dash pad">
+              <div class="row between"><span class="badge">PENDING</span><span class="tiny">Approval requested 2 days ago</span></div>
+              <div class="h" style="font-size:15px;margin-top:6px">Mumbai Film Society</div>
+              <div class="tiny">The owner has not reviewed this request yet. Nothing else is visible until they do.</div>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="box pad">
+              <span class="h" style="font-size:13px">Upcoming events</span>
+              <div class="stack mt">
+                <div class="fill pad"><div class="tiny" style="font-weight:700">Reading circle</div><div class="cap">Late Night Book Club · Fri 8:00 PM</div></div>
+                <div class="fill pad"><div class="tiny" style="font-weight:700">Repotting workshop</div><div class="cap">Sunday Garden Circle · Sun 10:00 AM</div></div>
+              </div>
+            </div>
+            <div class="box pad">
+              <span class="h" style="font-size:13px">Conversations stay</span>
+              <div class="tiny mt">Community chat is permanent. Live sessions and events are temporary moments inside it.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame mobile">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="tag">mobile</span></div>
+      <div class="viewport">
+        <div class="row between"><span class="h" style="font-size:18px">My Communities</span><span class="btn sm primary">+</span></div>
+        <div class="row wrap mt" style="gap:5px"><span class="chip on">All</span><span class="chip">Owned</span><span class="chip">Member</span></div>
+        <div class="box pad mt"><div class="row between"><span class="badge solid">HOST</span><span class="badge">12</span></div>
+          <div class="h" style="margin-top:5px">Late Night Book Club</div><div class="tiny">Asha: Chapter four is the one…</div>
+          <div class="row mt"><span class="btn sm">Open</span><span class="btn ghost sm">Manage</span></div></div>
+        <div class="box pad mt"><div class="row between"><span class="badge">MEMBER</span><span class="badge">3</span></div>
+          <div class="h" style="margin-top:5px">Sunday Garden Circle</div><div class="tiny">Ravi: The monsoon cuttings…</div>
+          <div class="row mt"><span class="btn sm">Open</span><span class="btn ghost sm">Leave</span></div></div>
+        <div class="box dash pad mt"><span class="badge">PENDING</span><div class="h" style="margin-top:5px">Mumbai Film Society</div><div class="tiny">Waiting for owner approval.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <ol class="notes">
+    <li><span class="n">1</span><b>Role is the first badge</b> — Host, Moderator or Member — so management power is never implied by a generic “joined” state.</li>
+    <li><span class="n">2</span><b>Unread is per community</b>, summed from channel read markers, and clears when the conversation is opened.</li>
+    <li><span class="n">3</span><b>A pending request is a first-class row.</b> It shows the wait honestly instead of pretending the person is a member.</li>
+    <li><span class="n">4</span><b>Events come from the member's own communities only</b> — the same query the API uses.</li>
+    <li><span class="n">5</span><b>Manage is offered only to owners and moderators</b>; an owner cannot leave and must archive instead.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ 16 -->
+<section class="screen" id="s16">
+  <div class="screenHead">
+    <span class="num">16</span>
+    <h2>Persistent community chat</h2>
+    <span class="path">CommunityChat.jsx · community_channels · community_messages</span>
+  </div>
+  <p class="lede">The durable conversation. Channels sit above the feed, each with its own unread
+     marker and mute state. Messages carry a reply preview, reactions, pin state and author actions.
+     A live session is a separate surface below this one and never replaces it.</p>
+
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="url">roleplay.worlds/community/12</span><span class="tag">desktop</span></div>
+      <div class="viewport">
+        <div class="row between">
+          <div class="col" style="gap:3px"><span class="badge">BOOK CLUB · 25-44</span><span class="h" style="font-size:18px">Late Night Book Club</span></div>
+          <div class="row"><span class="badge">PUBLIC</span><span class="badge">128 members</span><span class="btn sm primary">Joined</span></div>
+        </div>
+        <div class="box mt" style="margin-top:14px">
+          <div class="row between pad" style="border-bottom:1px solid var(--line2)">
+            <span class="h" style="font-size:13px">Community conversation</span>
+            <span class="row"><span class="badge">Muted</span><span class="btn ghost sm">Mute</span></span>
+          </div>
+          <div class="row" style="border-bottom:1px solid var(--line2);padding:0 10px">
+            <span class="navitem on" style="border-bottom:2px solid var(--ink);border-radius:0"># General <span class="badge">4</span></span>
+            <span class="navitem"># Introductions</span>
+            <span class="navitem"># Announcements 🔒</span>
+            <span class="navitem"># Questions</span>
+            <span class="navitem"># Activities</span>
+          </div>
+          <div class="row pad" style="border-bottom:1px solid var(--line2)"><span class="input grow">Search this channel</span><span class="btn ghost sm">Search</span><span class="tiny">Announcements only</span></div>
+          <div class="stack padlg" style="background:#fcfcfd">
+            <div class="row" style="align-items:flex-start">
+              <span class="avatar"></span>
+              <div class="box pad grow">
+                <div class="row between"><span class="tiny" style="font-weight:700">Asha · 8:04 PM</span><span class="row"><span class="badge">📌 Pinned</span><span class="cap">reply · react · edit</span></span></div>
+                <div class="line w80 mt" style="margin-top:6px"></div>
+                <div class="row wrap mt" style="gap:4px"><span class="chip on">❤️ 4</span><span class="chip">👍 2</span></div>
+              </div>
+            </div>
+            <div class="row" style="align-items:flex-start;flex-direction:row-reverse">
+              <span class="avatar"></span>
+              <div class="box pad grow" style="background:var(--fill)">
+                <div class="row between"><span class="tiny" style="font-weight:700">You · 8:07 PM</span><span class="cap">Reply · Delete</span></div>
+                <div class="line w60 mt" style="margin-top:6px"></div>
+              </div>
+            </div>
+            <div class="row" style="align-items:flex-start">
+              <span class="avatar"></span>
+              <div class="box pad grow">
+                <div class="tiny" style="font-weight:700">Kabir · 8:10 PM</div>
+                <div class="fill pad mt" style="border-left:2px solid var(--ink3)"><span class="cap">Asha: Chapter four is the one…</span></div>
+                <div class="line w40 mt" style="margin-top:6px"></div>
+                <div class="row mt" style="gap:4px"><span class="chip">👍</span><span class="chip">❤️</span><span class="chip">😂</span><span class="cap">Replying to Asha</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="row pad" style="border-top:1px solid var(--line2)"><span class="input grow">Message the community…</span><span class="btn primary sm">Send</span></div>
+        </div>
+        <div class="row between mt" style="margin-top:14px"><span class="h" style="font-size:13px">Events</span><span class="tiny">1 upcoming</span></div>
+        <div class="box pad mt"><div class="row between"><div><div class="tiny" style="font-weight:700">Weekly reading circle</div><div class="cap">Fri 8:00 PM · Reading room</div></div><span class="badge">SCHEDULED</span></div></div>
+        <div class="box pad mt" style="margin-top:8px"><div class="row between"><div><div class="tiny" style="font-weight:700">Live session · Tonight live</div><div class="cap">A temporary room, separate from the permanent chat above</div></div><span class="btn sm">Open chat</span></div></div>
+      </div>
+    </div>
+
+    <div class="frame mobile">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="tag">mobile</span></div>
+      <div class="viewport">
+        <div class="h" style="font-size:16px">Late Night Book Club</div>
+        <div class="row wrap mt" style="gap:4px"><span class="chip on"># General 4</span><span class="chip"># Intro</span><span class="chip"># Events</span></div>
+        <div class="input mt">Search this channel</div>
+        <div class="box pad mt"><div class="tiny" style="font-weight:700">Asha</div><div class="line w80 mt" style="margin-top:5px"></div><div class="row mt" style="gap:4px"><span class="chip on">❤️ 4</span><span class="chip">👍 2</span></div></div>
+        <div class="box pad mt"><div class="tiny" style="font-weight:700">Kabir</div><div class="line w60 mt" style="margin-top:5px"></div><div class="cap mt">Replying to Asha</div></div>
+        <div class="row mt"><span class="input grow">Message…</span><span class="btn primary sm">Send</span></div>
+      </div>
+    </div>
+  </div>
+
+  <ol class="notes">
+    <li><span class="n">1</span><b>The channel rail is the community's structure</b>, not a session list. Unread badges come from <code>community_channel_reads</code>.</li>
+    <li><span class="n">2</span><b>Read-only channels</b> (announcements) refuse member posts server-side; the composer explains why instead of hiding the channel.</li>
+    <li><span class="n">3</span><b>Reply, reactions, pin, edit and delete</b> re-check membership and role on the server; the client never sends a role.</li>
+    <li><span class="n">4</span><b>Delete is a soft delete</b>: the row stays for moderation, members stop seeing the content.</li>
+    <li><span class="n">5</span><b>The live session block is visibly separate</b> from the persistent conversation, so ending it cannot be mistaken for closing the community.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ 17 -->
+<section class="screen" id="s17">
+  <div class="screenHead">
+    <span class="num">17</span>
+    <h2>Owner dashboard</h2>
+    <span class="path">OwnerDashboardView.jsx · nav=owner-dashboard · GET /api/communities/mine</span>
+  </div>
+  <p class="lede">A management surface, not a second admin panel. It lists only communities the person
+     owns or moderates, and every tab calls the same server-authorised endpoints the community page uses.
+     Owner mode is a way of working, never a platform role.</p>
+
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="url">roleplay.worlds/owner-dashboard</span><span class="tag">desktop</span></div>
+      <div class="viewport">
+        <div class="row between"><div><span class="sub">Group owner</span><div class="h" style="font-size:19px">Owner dashboard</div></div><span class="btn sm">Open community →</span></div>
+        <div class="shell mt" style="margin-top:14px">
+          <div class="rail">
+            <div class="railitem on"><span class="ic"></span>Late Night Book Club <span class="badge" style="margin-left:auto">HOST</span></div>
+            <div class="railitem"><span class="ic"></span>Sunday Garden Circle <span class="badge" style="margin-left:auto">MOD</span></div>
+            <div class="railitem"><span class="ic"></span>Monsoon Film Club <span class="badge" style="margin-left:auto">HOST</span></div>
+          </div>
+          <div class="stack">
+            <div class="box pad"><div class="row between"><div><span class="badge">BOOK CLUB · 25-44</span><div class="h" style="font-size:16px;margin-top:4px">Late Night Book Club</div></div><span class="chip">Approval required</span></div></div>
+            <div class="row" style="border-bottom:1px solid var(--line2);padding:0 4px">
+              <span class="navitem on">Overview</span><span class="navitem">Channels</span><span class="navitem">Events</span><span class="navitem">Members</span><span class="navitem">Moderation <span class="badge">2</span></span><span class="navitem">Settings</span>
+            </div>
+            <div class="grid4">
+              <div class="fill pad"><div class="cap">MEMBERS</div><div class="h" style="font-size:18px">128</div></div>
+              <div class="fill pad"><div class="cap">CHANNELS</div><div class="h" style="font-size:18px">4</div></div>
+              <div class="fill pad"><div class="cap">EVENTS</div><div class="h" style="font-size:18px">2</div></div>
+              <div class="fill pad"><div class="cap">LIVE</div><div class="h" style="font-size:18px">0</div></div>
+            </div>
+            <div class="grid2">
+              <div class="box pad"><span class="h" style="font-size:13px">Upcoming events</span>
+                <div class="fill pad mt"><div class="tiny" style="font-weight:700">Weekly reading circle</div><div class="cap">Fri 8:00 PM</div></div>
+                <div class="fill pad mt"><div class="tiny" style="font-weight:700">Author Q&amp;A</div><div class="cap">Sun 6:30 PM</div></div>
+              </div>
+              <div class="box pad"><span class="h" style="font-size:13px">Join requests</span>
+                <div class="row between mt"><span class="tiny">@reader_meera</span><span class="row"><span class="btn sm">✓</span><span class="btn ghost sm">✕</span></span></div>
+                <div class="row between mt"><span class="tiny">@night_owl</span><span class="row"><span class="btn sm">✓</span><span class="btn ghost sm">✕</span></span></div>
+                <div class="cap mt">Moderators see this tab; they cannot change channels or access rules.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame mobile">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="tag">mobile</span></div>
+      <div class="viewport">
+        <div class="h" style="font-size:17px">Owner dashboard</div>
+        <div class="row wrap mt" style="gap:5px"><span class="chip on">Book Club</span><span class="chip">Garden</span></div>
+        <div class="grid2 mt"><div class="fill pad"><div class="cap">MEMBERS</div><div class="h">128</div></div><div class="fill pad"><div class="cap">CHANNELS</div><div class="h">4</div></div></div>
+        <div class="row wrap mt" style="gap:4px"><span class="chip on">Overview</span><span class="chip">Channels</span><span class="chip">Events</span><span class="chip">Members</span><span class="chip">Moderation</span></div>
+        <div class="box pad mt"><span class="h" style="font-size:13px">Upcoming events</span><div class="line w80 mt"></div><div class="line w60 mt" style="margin-top:5px"></div></div>
+        <div class="box pad mt"><span class="h" style="font-size:13px">Join requests</span><div class="row between mt"><span class="tiny">@reader_meera</span><span class="row"><span class="btn sm">✓</span><span class="btn ghost sm">✕</span></span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <ol class="notes">
+    <li><span class="n">1</span><b>The switcher only lists owned and moderated communities.</b> A host cannot manage someone else's space by guessing an id.</li>
+    <li><span class="n">2</span><b>Channel and settings tabs are hidden for moderators</b> and the matching endpoints return 403 for them.</li>
+    <li><span class="n">3</span><b>Numbers are real counts</b> from members, active channels, upcoming events and sessions; no analytics are invented.</li>
+    <li><span class="n">4</span><b>Owner mode is a preference, not an authorisation.</b> The server checks membership on every call.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ 18 -->
+<section class="screen" id="s18">
+  <div class="screenHead">
+    <span class="num">18</span>
+    <h2>Channel management and community settings</h2>
+    <span class="path">Owner dashboard tabs · POST/PATCH/DELETE /api/communities/:id/channels · PATCH /:id</span>
+  </div>
+  <p class="lede">Structure and access belong to the owner. Channels can be added, renamed, made
+     announcement-only or disabled, and disabling always keeps the history. Settings carry the join
+     policy, visibility, age band and member limit; archiving is a separate, confirmed action.</p>
+
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="tag">desktop · two tabs</span></div>
+      <div class="viewport">
+        <div class="grid2" style="align-items:start">
+          <div class="box pad stack">
+            <div class="row between"><span class="h" style="font-size:13px">Channel management</span><span class="badge">4 / 12</span></div>
+            <div class="fill pad"><div class="row between"><span class="tiny" style="font-weight:700"># General</span><span class="cap">Required</span></div><div class="cap">Everyday conversation for the whole community.</div></div>
+            <div class="fill pad"><div class="row between"><span class="tiny" style="font-weight:700"># Introductions</span><span class="btn ghost sm">Disable</span></div><div class="cap">Say hello and tell the community a little about yourself.</div></div>
+            <div class="fill pad"><div class="row between"><span class="tiny" style="font-weight:700"># Announcements</span><span class="btn ghost sm">Disable</span></div><div class="cap">Owner and moderator updates only.</div></div>
+            <div class="divide"></div>
+            <span class="tiny" style="font-weight:700">Add a channel</span>
+            <div class="row"><span class="input grow">Channel name</span><span class="input grow">What is it for?</span></div>
+            <label class="row tiny"><span class="ic"></span>Announcement channel (only managers post)</label>
+            <span class="btn sm primary">+ Add channel</span>
+          </div>
+          <div class="box pad stack">
+            <span class="h" style="font-size:13px">Community settings</span>
+            <div><div class="cap">NAME</div><div class="input">Late Night Book Club</div></div>
+            <div><div class="cap">DESCRIPTION</div><div class="input" style="height:48px">A permanent reading circle for slow evenings…</div></div>
+            <div class="row"><div class="grow"><div class="cap">VISIBILITY</div><div class="input">Private ▾</div></div><div class="grow"><div class="cap">JOIN POLICY</div><div class="input">Approval ▾</div></div><div class="grow"><div class="cap">MAX MEMBERS</div><div class="input">50</div></div></div>
+            <div><div class="cap">RULES</div><div class="input" style="height:56px">Be kind. One chapter a week. No spoilers without warning.</div></div>
+            <span class="btn sm primary">Save settings</span>
+            <div class="divide"></div>
+            <div class="box dash pad"><div class="tiny" style="font-weight:700">Archive community</div><div class="cap">Stops new visits and hides the space. Members, channels and message history stay stored; nothing is deleted.</div><span class="btn ghost sm mt">Archive community</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ol class="notes">
+    <li><span class="n">1</span><b>General cannot be disabled</b>; the API returns 400 and the UI labels it Required.</li>
+    <li><span class="n">2</span><b>Disabling is not deleting.</b> The channel disappears from the member list; messages stay for moderation and retention.</li>
+    <li><span class="n">3</span><b>Twelve active channels is the platform limit</b>, enforced server-side.</li>
+    <li><span class="n">4</span><b>Archiving needs a second confirmation</b> and keeps every membership row; it is not a delete.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ 19 -->
+<section class="screen" id="s19">
+  <div class="screenHead">
+    <span class="num">19</span>
+    <h2>Create community — guided wizard</h2>
+    <span class="path">CreateCommunityWizard.jsx · POST /api/communities</span>
+  </div>
+  <p class="lede">Four short steps instead of one dense form. Identity, audience and access, starting
+     channels, then a review card that restates what will exist after creation. Teen and child bands are
+     absent from the picker, not merely disabled.</p>
+
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="tag">desktop · step 2 of 4</span></div>
+      <div class="viewport">
+        <div class="row between"><div><span class="sub">New community</span><div class="h" style="font-size:18px">Create a community</div><div class="cap">Step 2 of 4</div></div><span class="btn ghost sm">✕</span></div>
+        <div class="row mt" style="gap:4px"><span class="fill grow" style="height:5px;background:var(--ink)"></span><span class="fill grow" style="height:5px;background:var(--ink)"></span><span class="fill grow" style="height:5px"></span><span class="fill grow" style="height:5px"></span></div>
+        <div class="box pad mt" style="margin-top:14px;border-color:var(--ink2)"><div class="tiny"><b>18+ only.</b> Teen and child communities stay closed until age assurance and separate minor-safety moderation exist.</div></div>
+        <div class="grid2 mt">
+          <div><div class="cap">AGE GROUP</div><div class="input">25-44 ▾</div><div class="cap mt">Someone younger cannot find or join this space.</div></div>
+          <div><div class="cap">MEMBER LIMIT</div><div class="input">50</div></div>
+        </div>
+        <div class="mt"><div class="cap">WHO CAN FIND THIS COMMUNITY?</div>
+          <div class="grid2 mt" style="margin-top:6px">
+            <div class="box pad"><div class="tiny" style="font-weight:700">Public</div><div class="cap">Anyone eligible can find it and read the description.</div></div>
+            <div class="box pad" style="border-color:var(--ink2)"><div class="tiny" style="font-weight:700">Private</div><div class="cap">Only members see the community and its conversations.</div></div>
+          </div>
+        </div>
+        <div class="mt"><div class="cap">HOW PEOPLE JOIN</div><div class="input">Approval — owner approves requests ▾</div><div class="cap mt">A private community defaults to approval; the server enforces the choice.</div></div>
+        <div class="row between mt" style="margin-top:16px"><span class="btn ghost sm">← Back</span><span class="btn primary sm">Continue →</span></div>
+      </div>
+    </div>
+    <div class="frame mobile">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="tag">mobile · step 3</span></div>
+      <div class="viewport">
+        <div class="h" style="font-size:16px">Create a community</div><div class="cap">Step 3 of 4</div>
+        <div class="row mt" style="gap:4px"><span class="fill grow" style="height:4px;background:var(--ink)"></span><span class="fill grow" style="height:4px;background:var(--ink)"></span><span class="fill grow" style="height:4px;background:var(--ink)"></span><span class="fill grow" style="height:4px"></span></div>
+        <div class="tiny mt">Choose the channels this community starts with. General is always included.</div>
+        <div class="box pad mt"><div class="row between"><span class="tiny" style="font-weight:700">General</span><span class="badge">REQUIRED</span></div><div class="cap">Everyday conversation.</div></div>
+        <div class="box pad mt"><div class="row between"><span class="tiny" style="font-weight:700">Introductions</span><span class="ic"></span></div><div class="cap">New members say hello.</div></div>
+        <div class="box pad mt"><div class="row between"><span class="tiny" style="font-weight:700">Announcements</span><span class="ic"></span></div><div class="cap">Owner and moderator updates only.</div></div>
+        <div class="box pad mt"><div class="row between"><span class="tiny" style="font-weight:700">Questions &amp; Help</span><span class="ic"></span></div><div class="cap">Ask anything.</div></div>
+        <div class="row between mt"><span class="btn ghost sm">← Back</span><span class="btn primary sm">Continue →</span></div>
+      </div>
+    </div>
+  </div>
+
+  <ol class="notes">
+    <li><span class="n">1</span><b>Review is a real step</b> that restates audience, access, channels and limit before the create call.</li>
+    <li><span class="n">2</span><b>Only General is mandatory.</b> Owners choose optional channels; all can change later.</li>
+    <li><span class="n">3</span><b>Teen and child bands are not rendered.</b> The server also rejects them with 400.</li>
+    <li><span class="n">4</span><b>Cover style is a token, not a stock photo</b>, so every category keeps a consistent visual language.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ 20 -->
+<section class="screen" id="s20">
+  <div class="screenHead">
+    <span class="num">20</span>
+    <h2>Event calendar and event detail</h2>
+    <span class="path">community_events · POST/PATCH/DELETE /api/communities/:id/events</span>
+  </div>
+  <p class="lede">Events are scheduled objects with their own lifecycle. A calendar shows them across a
+     month; opening one shows its detail and, when a live session is linked, a separate entry point into
+     that temporary room. Cancelling an event changes only the event.</p>
+
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="tag">desktop</span></div>
+      <div class="viewport">
+        <div class="grid2" style="grid-template-columns:1.5fr .8fr;align-items:start">
+          <div class="box pad">
+            <div class="row between"><span class="h" style="font-size:13px">December 2026</span><span class="row"><span class="btn ghost sm">‹</span><span class="btn ghost sm">›</span></div>
+            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px">
+              <div class="cap">MO</div><div class="cap">TU</div><div class="cap">WE</div><div class="cap">TH</div><div class="cap">FR</div><div class="cap">SA</div><div class="cap">SU</div>
+              <div class="fill" style="height:52px"></div><div class="fill" style="height:52px"></div><div class="fill" style="height:52px"></div><div class="fill" style="height:52px"></div><div class="box pad" style="height:52px"><div class="cap">4</div><div class="badge" style="margin-top:3px">Reading</div></div><div class="fill" style="height:52px"></div><div class="fill" style="height:52px"></div>
+              <div class="fill" style="height:52px"></div><div class="fill" style="height:52px"></div><div class="fill" style="height:52px"></div><div class="fill" style="height:52px"></div><div class="fill" style="height:52px"></div><div class="fill" style="height:52px"></div><div class="box pad" style="height:52px"><div class="cap">11</div><div class="badge" style="margin-top:3px">Author Q&amp;A</div></div>
+            </div>
+          </div>
+          <div class="box pad stack">
+            <span class="sub">Event detail</span>
+            <div class="h" style="font-size:15px">Weekly reading circle</div>
+            <div class="badge">DISCUSSION</div>
+            <div class="row"><span class="avatar sm"></span><span class="tiny">Hosted by Asha</span></div>
+            <div class="tiny">Friday, 4 December · 8:00 PM<br/>Reading room · 60 minutes</div>
+            <div class="line w80"></div><div class="line w60"></div>
+            <span class="btn sm">Open live session</span>
+            <span class="cap">A session is temporary; the community and its chat stay.</span>
+            <div class="divide"></div>
+            <span class="btn ghost sm">Cancel event</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ol class="notes">
+    <li><span class="n">1</span><b>Events and sessions are separate rows.</b> A linked session can end while the event stays scheduled or becomes completed.</li>
+    <li><span class="n">2</span><b>Cancelling an event</b> sets its status to cancelled; it never archives the community.</li>
+    <li><span class="n">3</span><b>A quiet community is valid.</b> The empty calendar is an honest state, not a prompt to delete anything.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ 21 -->
+<section class="screen" id="s21">
+  <div class="screenHead">
+    <span class="num">21</span>
+    <h2>Accessibility and senior-friendly settings</h2>
+    <span class="path">MySpaceView · preferences.text_scale · proposed contrast controls</span>
+  </div>
+  <p class="lede">The community surfaces use large tap targets, text labels beside icons and a rem-based
+     type scale. My Space already persists a text-size choice that the app applies at the root. The
+     high-contrast and reduced-motion controls below are drawn as the next accessibility step and are
+     labelled proposed until they ship.</p>
+
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="tag">desktop</span></div>
+      <div class="viewport">
+        <div class="grid2" style="grid-template-columns:.9fr 1.1fr;align-items:start">
+          <div class="box pad stack">
+            <span class="h" style="font-size:13px">Reading comfort</span>
+            <div><div class="cap">TEXT SIZE</div><div class="row mt" style="margin-top:5px"><span class="chip">Normal</span><span class="chip on">Large</span><span class="chip">Extra large</span></div></div>
+            <div class="row between mt"><span class="tiny">High contrast</span><span class="badge">PROPOSED</span></div>
+            <div class="row between"><span class="tiny">Reduce motion</span><span class="badge">PROPOSED</span></div>
+            <div class="row between"><span class="tiny">Always show text labels</span><span class="badge solid">ON</span></div>
+            <div class="cap">Saved per account, applied on every device.</div>
+          </div>
+          <div class="box pad">
+            <span class="h" style="font-size:13px">How a message reads at Large</span>
+            <div class="row mt" style="align-items:flex-start"><span class="avatar lg"></span><div class="grow"><div class="line dark tall" style="width:70%"></div><div class="line" style="width:90%;height:11px;margin-top:7px"></div><div class="line" style="width:80%;height:11px;margin-top:7px"></div></div></div>
+            <div class="row mt"><span class="btn">Reply</span><span class="btn ghost">Report</span><span class="btn ghost">Block</span></div>
+            <div class="cap mt">Controls stay labelled and at least 44 px tall.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ol class="notes">
+    <li><span class="n">1</span><b>Text size is implemented</b> through <code>preferences.text_scale</code> and root font sizing; layouts are rem-based.</li>
+    <li><span class="n">2</span><b>Every icon-only control in the new chat has an accessible name</b> and a visible label where space allows.</li>
+    <li><span class="n">3</span><b>High contrast and reduced motion are proposed</b>, not shipped; the sheet labels them so nobody mistakes a drawing for a feature.</li>
+    <li><span class="n">4</span><b>Older adults are a primary audience</b>, so community surfaces use 44 px targets and plain-language labels rather than dense icon rails.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ 22 -->
+<section class="screen" id="s22">
+  <div class="screenHead">
+    <span class="num">22</span>
+    <h2>Member directory, profile and moderation queue</h2>
+    <span class="path">GET /:id/members · GET /:id/moderation · PATCH /:id/moderation/:reportId</span>
+  </div>
+  <p class="lede">The directory exposes public identity only: handle, avatar, role, join date.
+     Selecting a member opens a compact profile with report and block. The moderation queue
+     lists reported messages with the report reason, the author and resolve actions.</p>
+
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="tag">desktop · directory + queue</span></div>
+      <div class="viewport">
+        <div class="grid2" style="grid-template-columns:1.15fr .85fr;align-items:start">
+          <div class="stack">
+            <div class="box pad">
+              <div class="row between"><span class="h" style="font-size:13px">Members · 128</span><span class="badge">Directory</span></div>
+              <div class="row mt"><span class="input grow">Search by handle</span><span class="btn ghost sm">Role ▾</span></div>
+              <div class="row between mt"><div class="row"><span class="avatar sm"></span><div><div class="tiny" style="font-weight:700">@asha_reads</div><div class="cap">Joined 12 Nov · active today</div></div></div><span class="badge solid">HOST</span></div>
+              <div class="row between mt"><div class="row"><span class="avatar sm"></span><div><div class="tiny" style="font-weight:700">@ravi_gardens</div><div class="cap">Joined 2 Dec · active 2h ago</div></div></div><span class="badge">MEMBER</span></div>
+              <div class="row between mt"><div class="row"><span class="avatar sm"></span><div><div class="tiny" style="font-weight:700">@kabir_films</div><div class="cap">Joined 3 Dec · active yesterday</div></div></div><span class="badge">MOD</span></div>
+              <div class="cap mt">Public handle and role only. No phone numbers or private details.</div>
+            </div>
+            <div class="box pad stack">
+              <span class="h" style="font-size:13px">Member profile</span>
+              <div class="row"><span class="avatar lg"></span><div><div class="h" style="font-size:15px">Ravi</div><div class="tiny">@ravi_gardens · MEMBER</div><div class="cap">In this community since 2 Dec 2026</div></div></div>
+              <div class="row"><span class="badge">GARDENING</span><span class="badge">HINDI</span><span class="badge">60+</span></div>
+              <div class="line w80"></div><div class="line w60"></div>
+              <div class="row"><span class="btn sm">Message in community</span><span class="btn ghost sm">Report</span><span class="btn ghost sm">Block</span></div>
+              <div class="cap">No direct messages. Contact happens inside the community or a session.</div>
+            </div>
+          </div>
+          <div class="box pad stack">
+            <div class="row between"><span class="h" style="font-size:13px">Moderation queue</span><span class="badge">2 open</span></div>
+            <div class="fill pad"><div class="row between"><span class="tiny" style="font-weight:700">Report · harassment</span><span class="badge">OPEN</span></div><div class="cap">Message by @kabir_films in #general · reported by @ravi_gardens</div><div class="line w80 mt" style="margin-top:6px"></div><div class="row mt"><span class="btn sm">Remove message</span><span class="btn ghost sm">Dismiss</span></div></div>
+            <div class="fill pad"><div class="row between"><span class="tiny" style="font-weight:700">Report · spam</span><span class="badge">OPEN</span></div><div class="cap">Message by @night_owl in #questions · reported twice</div><div class="line w60 mt" style="margin-top:6px"></div><div class="row mt"><span class="btn sm">Remove message</span><span class="btn ghost sm">Dismiss</span></div></div>
+            <div class="cap">Removal is a soft delete. The report, author and decision stay in the audit log.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ol class="notes">
+    <li><span class="n">1</span><b>Directory access follows membership</b>; a visitor to a private community cannot list members.</li>
+    <li><span class="n">2</span><b>No phone numbers, emails or private profile fields</b> are returned by the members endpoint.</li>
+    <li><span class="n">3</span><b>Moderator actions are scoped to this community</b> and recorded with the acting user.</li>
+    <li><span class="n">4</span><b>Messaging stays inside the community</b>; there is no unrestricted DM shortcut.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ 23 -->
+<section class="screen" id="s23">
+  <div class="screenHead">
+    <span class="num">23</span>
+    <h2>Search results, live session and archive confirmation</h2>
+    <span class="path">channel search · community_sessions · POST /:id/archive</span>
+  </div>
+  <p class="lede">Search spans communities and channel messages the viewer may read. A live session
+     is a temporary room with its own participant state; the archive dialog is the only destructive-looking
+     action and states plainly that nothing is deleted.</p>
+
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="tag">desktop · search + session</span></div>
+      <div class="viewport">
+        <div class="grid2" style="align-items:start">
+          <div class="box pad stack">
+            <span class="h" style="font-size:13px">Search</span>
+            <span class="input">chapter four</span>
+            <div class="row wrap" style="gap:4px"><span class="chip on">All</span><span class="chip">Communities</span><span class="chip">Messages</span><span class="chip">People</span></div>
+            <div class="fill pad"><div class="tiny" style="font-weight:700">Late Night Book Club · #general</div><div class="cap">“…Chapter Four — the one where everything changes.”</div></div>
+            <div class="fill pad"><div class="tiny" style="font-weight:700">Late Night Book Club · event</div><div class="cap">Weekly reading circle · Chapter four, read aloud.</div></div>
+            <div class="cap">Only channels and communities the viewer can read are searched.</div>
+          </div>
+          <div class="box pad stack">
+            <span class="sub">Live session</span>
+            <div class="h" style="font-size:15px">Weekly reading circle</div>
+            <div class="row"><span class="badge solid">LIVE</span><span class="badge">4 listening</span><span class="badge">42:10</span></div>
+            <div class="fill pad"><div class="tiny" style="font-weight:700">On stage</div><div class="cap">Asha · Ravi</div></div>
+            <div class="fill pad"><div class="tiny" style="font-weight:700">Session chat</div><div class="line w80 mt" style="margin-top:5px"></div><div class="line w60 mt" style="margin-top:5px"></div></div>
+            <div class="row"><span class="input grow">Say something…</span><span class="btn primary sm">Send</span></div>
+            <div class="cap">Ending this session leaves the community, its channels and this event intact.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="frame mobile">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="tag">mobile · archive dialog</span></div>
+      <div class="viewport">
+        <div class="box pad stack">
+          <span class="sub">Owner action</span>
+          <div class="h" style="font-size:16px">Archive this community?</div>
+          <div class="tiny">Late Night Book Club will stop accepting visits and disappear from Discover and My Communities.</div>
+          <div class="box dash pad"><div class="tiny" style="font-weight:700">What is kept</div><div class="cap">All members, channels and message history stay stored. Nothing is deleted. You can restore the community later.</div></div>
+          <span class="input">Type the community name to confirm</span>
+          <div class="row"><span class="btn ghost sm">Cancel</span><span class="btn sm">Archive community</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ol class="notes">
+    <li><span class="n">1</span><b>Search is permission-filtered</b>; a private community's messages are never returned to a non-member.</li>
+    <li><span class="n">2</span><b>The session timer and participants belong to the session row</b>, not to the community.</li>
+    <li><span class="n">3</span><b>Archive requires typing the name</b> and states that data is retained; deletion is not offered.</li>
+    <li><span class="n">4</span><b>Archive is reversible in the data</b> (the row is kept), but an unarchive endpoint is still pending.</li>
+  </ol>
+</section>
+
 <footer style="margin-top:64px;border-top:1px solid var(--line);padding-top:16px;color:var(--ink2);font-size:11px">
   <b>Scope note.</b> These frames describe layout and behaviour only. Colour, type and imagery follow the
   existing dark cinematic system (tokens in <code>client/src/index.css</code>) and are deliberately absent here.
-  Screens not drawn: Games, Flow / How It Works, Characters, Master Studio, Profile, Referrals, Theme detail —
-  each reuses the page-header + card-grid pattern shown in frames 3, 4 and 8.
+  Frames 15–23 cover the permanent-community surfaces added in this pass: personal hub, persistent chat,
+  owner dashboard, channel and access settings, the creation wizard, events, accessibility,
+  member directory, moderation, search, live session and archive confirmation.
+  Profiles, characters and Master Studio still reuse the page-header + card-grid pattern shown in frames 3, 4 and 8.
 </footer>
 
 </div>

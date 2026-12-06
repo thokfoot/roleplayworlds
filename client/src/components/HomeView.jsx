@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { getWorldArtUrl } from '../lib/art';
+import { genreLabel } from '../lib/genres.js';
 import {
   ALL_LANGUAGES, DURATION_BANDS, availableLanguages, categoryOptions,
   filterLiveRooms, filterWorlds, languageLabel, languageShort
@@ -80,7 +81,7 @@ function RoomCard({ room, onOpen }) {
         <span className="absolute inset-0" style={{ background: room.theme?.backdrop_gradient }} />
         {room.theme?.slug ? (
           <img
-            src={getWorldArtUrl(room.theme.slug)}
+            src={room.theme.thumbnail_url || getWorldArtUrl(room.theme.slug)}
             alt=""
             loading="lazy"
             onError={(e) => { e.currentTarget.style.display = 'none'; }}
@@ -157,7 +158,7 @@ function WorldCard({ themeItem, onOpenWorld }) {
       <span className="rw-sheen relative block aspect-[16/10] w-full overflow-hidden border-b border-line/70" style={{ background: themeItem.backdrop_gradient }}>
         {themeItem.slug ? (
           <img
-            src={getWorldArtUrl(themeItem.slug)}
+            src={themeItem.thumbnail_url || getWorldArtUrl(themeItem.slug)}
             alt=""
             loading="lazy"
             onError={(e) => { e.currentTarget.style.display = 'none'; }}
@@ -167,7 +168,7 @@ function WorldCard({ themeItem, onOpenWorld }) {
         <span className="absolute inset-0 bg-gradient-to-t from-[#0f0b1a] via-transparent to-transparent" />
         <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-fuchsia-100 backdrop-blur-md">
           <Sparkles className="h-3 w-3" aria-hidden="true" />
-          {themeItem.category}
+          {genreLabel(themeItem.genre || 'general')}
         </span>
       </span>
 
@@ -205,14 +206,18 @@ function WorldCard({ themeItem, onOpenWorld }) {
 }
 
 export function HomeView({
+  onOpenRooms,
   rooms = [],
   endedRooms = [],
   themes = [],
   communities = [],
+  myCommunities = [],
+  upcomingEvents = [],
   activities = [],
   publicStatus = 'loading',
   onRefresh,
   onOpenCommunities = () => {},
+  onOpenMyCommunities = () => {},
   onOpenCommunity = () => {},
   onOpenGames = () => {},
   onCreateCommunity = () => {},
@@ -225,7 +230,7 @@ export function HomeView({
   onOpenLegal = () => {},
   onOpenHowItWorks
 }) {
-  const { t } = useI18n();
+  const { t, formatDateTime } = useI18n();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
   const [duration, setDuration] = useState('any');
@@ -255,11 +260,18 @@ export function HomeView({
     [rooms, category, duration, query, roomLanguage]
   );
 
-  const worldCategories = useMemo(() => categoryOptions(themes, (theme) => theme.category), [themes]);
+  const worldCategories = useMemo(() => {
+    const seen = new Set();
+    for (const theme of themes) {
+      seen.add(genreLabel(theme.genre || 'general'));
+    }
+    return ['All', ...seen];
+  }, [themes]);
   const worldLanguages = useMemo(() => availableLanguages(themes, (theme) => theme.language_code), [themes]);
 
   const filteredThemes = useMemo(
-    () => filterWorlds(themes, { query: worldQuery, category: worldFilter, language: worldLanguage }),
+    () => filterWorlds(themes, { query: worldQuery, category: 'All', language: worldLanguage })
+      .filter((theme) => worldFilter === 'All' || genreLabel(theme.genre || 'general') === worldFilter),
     [themes, worldFilter, worldQuery, worldLanguage]
   );
 
@@ -423,89 +435,15 @@ export function HomeView({
         </div>
       </section>
 
-      {/* ── 01 Communities ──────────────────────────────────── */}
-      <section id="communities" className="scroll-mt-24 border-b border-line/60 py-9 lg:py-14">
-        <div className="space-y-5">
-          <SectionHeading
-            index="01"
-            eyebrow={t('home.communitiesEyebrow')}
-            title={t('home.communitiesTitle')}
-            subtitle={t('home.communitiesSubtitle')}
-            action={(
-              <button type="button" onClick={onOpenCommunities} className="rw-btn rw-btn-quiet min-h-10 px-4 text-xs">
-                {t('home.viewAllCommunities')}
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            )}
-          />
-
-          {communities.length === 0 ? (
-            <div className="rw-glass flex flex-col items-start gap-4 rounded-3xl px-5 py-7 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-start gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-fuchsia-500/25 to-indigo-600/25 ring-1 ring-white/15">
-                  <Users className="h-5 w-5 text-fuchsia-200" aria-hidden="true" />
-                </span>
-                <div>
-                  <h3 className="text-[15px] font-bold text-ivory">{t('home.communitiesEmptyTitle')}</h3>
-                  <p className="mt-1 max-w-md text-[13px] leading-relaxed text-slate-300">
-                    {t('home.communitiesEmptyBody')}
-                  </p>
-                </div>
-              </div>
-              <button type="button" onClick={onCreateCommunity} className="rw-btn rw-btn-primary min-h-11 shrink-0 px-5 text-xs">
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                {t('home.createCommunity')}
-              </button>
-            </div>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {communities.slice(0, 3).map((community) => (
-                <button
-                  key={community.id}
-                  type="button"
-                  onClick={() => onOpenCommunity(community.id)}
-                  className="rw-card rw-card-lift flex h-full flex-col gap-3 p-5 text-left"
-                >
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="rw-badge border border-fuchsia-400/25 bg-fuchsia-500/10 text-fuchsia-200">
-                      {categoryLabel(community.category_slug)}
-                    </span>
-                    {community.live_session_count > 0 ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.12em] text-emerald-200">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-                        {t('communities.liveNow', { count: community.live_session_count })}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="rw-display block text-[1.3rem] leading-tight text-ivory line-clamp-2">{community.name}</span>
-                  <span className="block text-[13px] leading-relaxed text-slate-300 line-clamp-3">{community.description}</span>
-                  <span className="mt-auto flex items-center justify-between gap-2 pt-1 text-[11px] text-slate-400">
-                    <span className="inline-flex items-center gap-1">
-                      <Users className="h-3.5 w-3.5 text-fuchsia-300" aria-hidden="true" />
-                      {t('communities.memberCount', { count: community.member_count })}
-                    </span>
-                    <span className="inline-flex items-center gap-1 font-semibold text-fuchsia-300">
-                      {t('home.openCommunity')}
-                      <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                    </span>
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* ── 02 Live now ──────────────────────────────────────── */}
       <section id="live-rooms" className="scroll-mt-24 border-b border-line/60 py-9 lg:py-14">
         <div className="space-y-5">
           <SectionHeading
-            index="02"
+            index="01"
             eyebrow={t('rooms.onAirEyebrow')}
             title={t('nav.liveRooms')}
             subtitle={t('rooms.liveSubtitle')}
             action={rooms.length > 0 ? (
-              <button type="button" onClick={onExploreAll} className="rw-btn rw-btn-quiet min-h-10 px-4 text-xs">
+              <button type="button" onClick={onOpenRooms || onExploreAll} className="rw-btn rw-btn-quiet min-h-10 px-4 text-xs">
                 {t('rooms.seeAll')}
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -657,7 +595,7 @@ export function HomeView({
       <section id="story-worlds" className="scroll-mt-24 border-b border-line/60 py-9 lg:py-14">
         <div className="space-y-5">
           <SectionHeading
-            index="03"
+            index="02"
             eyebrow={t('worlds.eyebrow')}
             title={t('worlds.homeTitle')}
             action={(
@@ -733,7 +671,7 @@ export function HomeView({
       <section id="games" className="scroll-mt-24 border-b border-line/60 py-9 lg:py-14">
         <div className="space-y-5">
           <SectionHeading
-            index="04"
+            index="03"
             eyebrow={t('home.gamesEyebrow')}
             title={t('home.gamesTitle')}
             subtitle={t('home.gamesSubtitle')}
@@ -780,7 +718,7 @@ export function HomeView({
       <section id="how" className="scroll-mt-24 border-b border-line/60 py-9 lg:py-14">
         <div className="space-y-5">
           <SectionHeading
-            index="05"
+            index="04"
             eyebrow={t('section.how')}
             title={t('landing.howSubtitle')}
           />
@@ -829,7 +767,7 @@ export function HomeView({
         <section className="border-b border-line/60 py-9 lg:py-14">
           <div className="space-y-5">
             <SectionHeading
-              index="06"
+              index="05"
               eyebrow={t('landing.recapTag')}
               title={t('landing.recentEpisodes')}
               action={(
@@ -884,7 +822,7 @@ export function HomeView({
       <section className="border-b border-line/60 py-9 lg:py-12">
         <div className="space-y-5">
           <SectionHeading
-            index="07"
+            index="06"
             eyebrow={t('home.safetyEyebrow')}
             title={t('home.safetyTitle')}
             subtitle={t('home.safetyBody')}

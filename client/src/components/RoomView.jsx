@@ -443,6 +443,14 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         className="relative shrink-0 overflow-hidden border-b border-white/10 p-3 sm:p-3.5 lg:p-4"
         style={{ background: room.theme?.backdrop_gradient || 'linear-gradient(135deg,#1e1b4b,#4c1d95)' }}
       >
+        {room.theme?.background_url ? (
+          <img
+            src={room.theme.background_url}
+            alt=""
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-45"
+            onError={(event) => { event.currentTarget.style.display = 'none'; }}
+          />
+        ) : null}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#08060d]/25 via-[#08060d]/55 to-[#08060d]/90" aria-hidden="true" />
         <div className="relative flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -523,7 +531,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               />
             ))}
             <span className="ml-1 text-[10px] font-semibold text-white/70">
-              {room.seats.filter((seat) => seat.occupant_type !== 'empty').length}/6
+              {room.seats.filter((seat) => seat.occupant_type !== 'empty').length}/{room.seat_capacity || 6}
             </span>
           </div>
           <button
@@ -613,6 +621,11 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                         <Crown className="h-2.5 w-2.5" />
                       </span>
                     )}
+                    {String(avatar || '').startsWith('/generated/') && !isSeatMaster ? (
+                      <span className="absolute -right-1 -top-1 rounded-full border border-cyan-200/50 bg-cyan-500 px-1 py-px text-[7px] font-extrabold leading-none text-black shadow" title="AI-generated character portrait">
+                        AI
+                      </span>
+                    ) : null}
                     {Boolean(seat.is_muted) && (
                       <span className="absolute -left-1 -bottom-0.5 rounded-full bg-rose-600 p-0.5 text-white shadow">
                         <MicOff className="h-2.5 w-2.5" />

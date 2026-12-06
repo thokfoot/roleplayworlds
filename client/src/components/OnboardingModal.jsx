@@ -61,9 +61,9 @@ const MODES = [
   },
   {
     id: 'owner',
-    title: "I'm a Group Owner",
-    copy: 'Create your own community, invite people, host conversations and manage your group.',
-    cta: 'Start a community',
+    title: "I'm a Story Master",
+    copy: 'Host themed chat rooms, choose a world and a cast, and run sessions on your schedule.',
+    cta: 'Open the Studio',
     image: '/worlds/office-overtime.jpg',
     Icon: Crown
   }
@@ -188,7 +188,7 @@ export function OnboardingModal({
         <div className="max-h-[88vh] overflow-y-auto p-5 sm:p-7">
           <p className="rw-eyebrow">
             <span className="rw-eyebrow-rule" aria-hidden="true" />
-            {isOwner ? 'Your community space' : step === 1 ? 'Step 1 of 2' : 'Step 2 of 2'}
+            {isOwner ? 'Host a themed room' : step === 1 ? 'Step 1 of 2' : 'Step 2 of 2'}
           </p>
           <h2 id="onboarding-title" className="rw-display mt-2 text-2xl text-ivory sm:text-3xl">
             {step === 1

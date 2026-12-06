@@ -57,9 +57,16 @@ export function createCharacterRoutes(db, { requireAuth }) {
     const personality = String(req.body.personality ?? existing.personality).trim().slice(0, 100);
     const requestedAvatar = String(req.body.avatar_url || existing.avatar_url).trim();
     const avatarUrl = requestedAvatar.includes('/api/auth/profile-image/') ? existing.avatar_url : requestedAvatar;
+    // AI portraits are generated files under /generated/avatars. A character
+    // may switch back to curated art, but a real person's profile photo is
+    // never copied onto a character (the branch above keeps the existing one).
+    const isAiAvatar = avatarUrl.startsWith('/generated/avatars/');
+    const aiFlag = avatarUrl === existing.avatar_url
+      ? Number(existing.avatar_ai_generated || 0)
+      : (isAiAvatar ? 1 : 0);
 
-    db.prepare('UPDATE characters SET name = ?, bio = ?, personality = ?, avatar_url = ? WHERE id = ?')
-      .run(name, bio, personality, avatarUrl, charId);
+    db.prepare('UPDATE characters SET name = ?, bio = ?, personality = ?, avatar_url = ?, avatar_ai_generated = ? WHERE id = ?')
+      .run(name, bio, personality, avatarUrl, aiFlag, charId);
 
     const updated = db.prepare('SELECT * FROM characters WHERE id = ?').get(charId);
     return res.json({

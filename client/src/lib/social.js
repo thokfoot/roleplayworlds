@@ -18,7 +18,11 @@ export const COMMUNITY_CATEGORIES = [
   { slug: 'art', label: 'Art & Photography' },
   { slug: 'languages', label: 'Languages & Culture' },
   { slug: 'education', label: 'Education' },
-  { slug: 'lifestyle', label: 'Lifestyle & Hobbies' }
+  { slug: 'lifestyle', label: 'Lifestyle & Hobbies' },
+  { slug: 'gardening', label: 'Gardening' },
+  { slug: 'wellness', label: 'Health & Wellness' },
+  { slug: 'gaming', label: 'Games & Play' },
+  { slug: 'friendship', label: 'Friendship & Companionship' }
 ];
 
 export const INTERESTS = [

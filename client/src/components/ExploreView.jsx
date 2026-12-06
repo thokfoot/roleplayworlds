@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, Clock, Languages, Plus, Search, SlidersHorizontal, Sparkles, Users } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
-import { getWorldArtUrl } from '../lib/art';
+import { genreLabel } from '../lib/genres.js';
 import {
-  ALL_LANGUAGES, availableLanguages, categoryOptions, filterWorlds, languageLabel
+  ALL_LANGUAGES, availableLanguages, filterWorlds, languageLabel
 } from '../lib/discoveryFilters';
 import { EmptyState, PageHeader } from './ui';
 
@@ -26,11 +26,21 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
     return map;
   }, [rooms]);
 
-  const categories = useMemo(() => categoryOptions(themes, (theme) => theme.category), [themes]);
+  const genresInUse = useMemo(() => {
+    const counts = new Map();
+    for (const theme of themes) {
+      const slug = theme.genre || 'general';
+      counts.set(slug, (counts.get(slug) || 0) + 1);
+    }
+    return [...counts.entries()]
+      .map(([slug, count]) => ({ slug, label: genreLabel(slug), count }))
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  }, [themes]);
   const languages = useMemo(() => availableLanguages(themes, (theme) => theme.language_code), [themes]);
 
   const filtered = useMemo(
-    () => filterWorlds(themes, { query, category, language })
+    () => filterWorlds(themes, { query, category: 'All', language })
+      .filter((theme) => category === 'All' || (theme.genre || 'general') === category)
       .filter((theme) => !liveOnly || liveBySlug.has(theme.slug)),
     [themes, category, query, language, liveOnly, liveBySlug]
   );
@@ -87,22 +97,31 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
 
   const categoryList = (
     <div className="space-y-1">
-      {categories.map((cat) => {
-        const active = category === cat;
+      <button
+        type="button"
+        aria-pressed={category === 'All'}
+        onClick={() => setCategory('All')}
+        className={`flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-[13px] font-semibold transition ${
+          category === 'All' ? 'bg-white/[0.07] text-ivory shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]' : 'text-slate-300 hover:bg-white/[0.035] hover:text-slate-200'
+        }`}
+      >
+        <span className="truncate">{t('rooms.filterAll')}</span>
+        <span className={`text-[11px] font-bold ${category === 'All' ? 'text-fuchsia-300' : 'text-slate-500'}`}>{themes.length}</span>
+      </button>
+      {genresInUse.map(({ slug, label, count }) => {
+        const active = category === slug;
         return (
           <button
-            key={cat}
+            key={slug}
             type="button"
             aria-pressed={active}
-            onClick={() => setCategory(cat)}
+            onClick={() => setCategory(slug)}
             className={`flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-[13px] font-semibold transition ${
               active ? 'bg-white/[0.07] text-ivory shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]' : 'text-slate-300 hover:bg-white/[0.035] hover:text-slate-200'
             }`}
           >
-            <span className="truncate">{cat === 'All' ? t('rooms.filterAll') : cat}</span>
-            <span className={`text-[11px] font-bold ${active ? 'text-fuchsia-300' : 'text-slate-500'}`}>
-              {cat === 'All' ? themes.length : themes.filter((th) => th.category === cat).length}
-            </span>
+            <span className="truncate">{label}</span>
+            <span className={`text-[11px] font-bold ${active ? 'text-fuchsia-300' : 'text-slate-500'}`}>{count}</span>
           </button>
         );
       })}
@@ -144,15 +163,12 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
       <div className="mb-5 space-y-3 lg:hidden">
         {searchField}
         <div className="no-scrollbar -mr-4 flex items-center gap-2 overflow-x-auto pb-1 pr-4">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              aria-pressed={category === cat}
-              onClick={() => setCategory(cat)}
-              className="rw-chip"
-            >
-              {cat === 'All' ? t('rooms.filterAll') : cat}
+          <button type="button" aria-pressed={category === 'All'} onClick={() => setCategory('All')} className="rw-chip">
+            {t('rooms.filterAll')}
+          </button>
+          {genresInUse.map(({ slug, label }) => (
+            <button key={slug} type="button" aria-pressed={category === slug} onClick={() => setCategory(slug)} className="rw-chip">
+              {label}
             </button>
           ))}
           <button
@@ -252,7 +268,7 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
                     <span className="rw-sheen relative block aspect-[16/10] w-full overflow-hidden" style={{ background: theme.backdrop_gradient }}>
                       {theme.slug ? (
                         <img
-                          src={getWorldArtUrl(theme.slug)}
+                          src={theme.thumbnail_url || '/worlds/fallback.svg'}
                           alt=""
                           loading="lazy"
                           onError={(e) => { e.currentTarget.style.display = 'none'; }}
@@ -262,7 +278,7 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
                       <span className="absolute inset-0 bg-gradient-to-t from-[#0f0b1a] via-transparent to-transparent" />
                       <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-fuchsia-100 backdrop-blur-md">
                         <Sparkles className="h-3 w-3" aria-hidden="true" />
-                        {theme.category}
+                        {genreLabel(theme.genre || 'general')}
                       </span>
                       {live ? (
                         <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-300/45 bg-emerald-600/35 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white backdrop-blur-md">

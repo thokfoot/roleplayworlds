@@ -26,7 +26,7 @@ export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme
           {theme.slug && (
             <>
               <img
-                src={getWorldArtUrl(theme.slug)}
+                src={theme.thumbnail_url || getWorldArtUrl(theme.slug)}
                 alt={theme.title}
                 onError={(e) => { e.currentTarget.style.display = 'none'; }}
                 className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55"

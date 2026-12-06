@@ -7,6 +7,7 @@ import { apiFetch, connectSessionSocket, resolveMediaUrl } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { ageBandLabel, categoryLabel, SESSION_FORMATS } from '../lib/social';
 import { ReportModal } from './ReportModal';
+import { CommunityChat } from './community/CommunityChat';
 import { PageHeader } from './ui';
 
 const FORMAT_LABELS = {
@@ -52,7 +53,7 @@ function SessionCard({ session, onOpen, disabledReason }) {
   );
 }
 
-export function CommunityView({ communityId, currentUser, onBack, onRequireAuth, onToast }) {
+export function CommunityView({ communityId, currentUser, onBack, onRequireAuth, onToast, onManageCommunity }) {
   const { t, formatDateTime } = useI18n();
   const [data, setData] = useState(null);
   const [status, setStatus] = useState('loading');
@@ -66,11 +67,6 @@ export function CommunityView({ communityId, currentUser, onBack, onRequireAuth,
   const [activity, setActivity] = useState(null);
   const [busy, setBusy] = useState('');
   const [reportTarget, setReportTarget] = useState(null);
-  const [channels, setChannels] = useState([]);
-  const [activeChannelId, setActiveChannelId] = useState(null);
-  const [chatMessages, setChatMessages] = useState([]);
-  const [chatDraft, setChatDraft] = useState('');
-  const [chatSending, setChatSending] = useState(false);
   const [moderation, setModeration] = useState([]);
   const [schedule, setSchedule] = useState({ title: '', format: 'discussion', duration_minutes: 60, scheduled_for: '' });
   const [inviteName, setInviteName] = useState('');
@@ -127,60 +123,6 @@ export function CommunityView({ communityId, currentUser, onBack, onRequireAuth,
       socketRef.current = null;
     };
   }, [activeSession?.id, isMember, load, onToast, t]);
-
-  // The community keeps one persistent chat channel, independent of sessions.
-  useEffect(() => {
-    if (!isMember) {
-      setChannels([]);
-      setActiveChannelId(null);
-      setChatMessages([]);
-      return undefined;
-    }
-    let cancelled = false;
-    apiFetch(`/api/communities/${communityId}/channels`)
-      .then((res) => {
-        if (cancelled) return;
-        const list = res.channels || [];
-        setChannels(list);
-        setActiveChannelId((current) => current
-          || list.find((channel) => channel.kind === 'general')?.id
-          || list[0]?.id
-          || null);
-      })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, [communityId, isMember]);
-
-  // Poll for new messages so a slow connection still catches up; messages are
-  // appended by id and never duplicated.
-  useEffect(() => {
-    if (!activeChannelId || !isMember) return undefined;
-    let cancelled = false;
-    let timer = null;
-    let lastId = 0;
-    setChatMessages([]);
-
-    async function pull() {
-      try {
-        const res = await apiFetch(`/api/communities/channels/${activeChannelId}/messages?after=${lastId}`);
-        if (cancelled) return;
-        const incoming = res.messages || [];
-        if (incoming.length) {
-          lastId = incoming[incoming.length - 1].id;
-          setChatMessages((current) => {
-            const seen = new Set(current.map((message) => message.id));
-            return [...current, ...incoming.filter((message) => !seen.has(message.id))];
-          });
-        }
-      } catch {
-        // A failed poll is retried on the next tick.
-      }
-      if (!cancelled) timer = setTimeout(pull, 5000);
-    }
-
-    pull();
-    return () => { cancelled = true; clearTimeout(timer); };
-  }, [activeChannelId, isMember]);
 
   useEffect(() => {
     if (!canManage) { setModeration([]); return undefined; }
@@ -266,26 +208,6 @@ export function CommunityView({ communityId, currentUser, onBack, onRequireAuth,
       onToast?.(err.message);
     } finally {
       setSending(false);
-    }
-  }
-
-  async function handleChatSend(e) {
-    e.preventDefault();
-    if (!chatDraft.trim() || !activeChannelId) return;
-    setChatSending(true);
-    try {
-      const res = await apiFetch(`/api/communities/channels/${activeChannelId}/messages`, {
-        method: 'POST',
-        body: JSON.stringify({ content: chatDraft.trim() })
-      });
-      setChatDraft('');
-      setChatMessages((current) => (
-        current.some((message) => message.id === res.message.id) ? current : [...current, res.message]
-      ));
-    } catch (err) {
-      onToast?.(err.message);
-    } finally {
-      setChatSending(false);
     }
   }
 
@@ -386,6 +308,17 @@ export function CommunityView({ communityId, currentUser, onBack, onRequireAuth,
           </button>
         ) : null}
 
+        {canManage ? (
+          <button
+            type="button"
+            onClick={() => onManageCommunity?.(community.id)}
+            className="rw-btn rw-btn-quiet min-h-8 px-2.5 text-[11px]"
+          >
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            {t('ownerDash.openDashboard')}
+          </button>
+        ) : null}
+
         <span className="ml-auto flex flex-wrap items-center gap-2">
           {community.membership_status === 'active' ? (
             <>
@@ -422,8 +355,8 @@ export function CommunityView({ communityId, currentUser, onBack, onRequireAuth,
           </button>
         </div>
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr] lg:items-start">
-          <div className="space-y-5">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-start">
+          <div className="min-w-0 space-y-5">
             {community.rules ? (
               <section className="rw-card space-y-2 p-5">
                 <h2 className="text-sm font-bold text-ivory">{t('communities.rulesTitle')}</h2>
@@ -432,80 +365,47 @@ export function CommunityView({ communityId, currentUser, onBack, onRequireAuth,
             ) : null}
 
             {isMember ? (
-              <section className="rw-card overflow-hidden">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 p-4">
-                  <h2 className="flex items-center gap-2 text-sm font-bold text-ivory">
-                    <MessageSquare className="h-4 w-4 text-fuchsia-300" aria-hidden="true" />
-                    {t('communities.chatTitle')}
-                  </h2>
-                  <span className="text-[10px] text-slate-400">{t('communities.chatSubtitle')}</span>
-                </div>
-
-                <div className="max-h-80 space-y-2 overflow-y-auto p-4">
-                  {chatMessages.length === 0 ? (
-                    <p className="py-6 text-center text-xs text-slate-400">{t('communities.chatEmpty')}</p>
-                  ) : (
-                    chatMessages.map((message) => (
-                      <div
-                        key={message.id}
-                        className={`flex items-start gap-2 ${message.sender_user_id === currentUser?.id ? 'flex-row-reverse text-right' : ''}`}
-                      >
-                        <img
-                          src={resolveMediaUrl(message.sender_avatar_snapshot)}
-                          alt=""
-                          className="mt-0.5 h-7 w-7 shrink-0 rounded-full bg-slate-800 object-cover ring-1 ring-white/15"
-                        />
-                        <div className="min-w-0 max-w-[85%] rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3 py-2">
-                          <div className="text-[10px] font-bold uppercase tracking-[0.1em] text-fuchsia-300">
-                            {message.sender_name_snapshot}
-                          </div>
-                          <p className="mt-0.5 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-slate-200">
-                            {message.masked_content}
-                          </p>
-                        </div>
-                        {message.sender_user_id !== currentUser?.id ? (
-                          <button
-                            type="button"
-                            onClick={() => setReportTarget({
-                              entityType: 'community_message',
-                              entityId: message.id,
-                              label: message.sender_name_snapshot,
-                              previewText: message.masked_content
-                            })}
-                            aria-label={t('communities.reportMessage')}
-                            title={t('communities.reportMessage')}
-                            className="mt-1 shrink-0 rounded-full p-1.5 text-slate-500 transition hover:bg-rose-500/15 hover:text-rose-300"
-                          >
-                            <Flag className="h-3 w-3" aria-hidden="true" />
-                          </button>
-                        ) : null}
-                      </div>
-                    ))
-                  )}
-                </div>
-
-                <form onSubmit={handleChatSend} className="flex items-center gap-2 border-t border-line/70 p-3">
-                  <label className="min-w-0 flex-1">
-                    <span className="sr-only">{t('communities.chatPlaceholder')}</span>
-                    <input
-                      value={chatDraft}
-                      onChange={(e) => setChatDraft(e.target.value)}
-                      maxLength={500}
-                      placeholder={t('communities.chatPlaceholder')}
-                      className="rw-field min-h-11 w-full rounded-full px-4 text-[13px]"
-                    />
-                  </label>
-                  <button
-                    type="submit"
-                    disabled={chatSending || !chatDraft.trim()}
-                    className="rw-btn rw-btn-primary min-h-11 min-w-11 shrink-0 p-0"
-                    aria-label={t('communities.send')}
-                  >
-                    <Send className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </form>
-              </section>
+              <CommunityChat
+                communityId={communityId}
+                currentUser={currentUser}
+                canManage={canManage}
+                onToast={onToast}
+                onReportMessage={(message) => setReportTarget({
+                  entityType: 'community_message',
+                  entityId: message.id,
+                  label: message.sender_name_snapshot,
+                  previewText: message.masked_content
+                })}
+              />
             ) : null}
+
+            <section className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="rw-display text-[1.5rem] text-ivory">{t('events.title')}</h2>
+                <span className="text-[11px] text-slate-400">{t('events.count', { count: (data.events || []).length })}</span>
+              </div>
+              {(data.events || []).length === 0 ? (
+                <p className="rw-card-inset p-6 text-center text-xs text-slate-300">{t('events.empty')}</p>
+              ) : (
+                <div className="space-y-2.5">
+                  {(data.events || []).map((event) => (
+                    <article key={event.id} className="rw-card flex flex-col gap-1.5 p-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-cyan-200">{t(`events.kind_${event.kind}`)}</p>
+                        <h3 className="rw-display mt-0.5 text-[1.15rem] leading-tight text-ivory">{event.title}</h3>
+                        <p className="mt-0.5 text-[11px] text-slate-400">
+                          {formatDateTime(event.starts_at)}
+                          {event.location ? ` · ${event.location}` : ''}
+                        </p>
+                      </div>
+                      <span className="rw-badge shrink-0 border border-cyan-400/25 bg-cyan-500/10 text-cyan-200">
+                        {event.status === 'live' ? t('events.live') : t('events.scheduled')}
+                      </span>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
 
             <section className="space-y-3">
               <div className="flex items-center justify-between gap-2">
@@ -673,7 +573,7 @@ export function CommunityView({ communityId, currentUser, onBack, onRequireAuth,
             ) : null}
           </div>
 
-          <div className="space-y-5">
+          <div className="min-w-0 space-y-5">
             {canManage ? (
               <section className="rw-card space-y-3 p-5">
                 <h2 className="flex items-center gap-2 text-sm font-bold text-ivory">

@@ -2,14 +2,45 @@
 
 **Last updated:** 2026-12-05
 **Branch:** `thokfoot-batch-1-security-concurrency`
-**Latest feature slice:** `da178e8` — *feat: add age-banded communities, persistent chat, and role switching*
-**Working tree:** clean · **6 commits ahead of `origin`, not pushed**
+**Latest feature slice:** uncommitted *permanent communities, channels, events and owner tools* pass
+**Working tree:** modified · **6 commits ahead of `origin`, not pushed**
 
 This is the running handoff. It records what was done, why, what was actually
 verified, and the exact next steps, so the next session can start without
 re-reading the whole history. Read `docs/PHASE0_AUDIT.md` for the gap analysis
 against the product spec, and `docs/PLATFORM_EXPANSION.md` for the earlier
 Phase 1–5 social layer.
+
+### Update 2026-12-05 — permanent-community pass (uncommitted)
+
+Migration **v9** separates the community from the session: new `join_policy`,
+`cover_key`, `archived_at`, `last_activity_at`; channel description/active/
+read-only/default flags; reactions, per-channel reads, mutes; and
+`community_events` with a nullable `session_id` that is set to NULL if a session
+is removed. Private communities are backfilled to approval. There is no delete
+path for a community, only `archived_at`.
+
+Server: `communityRoutes.js` gained `GET /mine`, `GET /events/upcoming`,
+owner-only channel CRUD (12 active-channel cap), read markers, paginated and
+searchable channel history, message edit/soft delete/pin/reactions, community
+and channel mute, event create/edit/cancel, and the moderation queue. Join now
+returns `active` for open/invite and `pending` only for approval. Tests:
+`communityLifecycle.test.js` (6) added; `platformExtras.test.js` expects v1–9;
+**82/82 pass, exit 0**.
+
+Client: new `CommunityChat`, `MyCommunitiesView`, `OwnerDashboardView` and
+`CreateCommunityWizard`; `CommunityView` embeds persistent chat plus events and
+host tools; discover cards show real counts, language and join policy; home has
+your communities and upcoming events; desktop top nav is Home / Discover /
+My Communities / Story Worlds / Live Activities with notifications and an
+account menu, mobile bottom nav is Home / Discover / My Communities /
+Activities / My Space. Build passes (exit 0, chunk-size warning only).
+
+Docs: `docs/COMMUNITY_PLATFORM.md` records the model, permissions, API and
+pending items; `docs/wireframes.html` now has frames 15–23; ten screenshots in
+`docs/screenshots/`. A mobile chat overflow found during the seeded run was
+fixed with `min-w-0` grid columns. Not verified: realtime (chat polls every 6 s),
+live sessions in the browser, screen readers, high contrast.
 
 ---
 
