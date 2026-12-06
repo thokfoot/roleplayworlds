@@ -7,8 +7,9 @@ import os from 'node:os';
 import { getDb, createUserWithStarterCharacter } from '../src/db.js';
 import { createApp } from '../src/app.js';
 import { signToken } from '../src/auth.js';
-import { GENRES } from '../src/taxonomy.js';
+import { PRIMARY_GENRES } from '../src/taxonomy.js';
 import { buildVisualPrompt, resolveThemeVisuals } from '../src/themeVisuals.js';
+import { ROLEPLAY_THEMES } from '../src/roleplayThemes.js';
 
 function startTestServer() {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rw-room-first-'));
@@ -71,7 +72,7 @@ async function createTheme(baseUrl, token, overrides = {}) {
   });
 }
 
-test('Catalogue exposes multiple genres, each with room-capable themes', async () => {
+test('Catalogue exposes exactly two primary genres and a bounded roleplay catalogue', async () => {
   const srv = await startTestServer();
   try {
     const first = makeMaster(srv.db, '9200000101', 'master_mira');
@@ -96,10 +97,20 @@ test('Catalogue exposes multiple genres, each with room-capable themes', async (
 
     const catalogue = await api(srv.baseUrl, '/api/themes');
     assert.equal(catalogue.status, 200);
-    assert.equal(catalogue.data.genres.length, GENRES.length);
-    const genres = new Set(catalogue.data.themes.map((theme) => theme.genre));
-    assert.ok(genres.has('horror'));
-    assert.ok(genres.has('sci-fi'));
+    assert.deepEqual(
+      catalogue.data.primary_genres.map((genre) => genre.slug),
+      PRIMARY_GENRES.map((genre) => genre.slug)
+    );
+    assert.equal(catalogue.data.primary_genres.length, 2);
+    assert.ok(catalogue.data.themes.length > 0);
+    assert.equal(catalogue.data.themes.length, ROLEPLAY_THEMES.length);
+    assert.ok(catalogue.data.themes.length <= 20);
+    assert.ok(catalogue.data.themes.every((theme) => theme.primary_genre === 'roleplay'));
+    assert.ok(catalogue.data.subgenres.some((subgenre) => subgenre.slug === 'horror'));
+    assert.ok(
+      !catalogue.data.themes.some((theme) => theme.id === horror.data.theme.id),
+      'a Master-made theme stays out of the curated catalogue'
+    );
     assert.ok(catalogue.data.themes.every((theme) => theme.thumbnail_url && theme.background_url));
   } finally {
     await srv.close();
@@ -140,10 +151,14 @@ test('A closed room leaves the live list while its theme stays reusable', async 
     const afterIds = afterClose.data.rooms.filter((room) => room.theme_id === themeId).map((room) => room.id);
     assert.deepEqual(afterIds, [roomB.data.room.id]);
 
-    const themes = await api(srv.baseUrl, '/api/themes');
-    const stillThere = themes.data.themes.find((item) => item.id === themeId);
+    // The theme itself is kept (never deleted) even though a Master-made theme
+    // is not part of the curated public catalogue.
+    const stillThere = srv.db.prepare('SELECT * FROM themes WHERE id = ?').get(themeId);
     assert.ok(stillThere);
-    assert.equal(stillThere.genre, 'mystery');
+    assert.equal(stillThere.subgenre, 'mystery');
+    assert.equal(stillThere.is_listed, 0);
+    const themes = await api(srv.baseUrl, '/api/themes');
+    assert.ok(!themes.data.themes.some((item) => item.id === themeId));
   } finally {
     await srv.close();
   }

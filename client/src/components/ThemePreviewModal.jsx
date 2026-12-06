@@ -86,12 +86,18 @@ export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme
                 >
                   <img
                     src={r.avatar}
-                    alt={r.role}
-                    className="h-11 w-11 rounded-full bg-slate-800 border border-white/15"
+                    alt={r.name || r.role}
+                    className="h-12 w-12 rounded-full bg-slate-800 border border-white/15 object-cover"
                   />
-                  <span className="mt-1.5 font-medium text-white text-[11px] leading-tight">
-                    {r.role}
+                  <span className="mt-1.5 font-semibold text-white text-[11px] leading-tight">
+                    {r.name || r.role}
                   </span>
+                  {r.role ? (
+                    <span className="text-[9px] uppercase tracking-[0.1em] text-fuchsia-200/80">{r.role}</span>
+                  ) : null}
+                  {r.description ? (
+                    <span className="mt-1 text-[10px] leading-snug text-slate-300 line-clamp-3">{r.description}</span>
+                  ) : null}
                 </div>
               ))}
             </div>

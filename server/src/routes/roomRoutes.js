@@ -68,9 +68,12 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
             slug: theme.slug,
             title: theme.title,
             category: theme.category,
-            genre: theme.genre || 'general',
-            thumbnail_url: resolveThemeVisuals(theme).thumbnail_url,
-            background_url: resolveThemeVisuals(theme).background_url,
+            genre: theme.subgenre || theme.genre || '',
+            subgenre: theme.subgenre || theme.genre || '',
+            primary_genre: theme.primary_genre || 'roleplay',
+            is_system: Boolean(theme.is_system),
+            thumbnail_url: theme.is_system ? '' : resolveThemeVisuals(theme).thumbnail_url,
+            background_url: theme.is_system ? '' : resolveThemeVisuals(theme).background_url,
             language_code: theme.language_code ?? null,
             backdrop_gradient: theme.backdrop_gradient,
             ambient_label: theme.ambient_label,
@@ -101,7 +104,12 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
   router.get('/', optionalAuth, (req, res) => {
     expireElapsedRooms(db, broadcastToRoom);
     const statusFilter = req.query.status === 'ended' ? 'ended' : 'live';
-    const rooms = db.prepare('SELECT * FROM rooms WHERE status = ? ORDER BY id DESC LIMIT 40').all(statusFilter);
+    const genreFilter = ['discussion', 'roleplay'].includes(String(req.query.primary_genre || ''))
+      ? String(req.query.primary_genre)
+      : '';
+    const rooms = genreFilter
+      ? db.prepare('SELECT * FROM rooms WHERE status = ? AND primary_genre = ? ORDER BY id DESC LIMIT 40').all(statusFilter, genreFilter)
+      : db.prepare('SELECT * FROM rooms WHERE status = ? ORDER BY id DESC LIMIT 40').all(statusFilter);
     return res.json({ rooms: rooms.map(getRoomSummary) });
   });
 
@@ -115,10 +123,25 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       });
     }
 
-    const themeId = Number(req.body.theme_id);
-    const theme = db.prepare('SELECT * FROM themes WHERE id = ?').get(themeId);
-    if (!theme) {
-      return res.status(400).json({ error: 'Valid theme_id is required.' });
+    // Two primary genres. Discussion is Master-defined: no theme, no casting.
+    // Roleplay always opens inside one of the curated story worlds.
+    const primaryGenre = req.body.primary_genre === 'discussion' ? 'discussion' : 'roleplay';
+    const requestedTopic = String(req.body.topic || '').trim().slice(0, 250);
+    let theme;
+    if (primaryGenre === 'discussion') {
+      theme = db.prepare("SELECT * FROM themes WHERE slug = 'discussion' AND is_system = 1").get();
+      if (!theme) {
+        return res.status(500).json({ error: 'Discussion rooms are not configured on this server.' });
+      }
+      if (!requestedTopic) {
+        return res.status(400).json({ error: 'A Discussion room needs a topic.' });
+      }
+    } else {
+      const themeId = Number(req.body.theme_id);
+      theme = db.prepare('SELECT * FROM themes WHERE id = ? AND is_system = 0').get(themeId);
+      if (!theme) {
+        return res.status(400).json({ error: 'Valid theme_id is required for a Roleplay room.' });
+      }
     }
 
     const duration = Number(req.body.duration_minutes);
@@ -126,8 +149,9 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       return res.status(400).json({ error: 'Duration must be 20, 30, or 40 minutes.' });
     }
 
-    const title = String(req.body.title || theme.title).trim().slice(0, 80);
-    const topic = String(req.body.topic || '').trim().slice(0, 250);
+    const fallbackTitle = primaryGenre === 'discussion' ? requestedTopic.slice(0, 80) : theme.title;
+    const title = String(req.body.title || fallbackTitle).trim().slice(0, 80);
+    const topic = requestedTopic;
     const description = String(req.body.description || topic || theme.description).trim().slice(0, 250);
     const castPrice = Math.max(0, Math.min(999, Number(req.body.cast_price_inr ?? 49)));
     const spectatorPrice = Math.max(0, Math.min(499, Number(req.body.spectator_price_inr ?? 19)));
@@ -162,20 +186,23 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     // a story with no confirmed language leaves the room language unknown (NULL).
     const roomLanguageCode = requestedLanguageCode ?? theme.language_code ?? null;
 
-    const themeRoles = JSON.parse(theme.roles_json || '[]');
-    const customRoles = Array.isArray(req.body.roles) && req.body.roles.length === 5 ? req.body.roles : themeRoles;
-    if (customRoles.length !== 5) {
-      return res.status(400).json({ error: 'Exactly 5 unique participant roles are required.' });
-    }
-    const resolvedRoles = customRoles.map((role, idx) => ({
-      name: typeof role === 'string'
-        ? role.trim()
-        : String(role?.role || `Role ${idx + 1}`).trim(),
-      avatar: typeof role === 'object' && role ? role.avatar : ''
-    }));
-    const normalizedRoleNames = resolvedRoles.map((role) => role.name.toLowerCase());
-    if (resolvedRoles.some((role) => !role.name) || new Set(normalizedRoleNames).size !== 5) {
-      return res.status(400).json({ error: 'Exactly 5 unique participant roles are required.' });
+    let resolvedRoles = [];
+    if (primaryGenre === 'roleplay') {
+      const themeRoles = JSON.parse(theme.roles_json || '[]');
+      const customRoles = Array.isArray(req.body.roles) && req.body.roles.length === 5 ? req.body.roles : themeRoles;
+      if (customRoles.length !== 5) {
+        return res.status(400).json({ error: 'Exactly 5 unique participant roles are required.' });
+      }
+      resolvedRoles = customRoles.map((role, idx) => ({
+        name: typeof role === 'string'
+          ? role.trim()
+          : String(role?.name || role?.role || `Role ${idx + 1}`).trim(),
+        avatar: typeof role === 'object' && role ? role.avatar : ''
+      }));
+      const normalizedRoleNames = resolvedRoles.map((role) => role.name.toLowerCase());
+      if (resolvedRoles.some((role) => !role.name) || new Set(normalizedRoleNames).size !== 5) {
+        return res.status(400).json({ error: 'Exactly 5 unique participant roles are required.' });
+      }
     }
 
     const masterChar = db.prepare('SELECT * FROM characters WHERE user_id = ? ORDER BY id ASC LIMIT 1').get(req.user.id);
@@ -191,9 +218,9 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       db.exec('BEGIN IMMEDIATE');
       transactionStarted = true;
       const info = db.prepare(`
-        INSERT INTO rooms (code, master_user_id, theme_id, language_code, title, description, duration_minutes, cast_price_inr, spectator_price_inr, spectator_access, active_scene_mood, status, ends_at, room_type, capacity, scheduled_start_at, topic)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'live', ?, ?, ?, ?, ?)
-      `).run(code, req.user.id, theme.id, roomLanguageCode, title, description, duration, castPrice, spectatorPrice, spectatorAccess, theme.ambient_label, endsAt, roomType, capacity, scheduledStartAt, topic);
+        INSERT INTO rooms (code, master_user_id, theme_id, language_code, title, description, duration_minutes, cast_price_inr, spectator_price_inr, spectator_access, active_scene_mood, status, ends_at, room_type, capacity, scheduled_start_at, topic, primary_genre)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'live', ?, ?, ?, ?, ?, ?)
+      `).run(code, req.user.id, theme.id, roomLanguageCode, title, description, duration, castPrice, spectatorPrice, spectatorAccess, theme.ambient_label || 'Open discussion', endsAt, roomType, capacity, scheduledStartAt, topic, primaryGenre);
       roomId = Number(info.lastInsertRowid);
 
       const insertSeat = db.prepare(`
@@ -229,32 +256,46 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         '/avatars/role-secret-admirer.jpg?v=1',
         '/avatars/role-wildcard-guest.jpg?v=1',
       ];
-      resolvedRoles.forEach(({ name: roleName, avatar: rawAvatar }, idx) => {
-        const roleAvatar = (rawAvatar && !rawAvatar.includes('api.dicebear.com'))
-          ? rawAvatar
-          : roleFallbackPool[idx % roleFallbackPool.length];
-        insertSeat.run(roomId, idx + 2, roleName, roleAvatar, 'empty', null, null, '', '', null);
-      });
+      if (primaryGenre === 'discussion') {
+        // Discussion has no casting: one host plus open guest seats.
+        for (let seat = 2; seat <= capacity; seat += 1) {
+          insertSeat.run(roomId, seat, `Guest ${seat}`, '/avatars/discussion-guest.svg', 'empty', null, null, '', '', null);
+        }
+      } else {
+        resolvedRoles.forEach(({ name: roleName, avatar: rawAvatar }, idx) => {
+          const roleAvatar = (rawAvatar && !rawAvatar.includes('api.dicebear.com'))
+            ? rawAvatar
+            : roleFallbackPool[idx % roleFallbackPool.length];
+          insertSeat.run(roomId, idx + 2, roleName, roleAvatar, 'empty', null, null, '', '', null);
+        });
+      }
 
-      // Opening prompt message from Master
-      db.prepare(`
-        INSERT INTO room_messages (room_id, sender_user_id, sender_character_id, sender_type, character_name_snapshot, character_avatar_snapshot, role_name_snapshot, masked_content, original_content)
-        VALUES (?, ?, ?, 'master', ?, ?, 'Story Master', ?, ?)
-      `).run(
-        roomId,
-        req.user.id,
-        masterChar ? masterChar.id : null,
-        resolvedMasterName,
-        masterChatAvatar,
-        theme.opening_prompt,
-        theme.opening_prompt
-      );
+      // The opening message is the theme's premise, or the Master's own topic
+      // for a Discussion room. Nothing is generated on the Master's behalf.
+      const openingText = primaryGenre === 'discussion' ? topic : theme.opening_prompt;
+      if (openingText) {
+        db.prepare(`
+          INSERT INTO room_messages (room_id, sender_user_id, sender_character_id, sender_type, character_name_snapshot, character_avatar_snapshot, role_name_snapshot, masked_content, original_content)
+          VALUES (?, ?, ?, 'master', ?, ?, 'Story Master', ?, ?)
+        `).run(
+          roomId,
+          req.user.id,
+          masterChar ? masterChar.id : null,
+          resolvedMasterName,
+          masterChatAvatar,
+          openingText,
+          openingText
+        );
+      }
 
       // Notify followers
       const followers = db.prepare('SELECT follower_user_id FROM master_follows WHERE master_user_id = ?').all(req.user.id);
       const insertNotif = db.prepare("INSERT INTO notifications (user_id, kind, title, body) VALUES (?, 'room_start', ?, ?)");
       for (const f of followers) {
-        insertNotif.run(f.follower_user_id, `${req.user.display_name} started a live episode!`, `Join "${title}" (${duration} min) before the 5 cast seats fill up.`);
+        const invite = primaryGenre === 'discussion'
+          ? `Join the discussion "${title}" (${duration} min).`
+          : `Join "${title}" (${duration} min) before the cast seats fill up.`;
+        insertNotif.run(f.follower_user_id, `${req.user.display_name} started a live room!`, invite);
       }
 
       db.exec('COMMIT');

@@ -5,6 +5,7 @@
 // single-shot migration recorded in schema_migrations, so an existing database
 // upgrades exactly once and a failed migration rolls back atomically.
 import { ageFromDob, bandForAge, bandMinAge, normalizeAgeBand } from './ageBands.js';
+import { applyCatalogue } from './catalogueSeeding.js';
 
 export const SCHEMA_MIGRATIONS = [
   {
@@ -533,6 +534,83 @@ export const SCHEMA_MIGRATIONS = [
         CREATE INDEX IF NOT EXISTS idx_telegram_link_tokens_chat
           ON telegram_link_tokens(chat_id);
       `);
+    }
+  },
+  {
+    version: 13,
+    name: 'two-primary-genres-discussion-and-curated-roleplay-catalogue',
+    up: (db) => {
+      // Two primary genres: Discussion (Master-defined topic) and Roleplay (the
+      // curated catalogue). The old genre vocabulary stays as a subgenre tag.
+      // Some legacy installs only carry a partial schema (the version rows can
+      // be ahead of the tables), so each block is applied only when its table is
+      // actually present.
+      const hasTable = (name) => Boolean(
+        db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?").get(name)
+      );
+      const hasThemes = hasTable('themes');
+      const hasRooms = hasTable('rooms');
+      const hasAssets = hasTable('theme_assets');
+      const columnsOf = (table) => new Set(
+        hasTable(table) ? db.prepare(`PRAGMA table_info(${table})`).all().map((column) => column.name) : []
+      );
+      const themeColumns = columnsOf('themes');
+      const roomColumns = columnsOf('rooms');
+      const assetColumns = columnsOf('theme_assets');
+      const addColumn = (table, columns, name, definition) => {
+        if (columns.has(name)) return;
+        db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${definition}`);
+        columns.add(name);
+      };
+
+      if (hasThemes) {
+        addColumn('themes', themeColumns, 'primary_genre', "TEXT NOT NULL DEFAULT 'roleplay'");
+        addColumn('themes', themeColumns, 'subgenre', "TEXT NOT NULL DEFAULT ''");
+        addColumn('themes', themeColumns, 'is_listed', 'INTEGER NOT NULL DEFAULT 1');
+        addColumn('themes', themeColumns, 'is_system', 'INTEGER NOT NULL DEFAULT 0');
+        addColumn('themes', themeColumns, 'sort_order', 'INTEGER NOT NULL DEFAULT 0');
+        addColumn('themes', themeColumns, 'merged_into_theme_id', 'INTEGER REFERENCES themes(id) ON DELETE SET NULL');
+
+        if (themeColumns.has('genre')) {
+          db.exec(`
+            UPDATE themes SET subgenre = CASE
+              WHEN genre IN ('romance','mystery','thriller','drama','horror','fantasy','sci-fi','historical','supernatural','adventure','crime','comedy','sports','travel') THEN genre
+              ELSE ''
+            END
+            WHERE subgenre = '';
+          `);
+        }
+      }
+
+      // Rooms carry their primary genre so discovery never depends on a join and
+      // a Discussion room is a first-class room, not a theme in disguise.
+      if (hasRooms) {
+        addColumn('rooms', roomColumns, 'primary_genre', "TEXT NOT NULL DEFAULT 'roleplay'");
+      }
+
+      // Curated artwork is recorded once and marked as not AI generated, so the
+      // UI can never label a stored illustration as model output.
+      if (hasAssets) {
+        addColumn('theme_assets', assetColumns, 'is_ai_generated', 'INTEGER NOT NULL DEFAULT 0');
+        addColumn('theme_assets', assetColumns, 'width', 'INTEGER NOT NULL DEFAULT 0');
+        addColumn('theme_assets', assetColumns, 'height', 'INTEGER NOT NULL DEFAULT 0');
+      }
+
+      if (hasThemes && hasAssets && themeColumns.has('genre')) {
+        const themeCount = db.prepare('SELECT COUNT(*) AS count FROM themes').get().count;
+        if (themeCount > 0) {
+          // Existing install: hide merged/one-off rows and load the curated twenty.
+          // A fresh database is seeded by applyCatalogue in db.js instead.
+          applyCatalogue(db);
+        }
+      }
+
+      if (hasThemes) {
+        db.exec('CREATE INDEX IF NOT EXISTS idx_themes_listing ON themes(is_listed, primary_genre, sort_order)');
+      }
+      if (hasRooms) {
+        db.exec('CREATE INDEX IF NOT EXISTS idx_rooms_primary_genre ON rooms(primary_genre, status)');
+      }
     }
   }
 ];

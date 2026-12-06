@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { getWorldArtUrl } from '../lib/art';
-import { genreLabel } from '../lib/genres.js';
+import { subgenreLabel } from '../lib/genres.js';
 import {
   ALL_LANGUAGES, DURATION_BANDS, availableLanguages, categoryOptions,
   filterLiveRooms, filterWorlds, languageLabel, languageShort
@@ -168,7 +168,7 @@ function WorldCard({ themeItem, onOpenWorld }) {
         <span className="absolute inset-0 bg-gradient-to-t from-[#0f0b1a] via-transparent to-transparent" />
         <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-fuchsia-100 backdrop-blur-md">
           <Sparkles className="h-3 w-3" aria-hidden="true" />
-          {genreLabel(themeItem.genre || 'general')}
+          {subgenreLabel(themeItem.subgenre || themeItem.genre)}
         </span>
       </span>
 
@@ -263,7 +263,7 @@ export function HomeView({
   const worldCategories = useMemo(() => {
     const seen = new Set();
     for (const theme of themes) {
-      seen.add(genreLabel(theme.genre || 'general'));
+      seen.add(subgenreLabel(theme.subgenre || theme.genre));
     }
     return ['All', ...seen];
   }, [themes]);
@@ -271,7 +271,7 @@ export function HomeView({
 
   const filteredThemes = useMemo(
     () => filterWorlds(themes, { query: worldQuery, category: 'All', language: worldLanguage })
-      .filter((theme) => worldFilter === 'All' || genreLabel(theme.genre || 'general') === worldFilter),
+      .filter((theme) => worldFilter === 'All' || subgenreLabel(theme.subgenre || theme.genre) === worldFilter),
     [themes, worldFilter, worldQuery, worldLanguage]
   );
 

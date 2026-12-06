@@ -5,6 +5,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { config } from './config.js';
 import { ACTIVITY_TEMPLATES, COMMUNITY_CATEGORIES, FEATURE_FLAGS } from './taxonomy.js';
 import { applyMigrations } from './schemaMigrations.js';
+import { applyCatalogue } from './catalogueSeeding.js';
+import { ROLEPLAY_THEMES } from './roleplayThemes.js';
 import { ageFromDob, bandForAge } from './ageBands.js';
 
 let dbInstance = null;
@@ -1009,175 +1011,18 @@ function seedInitialData(db) {
     insertChar.run(3, 'Kabir (Director)', '/avatars/master-kabir.jpg?v=1', 'Controls twists and romantic tension.', 'Witty, intense', '["Verified Creator"]', 12);
   }
 
-  // Seed 16 curated Story Themes
-  const themes = [
-    {
-      slug: 'midnight-train',
-      title: 'Midnight Train: 2nd AC Coupe',
-      category: 'Travel Romance',
-      description: CURATED_CARD_DESCRIPTIONS['midnight-train'],
-      backdrop_gradient: 'linear-gradient(135deg, #1a1033 0%, #3b1d5e 50%, #0f172a 100%)',
-      ambient_label: 'Rain & Train Tracks',
-      roles: [
-        { role: 'Co-Passenger', avatar: '/avatars/role-co-passenger.jpg?v=1' },
-        { role: 'TTE Officer', avatar: '/avatars/role-tte-officer.jpg?v=1' },
-        { role: 'Chaiwala', avatar: '/avatars/role-chaiwala.jpg?v=1' },
-        { role: 'Mystery Stranger', avatar: '/avatars/role-mystery-stranger.jpg?v=1' },
-        { role: 'Runaway Bride/Groom', avatar: '/avatars/role-runaway-bride.jpg?v=1' }
-      ],
-      opening_prompt: 'Raat ke 11:45 baj rahe hain. Bahar tez baarish hai aur coupe ki light achanak flicker karti hai. Seat 4 ke neeche ek sealed lifafa mila hai...',
-      polls: [
-        { question: 'Lifafa abhi kholna chahiye ya TTE ka wait karein?', options: ['Abhi kholo!', 'TTE ko dikhao', 'Chhupa kar rakho'] },
-        { question: 'Agla station aane par kaun utarne ki koshish karega?', options: ['Mystery Stranger', 'Runaway', 'Koi nahi'] },
-        { question: 'Kiska secret sabse pehle reveal ho?', options: ['Co-Passenger', 'TTE Officer', 'Chaiwala'] }
-      ]
-    },
-    {
-      slug: 'late-night-cab',
-      title: 'Late-Night Cab: Highway Shortcut',
-      category: 'Flirty Thriller',
-      description: CURATED_CARD_DESCRIPTIONS['late-night-cab'],
-      backdrop_gradient: 'linear-gradient(135deg, #0f172a 0%, #1e293b 45%, #4c1d95 100%)',
-      ambient_label: 'Night Rain & Lo-fi Radio',
-      roles: [
-        { role: 'Front Seat Co-Rider', avatar: '/avatars/role-cab-corider.jpg?v=1' },
-        { role: 'Charming Driver', avatar: '/avatars/role-cab-driver.jpg?v=1' },
-        { role: 'Ex-Flame', avatar: '/avatars/role-ex-flame.jpg?v=1' },
-        { role: 'Corporate Boss', avatar: '/avatars/role-corporate-boss.jpg?v=1' },
-        { role: 'Backseat Journalist', avatar: '/avatars/role-journalist.jpg?v=1' }
-      ],
-      opening_prompt: 'GPS signal gayab ho gaya hai. Driver ne shortcut liya hai aur car mein purana romantic gaana baj raha hai...',
-      polls: [
-        { question: 'Car dhaba par rokein ya seedha chalti rahe?', options: ['Chai Dhaba stop!', 'Chalti rahe'] },
-        { question: 'Sabse pehle sach kaun bolega?', options: ['Ex-Flame', 'Front Seat Co-Rider', 'Driver'] },
-        { question: 'Music ka mood kya rakhein?', options: ['90s Romantic', 'Suspense Beat', 'Silent Tension'] }
-      ]
-    },
-    {
-      slug: 'office-overtime',
-      title: 'Office Overtime: 11 PM Floor 14',
-      category: 'Bold Romance',
-      description: CURATED_CARD_DESCRIPTIONS['office-overtime'],
-      backdrop_gradient: 'linear-gradient(135deg, #1f122b 0%, #581c45 50%, #111827 100%)',
-      ambient_label: 'City Skyline & Quiet AC',
-      roles: [
-        { role: 'Rival Lead', avatar: '/avatars/role-corporate-boss.jpg?v=1' },
-        { role: 'New Intern', avatar: '/avatars/role-co-passenger.jpg?v=1' },
-        { role: 'HR Whisperer', avatar: '/avatars/role-confidant.jpg?v=1' },
-        { role: 'Tech Genius', avatar: '/avatars/char-inspector-dev.jpg?v=1' },
-        { role: 'Night Security', avatar: '/avatars/role-night-guard.jpg?v=1' }
-      ],
-      opening_prompt: 'Lift lock ho chuki hai aur Floor 14 par sirf coffee machine aur tum log bache ho. Ek presentation file gayab hai...',
-      polls: [
-        { question: 'Coffee break mein truth-or-dare khelein?', options: ['Haan, bilkul!', 'Sirf kaam par focus'] },
-        { question: 'File kisne chhupayi?', options: ['Rival Lead', 'Tech Genius', 'HR Whisperer'] },
-        { question: 'Confession kaun karega?', options: ['Rival Lead', 'New Intern', 'Koi nahi'] }
-      ]
-    },
-    {
-      slug: 'wedding-guest',
-      title: 'Big Fat Wedding: Terrace Afterparty',
-      category: 'Social Drama',
-      description: CURATED_CARD_DESCRIPTIONS['wedding-guest'],
-      backdrop_gradient: 'linear-gradient(135deg, #3b0764 0%, #831843 55%, #451a03 100%)',
-      ambient_label: 'Distant Dhol & Fairy Lights',
-      roles: [
-        { role: 'Dulhe ka Bhai', avatar: '/avatars/role-dulha-bhai.jpg?v=1' },
-        { role: 'Dulhan ki Bestie', avatar: '/avatars/role-bride-bestie.jpg?v=1' },
-        { role: 'Uninvited Ex', avatar: '/avatars/role-ex-flame.jpg?v=1' },
-        { role: 'Wedding Planner', avatar: '/avatars/role-journalist.jpg?v=1' },
-        { role: 'NRI Cousin', avatar: '/avatars/role-wildcard-guest.jpg?v=1' }
-      ],
-      opening_prompt: 'Neeche DJ chal raha hai, par terrace par achanak Uninvited Ex entry maarta hai aur haath mein ek purani photo hai...',
-      polls: [
-        { question: 'Ex ko neeche bhejein ya baat sunein?', options: ['Baat suno!', 'Bahar nikalo'] },
-        { question: 'Terrace par sabse zyada flirting kaun kar raha?', options: ['Dulhe ka Bhai', 'Bride Bestie', 'NRI Cousin'] },
-        { question: 'Shagun lifafa kisne badla?', options: ['Planner', 'Ex', 'Cousin'] }
-      ]
-    },
-    {
-      slug: 'monsoon-cafe',
-      title: 'Monsoon Café: Last Table by Window',
-      category: 'Romantic',
-      description: CURATED_CARD_DESCRIPTIONS['monsoon-cafe'],
-      backdrop_gradient: 'linear-gradient(135deg, #064e3b 0%, #1e293b 55%, #312e81 100%)',
-      ambient_label: 'Coffee Machine & Heavy Rain',
-      roles: [
-        { role: 'Barista Poet', avatar: '/avatars/role-barista.jpg?v=1' },
-        { role: 'Solo Traveller', avatar: '/avatars/char-vikram.jpg?v=1' },
-        { role: 'Heartbroken Artist', avatar: '/avatars/role-artist.jpg?v=1' },
-        { role: 'Blind Date', avatar: '/avatars/role-secret-admirer.jpg?v=1' },
-        { role: 'Old Flame', avatar: '/avatars/role-ex-flame.jpg?v=1' }
-      ],
-      opening_prompt: 'Bahar baarish itni tez hai ki koi ghar nahi ja sakta. Barista ne sabke liye free hot chocolate rakhi hai aur ek game shuru kiya hai...',
-      polls: [
-        { question: 'Table par kaun apna diary page padhega?', options: ['Artist', 'Blind Date', 'Old Flame'] },
-        { question: 'Next song request?', options: ['Soft Acoustic', '90s Bollywood', 'Jazz'] },
-        { question: 'Baarish rukne par kaun saath jayega?', options: ['Blind Date + Traveller', 'Old Flame + Artist'] }
-      ]
-    }
-  ];
-
-  // Add 11 more themes quickly so we launch with 16 rich curated themes
-  const extraThemes = [
-    ['haunted-haveli', 'Haunted Haveli: Room 13', 'Mystery', 'linear-gradient(135deg, #18181b 0%, #450a0a 60%, #09090b 100%)', 'Wind & Creaking Doors'],
-    ['hotel-reception', 'Hotel Reception: Midnight Check-In', 'Bold Romance', 'linear-gradient(135deg, #2e1065 0%, #701a75 55%, #111827 100%)', 'Lobby Piano'],
-    ['college-reunion', 'College Reunion: 5 Years Later', 'Social Drama', 'linear-gradient(135deg, #172554 0%, #4338ca 50%, #1e1b4b 100%)', 'Acoustic Guitar'],
-    ['airport-encounter', 'Airport Lounge: Flight Cancelled', 'Travel Romance', 'linear-gradient(135deg, #0c4a6e 0%, #1e293b 55%, #0f172a 100%)', 'Boarding Announcements'],
-    ['mountain-resort', 'Manali Chalet: Snowed In', 'Romantic', 'linear-gradient(135deg, #1e293b 0%, #0f766e 55%, #312e81 100%)', 'Crackling Fireplace'],
-    ['rainy-bus-stop', 'Last Bus Stop: 10:30 PM', 'Flirty Drama', 'linear-gradient(135deg, #0f172a 0%, #334155 55%, #581c87 100%)', 'Street Rain'],
-    ['rooftop-party', 'Penthouse Rooftop: Truth Hour', 'Social Drama', 'linear-gradient(135deg, #31102f 0%, #9d174d 55%, #111827 100%)', 'Chill House Beat'],
-    ['film-set-backstage', 'Film Set Vanity: Cut & Chemistry', 'Bold Romance', 'linear-gradient(135deg, #422006 0%, #7c2d12 50%, #1c1917 100%)', 'Studio Buzz'],
-    ['bookstore-crush', 'Old Bookstore: Secret Notes', 'Romantic', 'linear-gradient(135deg, #27272a 0%, #78350f 55%, #18181b 100%)', 'Page Turns & Rain'],
-    ['cruise-deck', 'Goa Cruise: Midnight Deck', 'Travel Romance', 'linear-gradient(135deg, #082f49 0%, #1d4ed8 50%, #1e1b4b 100%)', 'Ocean Waves'],
-    ['cozy-homestay', 'Coorg Homestay: Power Cut', 'Mystery', 'linear-gradient(135deg, #14532d 0%, #1e293b 55%, #09090b 100%)', 'Forest Crickets']
-  ];
-
-  for (const [slug, title, category, grad, ambient] of extraThemes) {
-    themes.push({
-      slug,
-      title,
-      category,
-      description: CURATED_CARD_DESCRIPTIONS[slug],
-      backdrop_gradient: grad,
-      ambient_label: ambient,
-      roles: [
-        { role: 'Lead Stranger', avatar: '/avatars/role-lead-stranger.jpg?v=1' },
-        { role: 'Confidant', avatar: '/avatars/role-confidant.jpg?v=1' },
-        { role: 'Troublemaker', avatar: '/avatars/role-troublemaker.jpg?v=1' },
-        { role: 'Secret Admirer', avatar: '/avatars/role-secret-admirer.jpg?v=1' },
-        { role: 'Wildcard Guest', avatar: '/avatars/role-wildcard-guest.jpg?v=1' }
-      ],
-      opening_prompt: `${title} shuru ho chuka hai. Mahol garam hai aur pehla twist bas aane hi wala hai...`,
-      polls: [
-        { question: 'Agla scene kis direction mein le chalein?', options: ['Romantic Tension', 'Mystery Twist', 'Funny Chaos'] },
-        { question: 'Sabse pehle dare kaun lega?', options: ['Lead Stranger', 'Secret Admirer', 'Wildcard Guest'] },
-        { question: 'Ending cliffhanger chahiye?', options: ['Haan, Part 2 chahiye!', 'Happy Ending'] }
-      ]
-    });
-  }
-
-  const genreForSeed = (category) => {
-    const value = String(category || '').toLowerCase();
-    if (value.includes('romance')) return 'romance';
-    if (value.includes('thriller')) return 'thriller';
-    if (value.includes('horror')) return 'horror';
-    if (value.includes('mystery')) return 'mystery';
-    if (value.includes('fantasy')) return 'fantasy';
-    if (value.includes('drama')) return 'drama';
-    return 'general';
-  };
-  const insertTheme = db.prepare(`
-    INSERT INTO themes (slug, title, category, genre, description, backdrop_gradient, ambient_label, roles_json, opening_prompt, polls_json, created_by_user_id, is_curated, language_code)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
-  `);
-  // Curated seed stories are written in Hinglish (Hindi prose in Latin script), so
-  // their confirmed primary language is Hindi. Nothing is defaulted to English:
-  // a story whose language is not seeded stays NULL and shows no language badge.
-  const SEED_STORY_LANGUAGE = 'hi';
-  for (const t of themes) {
-    insertTheme.run(t.slug, t.title, t.category, genreForSeed(t.category), t.description, t.backdrop_gradient, t.ambient_label, JSON.stringify(t.roles), t.opening_prompt, JSON.stringify(t.polls), seedDemoAccounts ? 2 : null, t.language_code ?? SEED_STORY_LANGUAGE);
-  }
+  // Curated catalogue: 20 Roleplay themes, their stored artwork records and the
+  // hidden Discussion container. One definition is shared with migration 13.
+  // A partial legacy schema (migration rows ahead of the tables, so `genre` was
+  // never added) is left untouched instead of failing startup.
+  const themesHaveGenre = db
+    .prepare("SELECT name FROM pragma_table_info('themes') WHERE name = 'genre'")
+    .get();
+  if (themesHaveGenre) applyCatalogue(db);
+  const themeIdBySlug = new Map(
+    db.prepare('SELECT id, slug FROM themes').all().map((row) => [row.slug, row.id])
+  );
+  const themes = ROLEPLAY_THEMES.map((entry) => ({ ...entry, id: themeIdBySlug.get(entry.slug) }));
 
   // Seed initial Word Dictionary (English + Hindi/Hinglish)
   const dictWords = [
@@ -1216,49 +1061,47 @@ function seedInitialData(db) {
     if (seedDemoAccounts) insertWordAudit.run(seedAdminUserId, word);
   }
 
-  if (seedDemoAccounts) {
-    // Seed 2 Live Demo Rooms so app feels active immediately
+  const SEED_STORY_LANGUAGE = 'hi';
+  const midnight = themes.find((entry) => entry.slug === 'midnight-train');
+  const cab = themes.find((entry) => entry.slug === 'late-night-cab');
+
+  if (seedDemoAccounts && midnight?.id && cab?.id) {
+    // Seed 2 Live Demo Rooms so the app opens with a real, ended-less demo.
     const endsIn30 = new Date(Date.now() + 30 * 60 * 1000).toISOString();
     const endsIn40 = new Date(Date.now() + 40 * 60 * 1000).toISOString();
 
     const insertRoom = db.prepare(`
-      INSERT INTO rooms (code, master_user_id, theme_id, language_code, title, description, duration_minutes, cast_price_inr, spectator_price_inr, spectator_access, active_scene_mood, status, ends_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'live', ?)
+      INSERT INTO rooms (code, master_user_id, theme_id, language_code, title, description, duration_minutes, cast_price_inr, spectator_price_inr, spectator_access, active_scene_mood, status, ends_at, primary_genre)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'live', ?, 'roleplay')
     `);
-    insertRoom.run('RM-TRN01', 2, 1, SEED_STORY_LANGUAGE, 'Midnight Train: The Missing Letter', 'Tez baarish aur 2nd AC coupe mein chhupe raaz. Bold romantic mystery!', 30, 49, 19, 'open_preview', 'Rainy Coupe Tension', endsIn30);
-    insertRoom.run('RM-CAB02', 3, 2, SEED_STORY_LANGUAGE, 'Late-Night Cab: Highway Secrets', 'Ek car, 5 log aur purani baatein jo dil ki dhadkan badha dein.', 40, 59, 25, 'open_preview', 'Midnight Highway Radio', endsIn40);
+    insertRoom.run('RM-TRN01', 2, midnight.id, SEED_STORY_LANGUAGE, 'Midnight Train: The Missing Letter', 'Tez baarish aur 2nd AC coupe mein chhupe raaz. Bold romantic mystery!', 30, 49, 19, 'open_preview', 'Rainy Coupe Tension', endsIn30);
+    insertRoom.run('RM-CAB02', 3, cab.id, SEED_STORY_LANGUAGE, 'Late-Night Cab: Highway Secrets', 'Ek car, 5 log aur purani baatein jo dil ki dhadkan badha dein.', 40, 59, 25, 'open_preview', 'Midnight Highway Radio', endsIn40);
 
-    // Seed seats for Room 1 (Seat 1 Master, Seat 2 AI NPC demo, Seats 3-6 Empty)
-    const room1Roles = themes[0].roles;
     const insertSeat = db.prepare(`
       INSERT INTO room_seats (room_id, seat_number, role_name, role_avatar, occupant_type, user_id, character_id, character_name_snapshot, character_avatar_snapshot, joined_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     insertSeat.run(1, 1, 'Story Master', '/avatars/master-meera.jpg?v=1', 'master', 2, 3, 'Meera (Story Host)', '/avatars/master-meera.jpg?v=1', new Date().toISOString());
-    insertSeat.run(1, 2, room1Roles[0].role, room1Roles[0].avatar, 'empty', null, null, '', '', null);
-    insertSeat.run(1, 3, room1Roles[1].role, room1Roles[1].avatar, 'ai_npc', null, null, 'Sumit', room1Roles[1].avatar, new Date().toISOString());
-    insertSeat.run(1, 4, room1Roles[2].role, room1Roles[2].avatar, 'empty', null, null, '', '', null);
-    insertSeat.run(1, 5, room1Roles[3].role, room1Roles[3].avatar, 'empty', null, null, '', '', null);
-    insertSeat.run(1, 6, room1Roles[4].role, room1Roles[4].avatar, 'empty', null, null, '', '', null);
+    midnight.roles.forEach((role, idx) => {
+      const occupant = idx === 1 ? 'ai_npc' : 'empty';
+      insertSeat.run(1, idx + 2, role.name, role.avatar, occupant, null, null, idx === 1 ? 'Sumit' : '', idx === 1 ? role.avatar : '', idx === 1 ? new Date().toISOString() : null);
+    });
 
-    // Seed seats for Room 2
-    const room2Roles = themes[1].roles;
     insertSeat.run(2, 1, 'Story Master', '/avatars/master-kabir.jpg?v=1', 'master', 3, 4, 'Kabir (Director)', '/avatars/master-kabir.jpg?v=1', new Date().toISOString());
-    for (let i = 0; i < 5; i++) {
-      insertSeat.run(2, i + 2, room2Roles[i].role, room2Roles[i].avatar, 'empty', null, null, '', '', null);
-    }
+    cab.roles.forEach((role, idx) => {
+      insertSeat.run(2, idx + 2, role.name, role.avatar, 'empty', null, null, '', '', null);
+    });
 
-    // Seed opening messages & 1 active poll in Room 1
     const insertMsg = db.prepare(`
       INSERT INTO room_messages (room_id, sender_user_id, sender_character_id, sender_type, character_name_snapshot, character_avatar_snapshot, role_name_snapshot, masked_content, original_content)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
-    insertMsg.run(1, 2, 3, 'master', 'Meera (Story Host)', '/avatars/master-meera.jpg?v=1', 'Story Master', themes[0].opening_prompt, themes[0].opening_prompt);
-    insertMsg.run(1, null, null, 'ai_npc', 'Sumit', room1Roles[1].avatar, 'TTE Officer', 'Ticket check karne aaya hoon... par is coupe ka mahol kuch zyada hi mysterious lag raha hai!', 'Ticket check karne aaya hoon... par is coupe ka mahol kuch zyada hi mysterious lag raha hai!');
+    insertMsg.run(1, 2, 3, 'master', 'Meera (Story Host)', '/avatars/master-meera.jpg?v=1', 'Story Master', midnight.opening_prompt, midnight.opening_prompt);
+    insertMsg.run(1, null, null, 'ai_npc', 'Sumit', midnight.roles[1].avatar, midnight.roles[1].role, 'Ticket check karne aaya hoon... par is coupe ka mahol kuch zyada hi mysterious lag raha hai!', 'Ticket check karne aaya hoon... par is coupe ka mahol kuch zyada hi mysterious lag raha hai!');
 
     db.prepare(`
       INSERT INTO room_polls (room_id, created_by_user_id, question, options_json, is_active)
       VALUES (1, 2, ?, ?, 1)
-    `).run(themes[0].polls[0].question, JSON.stringify(themes[0].polls[0].options));
+    `).run(midnight.polls[0].question, JSON.stringify(midnight.polls[0].options));
   }
 }

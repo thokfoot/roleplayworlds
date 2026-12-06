@@ -1,6 +1,7 @@
 import express from 'express';
 import { normalizeLanguageCode } from '../language.js';
-import { GENRES, isKnownGenre } from '../taxonomy.js';
+import { PRIMARY_GENRES } from '../taxonomy.js';
+import { ROLEPLAY_THEME_LIMIT, SUBGENRES, isKnownSubgenre } from '../roleplayThemes.js';
 import {
   generateAvatarOptions,
   generateThemeVisualAssets,
@@ -12,14 +13,17 @@ import { resolveThemeVisuals } from '../themeVisuals.js';
 
 function persistThemeAssets(db, themeId, result) {
   const upsert = db.prepare(`
-    INSERT INTO theme_assets (theme_id, kind, asset_key, url, provider, model, prompt, seed)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO theme_assets (theme_id, kind, asset_key, url, provider, model, prompt, seed, is_ai_generated, width, height)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(theme_id, kind, asset_key) DO UPDATE SET
       url = excluded.url,
       provider = excluded.provider,
       model = excluded.model,
       prompt = excluded.prompt,
       seed = excluded.seed,
+      is_ai_generated = excluded.is_ai_generated,
+      width = excluded.width,
+      height = excluded.height,
       created_at = datetime('now')
   `);
   for (const asset of result.assets) {
@@ -31,20 +35,38 @@ function persistThemeAssets(db, themeId, result) {
       asset.provider || result.provider,
       asset.model || result.model || '',
       asset.prompt || '',
-      Number(asset.seed || 0)
+      Number(asset.seed || 0),
+      1,
+      Number(asset.width || 0),
+      Number(asset.height || 0)
     );
   }
 }
 
-export function createThemeRoutes(db, { requireAuth, requireRole }) {
+export function serialiseTheme(theme) {
+  const visuals = resolveThemeVisuals(theme);
+  return {
+    ...theme,
+    primary_genre: theme.primary_genre || 'roleplay',
+    subgenre: theme.subgenre || theme.genre || '',
+    // Kept for older clients: `genre` is now only the subgenre tag.
+    genre: theme.subgenre || theme.genre || '',
+    is_listed: theme.is_listed == null ? 1 : Number(theme.is_listed),
+    roles: JSON.parse(theme.roles_json || '[]'),
+    polls: JSON.parse(theme.polls_json || '[]'),
+    ...visuals
+  };
+}
+
+export function createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }) {
   const router = express.Router();
+  const maybeAuth = typeof optionalAuth === 'function' ? optionalAuth : (req, res, next) => next();
 
   router.get('/visual-provider', (req, res) => {
     const config = imageProviderConfig();
     return res.json({
       provider: config.provider,
       configured: config.configured,
-      // AI Horde and Pollinations accept anonymous calls.
       needs_key: !['aihorde', 'pollinations'].includes(config.provider),
       anonymous: config.anonymous,
       model: config.model || (config.provider === 'aihorde' ? 'aihorde-default' : ''),
@@ -52,29 +74,42 @@ export function createThemeRoutes(db, { requireAuth, requireRole }) {
     });
   });
 
-  router.get('/', (req, res) => {
-    const rows = db.prepare('SELECT * FROM themes ORDER BY is_curated DESC, id ASC').all();
-    const themes = rows.map((t) => {
-      const visuals = resolveThemeVisuals(t);
-      return {
-        ...t,
-        genre: t.genre || 'general',
-        roles: JSON.parse(t.roles_json || '[]'),
-        polls: JSON.parse(t.polls_json || '[]'),
-        ...visuals
-      };
+  // The public catalogue is exactly the curated Roleplay twenty. A signed-in
+  // Master also gets their own unlisted themes back so they can host with them.
+  router.get('/', maybeAuth, (req, res) => {
+    const rows = db.prepare(`
+      SELECT * FROM themes
+      WHERE is_listed = 1 AND is_system = 0 AND primary_genre = 'roleplay'
+      ORDER BY sort_order ASC, id ASC
+    `).all();
+    const themes = rows.map(serialiseTheme);
+    let myThemes = [];
+    if (req.user) {
+      myThemes = db.prepare(`
+        SELECT * FROM themes
+        WHERE is_curated = 0 AND is_system = 0 AND created_by_user_id = ?
+        ORDER BY id DESC
+      `).all(req.user.id).map(serialiseTheme);
+    }
+    return res.json({
+      themes,
+      my_themes: myThemes,
+      primary_genres: PRIMARY_GENRES,
+      subgenres: SUBGENRES,
+      roleplay_theme_limit: ROLEPLAY_THEME_LIMIT
     });
-    return res.json({ themes, genres: GENRES });
   });
 
+  // A Master's own theme is a private world for their rooms: it never enters the
+  // curated catalogue, so the twenty-theme catalogue stays curated.
   router.post('/', requireAuth, requireRole('master', 'admin'), (req, res) => {
     const title = String(req.body.title || '').trim().slice(0, 70);
-    const category = String(req.body.category || 'Bold Romance').trim().slice(0, 40);
-    const requestedGenre = String(req.body.genre || '').trim().toLowerCase();
-    if (requestedGenre && !isKnownGenre(requestedGenre)) {
-      return res.status(400).json({ error: 'genre must be one of the catalogue genres.' });
+    const category = String(req.body.category || 'Custom Story').trim().slice(0, 40);
+    const requestedSubgenre = String(req.body.subgenre || req.body.genre || 'drama').trim().toLowerCase();
+    if (requestedSubgenre && !isKnownSubgenre(requestedSubgenre)) {
+      return res.status(400).json({ error: 'subgenre must be one of the catalogue subgenres.' });
     }
-    const genre = requestedGenre || 'general';
+    const subgenre = requestedSubgenre || 'drama';
     const requestedLanguage = req.body.language_code == null ? '' : String(req.body.language_code).trim();
     const languageCode = requestedLanguage ? normalizeLanguageCode(requestedLanguage) : null;
     if (requestedLanguage && !languageCode) {
@@ -99,10 +134,14 @@ export function createThemeRoutes(db, { requireAuth, requireRole }) {
       '/avatars/role-wildcard-guest.jpg?v=1',
     ];
     const formattedRoles = rolesInput.map((r, idx) => {
-      const roleName = typeof r === 'string' ? r.trim() : String(r.role || '').trim();
+      const name = typeof r === 'string' ? r.trim() : String(r.name || r.role || '').trim();
+      const part = typeof r === 'object' && r ? String(r.role || 'Cast').trim().slice(0, 40) : 'Cast';
+      const detail = typeof r === 'object' && r ? String(r.description || '').trim().slice(0, 160) : '';
       const rawAvatar = typeof r === 'object' ? r.avatar : '';
       return {
-        role: roleName || `Role ${idx + 1}`,
+        name: name || `Character ${idx + 1}`,
+        role: part || 'Cast',
+        description: detail,
         avatar: (rawAvatar && !rawAvatar.includes('api.dicebear.com'))
           ? rawAvatar
           : roleFallbackPool[idx % roleFallbackPool.length]
@@ -115,13 +154,17 @@ export function createThemeRoutes(db, { requireAuth, requireRole }) {
       : [{ question: 'Agla scene kis mod par le jayein?', options: ['Romantic Twist', 'Deep Secret', 'Dramatic Confrontation'] }];
 
     const info = db.prepare(`
-      INSERT INTO themes (slug, title, category, genre, description, backdrop_gradient, ambient_label, roles_json, opening_prompt, polls_json, created_by_user_id, is_curated, language_code)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+      INSERT INTO themes (
+        slug, title, category, genre, description, backdrop_gradient, ambient_label,
+        roles_json, opening_prompt, polls_json, created_by_user_id, is_curated,
+        language_code, primary_genre, subgenre, is_listed, is_system, sort_order
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 'roleplay', ?, 0, 0, 999)
     `).run(
       slug,
       title,
       category,
-      genre,
+      subgenre,
       description,
       backdropGradient,
       ambientLabel,
@@ -129,18 +172,12 @@ export function createThemeRoutes(db, { requireAuth, requireRole }) {
       openingPrompt,
       JSON.stringify(defaultPolls),
       req.user.id,
-      languageCode
+      languageCode,
+      subgenre
     );
 
     const created = db.prepare('SELECT * FROM themes WHERE id = ?').get(info.lastInsertRowid);
-    return res.status(201).json({
-      theme: {
-        ...created,
-        ...resolveThemeVisuals(created),
-        roles: JSON.parse(created.roles_json),
-        polls: JSON.parse(created.polls_json)
-      }
-    });
+    return res.status(201).json({ theme: serialiseTheme(created) });
   });
 
   // Generation is explicit. Opening a theme never regenerates or re-bills an
@@ -149,6 +186,9 @@ export function createThemeRoutes(db, { requireAuth, requireRole }) {
   router.post('/:id/visuals', requireAuth, requireRole('master', 'admin'), async (req, res) => {
     const theme = db.prepare('SELECT * FROM themes WHERE id = ?').get(req.params.id);
     if (!theme) return res.status(404).json({ error: 'Theme not found.' });
+    if (theme.is_system) {
+      return res.status(400).json({ error: 'Discussion rooms use the neutral surface and have no artwork.' });
+    }
     if (req.user.role !== 'admin' && theme.created_by_user_id !== req.user.id) {
       return res.status(403).json({ error: 'You can only generate visuals for your own themes.' });
     }
@@ -164,7 +204,7 @@ export function createThemeRoutes(db, { requireAuth, requireRole }) {
     if (theme.visual_status === 'generated' && hasCoreAssets && !regenerate) {
       return res.json({
         cached: true,
-        theme: { ...theme, ...resolveThemeVisuals(theme) },
+        theme: serialiseTheme(theme),
         assets: existingAssets
       });
     }
@@ -177,8 +217,9 @@ export function createThemeRoutes(db, { requireAuth, requireRole }) {
       }, { db, regenerate });
       const roles = JSON.parse(theme.roles_json || '[]');
       const portraitByRole = new Map(result.portraits.map((p) => [p.role.toLowerCase(), p.url]));
-      const updatedRoles = roles.map((role, idx) => {
-        const matched = portraitByRole.get(String(role.role || '').toLowerCase());
+      const updatedRoles = roles.map((role) => {
+        const key = String(role.name || role.role || '').toLowerCase();
+        const matched = portraitByRole.get(key);
         return matched ? { ...role, avatar: matched } : role;
       });
 
@@ -216,11 +257,7 @@ export function createThemeRoutes(db, { requireAuth, requireRole }) {
         failures: result.failures,
         portraits: result.portraits,
         duration_ms: Date.now() - startedAt,
-        theme: {
-          ...updated,
-          ...resolveThemeVisuals(updated),
-          roles: JSON.parse(updated.roles_json || '[]')
-        }
+        theme: serialiseTheme(updated)
       });
     } catch (err) {
       const status = err.statusCode || 502;

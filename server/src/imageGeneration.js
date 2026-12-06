@@ -176,13 +176,21 @@ export function planThemeAssets(theme = {}) {
     { kind: 'background', key: '', width: 1024, height: 576, prompt: buildBackgroundPrompt(theme) }
   ];
   roles.slice(0, 5).forEach((role, idx) => {
-    const roleName = typeof role === 'string' ? role : role.role;
+    // A catalogue role carries a character name plus a story part; the name is
+    // what the artwork and the stored asset key must follow.
+    const roleName = typeof role === 'string'
+      ? role
+      : (role.name || role.role || `Role ${idx + 1}`);
+    const part = typeof role === 'object' && role ? String(role.role || '') : '';
+    const detail = typeof role === 'object' && role ? String(role.description || '') : '';
+    const promptSubject = part ? `${roleName} (${part})` : roleName;
+    const prompt = `${buildPortraitPrompt(theme, promptSubject)}${detail ? ` Character detail: ${detail}` : ''}`;
     plan.push({
       kind: 'portrait',
-      key: roleName || `Role ${idx + 1}`,
+      key: roleName,
       width: 512,
       height: 512,
-      prompt: buildPortraitPrompt(theme, roleName || `Role ${idx + 1}`)
+      prompt
     });
   });
   return plan;

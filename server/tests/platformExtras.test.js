@@ -327,7 +327,7 @@ test('Schema migrations are recorded once and are idempotent', async () => {
   try {
     const versions = srv.db.prepare('SELECT version FROM schema_migrations ORDER BY version ASC')
       .all().map((row) => Number(row.version));
-    assert.deepEqual(versions, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    assert.deepEqual(versions, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
     assert.equal(applyMigrations(srv.db), 0);
 
     const columns = srv.db.prepare('PRAGMA table_info(user_preferences)').all()

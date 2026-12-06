@@ -1131,5 +1131,21 @@
   "events.kind_discussion": "Discussion",
   "events.kind_game": "Game",
   "events.kind_story": "Story",
-  "events.kind_other": "Other"
+  "events.kind_other": "Other",
+  "nav.exploreRooms": "Explore Rooms",
+  "studio.chooseGenre": "What are you opening?",
+  "studio.chooseGenreHint": "Pick one. You can host the other type next time.",
+  "studio.primaryDiscussion": "Discussion",
+  "studio.primaryDiscussionDesc": "Bring any topic. You set the subject, language and rules — no casting or wallpaper.",
+  "studio.primaryRoleplay": "Roleplay",
+  "studio.primaryRoleplayDesc": "Pick one of the curated story worlds, then open a room with its cast.",
+  "studio.topicLabel": "Discussion topic",
+  "studio.topicPlaceholder": "What should the room talk about tonight? Keep it non-explicit.",
+  "studio.subgenreLabel": "Story type",
+  "studio.themeRequiredLabel": "Story theme",
+  "studio.discussionTopicRequired": "A topic is required for a discussion room.",
+  "studio.changeRoomType": "Change room type",
+  "studio.guestSeatsNote": "One host plus open guest seats. Guests join without a scripted character.",
+  "worlds.roleplayCatalogue": "Roleplay catalogue",
+  "worlds.curatedArt": "Curated artwork"
 }

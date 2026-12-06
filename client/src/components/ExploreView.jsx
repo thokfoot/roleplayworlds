@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, Clock, Languages, Plus, Search, SlidersHorizontal, Sparkles, Users } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
-import { genreLabel } from '../lib/genres.js';
+import { subgenreLabel } from '../lib/genres.js';
 import {
   ALL_LANGUAGES, availableLanguages, filterWorlds, languageLabel
 } from '../lib/discoveryFilters';
@@ -29,18 +29,18 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
   const genresInUse = useMemo(() => {
     const counts = new Map();
     for (const theme of themes) {
-      const slug = theme.genre || 'general';
+      const slug = theme.subgenre || theme.genre || 'drama';
       counts.set(slug, (counts.get(slug) || 0) + 1);
     }
     return [...counts.entries()]
-      .map(([slug, count]) => ({ slug, label: genreLabel(slug), count }))
+      .map(([slug, count]) => ({ slug, label: subgenreLabel(slug), count }))
       .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
   }, [themes]);
   const languages = useMemo(() => availableLanguages(themes, (theme) => theme.language_code), [themes]);
 
   const filtered = useMemo(
     () => filterWorlds(themes, { query, category: 'All', language })
-      .filter((theme) => category === 'All' || (theme.genre || 'general') === category)
+      .filter((theme) => category === 'All' || (theme.subgenre || theme.genre) === category)
       .filter((theme) => !liveOnly || liveBySlug.has(theme.slug)),
     [themes, category, query, language, liveOnly, liveBySlug]
   );
@@ -278,7 +278,7 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
                       <span className="absolute inset-0 bg-gradient-to-t from-[#0f0b1a] via-transparent to-transparent" />
                       <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-fuchsia-100 backdrop-blur-md">
                         <Sparkles className="h-3 w-3" aria-hidden="true" />
-                        {genreLabel(theme.genre || 'general')}
+                        {subgenreLabel(theme.subgenre || theme.genre)}
                       </span>
                       {live ? (
                         <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-300/45 bg-emerald-600/35 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white backdrop-blur-md">

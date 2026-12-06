@@ -226,11 +226,10 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
 
   const links = [
     { id: 'lobby', label: t('nav.home'), action: () => onNavigate('lobby') },
-    { id: 'genres', label: 'Genres & Themes', action: () => onNavigate('genres') },
-    { id: 'rooms', label: 'Explore Rooms', action: () => onNavigate('rooms') },
-    { id: 'live', label: 'Live Rooms', action: () => onGoLive() },
+    { id: 'rooms', label: t('nav.exploreRooms'), action: () => onNavigate('rooms') },
+    { id: 'live', label: t('nav.liveRooms'), action: () => onGoLive() },
     { id: 'explore', label: t('nav.storyWorlds'), action: () => onNavigate('explore') },
-    { id: 'flow', label: 'How It Works', action: () => onNavigate('flow') }
+    { id: 'flow', label: t('nav.howItWorks'), action: () => onNavigate('flow') }
   ];
 
   const menuItem = 'min-h-10 w-full rounded-lg px-3 py-2 text-left transition hover:bg-white/[0.06]';

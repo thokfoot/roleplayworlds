@@ -9,34 +9,27 @@ export const SUPPORTED_LANGUAGES = [
   'en', 'hi', 'es', 'pt-BR', 'fr', 'de', 'ar', 'id', 'ja', 'ko', 'bn', 'ta'
 ];
 
-// Genres are catalogue metadata, not rooms. A genre can hold any number of
-// themes, and themes can be added without a schema change.
-export const GENRES = [
-  { slug: 'fantasy', label: 'Fantasy' },
-  { slug: 'romance', label: 'Romance' },
-  { slug: 'mystery', label: 'Mystery' },
-  { slug: 'thriller', label: 'Thriller' },
-  { slug: 'horror', label: 'Horror' },
-  { slug: 'adventure', label: 'Adventure' },
-  { slug: 'sci-fi', label: 'Science Fiction' },
-  { slug: 'comedy', label: 'Comedy' },
-  { slug: 'historical', label: 'Historical' },
-  { slug: 'supernatural', label: 'Supernatural' },
-  { slug: 'anime', label: 'Anime-inspired' },
-  { slug: 'gaming', label: 'Gaming' },
-  { slug: 'casual', label: 'Casual Conversations' },
-  { slug: 'friendship', label: 'Friendship' },
-  { slug: 'travel', label: 'Travel' },
-  { slug: 'education', label: 'Education' },
-  { slug: 'hobbies', label: 'Hobbies' },
-  { slug: 'drama', label: 'Drama' },
-  { slug: 'general', label: 'General Discussion' }
+// Product simplification: there are exactly two primary genres. Discussion is
+// free-form and led by the room's Master; Roleplay draws its themes from the
+// curated catalogue in roleplayThemes.js. Anything finer (romance, mystery,
+// fantasy …) is a subgenre tag used only for filtering inside Roleplay.
+export const PRIMARY_GENRES = [
+  {
+    slug: 'discussion',
+    label: 'Discussion',
+    description: 'Open a room on any topic you choose. You set the subject, no casting or artwork needed.'
+  },
+  {
+    slug: 'roleplay',
+    label: 'Roleplay',
+    description: 'Step into a curated story world with its own cast, wallpaper and opening scene.'
+  }
 ];
 
-export const GENRE_SLUGS = GENRES.map((genre) => genre.slug);
+export const PRIMARY_GENRE_SLUGS = PRIMARY_GENRES.map((genre) => genre.slug);
 
-export function isKnownGenre(slug) {
-  return GENRE_SLUGS.includes(String(slug || '').trim());
+export function isKnownPrimaryGenre(slug) {
+  return PRIMARY_GENRE_SLUGS.includes(String(slug || '').trim().toLowerCase());
 }
 
 export const COMMUNITY_CATEGORIES = [

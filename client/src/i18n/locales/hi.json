@@ -1104,5 +1104,21 @@
   "events.kind_discussion": "चर्चा",
   "events.kind_game": "खेल",
   "events.kind_story": "कहानी",
-  "events.kind_other": "अन्य"
+  "events.kind_other": "अन्य",
+  "nav.exploreRooms": "रूम्स एक्सप्लोर करें",
+  "studio.chooseGenre": "आप क्या खोल रहे हैं?",
+  "studio.chooseGenreHint": "एक चुनें। अगली बार दूसरा प्रकार भी खोल सकते हैं।",
+  "studio.primaryDiscussion": "चर्चा",
+  "studio.primaryDiscussionDesc": "कोई भी विषय लेकर आएँ। विषय, भाषा और नियम आप तय करें — कास्टिंग या वॉलपेपर की ज़रूरत नहीं।",
+  "studio.primaryRoleplay": "रोलप्ले",
+  "studio.primaryRoleplayDesc": "क्यूरेटेड कहानी की दुनिया चुनें, फिर उसकी कास्ट के साथ रूम खोलें।",
+  "studio.topicLabel": "चर्चा का विषय",
+  "studio.topicPlaceholder": "आज रूम में किस बारे में बात हो? अश्लील विषय न रखें।",
+  "studio.subgenreLabel": "कहानी का प्रकार",
+  "studio.themeRequiredLabel": "कहानी की थीम",
+  "studio.discussionTopicRequired": "चर्चा रूम के लिए विषय ज़रूरी है।",
+  "studio.changeRoomType": "रूम का प्रकार बदलें",
+  "studio.guestSeatsNote": "एक होस्ट और खुली गेस्ट सीटें। मेहमान बिना तय किरदार के जुड़ते हैं।",
+  "worlds.roleplayCatalogue": "रोलप्ले कैटलॉग",
+  "worlds.curatedArt": "क्यूरेटेड आर्टवर्क"
 }
