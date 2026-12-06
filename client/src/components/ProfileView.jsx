@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, CheckCircle2, Clock, Lock, ShieldCheck, Upload, XCircle } from 'lucide-react';
 import { apiFetch, resolveMediaUrl } from '../api';
 import { PageHeader } from './ui';
+import { SecuritySettings } from './SecuritySettings';
 
 export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
   const [displayName, setDisplayName] = useState(currentUser?.display_name || '');
@@ -259,6 +260,10 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
             {savingProfile ? 'Saving…' : 'Save profile details'}
           </button>
         </form>
+      </div>
+
+      <div className="mt-5">
+        <SecuritySettings currentUser={currentUser} onUserUpdated={onUserUpdated} onToast={onToast} />
       </div>
     </div>
   );

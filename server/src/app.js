@@ -8,6 +8,8 @@ import { getDb } from './db.js';
 import { isOffsiteBackupConfigured } from './offsiteBackup.js';
 import { createAuthMiddleware } from './auth.js';
 import { createAuthRoutes } from './routes/authRoutes.js';
+import { createIdentityRoutes } from './routes/identityRoutes.js';
+import { createAccessPassAdminRoutes } from './routes/accessPassAdminRoutes.js';
 import { createTelegramRoutes } from './routes/telegramRoutes.js';
 import { otpDeliveryKind } from './otpDelivery.js';
 import { createCharacterRoutes } from './routes/characterRoutes.js';
@@ -26,7 +28,9 @@ export function createApp({
   db: customDb = null,
   broadcastToRoom = () => {},
   broadcastToSession = () => {},
-  disconnectUser = () => {}
+  disconnectUser = () => {},
+  // Injectable so tests can verify the Google path with a local JWKS.
+  googleVerifier = null
 } = {}) {
   const db = customDb || getDb();
   const app = express();
@@ -35,7 +39,7 @@ export function createApp({
   app.use(cors({ origin: config.clientOrigin === '*' ? true : config.clientOrigin }));
   app.use(express.json({ limit: '2mb' }));
 
-  const { requireAuth, optionalAuth, requireRole } = createAuthMiddleware(db);
+  const { requireAuth, optionalAuth, requireRole, requireAdminPermission, requireRootAdmin } = createAuthMiddleware(db);
 
   app.get('/api/health', (req, res) => {
     res.json({
@@ -43,6 +47,10 @@ export function createApp({
       service: 'roleplay-worlds-api',
       environment: config.isProduction ? 'production' : 'development',
       auth_mode: config.authMode,
+      auth_methods: ['email_otp', 'google', 'passkey'],
+      google_sign_in_configured: Boolean(config.googleClientId),
+      email_code_delivery: config.authDemoEmailCode ? 'development_log' : (config.resendApiKey && config.otpEmailFrom ? 'email' : 'unconfigured'),
+      passkeys: { rp_id: config.webauthnRpId },
       invite_only: config.authMode === 'invite_only',
       demo_otp_mode: config.demoOtpMode,
       otp_delivery: config.authMode === 'invite_only' ? 'invite_only' : (config.demoOtpMode ? 'demo' : otpDeliveryKind(config)),
@@ -62,6 +70,11 @@ export function createApp({
     });
   });
 
+  app.use('/api/auth', createIdentityRoutes(db, {
+    requireAuth,
+    optionalAuth,
+    ...(googleVerifier ? { googleVerifier } : {})
+  }));
   app.use('/api/auth', createAuthRoutes(db, { requireAuth }));
   app.use('/api/telegram', createTelegramRoutes(db));
   app.use('/api/characters', createCharacterRoutes(db, { requireAuth }));
@@ -72,7 +85,19 @@ export function createApp({
   app.use('/api/communities', createCommunityRoutes(db, { requireAuth, optionalAuth, broadcastToSession }));
   app.use('/api/me', createMeRoutes(db, { requireAuth }));
   app.use('/api/activities', createActivityRoutes(db, { requireAuth, optionalAuth }));
-  app.use('/api/admin', createAdminRoutes(db, { requireAuth, requireRole, broadcastToRoom, disconnectUser }));
+  app.use('/api/admin/passes', createAccessPassAdminRoutes(db, {
+    requireAuth,
+    requireRole,
+    requireAdminPermission,
+    requireRootAdmin
+  }));
+  app.use('/api/admin', createAdminRoutes(db, {
+    requireAuth,
+    requireRole,
+    requireAdminPermission,
+    broadcastToRoom,
+    disconnectUser
+  }));
   app.use((err, req, res, next) => {
     if (!req.path.startsWith('/api')) return next(err);
     if (res.headersSent) return next(err);

@@ -8,6 +8,7 @@ import {
   AppealsSection, MediaQueueSection, ProfilePhotosSection, ReportsSection, WordDictionarySection
 } from './admin/SafetyModerationViews';
 import { RoomsManagementView } from './admin/RoomsManagementView';
+import { SpecialAccessPassManager } from './admin/SpecialAccessPassManager';
 import { AuditLogsSection, FinancesSection } from './admin/FinanceAuditViews';
 import {
   PlatformAnalyticsSection, PlatformCategoriesSection, PlatformCommunitiesSection,
@@ -26,6 +27,9 @@ export function AdminPanel() {
   const [users, setUsers] = useState([]);
   const [payments, setPayments] = useState([]);
   const [bypassTokens, setBypassTokens] = useState([]);
+  const [accessPasses, setAccessPasses] = useState([]);
+  const [accessPassAudit, setAccessPassAudit] = useState(null);
+  const [accessPassMeta, setAccessPassMeta] = useState(null);
   const [roomPasses, setRoomPasses] = useState([]);
   const [adminRooms, setAdminRooms] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
@@ -48,7 +52,8 @@ export function AdminPanel() {
   const loadAll = useCallback(async () => {
     try {
       const [sumRes, repRes, dictRes, medRes, profImgRes, usrRes, finRes, bpRes, passRes, rmRes, audRes,
-        platCommRes, platCatRes, platFlagRes, platSesRes, platRepRes, platAnaRes] = await Promise.all([
+        platCommRes, platCatRes, platFlagRes, platSesRes, platRepRes, appRes, platAnaRes,
+        accessPassRes, accessPassAuditRes] = await Promise.all([
         apiFetch('/api/admin/summary'),
         apiFetch('/api/admin/reports'),
         apiFetch('/api/admin/word-dictionary'),
@@ -66,7 +71,9 @@ export function AdminPanel() {
         apiFetch('/api/admin/sessions').catch(() => ({ sessions: [] })),
         apiFetch('/api/admin/community-reports').catch(() => ({ reports: [] })),
         apiFetch('/api/admin/appeals').catch(() => ({ appeals: [] })),
-        apiFetch('/api/admin/analytics').catch(() => null)
+        apiFetch('/api/admin/analytics').catch(() => null),
+        apiFetch('/api/admin/passes').catch(() => ({ passes: [], can_issue_admin_pass: false })),
+        apiFetch('/api/admin/passes/audit').catch(() => null)
       ]);
       setSummary(sumRes.summary);
       setReports(repRes.reports || []);
@@ -77,6 +84,9 @@ export function AdminPanel() {
       setUsers(usrRes.users || []);
       setPayments(finRes.payments || []);
       setBypassTokens(bpRes.tokens || []);
+      setAccessPasses(accessPassRes.passes || []);
+      setAccessPassMeta(accessPassRes);
+      setAccessPassAudit(accessPassAuditRes);
       setRoomPasses(passRes.passes || []);
       setAdminRooms(rmRes.rooms || []);
       setAuditLogs(audRes.logs || []);
@@ -325,6 +335,17 @@ export function AdminPanel() {
               users={users}
               adminRooms={adminRooms}
               roomPasses={roomPasses}
+              onReload={loadAll}
+              onNotice={flashNotice}
+              onError={setError}
+            />
+          )}
+
+          {section === 'special_passes' && (
+            <SpecialAccessPassManager
+              passes={accessPasses}
+              audit={accessPassAudit}
+              meta={accessPassMeta}
               onReload={loadAll}
               onNotice={flashNotice}
               onError={setError}

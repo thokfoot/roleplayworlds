@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -24,6 +25,7 @@ export function getDb(customDbPath = null) {
   db.exec('PRAGMA busy_timeout = 5000;');
   initSchema(db);
   seedInitialData(db);
+  ensureRootAdminTiers(db);
   refreshCuratedStoryDescriptions(db);
   if (!customDbPath) {
     dbInstance = db;
@@ -85,16 +87,29 @@ export function logSecurityAudit(db, { actorUserId, scope, action, target = '', 
   );
 }
 
-export function createUserWithStarterCharacter(db, { phone, username, displayName, role = 'participant', dobDeclared = '1998-06-15' }) {
+export function createUserWithStarterCharacter(db, {
+  phone = '',
+  email = '',
+  username,
+  displayName,
+  role = 'participant',
+  dobDeclared = '1998-06-15'
+}) {
   const cleanPhone = String(phone || '').replace(/\D/g, '').slice(-10);
+  const cleanEmail = String(email || '').trim().toLowerCase();
   const requestedRole = ['participant', 'master', 'admin'].includes(role) ? role : 'participant';
-  const cleanUsername = (String(username || `player_${cleanPhone.slice(-4)}`)
+  // Email/Google/passkey accounts have no phone number. A random opaque handle
+  // is used for the username fallback instead of inventing one.
+  const anonymousSuffix = crypto.randomBytes(3).toString('hex');
+  const fallbackUsername = cleanPhone ? `player_${cleanPhone.slice(-4)}` : `story_${anonymousSuffix}`;
+  const cleanUsername = (String(username || fallbackUsername)
     .toLowerCase()
     .replace(/[^a-z0-9_]/g, '')
-    .slice(0, 20)) || `player_${cleanPhone.slice(-4)}`;
+    .slice(0, 20)) || fallbackUsername;
 
   const existingUname = db.prepare('SELECT id FROM users WHERE username = ?').get(cleanUsername);
-  const finalUsername = existingUname ? `${cleanUsername}_${cleanPhone.slice(-3) || Math.floor(100 + Math.random() * 900)}` : cleanUsername;
+  const collisionSuffix = cleanPhone ? cleanPhone.slice(-3) : crypto.randomBytes(2).toString('hex');
+  const finalUsername = existingUname ? `${cleanUsername.slice(0, 15)}_${collisionSuffix}` : cleanUsername;
   const finalDisplayName = String(displayName || finalUsername).trim().slice(0, 40);
   const viewerCode = `VW-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
   const userAvatarPool = [
@@ -103,16 +118,33 @@ export function createUserWithStarterCharacter(db, { phone, username, displayNam
     '/avatars/role-confidant.jpg?v=1',
     '/avatars/role-co-passenger.jpg?v=1',
   ];
-  const avatarUrl = userAvatarPool[cleanPhone.charCodeAt(cleanPhone.length - 1 || 0) % userAvatarPool.length];
+  const avatarSeed = cleanPhone || cleanEmail || anonymousSuffix;
+  const avatarUrl = userAvatarPool[avatarSeed.charCodeAt(avatarSeed.length - 1) % userAvatarPool.length];
 
   // The band is derived from the declared date of birth, never from the
   // client's word, and is what age-eligible communities check at join time.
   const ageBand = bandForAge(ageFromDob(dobDeclared)) || '';
 
+  // An admin created directly by the operator (CLI provisioning, role change)
+  // is a Root Admin. Pass-issued admins are created separately as `delegated`
+  // with an explicit permission list.
+  const adminTier = requestedRole === 'admin' ? 'root' : '';
+
   const info = db.prepare(`
-    INSERT INTO users (phone, username, display_name, viewer_code, avatar_url, role, dob_declared, guidelines_accepted, age_band)
-    VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
-  `).run(cleanPhone, finalUsername, finalDisplayName, viewerCode, avatarUrl, requestedRole, dobDeclared, ageBand);
+    INSERT INTO users (phone, email, username, display_name, viewer_code, avatar_url, role, admin_tier, dob_declared, guidelines_accepted, age_band)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+  `).run(
+    cleanPhone || null,
+    cleanEmail || null,
+    finalUsername,
+    finalDisplayName,
+    viewerCode,
+    avatarUrl,
+    requestedRole,
+    adminTier,
+    dobDeclared,
+    ageBand
+  );
 
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid);
 
@@ -129,6 +161,13 @@ export function createUserWithStarterCharacter(db, { phone, username, displayNam
   );
 
   return user;
+}
+
+// An admin row with no explicit tier was created by the operator (seed, CLI
+// provisioning, direct role grant) and is therefore a Root Admin. Admins issued
+// through an ADMIN_PASS always carry tier 'delegated' and are never promoted.
+export function ensureRootAdminTiers(db) {
+  db.exec("UPDATE users SET admin_tier = 'root' WHERE role = 'admin' AND (admin_tier IS NULL OR admin_tier = '')");
 }
 
 export function initSchema(db) {
@@ -934,7 +973,11 @@ function refreshCuratedStoryDescriptions(db) {
 
 function seedInitialData(db) {
   const existingUsers = db.prepare('SELECT COUNT(*) AS count FROM users').get();
-  if (existingUsers.count > 0) return;
+  // Production seeds curated themes but no demo accounts, so a users-only check
+  // would re-run the seed on every restart and fail on themes.slug. Either
+  // signal means this database is already initialised.
+  const existingThemes = db.prepare('SELECT COUNT(*) AS count FROM themes').get();
+  if (existingUsers.count > 0 || existingThemes.count > 0) return;
 
   // Demo logins and demo live rooms are for local evaluation only. A production
   // database starts with real curated story themes and the safety dictionary,
@@ -1114,16 +1157,26 @@ function seedInitialData(db) {
     });
   }
 
+  const genreForSeed = (category) => {
+    const value = String(category || '').toLowerCase();
+    if (value.includes('romance')) return 'romance';
+    if (value.includes('thriller')) return 'thriller';
+    if (value.includes('horror')) return 'horror';
+    if (value.includes('mystery')) return 'mystery';
+    if (value.includes('fantasy')) return 'fantasy';
+    if (value.includes('drama')) return 'drama';
+    return 'general';
+  };
   const insertTheme = db.prepare(`
-    INSERT INTO themes (slug, title, category, description, backdrop_gradient, ambient_label, roles_json, opening_prompt, polls_json, created_by_user_id, is_curated, language_code)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+    INSERT INTO themes (slug, title, category, genre, description, backdrop_gradient, ambient_label, roles_json, opening_prompt, polls_json, created_by_user_id, is_curated, language_code)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
   `);
   // Curated seed stories are written in Hinglish (Hindi prose in Latin script), so
   // their confirmed primary language is Hindi. Nothing is defaulted to English:
   // a story whose language is not seeded stays NULL and shows no language badge.
   const SEED_STORY_LANGUAGE = 'hi';
   for (const t of themes) {
-    insertTheme.run(t.slug, t.title, t.category, t.description, t.backdrop_gradient, t.ambient_label, JSON.stringify(t.roles), t.opening_prompt, JSON.stringify(t.polls), seedDemoAccounts ? 2 : null, t.language_code ?? SEED_STORY_LANGUAGE);
+    insertTheme.run(t.slug, t.title, t.category, genreForSeed(t.category), t.description, t.backdrop_gradient, t.ambient_label, JSON.stringify(t.roles), t.opening_prompt, JSON.stringify(t.polls), seedDemoAccounts ? 2 : null, t.language_code ?? SEED_STORY_LANGUAGE);
   }
 
   // Seed initial Word Dictionary (English + Hindi/Hinglish)

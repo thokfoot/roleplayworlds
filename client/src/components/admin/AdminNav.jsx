@@ -1,6 +1,6 @@
 import {
   BarChart3, BookOpen, Camera, ClipboardList, DoorOpen, FileWarning, Flag,
-  Image, KeyRound, Radio, Receipt, Scale, ShieldAlert, Tags, Ticket, ToggleLeft, Users
+  Image, KeyRound, Radio, Receipt, Scale, ShieldAlert, ShieldCheck, Tags, Ticket, ToggleLeft, Users
 } from 'lucide-react';
 
 export const ADMIN_NAV_GROUPS = [
@@ -10,7 +10,8 @@ export const ADMIN_NAV_GROUPS = [
     items: [
       { id: 'users', label: 'Users & KYC', icon: Users },
       { id: 'bypass', label: 'Bypass Links', icon: KeyRound },
-      { id: 'passes', label: 'Room Passes', icon: Ticket }
+      { id: 'passes', label: 'Room Passes', icon: Ticket },
+      { id: 'special_passes', label: 'Special Access Passes', icon: ShieldCheck }
     ]
   },
   {

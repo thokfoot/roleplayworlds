@@ -457,6 +457,14 @@ export function createAuthRoutes(db, { requireAuth }) {
     if (req.user.role === 'admin') {
       return res.status(400).json({ error: 'Admin account cannot downgrade to master.' });
     }
+    // Deployments that require passes for Story Master Studio close the
+    // self-serve upgrade; a Master Pass (or a Root Admin) is the only way in.
+    if (config.masterPassRequired && !req.user.master_pass_granted_at) {
+      return res.status(403).json({
+        error: 'Story Master Studio requires a Master Pass. Redeem one in Account → Sign-in & security.',
+        code: 'MASTER_PASS_REQUIRED'
+      });
+    }
     db.prepare("UPDATE users SET role = 'master' WHERE id = ?").run(req.user.id);
     const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
     return res.json({ user: sanitizeUser(updated) });

@@ -142,6 +142,33 @@ test('Google Translation helper batches text and decodes returned entities', asy
   assert.deepEqual(result, ['नमस्ते & स्वागत है']);
 });
 
+test('A production database without demo users reopens without re-seeding themes', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rw-reseed-'));
+  const dbPath = path.join(tmpDir, 'reseed.sqlite');
+  let db = getDb(dbPath);
+  try {
+    const themeCount = db.prepare('SELECT COUNT(*) AS c FROM themes').get().c;
+    assert.ok(themeCount > 0, 'curated themes are seeded on first boot');
+
+    // Production seeds no demo accounts, so `users` stays empty there. Simulate
+    // that and reopen the same file: the second boot must not seed again.
+    db.exec('PRAGMA foreign_keys = OFF;');
+    db.exec('DELETE FROM users;');
+    db.close();
+
+    db = getDb(dbPath);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM themes').get().c, themeCount);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM users').get().c, 0);
+  } finally {
+    try {
+      db.close();
+    } catch {
+      // already closed
+    }
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 test('Production config validation rejects unsafe defaults and accepts safe values', () => {
   const unsafe = validateProductionConfig({
     isProduction: true,
@@ -154,7 +181,10 @@ test('Production config validation rejects unsafe defaults and accepts safe valu
     mediaScannerMode: 'local_heuristic',
     backupEncryptionKey: ''
   });
-  assert.equal(unsafe.length, 6);
+  // Production now also requires a real WebAuthn RP ID (passkeys cannot work
+  // against localhost in production), so the unsafe set has one more error.
+  assert.equal(unsafe.length, 7);
+  assert.ok(unsafe.some((error) => error.includes('WEBAUTHN_RP_ID')));
   const missingWebhook = validateProductionConfig({
     isProduction: true,
     demoOtpMode: false,
@@ -164,7 +194,8 @@ test('Production config validation rejects unsafe defaults and accepts safe valu
     paymentMode: 'disabled',
     mediaUploadsEnabled: false,
     mediaScannerMode: 'local_heuristic',
-    backupEncryptionKey: 'a'.repeat(64)
+    backupEncryptionKey: 'a'.repeat(64),
+    webauthnRpId: 'beta.roleplayworlds.in'
   });
   assert.deepEqual(missingWebhook, ['OTP delivery is not configured: set TELEGRAM_BOT_TOKEN, OTP_WEBHOOK_URL, or RESEND_API_KEY + OTP_EMAIL_FROM when DEMO_OTP_MODE=false in production.']);
   assert.throws(() => assertProductionConfig({
@@ -187,9 +218,25 @@ test('Production config validation rejects unsafe defaults and accepts safe valu
     paymentMode: 'disabled',
     mediaUploadsEnabled: false,
     mediaScannerMode: 'local_heuristic',
-    backupEncryptionKey: 'a'.repeat(64)
+    backupEncryptionKey: 'a'.repeat(64),
+    webauthnRpId: 'example.com'
   });
   assert.deepEqual(safe, []);
+
+  const insecureWebauthnOrigin = validateProductionConfig({
+    isProduction: true,
+    authMode: 'otp_webhook',
+    demoOtpMode: false,
+    otpWebhookUrl: 'https://sms.example.com/send',
+    jwtSecret: 'a'.repeat(64),
+    clientOrigin: 'https://example.com',
+    paymentMode: 'disabled',
+    mediaUploadsEnabled: false,
+    backupEncryptionKey: 'a'.repeat(64),
+    webauthnRpId: 'example.com',
+    webauthnOrigins: ['http://example.com']
+  });
+  assert.ok(insecureWebauthnOrigin.some((error) => error.includes('WEBAUTHN_ORIGINS must list HTTPS')));
   assert.deepEqual(validateProductionConfig({ isProduction: false }), []);
   const unsupportedPaymentMode = validateProductionConfig({
     isProduction: true,
@@ -200,7 +247,8 @@ test('Production config validation rejects unsafe defaults and accepts safe valu
     clientOrigin: 'https://example.com',
     paymentMode: 'razorpay',
     mediaUploadsEnabled: false,
-    backupEncryptionKey: 'd'.repeat(64)
+    backupEncryptionKey: 'd'.repeat(64),
+    webauthnRpId: 'example.com'
   });
   assert.ok(unsupportedPaymentMode.some((error) => error.includes('PAYMENT_MODE must be disabled')));
   const insecureBackupEndpoint = validateProductionConfig({
@@ -216,7 +264,8 @@ test('Production config validation rejects unsafe defaults and accepts safe valu
     backupS3Endpoint: 'http://backup.example.com',
     backupS3Bucket: 'backups',
     backupS3AccessKeyId: 'key',
-    backupS3SecretAccessKey: 'secret'
+    backupS3SecretAccessKey: 'secret',
+    webauthnRpId: 'example.com'
   });
   assert.ok(insecureBackupEndpoint.some((error) => error.includes('BACKUP_S3_ENDPOINT must use HTTPS')));
 });
@@ -1813,7 +1862,8 @@ test('INVITE_ONLY production config validation permits webhook-free invite mode 
     paymentMode: 'disabled',
     mediaUploadsEnabled: false,
     mediaScannerMode: 'local_heuristic',
-    backupEncryptionKey: 'b'.repeat(64)
+    backupEncryptionKey: 'b'.repeat(64),
+    webauthnRpId: 'beta.roleplayworlds.in'
   });
   assert.deepEqual(validInviteOnly, []);
 
@@ -1831,7 +1881,8 @@ test('INVITE_ONLY production config validation permits webhook-free invite mode 
     backupS3Bucket: 'rw-backups',
     backupS3AccessKeyId: 'ak',
     backupS3SecretAccessKey: 'sk',
-    backupEncryptionKey: ''
+    backupEncryptionKey: '',
+    webauthnRpId: 'beta.roleplayworlds.in'
   });
   assert.ok(missingBackupKey.some((e) => e.includes('BACKUP_ENCRYPTION_KEY')));
 });

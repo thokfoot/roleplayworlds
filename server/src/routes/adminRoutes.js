@@ -5,12 +5,56 @@ import express from 'express';
 import { config } from '../config.js';
 import { clearAiTimersForRoom } from '../aiNpcResponder.js';
 import { createUserWithStarterCharacter, logAdminAudit } from '../db.js';
+import { isRootAdmin } from '../accessPasses.js';
 import { deleteMediaFiles, promoteToApprovedStorage } from '../mediaModeration.js';
 import { expireElapsedRooms, isRoomExpired } from '../roomExpiry.js';
 
-export function createAdminRoutes(db, { requireAuth, requireRole, broadcastToRoom, disconnectUser = () => {} }) {
+export function createAdminRoutes(db, {
+  requireAuth,
+  requireRole,
+  requireAdminPermission = null,
+  broadcastToRoom,
+  disconnectUser = () => {}
+}) {
   const router = express.Router();
   router.use(requireAuth, requireRole('admin'));
+
+  // A delegated Admin Pass grants an explicit permission list. Root Admins
+  // bypass this map; every other admin is confined to the areas the pass
+  // names, and unmapped areas are denied rather than defaulted open.
+  const ADMIN_AREA_PERMISSIONS = [
+    { test: /^\/(summary|analytics)$/, permission: 'admin.view' },
+    { test: /^\/reports/, permission: 'moderation.reports' },
+    { test: /^\/word-dictionary/, permission: 'moderation.words' },
+    { test: /^\/(media-queue|media\/|profile-images)/, permission: 'moderation.media' },
+    { test: /^\/users\/\d+\/status/, permission: 'users.status' },
+    { test: /^\/users\/\d+\/kyc/, permission: 'users.kyc' },
+    { test: /^\/users\/\d+\/role/, permission: 'users.roles' },
+    { test: /^\/users/, permission: 'users.view' },
+    { test: /^\/finances/, permission: 'finance.view' },
+    { test: /^\/bypass-tokens/, permission: 'users.bypass' },
+    { test: /^\/room-passes/, permission: 'rooms.passes' },
+    { test: /^\/rooms/, permission: 'rooms.manage' },
+    { test: /^\/appeals/, permission: 'moderation.appeals' },
+    { test: /^\/audit-logs/, permission: 'audit.view' },
+    { test: /^\/(communities|categories|feature-flags|sessions|community-reports)/, permission: 'platform.manage' }
+  ];
+
+  if (requireAdminPermission) {
+    router.use((req, res, next) => {
+      if (isRootAdmin(req.user)) return next();
+      const path = req.path || '/';
+      const area = ADMIN_AREA_PERMISSIONS.find((entry) => entry.test.test(path));
+      if (!area) {
+        return res.status(403).json({
+          error: 'This Admin Pass does not include access to this area.',
+          code: 'ADMIN_PERMISSION_REQUIRED',
+          path
+        });
+      }
+      return requireAdminPermission(area.permission)(req, res, next);
+    });
+  }
 
   function getLiveRoomOrRespond(roomId, res) {
     const room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(roomId);
@@ -476,7 +520,7 @@ export function createAdminRoutes(db, { requireAuth, requireRole, broadcastToRoo
   // User, Master KYC & Financial Management
   router.get('/users', (req, res) => {
     const users = db.prepare(`
-      SELECT id, phone, username, display_name, viewer_code, role, account_status, payout_kyc_status, payout_pan_masked, payout_bank_last4, created_at
+      SELECT id, phone, email, username, display_name, viewer_code, role, admin_tier, account_status, payout_kyc_status, payout_pan_masked, payout_bank_last4, created_at
       FROM users ORDER BY id DESC LIMIT 100
     `).all();
     return res.json({ users });
@@ -546,7 +590,8 @@ export function createAdminRoutes(db, { requireAuth, requireRole, broadcastToRoo
       }
     }
 
-    db.prepare('UPDATE users SET role = ? WHERE id = ?').run(nextRole, targetId);
+    db.prepare("UPDATE users SET role = ?, admin_tier = ?, admin_permissions_json = '[]' WHERE id = ?")
+      .run(nextRole, nextRole === 'admin' ? 'root' : '', targetId);
     logAdminAudit(db, {
       moderatorId: req.user.id,
       eventType: 'user_role',

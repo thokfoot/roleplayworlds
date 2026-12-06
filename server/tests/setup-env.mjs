@@ -14,3 +14,4 @@ process.env.TELEGRAM_BOT_USERNAME = '';
 process.env.TELEGRAM_WEBHOOK_SECRET = '';
 process.env.RESEND_API_KEY = '';
 process.env.OTP_EMAIL_FROM = '';
+process.env.EMAIL_CODE_RESEND_COOLDOWN_SECONDS = '0';

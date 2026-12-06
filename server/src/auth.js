@@ -1,13 +1,17 @@
 import jwt from 'jsonwebtoken';
 import { config } from './config.js';
 import { autoLiftExpiredStatus } from './db.js';
+import { hasAdminPermission, isRootAdmin, resolveAdminPermissions } from './accessPasses.js';
 
 export function signToken(user) {
   return jwt.sign(
     {
       userId: user.id,
       role: user.role,
-      username: user.username
+      username: user.username,
+      // Session generation: bumping `session_version` on the user row makes
+      // every previously issued token invalid (used when a role is revoked).
+      sv: Number(user.session_version || 0)
     },
     config.jwtSecret,
     { expiresIn: '7d' }
@@ -20,6 +24,7 @@ export function verifyToken(token) {
 
 export function sanitizeUser(user) {
   if (!user) return null;
+  const adminPermissions = resolveAdminPermissions(user);
   return {
     id: user.id,
     username: user.username,
@@ -27,7 +32,13 @@ export function sanitizeUser(user) {
     viewer_code: user.viewer_code,
     avatar_url: user.avatar_url,
     bio: user.bio,
+    email: user.email || '',
     role: user.role,
+    admin_tier: user.role === 'admin' ? (user.admin_tier || 'delegated') : '',
+    admin_permissions: user.role === 'admin' ? adminPermissions : [],
+    is_root_admin: isRootAdmin(user),
+    master_pass_granted_at: user.master_pass_granted_at || null,
+    has_phone: Boolean(user.phone),
     guidelines_accepted: Boolean(user.guidelines_accepted),
     account_status: user.account_status,
     payout_kyc_status: user.payout_kyc_status,
@@ -47,6 +58,12 @@ export function createAuthMiddleware(db) {
       const found = db.prepare('SELECT * FROM users WHERE id = ?').get(payload.userId);
       if (!found) {
         return res.status(401).json({ error: 'Account not found' });
+      }
+      if (Number(payload.sv ?? 0) !== Number(found.session_version ?? 0)) {
+        return res.status(401).json({
+          error: 'Your session was signed out because your access changed. Please sign in again.',
+          code: 'SESSION_REVOKED'
+        });
       }
       const user = autoLiftExpiredStatus(db, found);
       if (user.account_status === 'banned' || user.account_status === 'suspended') {
@@ -68,7 +85,8 @@ export function createAuthMiddleware(db) {
       if (token) {
         const payload = verifyToken(token);
         const found = db.prepare('SELECT * FROM users WHERE id = ?').get(payload.userId);
-        const user = found ? autoLiftExpiredStatus(db, found) : null;
+        const validSession = found && Number(payload.sv ?? 0) === Number(found.session_version ?? 0);
+        const user = validSession ? autoLiftExpiredStatus(db, found) : null;
         if (user && user.account_status !== 'banned' && user.account_status !== 'suspended') {
           req.user = user;
         }
@@ -91,5 +109,41 @@ export function createAuthMiddleware(db) {
     };
   }
 
-  return { requireAuth, optionalAuth, requireRole };
+  /**
+   * Admin capability gate. Authorization always reads the user row that this
+   * request just loaded, never a role claim sent by the browser.
+   */
+  function requireAdminPermission(permission) {
+    return (req, res, next) => {
+      if (!req.user) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+      if (req.user.role !== 'admin') {
+        return res.status(403).json({ error: 'Forbidden: administrator access required' });
+      }
+      if (!hasAdminPermission(req.user, permission)) {
+        return res.status(403).json({
+          error: `Forbidden: this Admin Pass does not include the "${permission}" permission.`,
+          code: 'ADMIN_PERMISSION_REQUIRED',
+          required_permission: permission
+        });
+      }
+      next();
+    };
+  }
+
+  function requireRootAdmin(req, res, next) {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    if (!isRootAdmin(req.user)) {
+      return res.status(403).json({
+        error: 'Forbidden: only a Root Admin can perform this action.',
+        code: 'ROOT_ADMIN_REQUIRED'
+      });
+    }
+    next();
+  }
+
+  return { requireAuth, optionalAuth, requireRole, requireAdminPermission, requireRootAdmin };
 }

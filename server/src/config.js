@@ -14,6 +14,13 @@ function optionalBoolean(name, defaultValue) {
   return raw === 'true';
 }
 
+function optionalNumber(name, defaultValue) {
+  const raw = process.env[name];
+  if (raw === undefined || raw === '') return defaultValue;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : defaultValue;
+}
+
 function parseTrustProxy(raw) {
   if (raw === undefined || raw === '' || raw === 'false') return false;
   if (raw === 'true') return true;
@@ -73,7 +80,28 @@ export const config = {
   backupS3SecretAccessKey: process.env.BACKUP_S3_SECRET_ACCESS_KEY || '',
   backupS3Region: process.env.BACKUP_S3_REGION || 'auto',
   backupEncryptionKey: process.env.BACKUP_ENCRYPTION_KEY || '',
-  googleTranslateApiKey: process.env.GOOGLE_TRANSLATE_API_KEY || ''
+  googleTranslateApiKey: process.env.GOOGLE_TRANSLATE_API_KEY || '',
+
+  // ---- Free authentication (email OTP, Google Sign-In, passkeys) ----
+  // Google OAuth/OpenID Connect sign-in is free; this is only the public
+  // client id from a Google Cloud OAuth consent screen, never a paid API.
+  googleClientId: process.env.GOOGLE_CLIENT_ID || '',
+  // Seconds a client must wait before a new code is mailed to the same
+  // address for the same purpose. Tests pin it to 0; production uses 60.
+  emailCodeResendCooldownSeconds: optionalNumber('EMAIL_CODE_RESEND_COOLDOWN_SECONDS', 60),
+  // Development/testing only: log email login codes instead of sending mail.
+  // Never enabled in production (assertProductionConfig rejects it).
+  authDemoEmailCode: optionalBoolean('AUTH_DEMO_EMAIL_CODE', !isProduction),
+  // Passkeys are bound to this RP ID (a registrable domain, not a URL).
+  webauthnRpId: (process.env.WEBAUTHN_RP_ID || 'localhost').trim(),
+  webauthnRpName: (process.env.WEBAUTHN_RP_NAME || 'Roleplay Worlds').trim(),
+  webauthnOrigins: String(process.env.WEBAUTHN_ORIGINS || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+  // When true, self-serve "become a Story Master" is closed and only a Master
+  // Pass (or a Root Admin) can unlock Story Master Studio.
+  masterPassRequired: optionalBoolean('MASTER_PASS_REQUIRED', false)
 };
 
 export function validateProductionConfig(cfg = config) {
@@ -104,6 +132,16 @@ export function validateProductionConfig(cfg = config) {
   }
   if (!cfg.backupEncryptionKey || !/^[0-9a-fA-F]{64}$/.test(String(cfg.backupEncryptionKey))) {
     errors.push('BACKUP_ENCRYPTION_KEY (64 hex chars) is required for encrypted local backups in production.');
+  }
+  if (cfg.authDemoEmailCode) {
+    errors.push('AUTH_DEMO_EMAIL_CODE must be false in production.');
+  }
+  if (!cfg.webauthnRpId || cfg.webauthnRpId === 'localhost') {
+    errors.push('WEBAUTHN_RP_ID must be the deployed domain (not localhost) in production.');
+  }
+  const webauthnOrigins = Array.isArray(cfg.webauthnOrigins) ? cfg.webauthnOrigins : [];
+  if (webauthnOrigins.some((origin) => !/^https:\/\//.test(String(origin)))) {
+    errors.push('WEBAUTHN_ORIGINS must list HTTPS origins only in production.');
   }
   if (cfg.paymentMode !== 'disabled') {
     errors.push('PAYMENT_MODE must be disabled until a verified payment provider is configured.');
