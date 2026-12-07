@@ -8,24 +8,115 @@ import { getDb } from './db.js';
 import { isOffsiteBackupConfigured } from './offsiteBackup.js';
 import { createAuthMiddleware } from './auth.js';
 import { createAuthRoutes } from './routes/authRoutes.js';
+import { createIdentityRoutes } from './routes/identityRoutes.js';
+import { createAccessPassAdminRoutes } from './routes/accessPassAdminRoutes.js';
+import { createTelegramRoutes } from './routes/telegramRoutes.js';
+import { otpDeliveryKind } from './otpDelivery.js';
 import { createCharacterRoutes } from './routes/characterRoutes.js';
 import { createThemeRoutes } from './routes/themeRoutes.js';
 import { createRoomRoutes } from './routes/roomRoutes.js';
 import { createPaymentRoutes } from './routes/paymentRoutes.js';
 import { createSafetyRoutes } from './routes/safetyRoutes.js';
 import { createAdminRoutes } from './routes/adminRoutes.js';
+import { createCommunityRoutes } from './routes/communityRoutes.js';
+import { createMeRoutes } from './routes/meRoutes.js';
+import { createActivityRoutes } from './routes/activityRoutes.js';
+import { createTelemetryRoutes } from './routes/telemetryRoutes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-export function createApp({ db: customDb = null, broadcastToRoom = () => {}, disconnectUser = () => {} } = {}) {
+// Public static serving rules. The client is a state-driven SPA (query params only),
+// so only "/" and the known section prefixes may receive index.html. Anything that
+// looks like a file, a dotfile, or an internal operational path is refused with 404
+// and never falls through to the shell or to disk.
+const SPA_SHELL_PREFIXES = [
+  '/genres', '/rooms', '/worlds', '/stories', '/story', '/communities', '/community',
+  '/how-it-works', '/safety', '/privacy', '/terms', '/my-space'
+];
+
+const BLOCKED_PATH_SEGMENTS = new Set([
+  'server', 'data', 'logs', 'log', 'backups', 'backup', 'ops', 'scripts', 'tests',
+  'node_modules', 'dist', 'storage'
+]);
+
+const BLOCKED_FILE_EXTENSIONS = new Set([
+  '.sqlite', '.sqlite3', '.sqlite-wal', '.sqlite-shm', '.db', '.db-wal', '.db-shm',
+  '.enc', '.log', '.bak', '.old', '.orig', '.env', '.ini', '.conf', '.cfg',
+  '.pem', '.key', '.p12', '.pfx', '.map', '.sql', '.ps1', '.sh'
+]);
+
+export function isBlockedPublicPath(rawPath) {
+  let decoded = rawPath;
+  try {
+    decoded = decodeURIComponent(rawPath);
+  } catch {
+    return true;
+  }
+  if (!decoded.startsWith('/') || decoded.includes('\0') || decoded.includes('..')) return true;
+  for (const segment of decoded.split('/').filter(Boolean)) {
+    const lower = segment.toLowerCase();
+    if (lower.startsWith('.')) return true;
+    if (BLOCKED_PATH_SEGMENTS.has(lower)) return true;
+    const dot = lower.lastIndexOf('.');
+    if (dot > 0 && BLOCKED_FILE_EXTENSIONS.has(lower.slice(dot))) return true;
+  }
+  return false;
+}
+
+export function servesSpaShell(rawPath) {
+  if (rawPath === '/') return true;
+  const lastSegment = rawPath.slice(rawPath.lastIndexOf('/') + 1);
+  // A path that names a file must be served by express.static or be a 404,
+  // never the SPA shell (that would turn missing assets into soft 200s).
+  if (lastSegment.includes('.')) return false;
+  return SPA_SHELL_PREFIXES.some((prefix) => rawPath === prefix || rawPath.startsWith(`${prefix}/`));
+}
+
+export function createApp({
+  db: customDb = null,
+  broadcastToRoom = () => {},
+  broadcastToUsers = () => {},
+  broadcastToSession = () => {},
+  disconnectUser = () => {},
+  // Injectable so tests can verify the Google path with a local JWKS.
+  googleVerifier = null
+} = {}) {
   const db = customDb || getDb();
   const app = express();
   app.set('trust proxy', config.trustProxy);
 
+  app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    // Cross-site referrers keep only the origin (paths stay private) so Google
+    // Sign-In can verify which site embeds its button iframe.
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    res.setHeader('Content-Security-Policy', [
+      "default-src 'self'",
+      "script-src 'self' https://accounts.google.com",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
+      "img-src 'self' data: blob: https:",
+      "font-src 'self' data: https://fonts.gstatic.com",
+      "connect-src 'self' https: wss:",
+      "frame-src https://accounts.google.com",
+      "object-src 'none'",
+      "base-uri 'none'",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+      "manifest-src 'self'"
+    ].join('; '));
+    const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+    if (req.secure || forwardedProto === 'https') {
+      res.setHeader('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
+    }
+    next();
+  });
+
   app.use(cors({ origin: config.clientOrigin === '*' ? true : config.clientOrigin }));
   app.use(express.json({ limit: '2mb' }));
 
-  const { requireAuth, optionalAuth, requireRole } = createAuthMiddleware(db);
+  const { requireAuth, optionalAuth, requireRole, requireAdminPermission, requireRootAdmin } = createAuthMiddleware(db);
 
   app.get('/api/health', (req, res) => {
     res.json({
@@ -33,23 +124,58 @@ export function createApp({ db: customDb = null, broadcastToRoom = () => {}, dis
       service: 'roleplay-worlds-api',
       environment: config.isProduction ? 'production' : 'development',
       auth_mode: config.authMode,
+      auth_methods: ['email_otp', 'google', 'passkey'],
+      google_sign_in_configured: Boolean(config.googleClientId),
+      email_code_delivery: config.authDemoEmailCode ? 'development_log' : (config.resendApiKey && config.otpEmailFrom ? 'email' : 'unconfigured'),
+      passkeys: { rp_id: config.webauthnRpId },
       invite_only: config.authMode === 'invite_only',
       demo_otp_mode: config.demoOtpMode,
-      otp_delivery: config.authMode === 'invite_only' ? 'invite_only' : (config.demoOtpMode ? 'demo' : (config.otpWebhookUrl ? 'webhook' : 'unconfigured')),
+      otp_delivery: config.authMode === 'invite_only' ? 'invite_only' : (config.demoOtpMode ? 'demo' : otpDeliveryKind(config)),
       payment_mode: config.paymentMode,
       media_uploads_enabled: config.mediaUploadsEnabled,
       offsite_backup_configured: isOffsiteBackupConfigured(config),
+      features: {
+        communities: true,
+        activities: true,
+        scheduled_sessions: true,
+        text_scaling: true,
+        monetization: false,
+        direct_messages: false,
+        explicit_adult_roleplay: false
+      },
       time: new Date().toISOString()
     });
   });
 
+  app.use('/api/auth', createIdentityRoutes(db, {
+    requireAuth,
+    optionalAuth,
+    ...(googleVerifier ? { googleVerifier } : {})
+  }));
   app.use('/api/auth', createAuthRoutes(db, { requireAuth }));
+  app.use('/api/telegram', createTelegramRoutes(db));
   app.use('/api/characters', createCharacterRoutes(db, { requireAuth }));
-  app.use('/api/themes', createThemeRoutes(db, { requireAuth, requireRole }));
-  app.use('/api/rooms', createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, broadcastToRoom }));
+  app.use('/api/themes', createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }));
+  app.use('/api/rooms', createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, broadcastToRoom, broadcastToUsers }));
   app.use('/api/payments', createPaymentRoutes(db, { requireAuth, requireRole, broadcastToRoom }));
   app.use('/api', createSafetyRoutes(db, { requireAuth, optionalAuth, broadcastToRoom }));
-  app.use('/api/admin', createAdminRoutes(db, { requireAuth, requireRole, broadcastToRoom, disconnectUser }));
+  app.use('/api/communities', createCommunityRoutes(db, { requireAuth, optionalAuth, broadcastToSession }));
+  app.use('/api/me', createMeRoutes(db, { requireAuth }));
+  app.use('/api/activities', createActivityRoutes(db, { requireAuth, optionalAuth }));
+  app.use('/api/telemetry', createTelemetryRoutes(db, { optionalAuth }));
+  app.use('/api/admin/passes', createAccessPassAdminRoutes(db, {
+    requireAuth,
+    requireRole,
+    requireAdminPermission,
+    requireRootAdmin
+  }));
+  app.use('/api/admin', createAdminRoutes(db, {
+    requireAuth,
+    requireRole,
+    requireAdminPermission,
+    broadcastToRoom,
+    disconnectUser
+  }));
   app.use((err, req, res, next) => {
     if (!req.path.startsWith('/api')) return next(err);
     if (res.headersSent) return next(err);
@@ -58,12 +184,21 @@ export function createApp({ db: customDb = null, broadcastToRoom = () => {}, dis
     return res.status(status).json({ error: message });
   });
 
+  // Unknown API routes must not fall through to the SPA shell or Express's HTML page.
+  app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
+
   // Serve built Vite PWA client when present (single-server deploy or local production preview)
   const clientDist = path.resolve(__dirname, '..', '..', 'client', 'dist');
   if (fs.existsSync(clientDist)) {
-    app.use(express.static(clientDist));
+    app.use(express.static(clientDist, { index: false }));
     app.get('*', (req, res, next) => {
       if (req.path.startsWith('/api') || req.path.startsWith('/ws')) return next();
+      if (isBlockedPublicPath(req.path)) {
+        return res.status(404).type('text/plain; charset=utf-8').send('Not found');
+      }
+      if (!servesSpaShell(req.path)) {
+        return res.status(404).json({ error: 'Not found.' });
+      }
       return res.sendFile(path.join(clientDist, 'index.html'));
     });
   }

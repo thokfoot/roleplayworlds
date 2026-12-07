@@ -5,9 +5,11 @@ import express from 'express';
 import multer from 'multer';
 import { config } from '../config.js';
 import { sanitizeUser, signToken } from '../auth.js';
-import { autoLiftExpiredStatus, createUserWithStarterCharacter } from '../db.js';
+import { autoLiftExpiredStatus, createUserWithStarterCharacter, logSecurityAudit } from '../db.js';
 import { deleteMediaFiles, ensureStorageDirs, inspectProfileImageFile } from '../mediaModeration.js';
 import { createRateLimiter, getClientIp } from '../rateLimit.js';
+import { deliverOtp, hasOtpDeliveryChannel, isTelegramConfigured } from '../otpDelivery.js';
+import { LINK_TTL_MINUTES } from './telegramRoutes.js';
 
 export function createAuthRoutes(db, { requireAuth }) {
   const router = express.Router();
@@ -18,6 +20,7 @@ export function createAuthRoutes(db, { requireAuth }) {
     limits: { fileSize: 2 * 1024 * 1024 }
   });
   const profilePhotoLimiter = createRateLimiter({
+    db,
     windowMs: 15 * 60 * 1000,
     max: 6,
     keyGenerator: (req) => (req.user?.id ? `profimg:user:${req.user.id}` : `profimg:ip:${getClientIp(req)}`),
@@ -26,12 +29,14 @@ export function createAuthRoutes(db, { requireAuth }) {
 
   const normalizePhone = (req) => String(req.body?.phone || '').replace(/\D/g, '').slice(-10);
   const requestOtpIpLimiter = createRateLimiter({
+    db,
     windowMs: 15 * 60 * 1000,
     max: 10,
     keyGenerator: (req) => `reqotp:ip:${getClientIp(req)}`,
     message: 'Too many OTP requests from this IP. Please wait before trying again.'
   });
   const requestOtpPhoneLimiter = createRateLimiter({
+    db,
     windowMs: 15 * 60 * 1000,
     max: 4,
     keyGenerator: (req) => {
@@ -41,12 +46,14 @@ export function createAuthRoutes(db, { requireAuth }) {
     message: 'Too many OTP requests for this phone number. Please wait before trying again.'
   });
   const verifyOtpIpLimiter = createRateLimiter({
+    db,
     windowMs: 15 * 60 * 1000,
     max: 15,
     keyGenerator: (req) => `verotp:ip:${getClientIp(req)}`,
     message: 'Too many OTP verification attempts from this IP. Please wait.'
   });
   const verifyOtpPhoneLimiter = createRateLimiter({
+    db,
     windowMs: 15 * 60 * 1000,
     max: 6,
     keyGenerator: (req) => {
@@ -55,7 +62,28 @@ export function createAuthRoutes(db, { requireAuth }) {
     },
     message: 'Too many OTP verification attempts for this phone number. Please wait.'
   });
+  const appealLimiter = createRateLimiter({
+    db,
+    windowMs: 24 * 60 * 60 * 1000,
+    max: 3,
+    keyGenerator: (req) => {
+      const p = normalizePhone(req);
+      return p.length === 10 ? `appeal:phone:${p}` : null;
+    },
+    message: 'Too many appeals for this number. Please wait before submitting again.'
+  });
+  const telegramLinkLimiter = createRateLimiter({
+    db,
+    windowMs: 15 * 60 * 1000,
+    max: 6,
+    keyGenerator: (req) => {
+      const p = normalizePhone(req);
+      return p.length === 10 ? `tglink:phone:${p}` : null;
+    },
+    message: 'Too many Telegram link requests for this number. Please wait before trying again.'
+  });
   const bypassIpLimiter = createRateLimiter({
+    db,
     windowMs: 15 * 60 * 1000,
     max: 15,
     keyGenerator: (req) => `bypass:ip:${getClientIp(req)}`,
@@ -72,44 +100,71 @@ export function createAuthRoutes(db, { requireAuth }) {
     if (phone.length !== 10) {
       return res.status(400).json({ error: 'Enter a valid 10-digit Indian mobile number.' });
     }
-    if (!config.demoOtpMode && !config.otpWebhookUrl) {
-      return res.status(503).json({ error: 'Real SMS OTP delivery is not configured for this deployment.' });
+    const email = String(req.body.email || '').trim().toLowerCase();
+    if (!config.demoOtpMode && !hasOtpDeliveryChannel()) {
+      return res.status(503).json({ error: 'OTP delivery is not configured for this deployment.' });
+    }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: 'Enter a valid email address for email OTP delivery.' });
     }
     const code = config.demoOtpMode ? '123456' : String(Math.floor(100000 + Math.random() * 900000));
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
     const info = db.prepare('INSERT INTO otp_codes (phone, code, expires_at) VALUES (?, ?, ?)').run(phone, code, expiresAt);
 
+    let delivery = { channel: 'demo' };
     if (!config.demoOtpMode) {
       try {
-        const headers = { 'content-type': 'application/json' };
-        if (config.otpWebhookToken) {
-          headers.authorization = `Bearer ${config.otpWebhookToken}`;
-        }
-        const response = await fetch(config.otpWebhookUrl, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
-            phone,
-            code,
-            message: `Your Roleplay Worlds OTP is ${code}. It expires in 10 minutes.`
-          }),
-          signal: AbortSignal.timeout(5000)
-        });
-        if (!response.ok) {
-          throw new Error(`webhook status ${response.status}`);
-        }
+        delivery = await deliverOtp(db, { phone, code, email });
       } catch (err) {
         db.prepare('DELETE FROM otp_codes WHERE id = ?').run(info.lastInsertRowid);
-        console.error('OTP webhook delivery failed:', err.message);
+        console.error('OTP delivery failed:', err.message);
         return res.status(502).json({ error: 'Could not send OTP. Please try again.' });
       }
     }
 
     return res.json({
       ok: true,
-      message: config.demoOtpMode ? 'Demo OTP generated (use 123456).' : 'OTP sent to mobile number.',
+      message: config.demoOtpMode ? 'Demo OTP generated (use 123456).' : `OTP sent via ${delivery.channel}.`,
+      channel: delivery.channel,
       demo_otp: config.demoOtpMode ? code : undefined
     });
+  });
+
+  // Telegram OTP linking: the site issues a short-lived deep-link token. The bot
+  // only binds phone -> chat after the user shares that same number as a
+  // Telegram contact, so a leaked token cannot hijack someone else's OTP.
+  router.post('/telegram/link', requestOtpIpLimiter, telegramLinkLimiter, (req, res) => {
+    if (config.authMode === 'invite_only') {
+      return res.status(403).json({ error: 'Closed beta is invite-only. OTP login is disabled.' });
+    }
+    if (!isTelegramConfigured() || !config.telegramBotUsername) {
+      return res.status(503).json({ error: 'Telegram OTP is not configured for this deployment.' });
+    }
+    const phone = normalizePhone(req);
+    if (phone.length !== 10) {
+      return res.status(400).json({ error: 'Enter a valid 10-digit Indian mobile number.' });
+    }
+
+    const token = crypto.randomBytes(18).toString('hex');
+    const expiresAt = new Date(Date.now() + LINK_TTL_MINUTES * 60 * 1000).toISOString();
+    db.prepare('DELETE FROM telegram_link_tokens WHERE phone = ? AND used = 0').run(phone);
+    db.prepare('INSERT INTO telegram_link_tokens (token, phone, expires_at) VALUES (?, ?, ?)')
+      .run(token, phone, expiresAt);
+
+    return res.json({
+      ok: true,
+      url: `https://t.me/${config.telegramBotUsername}?start=${token}`,
+      expires_in_seconds: LINK_TTL_MINUTES * 60
+    });
+  });
+
+  router.get('/telegram/link-status', requestOtpIpLimiter, (req, res) => {
+    const phone = String(req.query.phone || '').replace(/\D/g, '').slice(-10);
+    if (phone.length !== 10) {
+      return res.status(400).json({ error: 'Enter a valid 10-digit Indian mobile number.' });
+    }
+    const row = db.prepare('SELECT linked_at FROM telegram_links WHERE phone = ?').get(phone);
+    return res.json({ linked: Boolean(row), linked_at: row?.linked_at || null });
   });
 
   router.post('/verify-otp', verifyOtpIpLimiter, verifyOtpPhoneLimiter, (req, res) => {
@@ -121,6 +176,12 @@ export function createAuthRoutes(db, { requireAuth }) {
     const phone = String(req.body.phone || '').replace(/\D/g, '').slice(-10);
     const code = String(req.body.code || '').trim();
     const { username, display_name, dob_declared, guidelines_accepted, role } = req.body;
+
+    if (String(role || '').trim().toLowerCase() === 'admin') {
+      return res.status(403).json({
+        error: 'Admin accounts cannot be created or signed in through public phone OTP. Use an Admin access code.'
+      });
+    }
 
     if (phone.length !== 10 || !code) {
       return res.status(400).json({ error: 'Phone and OTP code are required.' });
@@ -173,6 +234,70 @@ export function createAuthRoutes(db, { requireAuth }) {
     return res.json({ token, user: sanitizeUser(user) });
   });
 
+  // Restricted accounts can appeal without signing in. The OTP proves control
+  // of the phone number; the appeal itself never grants a session token.
+  router.post('/appeal', appealLimiter, verifyOtpIpLimiter, verifyOtpPhoneLimiter, (req, res) => {
+    const phone = normalizePhone(req);
+    const code = String(req.body.code || '').trim();
+    const message = String(req.body.message || '').trim().slice(0, 1000);
+    if (phone.length !== 10 || !code) {
+      return res.status(400).json({ error: 'Phone and OTP code are required.' });
+    }
+    if (message.length < 20) {
+      return res.status(400).json({ error: 'Describe the situation in at least 20 characters.' });
+    }
+
+    const otpRow = db.prepare(`
+      SELECT * FROM otp_codes
+      WHERE phone = ? AND code = ? AND used = 0 AND expires_at > ?
+      ORDER BY id DESC LIMIT 1
+    `).get(phone, code, new Date().toISOString());
+    if (!otpRow) return res.status(400).json({ error: 'Invalid or expired OTP.' });
+
+    const user = db.prepare('SELECT * FROM users WHERE phone = ?').get(phone);
+    if (!user) return res.status(404).json({ error: 'No account is linked to this number.' });
+    if (user.account_status === 'active') {
+      return res.status(409).json({ error: 'This account is active; no appeal is needed.' });
+    }
+    const openAppeal = db.prepare(`
+      SELECT id FROM account_appeals
+      WHERE user_id = ? AND status IN ('pending','under_review')
+    `).get(user.id);
+    if (openAppeal) {
+      return res.status(409).json({ error: 'You already have an appeal under review.' });
+    }
+
+    db.prepare('UPDATE otp_codes SET used = 1 WHERE id = ?').run(otpRow.id);
+    const info = db.prepare('INSERT INTO account_appeals (user_id, message) VALUES (?, ?)')
+      .run(user.id, message);
+    const appealId = Number(info.lastInsertRowid);
+
+    const admins = db.prepare("SELECT id FROM users WHERE role = 'admin' AND account_status = 'active'").all();
+    for (const admin of admins) {
+      db.prepare(`
+        INSERT INTO notifications (user_id, kind, title, body)
+        VALUES (?, 'appeal_received', 'Account appeal received', ?)
+      `).run(admin.id, `${user.username} appealed a ${user.account_status} restriction (#APL-${appealId}).`);
+    }
+
+    logSecurityAudit(db, {
+      actorUserId: user.id,
+      scope: 'account',
+      action: 'appeal_submitted',
+      target: `user#${user.id}`,
+      reason: `Appeal #${appealId}`
+    });
+
+    return res.status(201).json({
+      ok: true,
+      appeal: {
+        id: appealId,
+        status: 'pending',
+        created_at: new Date().toISOString()
+      }
+    });
+  });
+
   // Demo quick-login for local testing / evaluation (strictly disabled in production & invite-only mode)
   router.post('/demo-login', (req, res) => {
     if (config.isProduction || config.authMode !== 'demo' || !config.demoOtpMode) {
@@ -216,6 +341,10 @@ export function createAuthRoutes(db, { requireAuth }) {
       return res.status(404).json({ error: 'Target account no longer exists.' });
     }
 
+    if (String(req.body.as_role || '').trim().toLowerCase() === 'admin' && found.role !== 'admin') {
+      return res.status(403).json({ error: 'This access code is not authorized for Admin sign-in.' });
+    }
+
     const user = autoLiftExpiredStatus(db, found);
     if (user.account_status === 'banned' || user.account_status === 'suspended') {
       return res.status(403).json({ error: `Account is ${user.account_status}. Contact support for appeal.` });
@@ -243,8 +372,13 @@ export function createAuthRoutes(db, { requireAuth }) {
   router.patch('/profile', requireAuth, (req, res) => {
     const displayName = String(req.body.display_name || req.user.display_name).trim().slice(0, 40);
     const bio = String(req.body.bio ?? req.user.bio).trim().slice(0, 220);
+    let gender = String(req.user.gender || '').toLowerCase();
+    if (req.body.gender !== undefined) {
+      const requestedGender = String(req.body.gender || '').trim().toLowerCase();
+      gender = ['male', 'female'].includes(requestedGender) ? requestedGender : '';
+    }
     // Profile avatar updates strictly require Admin approval via POST /api/auth/profile-image
-    db.prepare('UPDATE users SET display_name = ?, bio = ? WHERE id = ?').run(displayName, bio, req.user.id);
+    db.prepare('UPDATE users SET display_name = ?, bio = ?, gender = ? WHERE id = ?').run(displayName, bio, gender, req.user.id);
     const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
     return res.json({ user: sanitizeUser(updated) });
   });
@@ -327,6 +461,14 @@ export function createAuthRoutes(db, { requireAuth }) {
   router.post('/become-master', requireAuth, (req, res) => {
     if (req.user.role === 'admin') {
       return res.status(400).json({ error: 'Admin account cannot downgrade to master.' });
+    }
+    // Deployments that require passes for Story Master Studio close the
+    // self-serve upgrade; a Master Pass (or a Root Admin) is the only way in.
+    if (config.masterPassRequired && !req.user.master_pass_granted_at) {
+      return res.status(403).json({
+        error: 'Story Master Studio requires a Master Pass. Redeem one in Account → Sign-in & security.',
+        code: 'MASTER_PASS_REQUIRED'
+      });
     }
     db.prepare("UPDATE users SET role = 'master' WHERE id = ?").run(req.user.id);
     const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);

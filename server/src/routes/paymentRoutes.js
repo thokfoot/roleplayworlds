@@ -1,6 +1,7 @@
 import express from 'express';
 import { config } from '../config.js';
 import { isRoomExpired, expireElapsedRooms } from '../roomExpiry.js';
+import { castPriceForUser } from '../verifiedGirls.js';
 
 /**
  * Section 9 & 10: Payments, GST Breakdown, Creator Earnings Ledger & Payouts
@@ -19,8 +20,10 @@ export function calculateSplit(grossInr) {
 
 export function createPaymentRoutes(db, { requireAuth, requireRole, broadcastToRoom }) {
   const router = express.Router();
-  // No payment provider is integrated; all payment modes must fail closed.
-  const paymentsDisabled = () => true;
+  // Sandbox mode enables the checkout flow for testing (no real money, no gateway).
+  // Real provider modes (razorpay/cashfree/stripe) stay fail-closed until a
+  // verified payment provider is integrated and approved.
+  const paymentsDisabled = () => config.paymentMode !== 'sandbox';
 
   router.post('/checkout', requireAuth, (req, res) => {
     if (paymentsDisabled()) {
@@ -62,7 +65,11 @@ export function createPaymentRoutes(db, { requireAuth, requireRole, broadcastToR
       }
     }
 
-    const grossInr = purchaseType === 'cast_seat' ? room.cast_price_inr : room.spectator_price_inr;
+    // Verified Girls pay half of the Master's cast price. The price is always
+    // recomputed on the server; the browser cannot choose what it pays.
+    const grossInr = purchaseType === 'cast_seat'
+      ? castPriceForUser(db, room.cast_price_inr, req.user.id)
+      : room.spectator_price_inr;
     const split = calculateSplit(grossInr);
     const orderRef = `ORD-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 
@@ -151,12 +158,8 @@ export function createPaymentRoutes(db, { requireAuth, requireRole, broadcastToR
   });
 
   router.post('/payout-request', requireAuth, requireRole('master', 'admin'), (req, res) => {
-    if (paymentsDisabled()) {
-      return res.status(503).json({ error: 'Payments and payouts are disabled during closed beta.' });
-    }
-    return res.status(501).json({
-      error: 'Automated bank payouts require verified transfer confirmation; no creator ledger entries were marked paid_out.'
-    });
+    // Payouts are never automated: no verified bank transfer exists yet.
+    return res.status(503).json({ error: 'Payments and payouts are disabled during closed beta.' });
   });
 
   return router;

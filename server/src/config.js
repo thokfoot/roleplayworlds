@@ -14,6 +14,13 @@ function optionalBoolean(name, defaultValue) {
   return raw === 'true';
 }
 
+function optionalNumber(name, defaultValue) {
+  const raw = process.env[name];
+  if (raw === undefined || raw === '') return defaultValue;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : defaultValue;
+}
+
 function parseTrustProxy(raw) {
   if (raw === undefined || raw === '' || raw === 'false') return false;
   if (raw === 'true') return true;
@@ -21,39 +28,62 @@ function parseTrustProxy(raw) {
   return raw;
 }
 
-function parseAuthMode(demoOtpMode, otpWebhookUrl) {
+function parseAuthMode(demoOtpMode, hasDeliveryChannel) {
   const raw = String(process.env.AUTH_MODE || '').trim().toLowerCase();
   if (raw) return raw;
   if (demoOtpMode) return 'demo';
-  if (otpWebhookUrl) return 'otp_webhook';
+  if (hasDeliveryChannel) return 'otp_webhook';
   return isProduction ? 'otp_webhook' : 'demo';
 }
 
 const demoOtpMode = optionalBoolean('DEMO_OTP_MODE', !isProduction);
 const otpWebhookUrl = process.env.OTP_WEBHOOK_URL || '';
+const telegramBotToken = process.env.TELEGRAM_BOT_TOKEN || '';
+const telegramBotUsername = (process.env.TELEGRAM_BOT_USERNAME || '').replace(/^@/, '').trim();
+const resendApiKey = process.env.RESEND_API_KEY || '';
+const otpEmailFrom = process.env.OTP_EMAIL_FROM || '';
+const hasOtpDeliveryChannel = Boolean(otpWebhookUrl || telegramBotToken || (resendApiKey && otpEmailFrom));
 
 export const config = {
   isProduction,
   allowTestHooks: !isProduction,
   port: Number(process.env.PORT || 4000),
+  host: (process.env.HOST || '127.0.0.1').trim() || '127.0.0.1',
   jwtSecret: process.env.JWT_SECRET || 'dev-roleplay-worlds-secret-change-in-prod',
   dbPath: process.env.DB_PATH || path.join(serverRoot, 'data', 'roleplay.sqlite'),
   tempUploadDir: process.env.TEMP_UPLOAD_DIR || path.join(serverRoot, 'storage', 'temp'),
   approvedMediaDir: process.env.APPROVED_MEDIA_DIR || path.join(serverRoot, 'storage', 'approved'),
   clientOrigin: process.env.CLIENT_ORIGIN || '*',
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
-  authMode: parseAuthMode(demoOtpMode, otpWebhookUrl),
+  authMode: parseAuthMode(demoOtpMode, hasOtpDeliveryChannel),
   demoOtpMode,
   otpWebhookUrl,
   otpWebhookToken: process.env.OTP_WEBHOOK_TOKEN || '',
+  telegramBotToken,
+  telegramBotUsername,
+  telegramWebhookSecret: process.env.TELEGRAM_WEBHOOK_SECRET || '',
+  resendApiKey,
+  otpEmailFrom,
   paymentMode: process.env.PAYMENT_MODE || 'disabled',
   mediaUploadsEnabled: optionalBoolean('MEDIA_UPLOADS_ENABLED', false),
   maskAlertThreshold: Number(process.env.MASK_ALERT_THRESHOLD || 5),
   maskAlertWindowSeconds: Number(process.env.MASK_ALERT_WINDOW_SECONDS || 300),
   mediaScannerMode: process.env.MEDIA_SCANNER_MODE || 'local_heuristic',
   roomExpiryCheckMs: Number(process.env.ROOM_EXPIRY_CHECK_MS || 30_000),
-  aiTypingMinMs: Number(process.env.AI_TYPING_MIN_MS || 2200),
-  aiTypingMaxMs: Number(process.env.AI_TYPING_MAX_MS || 5200),
+  aiTypingMinMs: Number(process.env.AI_TYPING_MIN_MS || 3000),
+  aiTypingMaxMs: Number(process.env.AI_TYPING_MAX_MS || 6500),
+  aiSendPauseMs: Number(process.env.AI_SEND_PAUSE_MS || 450),
+  // Chat-aware AI Characters. Pollinations' text endpoint is free and keyless,
+  // so a self-hosted install needs no paid key; other OpenAI-compatible
+  // endpoints work through AI_CHAT_ENDPOINT. Outside production the provider
+  // stays off so tests and local runs never make network calls unless asked.
+  aiChatProvider: (process.env.AI_CHAT_PROVIDER || (isProduction ? 'pollinations' : 'off')).trim().toLowerCase(),
+  aiChatEndpoint: process.env.AI_CHAT_ENDPOINT || 'https://text.pollinations.ai/openai',
+  aiChatModel: process.env.AI_CHAT_MODEL || 'openai',
+  aiChatApiKey: process.env.AI_CHAT_API_KEY || '',
+  aiChatContextMessages: optionalNumber('AI_CHAT_CONTEXT_MESSAGES', 40),
+  aiChatTimeoutMs: optionalNumber('AI_CHAT_TIMEOUT_MS', 25_000),
+  aiIdleNudgeSeconds: optionalNumber('AI_IDLE_NUDGE_SECONDS', 75),
   backupDir: process.env.BACKUP_DIR || '',
   backupKeep: Number(process.env.BACKUP_KEEP || 14),
   backupIntervalMs: Number(process.env.BACKUP_INTERVAL_MS || 6 * 60 * 60 * 1000),
@@ -63,7 +93,28 @@ export const config = {
   backupS3SecretAccessKey: process.env.BACKUP_S3_SECRET_ACCESS_KEY || '',
   backupS3Region: process.env.BACKUP_S3_REGION || 'auto',
   backupEncryptionKey: process.env.BACKUP_ENCRYPTION_KEY || '',
-  googleTranslateApiKey: process.env.GOOGLE_TRANSLATE_API_KEY || ''
+  googleTranslateApiKey: process.env.GOOGLE_TRANSLATE_API_KEY || '',
+
+  // ---- Free authentication (email OTP, Google Sign-In, passkeys) ----
+  // Google OAuth/OpenID Connect sign-in is free; this is only the public
+  // client id from a Google Cloud OAuth consent screen, never a paid API.
+  googleClientId: process.env.GOOGLE_CLIENT_ID || '',
+  // Seconds a client must wait before a new code is mailed to the same
+  // address for the same purpose. Tests pin it to 0; production uses 60.
+  emailCodeResendCooldownSeconds: optionalNumber('EMAIL_CODE_RESEND_COOLDOWN_SECONDS', 60),
+  // Development/testing only: log email login codes instead of sending mail.
+  // Never enabled in production (assertProductionConfig rejects it).
+  authDemoEmailCode: optionalBoolean('AUTH_DEMO_EMAIL_CODE', !isProduction),
+  // Passkeys are bound to this RP ID (a registrable domain, not a URL).
+  webauthnRpId: (process.env.WEBAUTHN_RP_ID || 'localhost').trim(),
+  webauthnRpName: (process.env.WEBAUTHN_RP_NAME || 'Roleplay Worlds').trim(),
+  webauthnOrigins: String(process.env.WEBAUTHN_ORIGINS || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+  // When true, self-serve "become a Story Master" is closed and only a Master
+  // Pass (or a Root Admin) can unlock Story Master Studio.
+  masterPassRequired: optionalBoolean('MASTER_PASS_REQUIRED', false)
 };
 
 export function validateProductionConfig(cfg = config) {
@@ -77,8 +128,14 @@ export function validateProductionConfig(cfg = config) {
   if (!['invite_only', 'otp_webhook', 'demo'].includes(effectiveAuthMode)) {
     errors.push('AUTH_MODE must be invite_only or otp_webhook in production.');
   }
-  if (effectiveAuthMode === 'otp_webhook' && !cfg.demoOtpMode && !cfg.otpWebhookUrl) {
-    errors.push('OTP_WEBHOOK_URL is required when DEMO_OTP_MODE=false in production.');
+  const hasDeliveryChannel = Boolean(
+    cfg.otpWebhookUrl || cfg.telegramBotToken || (cfg.resendApiKey && cfg.otpEmailFrom)
+  );
+  if (effectiveAuthMode === 'otp_webhook' && !cfg.demoOtpMode && !hasDeliveryChannel) {
+    errors.push('OTP delivery is not configured: set TELEGRAM_BOT_TOKEN, OTP_WEBHOOK_URL, or RESEND_API_KEY + OTP_EMAIL_FROM when DEMO_OTP_MODE=false in production.');
+  }
+  if (cfg.telegramBotToken && !cfg.telegramBotUsername) {
+    errors.push('TELEGRAM_BOT_USERNAME is required when TELEGRAM_BOT_TOKEN is set (deep links use it).');
   }
   if (!cfg.jwtSecret || cfg.jwtSecret === 'dev-roleplay-worlds-secret-change-in-prod' || cfg.jwtSecret.length < 32) {
     errors.push('JWT_SECRET must be a unique secret of at least 32 characters in production.');
@@ -89,8 +146,19 @@ export function validateProductionConfig(cfg = config) {
   if (!cfg.backupEncryptionKey || !/^[0-9a-fA-F]{64}$/.test(String(cfg.backupEncryptionKey))) {
     errors.push('BACKUP_ENCRYPTION_KEY (64 hex chars) is required for encrypted local backups in production.');
   }
-  if (cfg.paymentMode !== 'disabled') {
-    errors.push('PAYMENT_MODE must be disabled until a verified payment provider is configured.');
+  if (cfg.authDemoEmailCode) {
+    errors.push('AUTH_DEMO_EMAIL_CODE must be false in production.');
+  }
+  if (!cfg.webauthnRpId || cfg.webauthnRpId === 'localhost') {
+    errors.push('WEBAUTHN_RP_ID must be the deployed domain (not localhost) in production.');
+  }
+  const webauthnOrigins = Array.isArray(cfg.webauthnOrigins) ? cfg.webauthnOrigins : [];
+  if (webauthnOrigins.some((origin) => !/^https:\/\//.test(String(origin)))) {
+    errors.push('WEBAUTHN_ORIGINS must list HTTPS origins only in production.');
+  }
+  const allowedPaymentModes = new Set(['disabled', 'sandbox']);
+  if (!allowedPaymentModes.has(cfg.paymentMode)) {
+    errors.push('PAYMENT_MODE must be disabled or sandbox until a verified payment provider is configured.');
   }
   if (cfg.mediaUploadsEnabled && cfg.mediaScannerMode === 'local_heuristic') {
     errors.push('MEDIA_SCANNER_MODE must be a real provider when MEDIA_UPLOADS_ENABLED=true in production.');

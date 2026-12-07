@@ -1,0 +1,59 @@
+name: Uptime Ping
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check required secrets
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          set -e
+          [ -n "$APP_URL" ] || { echo "APP_URL secret is missing"; exit 1; }
+          [ -n "$TELEGRAM_BOT_TOKEN" ] || { echo "TELEGRAM_BOT_TOKEN secret is missing"; exit 1; }
+          [ -n "$TELEGRAM_CHAT_ID" ] || { echo "TELEGRAM_CHAT_ID secret is missing"; exit 1; }
+          echo "Secrets present."
+
+      - name: Ping health endpoint
+        id: ping
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+        run: |
+          set +e
+          URL="${APP_URL%/}/api/health"
+          HTTP_CODE=$(curl -sS -o /tmp/body.txt -w "%{http_code}" --max-time 20 "$URL")
+          CURL_EXIT=$?
+          echo "http_code=$HTTP_CODE" >> "$GITHUB_OUTPUT"
+          if [ "$CURL_EXIT" -ne 0 ]; then
+            echo "curl failed with exit code $CURL_EXIT"
+            echo "DOWN" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "Health check returned HTTP $HTTP_CODE"
+            cat /tmp/body.txt
+            echo "DOWN" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          echo "UP (HTTP $HTTP_CODE)"
+
+      - name: Alert on Telegram
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          APP_URL: ${{ secrets.APP_URL }}
+          HTTP_CODE: ${{ steps.ping.outputs.http_code }}
+        run: |
+          curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=🚨 Roleplay Worlds DOWN: health check failed (HTTP ${HTTP_CODE:-n/a}). URL: ${APP_URL}" \
+            >/dev/null || true

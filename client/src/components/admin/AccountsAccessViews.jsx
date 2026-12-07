@@ -34,14 +34,14 @@ export function UsersKycSection({ users, onReload, onQuickBypass, onNotice, onEr
 
   return (
     <div className="space-y-4 text-xs">
-      <div className="rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-3">
+      <div className="rounded-2xl border border-white/10 bg-[#0f0b1a] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="font-bold text-white text-sm">Users & KYC ({filtered.length})</div>
           <div className="flex flex-wrap items-center gap-2">
             <select
               value={kycFilter}
               onChange={(e) => setKycFilter(e.target.value)}
-              className="rounded-xl border border-white/10 bg-slate-950 px-3 py-1.5 text-white"
+              className="rounded-xl border border-white/10 bg-[#090612] px-3 py-1.5 text-white"
             >
               <option value="all">All KYC States</option>
               <option value="pending">KYC Pending</option>
@@ -50,26 +50,26 @@ export function UsersKycSection({ users, onReload, onQuickBypass, onNotice, onEr
               <option value="rejected">Rejected</option>
             </select>
             <div className="relative w-56">
-              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-2" />
+              <Search className="h-3.5 w-3.5 text-slate-300 absolute left-3 top-2" />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search @username, name..."
-                className="w-full rounded-xl border border-white/10 bg-slate-950 pl-8 pr-3 py-1.5 text-white"
+                className="w-full rounded-xl border border-white/10 bg-[#090612] pl-8 pr-3 py-1.5 text-white"
               />
             </div>
           </div>
         </div>
 
         {filtered.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/10 bg-slate-950/60 p-6 text-center text-slate-400">
+          <div className="rounded-xl border border-dashed border-white/10 bg-[#090612]/60 p-6 text-center text-slate-300">
             No accounts match your filter.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-white/10 text-[11px] text-slate-400">
+                <tr className="border-b border-white/10 text-[11px] text-slate-300">
                   <th className="py-2 pr-3 font-medium">User</th>
                   <th className="py-2 pr-3 font-medium">Role</th>
                   <th className="py-2 pr-3 font-medium">Account Status</th>
@@ -87,7 +87,7 @@ export function UsersKycSection({ users, onReload, onQuickBypass, onNotice, onEr
                         </span>
                         <div className="min-w-0">
                           <div className="font-semibold text-white truncate">{u.display_name}</div>
-                          <div className="text-[11px] text-slate-400 truncate">@{u.username}</div>
+                          <div className="text-[11px] text-slate-300 truncate">@{u.username}</div>
                         </div>
                       </div>
                     </td>
@@ -106,7 +106,7 @@ export function UsersKycSection({ users, onReload, onQuickBypass, onNotice, onEr
                       <button
                         type="button"
                         onClick={() => setSelectedUserId(u.id)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-slate-100 hover:bg-white/[0.1]"
+                        className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-ivory hover:bg-white/[0.1]"
                       >
                         <SlidersHorizontal className="h-3 w-3" /> Manage
                       </button>
@@ -128,20 +128,20 @@ export function UsersKycSection({ users, onReload, onQuickBypass, onNotice, onEr
             aria-modal="true"
             aria-labelledby="admin-user-drawer-title"
             tabIndex={-1}
-            className="h-full max-h-dvh w-full max-w-md bg-slate-950 border-l border-white/10 p-5 overflow-y-auto space-y-5 shadow-2xl"
+            className="h-full max-h-dvh w-full max-w-md bg-[#090612] border-l border-white/10 p-5 overflow-y-auto space-y-5 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-2 border-b border-white/10 pb-3">
               <div>
                 <h3 id="admin-user-drawer-title" className="text-base font-bold text-white">{selectedUser.display_name}</h3>
-                <div className="text-xs text-slate-400">@{selectedUser.username} • {selectedUser.viewer_code}</div>
+                <div className="text-xs text-slate-300">@{selectedUser.username} • {selectedUser.viewer_code}</div>
               </div>
-              <button type="button" data-dialog-initial-focus onClick={() => setSelectedUserId(null)} aria-label={t('common.close')} className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white">
+              <button type="button" data-dialog-initial-focus onClick={() => setSelectedUserId(null)} aria-label={t('common.close')} className="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white">
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             <div className="space-y-3">
-              <div className="rounded-xl border border-white/10 bg-slate-900 p-3.5 space-y-2">
+              <div className="rounded-xl border border-white/10 bg-[#0f0b1a] p-3.5 space-y-2">
                 <label className="block text-[11px] font-semibold text-slate-300">Role Assignment</label>
                 <select
                   value={selectedUser.role}
@@ -153,7 +153,7 @@ export function UsersKycSection({ users, onReload, onQuickBypass, onNotice, onEr
                       .then(() => { onNotice(`Updated @${selectedUser.username} role`); onReload(); })
                       .catch((err) => onError(err.message))
                   }
-                  className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white"
+                  className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2 text-white"
                 >
                   <option value="participant">Participant</option>
                   <option value="master">Master</option>
@@ -161,11 +161,11 @@ export function UsersKycSection({ users, onReload, onQuickBypass, onNotice, onEr
                 </select>
               </div>
 
-              <div className="rounded-xl border border-white/10 bg-slate-900 p-3.5 space-y-2">
+              <div className="rounded-xl border border-white/10 bg-[#0f0b1a] p-3.5 space-y-2">
                 <div className="font-semibold text-slate-200 flex items-center gap-1.5">
                   <ShieldCheck className="h-4 w-4 text-cyan-300" /> Creator Payout KYC
                 </div>
-                <div className="text-[11px] text-slate-400">
+                <div className="text-[11px] text-slate-300">
                   Status: <span className="text-white font-semibold capitalize">{enumLabel(t, 'admin.kycStatus', selectedUser.payout_kyc_status)}</span>
                   {selectedUser.payout_bank_last4 ? ` • Bank ****${selectedUser.payout_bank_last4}` : ''}
                 </div>
@@ -189,7 +189,7 @@ export function UsersKycSection({ users, onReload, onQuickBypass, onNotice, onEr
                 )}
               </div>
 
-              <div className="rounded-xl border border-white/10 bg-slate-900 p-3.5 space-y-2">
+              <div className="rounded-xl border border-white/10 bg-[#0f0b1a] p-3.5 space-y-2">
                 <div className="font-semibold text-slate-200">Account Actions</div>
                 <button
                   type="button"
@@ -297,23 +297,23 @@ export function BypassLinksSection({
     <div className="space-y-4 text-xs">
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Compact Bypass Generator Form */}
-        <form onSubmit={handleCreateBypass} className="rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-3">
+        <form onSubmit={handleCreateBypass} className="rounded-2xl border border-white/10 bg-[#0f0b1a] p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 font-bold text-white text-sm">
               <KeyRound className="h-4 w-4 text-cyan-300" /> Generate Bypass Link
             </div>
-            <div className="flex rounded-lg bg-slate-950 p-0.5 border border-white/10">
+            <div className="flex rounded-lg bg-[#090612] p-0.5 border border-white/10">
               <button
                 type="button"
                 onClick={() => setBypassMode('existing')}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-medium ${bypassMode === 'existing' ? 'bg-cyan-600 text-white' : 'text-slate-400'}`}
+                className={`rounded-md px-2.5 py-1 text-[11px] font-medium ${bypassMode === 'existing' ? 'bg-cyan-600 text-white' : 'text-slate-300'}`}
               >
                 Existing
               </button>
               <button
                 type="button"
                 onClick={() => setBypassMode('new')}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-medium ${bypassMode === 'new' ? 'bg-cyan-600 text-white' : 'text-slate-400'}`}
+                className={`rounded-md px-2.5 py-1 text-[11px] font-medium ${bypassMode === 'new' ? 'bg-cyan-600 text-white' : 'text-slate-300'}`}
               >
                 New User
               </button>
@@ -324,7 +324,7 @@ export function BypassLinksSection({
             <select
               value={selectedTargetId}
               onChange={(e) => setBypassUserId(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-slate-950 p-2.5 text-white"
+              className="w-full rounded-xl border border-white/10 bg-[#090612] p-2.5 text-white"
             >
               {users.map((u) => (
                 <option key={u.id} value={u.id}>
@@ -334,10 +334,10 @@ export function BypassLinksSection({
             </select>
           ) : (
             <div className="grid grid-cols-2 gap-2">
-              <input value={bypassNewPhone} onChange={(e) => setBypassNewPhone(e.target.value)} placeholder="10-digit phone" required className="rounded-xl border border-white/10 bg-slate-950 p-2 text-white" />
-              <input value={bypassNewUsername} onChange={(e) => setBypassNewUsername(e.target.value)} placeholder="username" required className="rounded-xl border border-white/10 bg-slate-950 p-2 text-white" />
-              <input value={bypassNewDisplay} onChange={(e) => setBypassNewDisplay(e.target.value)} placeholder="Display name" className="rounded-xl border border-white/10 bg-slate-950 p-2 text-white" />
-              <select value={bypassNewRole} onChange={(e) => setBypassNewRole(e.target.value)} className="rounded-xl border border-white/10 bg-slate-950 p-2 text-white">
+              <input value={bypassNewPhone} onChange={(e) => setBypassNewPhone(e.target.value)} placeholder="10-digit phone" required className="rounded-xl border border-white/10 bg-[#090612] p-2 text-white" />
+              <input value={bypassNewUsername} onChange={(e) => setBypassNewUsername(e.target.value)} placeholder="username" required className="rounded-xl border border-white/10 bg-[#090612] p-2 text-white" />
+              <input value={bypassNewDisplay} onChange={(e) => setBypassNewDisplay(e.target.value)} placeholder="Display name" className="rounded-xl border border-white/10 bg-[#090612] p-2 text-white" />
+              <select value={bypassNewRole} onChange={(e) => setBypassNewRole(e.target.value)} className="rounded-xl border border-white/10 bg-[#090612] p-2 text-white">
                 <option value="participant">Participant</option>
                 <option value="master">Master</option>
                 <option value="admin">Admin</option>
@@ -347,8 +347,8 @@ export function BypassLinksSection({
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="text-[10px] text-slate-400">Expires In</label>
-              <select value={bypassHours} onChange={(e) => setBypassHours(Number(e.target.value))} className="w-full rounded-xl border border-white/10 bg-slate-950 p-2 text-white">
+              <label className="text-[10px] text-slate-300">Expires In</label>
+              <select value={bypassHours} onChange={(e) => setBypassHours(Number(e.target.value))} className="w-full rounded-xl border border-white/10 bg-[#090612] p-2 text-white">
                 <option value={24}>24 Hours</option>
                 <option value={72}>3 Days</option>
                 <option value={168}>7 Days</option>
@@ -356,8 +356,8 @@ export function BypassLinksSection({
               </select>
             </div>
             <div>
-              <label className="text-[10px] text-slate-400">Usage Limit</label>
-              <select value={bypassMaxUses} onChange={(e) => setBypassMaxUses(Number(e.target.value))} className="w-full rounded-xl border border-white/10 bg-slate-950 p-2 text-white">
+              <label className="text-[10px] text-slate-300">Usage Limit</label>
+              <select value={bypassMaxUses} onChange={(e) => setBypassMaxUses(Number(e.target.value))} className="w-full rounded-xl border border-white/10 bg-[#090612] p-2 text-white">
                 <option value={1}>1 Use (Single)</option>
                 <option value={5}>5 Uses</option>
                 <option value={25}>25 Uses</option>
@@ -369,7 +369,7 @@ export function BypassLinksSection({
             value={bypassLabel}
             onChange={(e) => setBypassLabel(e.target.value)}
             placeholder="Label / Note (optional)"
-            className="w-full rounded-xl border border-white/10 bg-slate-950 p-2 text-white"
+            className="w-full rounded-xl border border-white/10 bg-[#090612] p-2 text-white"
           />
 
           <button type="submit" className="w-full rounded-xl bg-cyan-600 py-2.5 font-semibold text-white hover:bg-cyan-500">
@@ -378,37 +378,40 @@ export function BypassLinksSection({
         </form>
 
         {/* Separate One-Time Result Panel */}
-        <div className="rounded-2xl border border-white/10 bg-slate-900 p-4 flex flex-col justify-between space-y-3">
+        <div className="rounded-2xl border border-white/10 bg-[#0f0b1a] p-4 flex flex-col justify-between space-y-3">
           {createdBypass ? (
             <>
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="font-bold text-cyan-200 text-sm">Generated Invite Ready</div>
-                  <div className="text-[11px] text-slate-400">
-                    For @{createdBypass.token_record?.target_username} • Copy now (hidden after leaving)
+                  <div className="text-[11px] text-slate-300">
+                    For @{createdBypass.token_record?.target_username} • Paste in the Admin login modal • Copy now (hidden after leaving)
                   </div>
                 </div>
-                <button type="button" onClick={onClearCreated} className="text-slate-400 hover:text-white">
+                <button type="button" onClick={onClearCreated} className="text-slate-300 hover:text-white">
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <div className="break-all font-mono text-[11px] rounded-xl border border-cyan-500/30 bg-slate-950 p-3 text-cyan-100">
-                {`${window.location.origin}${createdBypass.login_path}`}
+              <div className="break-all font-mono text-[11px] rounded-xl border border-cyan-500/30 bg-[#090612] p-3 text-cyan-100">
+                {createdBypass.raw_token}
+              </div>
+              <div className="break-all font-mono text-[10px] text-slate-400">
+                {`Login URL (no code): ${window.location.origin}/`}
               </div>
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => copyText(`${window.location.origin}${createdBypass.login_path}`, 'link')}
+                  onClick={() => copyText(createdBypass.raw_token, 'code')}
                   className="flex-1 inline-flex items-center justify-center gap-1 rounded-xl bg-cyan-600 py-2 font-semibold text-white"
                 >
-                  {copiedId === 'link' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} Copy Link
+                  {copiedId === 'code' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} Copy Code
                 </button>
                 <button
                   type="button"
-                  onClick={() => copyText(createdBypass.raw_token, 'code')}
-                  className="flex-1 inline-flex items-center justify-center gap-1 rounded-xl border border-white/15 bg-slate-950 py-2 font-semibold text-slate-100"
+                  onClick={() => copyText(`${window.location.origin}/`, 'link')}
+                  className="flex-1 inline-flex items-center justify-center gap-1 rounded-xl border border-white/15 bg-[#090612] py-2 font-semibold text-ivory"
                 >
-                  {copiedId === 'code' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} Copy Code
+                  {copiedId === 'link' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} Copy Login URL
                 </button>
                 {createdBypass.token_record?.id && (
                   <button
@@ -426,7 +429,7 @@ export function BypassLinksSection({
               <KeyRound className="h-6 w-6 text-slate-600 mx-auto" />
               <div className="font-semibold text-slate-300">One-Time Link Output</div>
               <p className="text-[11px] text-slate-500 max-w-xs">
-                Generated bypass URLs and codes appear here once for copying. Secret tokens are hashed on the server and never shown in full again.
+                Generated access codes appear here once for copying and are never included in URLs. Codes are hashed on the server and never shown again.
               </p>
             </div>
           )}
@@ -434,28 +437,28 @@ export function BypassLinksSection({
       </div>
 
       {/* Issued Bypass Tokens Compact Table */}
-      <div className="rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-3">
+      <div className="rounded-2xl border border-white/10 bg-[#0f0b1a] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="font-bold text-white text-sm">Issued Invites ({filteredTokens.length})</div>
           <div className="relative w-56">
-            <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-2" />
+            <Search className="h-3.5 w-3.5 text-slate-300 absolute left-3 top-2" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search user or prefix..."
-              className="w-full rounded-xl border border-white/10 bg-slate-950 pl-8 pr-3 py-1.5 text-white"
+              className="w-full rounded-xl border border-white/10 bg-[#090612] pl-8 pr-3 py-1.5 text-white"
             />
           </div>
         </div>
         {filteredTokens.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/10 bg-slate-950/60 p-6 text-center text-slate-400">
+          <div className="rounded-xl border border-dashed border-white/10 bg-[#090612]/60 p-6 text-center text-slate-300">
             No bypass links issued yet.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-white/10 text-[11px] text-slate-400">
+                <tr className="border-b border-white/10 text-[11px] text-slate-300">
                   <th className="py-2 pr-3 font-medium">Account</th>
                   <th className="py-2 pr-3 font-medium">Token Prefix</th>
                   <th className="py-2 pr-3 font-medium">Label</th>
@@ -473,7 +476,7 @@ export function BypassLinksSection({
                       <td className="py-2 pr-3 font-mono text-cyan-300">{bt.token_prefix}</td>
                       <td className="py-2 pr-3 text-slate-300 truncate max-w-[160px]">{bt.label}</td>
                       <td className="py-2 pr-3 tabular-nums text-slate-300">{bt.use_count}/{bt.max_uses}</td>
-                      <td className="py-2 pr-3 text-slate-400 whitespace-nowrap">{formatDateTime(bt.expires_at)}</td>
+                      <td className="py-2 pr-3 text-slate-300 whitespace-nowrap">{formatDateTime(bt.expires_at)}</td>
                       <td className="py-2 text-right">
                         {bt.revoked ? (
                           <span className="text-[10px] font-semibold uppercase text-rose-400">Revoked</span>
@@ -545,28 +548,28 @@ export function RoomPassesSection({ users, adminRooms, roomPasses, onReload, onE
   return (
     <div className="space-y-4 text-xs">
       {/* Separate Grant Form */}
-      <form onSubmit={handleGrantPass} className="rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-3">
+      <form onSubmit={handleGrantPass} className="rounded-2xl border border-white/10 bg-[#0f0b1a] p-4 space-y-3">
         <div className="flex items-center gap-2 font-bold text-white text-sm">
           <Ticket className="h-4 w-4 text-fuchsia-300" /> Grant Complimentary Room Pass
         </div>
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-          <select value={selectedPassUserId} onChange={(e) => setPassUserId(e.target.value)} className="rounded-xl border border-white/10 bg-slate-950 p-2 text-white">
+          <select value={selectedPassUserId} onChange={(e) => setPassUserId(e.target.value)} className="rounded-xl border border-white/10 bg-[#090612] p-2 text-white">
             {users.map((u) => (
               <option key={u.id} value={u.id}>@{u.username} ({u.role})</option>
             ))}
           </select>
-          <select value={passRoomId} onChange={(e) => setPassRoomId(e.target.value)} className="rounded-xl border border-white/10 bg-slate-950 p-2 text-white">
+          <select value={passRoomId} onChange={(e) => setPassRoomId(e.target.value)} className="rounded-xl border border-white/10 bg-[#090612] p-2 text-white">
             <option value="">All Live & Future Rooms</option>
             {adminRooms.filter((r) => r.status === 'live').map((rm) => (
               <option key={rm.id} value={rm.id}>{rm.code}: {rm.title}</option>
             ))}
           </select>
-          <select value={passType} onChange={(e) => setPassType(e.target.value)} className="rounded-xl border border-white/10 bg-slate-950 p-2 text-white">
+          <select value={passType} onChange={(e) => setPassType(e.target.value)} className="rounded-xl border border-white/10 bg-[#090612] p-2 text-white">
             <option value="all_access">All Access (Cast + Spectator)</option>
             <option value="cast_seat">Free Cast Seat Pass</option>
             <option value="spectator_pass">Spectator Pass Only</option>
           </select>
-          <select value={passHours} onChange={(e) => setPassHours(e.target.value)} className="rounded-xl border border-white/10 bg-slate-950 p-2 text-white">
+          <select value={passHours} onChange={(e) => setPassHours(e.target.value)} className="rounded-xl border border-white/10 bg-[#090612] p-2 text-white">
             <option value="0">Permanent (Until Revoked)</option>
             <option value="24">24 Hours</option>
             <option value="168">7 Days</option>
@@ -574,7 +577,7 @@ export function RoomPassesSection({ users, adminRooms, roomPasses, onReload, onE
           </select>
         </div>
         <div className="flex flex-wrap gap-2">
-          <input value={passNote} onChange={(e) => setPassNote(e.target.value)} placeholder="Reason / Note" className="flex-1 min-w-[200px] rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white" />
+          <input value={passNote} onChange={(e) => setPassNote(e.target.value)} placeholder="Reason / Note" className="flex-1 min-w-[200px] rounded-xl border border-white/10 bg-[#090612] px-3 py-2 text-white" />
           <button type="submit" className="rounded-xl bg-fuchsia-600 px-5 py-2 font-semibold text-white hover:bg-fuchsia-500">
             Grant Pass
           </button>
@@ -582,28 +585,28 @@ export function RoomPassesSection({ users, adminRooms, roomPasses, onReload, onE
       </form>
 
       {/* Searchable Compact Passes Table */}
-      <div className="rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-3">
+      <div className="rounded-2xl border border-white/10 bg-[#0f0b1a] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="font-bold text-white text-sm">Existing Passes ({filtered.length})</div>
           <div className="relative w-56">
-            <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-2" />
+            <Search className="h-3.5 w-3.5 text-slate-300 absolute left-3 top-2" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search user, room, type..."
-              className="w-full rounded-xl border border-white/10 bg-slate-950 pl-8 pr-3 py-1.5 text-white"
+              className="w-full rounded-xl border border-white/10 bg-[#090612] pl-8 pr-3 py-1.5 text-white"
             />
           </div>
         </div>
         {filtered.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/10 bg-slate-950/60 p-6 text-center text-slate-400">
+          <div className="rounded-xl border border-dashed border-white/10 bg-[#090612]/60 p-6 text-center text-slate-300">
             No room passes granted yet.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-white/10 text-[11px] text-slate-400">
+                <tr className="border-b border-white/10 text-[11px] text-slate-300">
                   <th className="py-2 pr-3 font-medium">User</th>
                   <th className="py-2 pr-3 font-medium">Pass Type</th>
                   <th className="py-2 pr-3 font-medium">Scope</th>
@@ -621,7 +624,7 @@ export function RoomPassesSection({ users, adminRooms, roomPasses, onReload, onE
                     <td className="py-2 pr-3 text-slate-300">
                       {rp.room_title ? `${rp.room_code}: ${rp.room_title}` : 'All Rooms'}
                     </td>
-                    <td className="py-2 pr-3 text-slate-400 truncate max-w-[180px]">{rp.note || 'VIP'}</td>
+                    <td className="py-2 pr-3 text-slate-300 truncate max-w-[180px]">{rp.note || 'VIP'}</td>
                     <td className="py-2 text-right">
                       {rp.revoked ? (
                         <span className="text-[10px] font-semibold uppercase text-rose-400">Revoked</span>

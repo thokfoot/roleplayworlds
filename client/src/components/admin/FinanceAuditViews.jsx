@@ -19,52 +19,52 @@ export function FinancesSection({ summary, payments }) {
   return (
     <div className="space-y-4 text-xs">
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-white/10 bg-slate-900 p-4">
-          <div className="text-[11px] text-slate-400">Gross Revenue</div>
+        <div className="rounded-2xl border border-white/10 bg-[#0f0b1a] p-4">
+          <div className="text-[11px] text-slate-300">Gross Revenue</div>
           <div className="mt-1 text-xl font-bold text-emerald-300">
             {formatCurrency(summary?.gross_revenue_inr || 0, 'INR', 2)}
           </div>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-slate-900 p-4">
-          <div className="text-[11px] text-slate-400">Platform Share</div>
+        <div className="rounded-2xl border border-white/10 bg-[#0f0b1a] p-4">
+          <div className="text-[11px] text-slate-300">Platform Share</div>
           <div className="mt-1 text-xl font-bold text-fuchsia-300">
             {formatCurrency(summary?.platform_revenue_inr || 0, 'INR', 2)}
           </div>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-slate-900 p-4">
-          <div className="text-[11px] text-slate-400">Transactions</div>
+        <div className="rounded-2xl border border-white/10 bg-[#0f0b1a] p-4">
+          <div className="text-[11px] text-slate-300">Transactions</div>
           <div className="mt-1 text-xl font-bold text-white">
             {formatNumber(payments.length)}
           </div>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-3">
+      <div className="rounded-2xl border border-white/10 bg-[#0f0b1a] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 font-bold text-white text-sm">
             <Receipt className="h-4 w-4 text-emerald-400" />
             Ledger & Transactions
           </div>
           <div className="relative w-full sm:w-64">
-            <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-2.5" />
+            <Search className="h-3.5 w-3.5 text-slate-300 absolute left-3 top-2.5" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search order ref, room, user..."
-              className="w-full rounded-xl border border-white/10 bg-slate-950 pl-8 pr-3 py-1.5 text-white"
+              className="w-full rounded-xl border border-white/10 bg-[#090612] pl-8 pr-3 py-1.5 text-white"
             />
           </div>
         </div>
 
         {filtered.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/10 bg-slate-950/60 p-6 text-center text-slate-400">
+          <div className="rounded-xl border border-dashed border-white/10 bg-[#090612]/60 p-6 text-center text-slate-300">
             {t('admin.noPayments')}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-white/10 text-[11px] text-slate-400">
+                <tr className="border-b border-white/10 text-[11px] text-slate-300">
                   <th className="py-2 pr-3 font-medium">Order Ref</th>
                   <th className="py-2 pr-3 font-medium">Room</th>
                   <th className="py-2 pr-3 font-medium">Buyer → Master</th>
@@ -79,11 +79,11 @@ export function FinancesSection({ summary, payments }) {
                     <td className="py-2.5 pr-3 font-mono text-white">{p.order_ref}</td>
                     <td className="py-2.5 pr-3 font-mono text-fuchsia-300">{p.room_code}</td>
                     <td className="py-2.5 pr-3 text-slate-200">@{p.buyer_username} → @{p.master_username}</td>
-                    <td className="py-2.5 pr-3 text-slate-400">{p.purchase_type}</td>
+                    <td className="py-2.5 pr-3 text-slate-300">{p.purchase_type}</td>
                     <td className="py-2.5 pr-3 text-right font-semibold text-emerald-300">
                       {formatCurrency(p.gross_inr, 'INR', 2)}
                     </td>
-                    <td className="py-2.5 text-right text-[11px] text-slate-400">
+                    <td className="py-2.5 text-right text-[11px] text-slate-300">
                       {t('admin.splitLine', {
                         gst: formatCurrency(p.gst_inr, 'INR', 2),
                         master: formatCurrency(p.master_share_inr, 'INR', 2),
@@ -123,29 +123,29 @@ export function AuditLogsSection({ auditLogs }) {
   const pageRows = filtered.slice((safePage - 1) * AUDIT_PAGE_SIZE, safePage * AUDIT_PAGE_SIZE);
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-3 text-xs">
+    <div className="rounded-2xl border border-white/10 bg-[#0f0b1a] p-4 space-y-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="font-bold text-white text-sm">Admin Audit History ({filtered.length})</div>
         <div className="relative w-full sm:w-72">
-          <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-2.5" />
+          <Search className="h-3.5 w-3.5 text-slate-300 absolute left-3 top-2.5" />
           <input
             value={query}
             onChange={(e) => { setQuery(e.target.value); setPage(1); }}
             placeholder="Search admin, action, target, reason..."
-            className="w-full rounded-xl border border-white/10 bg-slate-950 pl-8 pr-3 py-1.5 text-white"
+            className="w-full rounded-xl border border-white/10 bg-[#090612] pl-8 pr-3 py-1.5 text-white"
           />
         </div>
       </div>
 
       {pageRows.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-white/10 bg-slate-950/60 p-6 text-center text-slate-400">
+        <div className="rounded-xl border border-dashed border-white/10 bg-[#090612]/60 p-6 text-center text-slate-300">
           No matching audit events found.
         </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-white/10 text-[11px] text-slate-400">
+              <tr className="border-b border-white/10 text-[11px] text-slate-300">
                 <th className="py-2 pr-3 font-medium">Date / Time</th>
                 <th className="py-2 pr-3 font-medium">Admin</th>
                 <th className="py-2 pr-3 font-medium">Action</th>
@@ -156,7 +156,7 @@ export function AuditLogsSection({ auditLogs }) {
             <tbody className="divide-y divide-white/5">
               {pageRows.map((a) => (
                 <tr key={a.id} className="hover:bg-white/[0.02]">
-                  <td className="py-2.5 pr-3 whitespace-nowrap text-slate-400">{formatDateTime(a.created_at)}</td>
+                  <td className="py-2.5 pr-3 whitespace-nowrap text-slate-300">{formatDateTime(a.created_at)}</td>
                   <td className="py-2.5 pr-3 font-semibold text-white">@{a.moderator_username || 'system'}</td>
                   <td className="py-2.5 pr-3">
                     <span className="rounded-md bg-white/10 px-2 py-0.5 font-mono text-[10px] text-fuchsia-300">
@@ -166,7 +166,7 @@ export function AuditLogsSection({ auditLogs }) {
                   <td className="py-2.5 pr-3 text-slate-300">
                     {a.old_value || '—'} → <span className="text-cyan-300">{a.new_value || '—'}</span>
                   </td>
-                  <td className="py-2.5 text-slate-400 max-w-xs truncate" title={a.reason}>
+                  <td className="py-2.5 text-slate-300 max-w-xs truncate" title={a.reason}>
                     {a.reason || '—'}
                   </td>
                 </tr>
@@ -177,14 +177,14 @@ export function AuditLogsSection({ auditLogs }) {
       )}
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between pt-2 border-t border-white/10 text-[11px] text-slate-400">
+        <div className="flex items-center justify-between pt-2 border-t border-white/10 text-[11px] text-slate-300">
           <span>Page {safePage} of {totalPages}</span>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               disabled={safePage <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-slate-950 px-2.5 py-1 text-slate-200 disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#090612] px-2.5 py-1 text-slate-200 disabled:opacity-40"
             >
               <ChevronLeft className="h-3.5 w-3.5" /> Prev
             </button>
@@ -192,7 +192,7 @@ export function AuditLogsSection({ auditLogs }) {
               type="button"
               disabled={safePage >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-slate-950 px-2.5 py-1 text-slate-200 disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#090612] px-2.5 py-1 text-slate-200 disabled:opacity-40"
             >
               Next <ChevronRight className="h-3.5 w-3.5" />
             </button>

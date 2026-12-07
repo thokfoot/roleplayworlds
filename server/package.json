@@ -6,10 +6,11 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "test": "node --test tests/*.test.js",
+    "test": "node --test --import ./tests/setup-env.mjs tests/*.test.js",
     "backup": "node scripts/backup-db.mjs",
     "restore": "node scripts/restore-backup.mjs",
-    "admin:invite": "node scripts/provision-admin-invite.mjs"
+    "admin:invite": "node scripts/provision-admin-invite.mjs",
+    "telegram:webhook": "node scripts/set-telegram-webhook.mjs"
   },
   "dependencies": {
     "cors": "^2.8.5",
@@ -18,5 +19,8 @@
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.5.0",
     "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=22.5.0"
   }
 }

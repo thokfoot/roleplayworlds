@@ -4,10 +4,20 @@
  * and reply after human-like reading + typing latency.
  */
 
-const pendingRoomTimers = new Map(); // roomId -> { readTimer, sendTimer }
+import { aiChatEnabled, generateNpcDialogue } from './aiChat.js';
+import { existingGeneratedAsset } from './publicAssets.js';
+import { recordAiUsage } from './usageTracking.js';
+
+const pendingRoomTimers = new Map(); // roomId -> { readTimer, sendTimer, cancelled }
+const idleCounts = new Map(); // roomId -> consecutive AI nudges with no human reply
+const MAX_IDLE_AI_TURNS = 3;
 
 function isRoomLogicallyActive(room) {
   if (!room || room.status !== 'live') return false;
+  if (room.scheduled_start_at) {
+    const startTime = new Date(room.scheduled_start_at).getTime();
+    if (!Number.isNaN(startTime) && startTime > Date.now()) return false;
+  }
   if (!room.ends_at) return true;
   const endTime = new Date(room.ends_at).getTime();
   return Number.isNaN(endTime) || endTime > Date.now();
@@ -17,12 +27,13 @@ export function clearAiTimersForRoom(roomId) {
   const key = Number(roomId);
   const entry = pendingRoomTimers.get(key);
   if (!entry) return;
+  entry.cancelled = true;
   if (entry.readTimer) clearTimeout(entry.readTimer);
   if (entry.sendTimer) clearTimeout(entry.sendTimer);
   pendingRoomTimers.delete(key);
 }
 
-export function computeHumanTypingDelayMs(text, { minMs = 2200, maxMs = 5200 } = {}) {
+export function computeHumanTypingDelayMs(text, { minMs = 3000, maxMs = 6500 } = {}) {
   const len = String(text || '').trim().length;
   const clampedMin = Math.max(20, Number(minMs || 2200));
   const clampedMax = Math.max(clampedMin, Number(maxMs || 5200));
@@ -49,11 +60,17 @@ const DEFAULT_AI_PERSONA_NAMES = {
   generic: 'Nikhil'
 };
 
+const GENERIC_ROLE_LABEL = /^(cast|guest|player|participant|member|extra|other|unknown)\b/i;
+
 export function getDefaultAiPersonaName(roleName, seatNumber = 2) {
   const key = getRoleKey(roleName);
   if (key !== 'generic' && DEFAULT_AI_PERSONA_NAMES[key]) {
     return DEFAULT_AI_PERSONA_NAMES[key];
   }
+  // Story rooms name every seat after a story character, so the AI cast filling
+  // that seat must speak under that character's name, not a random pool name.
+  const role = String(roleName || '').trim();
+  if (role && role.length <= 40 && !GENERIC_ROLE_LABEL.test(role)) return role;
   const pool = ['Sumit', 'Riya', 'Aarav', 'Kavita', 'Nikhil', 'Pooja'];
   return pool[Math.abs(Number(seatNumber || 0)) % pool.length];
 }
@@ -242,6 +259,8 @@ export function scheduleAiNpcReply({
 }) {
   const numericRoomId = Number(roomId);
   clearAiTimersForRoom(numericRoomId);
+  // A human-triggered turn restarts the idle-nudge budget.
+  if (mode !== 'idle') idleCounts.set(numericRoomId, 0);
 
   let aiSeats = [];
   let room = null;
@@ -249,10 +268,18 @@ export function scheduleAiNpcReply({
   try {
     room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(numericRoomId);
     if (!isRoomLogicallyActive(room)) return null;
+    // The Master can switch the whole AI cast off from inside the room.
+    if (Number(room.ai_cast_enabled ?? 1) === 0) return null;
     theme = db.prepare('SELECT * FROM themes WHERE id = ?').get(room.theme_id);
     aiSeats = db
       .prepare("SELECT * FROM room_seats WHERE room_id = ? AND occupant_type = 'ai_npc' ORDER BY seat_number ASC")
       .all(numericRoomId);
+    if (!aiSeats.length) {
+      // The first message from a solo Story Master should get an answer now,
+      // not wait for the idle sweep to notice the empty room.
+      const seated = seatSoloAiScenePartner({ db, room, broadcastToRoom });
+      if (seated) aiSeats = [seated];
+    }
   } catch {
     return null;
   }
@@ -281,6 +308,21 @@ export function scheduleAiNpcReply({
     .all(numericRoomId)
     .map((r) => r.masked_content);
 
+  // The AI Character reads the whole recent conversation, not just the last
+  // line, so replies stay consistent with the story so far.
+  let history = [];
+  try {
+    const historyLimit = Math.max(5, Math.min(80, Number(cfg.aiChatContextMessages || 40)));
+    history = db.prepare(`
+      SELECT character_name_snapshot, role_name_snapshot, sender_type, masked_content
+      FROM room_messages
+      WHERE room_id = ? AND is_hidden = 0
+      ORDER BY id DESC LIMIT ?
+    `).all(numericRoomId, historyLimit).reverse();
+  } catch {
+    history = [];
+  }
+
   const replyText = mode === 'intro'
     ? generateAiNpcIntro({ roleName: targetSeat.role_name, themeSlug: theme?.slug })
     : generateAiNpcLine({
@@ -294,6 +336,9 @@ export function scheduleAiNpcReply({
     minMs: cfg.aiTypingMinMs,
     maxMs: cfg.aiTypingMaxMs
   });
+  // A short beat after the last typed character makes the reply land like a
+  // human hitting send, instead of appearing the instant generation finishes.
+  const sendPauseMs = Math.max(0, Number(cfg.aiSendPauseMs || 0));
 
   const rawSnapshot = String(targetSeat.character_name_snapshot || '')
     .replace(/^AI:\s*/i, '')
@@ -305,46 +350,43 @@ export function scheduleAiNpcReply({
   const charName = (!rawSnapshot || looksLikeRole)
     ? getDefaultAiPersonaName(targetSeat.role_name, targetSeat.seat_number)
     : rawSnapshot;
-  const charAvatar = targetSeat.character_avatar_snapshot || targetSeat.role_avatar;
+  const charAvatar = existingGeneratedAsset(targetSeat.character_avatar_snapshot || targetSeat.role_avatar);
 
-  const entry = { readTimer: null, sendTimer: null };
+  const entry = { readTimer: null, sendTimer: null, cancelled: false };
 
-  entry.readTimer = setTimeout(() => {
-    try {
-      const freshRoom = db.prepare('SELECT status, ends_at FROM rooms WHERE id = ?').get(numericRoomId);
-      const freshSeat = db.prepare('SELECT occupant_type FROM room_seats WHERE id = ?').get(targetSeat.id);
-      if (!isRoomLogicallyActive(freshRoom) || freshSeat?.occupant_type !== 'ai_npc') {
-        clearAiTimersForRoom(numericRoomId);
-        return;
-      }
-
-      broadcastToRoom(numericRoomId, 'ai_typing', {
-        roomId: numericRoomId,
-        seat_number: targetSeat.seat_number,
-        character_name: charName,
-        role_name: targetSeat.role_name,
-        role_avatar: charAvatar,
-        is_typing: true
-      });
-    } catch {
-      clearAiTimersForRoom(numericRoomId);
-    }
-  }, readPauseMs);
-
-  entry.sendTimer = setTimeout(() => {
+  const deliver = (generatedText) => {
     pendingRoomTimers.delete(numericRoomId);
+    if (entry.cancelled) return;
     try {
-      const freshRoom = db.prepare('SELECT status, ends_at FROM rooms WHERE id = ?').get(numericRoomId);
+      const freshRoom = db.prepare('SELECT status, ends_at, chat_mode FROM rooms WHERE id = ?').get(numericRoomId);
       const freshSeat = db.prepare('SELECT * FROM room_seats WHERE id = ?').get(targetSeat.id);
-    if (!isRoomLogicallyActive(freshRoom) || !freshSeat || freshSeat.occupant_type !== 'ai_npc') {
+      if (!isRoomLogicallyActive(freshRoom) || !freshSeat || freshSeat.occupant_type !== 'ai_npc') {
         broadcastToRoom(numericRoomId, 'ai_typing', { roomId: numericRoomId, is_typing: false });
         return;
       }
 
+      // A generated line follows the whole conversation; the scripted line is
+      // only a fallback when the provider is off or unreachable.
+      const finalText = String(generatedText || '').trim().slice(0, 500) || replyText;
+      const roleTitle = freshSeat.role_title || freshSeat.role_name;
+      // When the role itself is the character ("Sarpanch Devi"), no invented
+      // persona name is attached; otherwise the label reads "Co-Passenger *Ankit".
+      const speakerName = String(roleTitle).toLowerCase() === String(freshSeat.role_name).toLowerCase()
+        ? roleTitle
+        : charName;
+
       const info = db.prepare(`
         INSERT INTO room_messages (room_id, sender_user_id, sender_character_id, sender_type, character_name_snapshot, character_avatar_snapshot, role_name_snapshot, masked_content, original_content)
         VALUES (?, NULL, NULL, 'ai_npc', ?, ?, ?, ?, ?)
-      `).run(numericRoomId, charName, charAvatar, freshSeat.role_name, replyText, replyText);
+      `).run(numericRoomId, speakerName, charAvatar, roleTitle, finalText, finalText);
+
+      // The first AI line starts the story just like a human cast line: from
+      // here on the Master can no longer switch the story or the chat mode.
+      // The entrance written at room creation is setup, not a cast line, so it
+      // must not take the story switch away before the Master has seen the room.
+      if (mode !== 'intro') {
+        db.prepare('UPDATE rooms SET story_locked = 1 WHERE id = ? AND story_locked = 0').run(numericRoomId);
+      }
 
       const publicMsg = {
         id: Number(info.lastInsertRowid),
@@ -352,10 +394,10 @@ export function scheduleAiNpcReply({
         sender_user_id: null,
         sender_character_id: null,
         sender_type: 'ai_npc',
-        character_name_snapshot: charName,
+        character_name_snapshot: speakerName,
         character_avatar_snapshot: charAvatar,
-        role_name_snapshot: freshSeat.role_name,
-        content: replyText,
+        role_name_snapshot: roleTitle,
+        content: finalText,
         media: null,
         created_at: new Date().toISOString()
       };
@@ -369,11 +411,181 @@ export function scheduleAiNpcReply({
     } catch {
       // Ignore if DB closed during shutdown/tests
     }
-  }, readPauseMs + typingMs);
+  };
+
+  entry.readTimer = setTimeout(() => {
+    if (entry.cancelled) return;
+    try {
+      const freshRoom = db.prepare('SELECT status, ends_at FROM rooms WHERE id = ?').get(numericRoomId);
+      const freshSeat = db.prepare('SELECT occupant_type FROM room_seats WHERE id = ?').get(targetSeat.id);
+      if (!isRoomLogicallyActive(freshRoom) || freshSeat?.occupant_type !== 'ai_npc') {
+        clearAiTimersForRoom(numericRoomId);
+        return;
+      }
+
+      const typingRoleTitle = targetSeat.role_title || targetSeat.role_name;
+      broadcastToRoom(numericRoomId, 'ai_typing', {
+        roomId: numericRoomId,
+        seat_number: targetSeat.seat_number,
+        character_name: String(typingRoleTitle).toLowerCase() === String(targetSeat.role_name).toLowerCase()
+          ? typingRoleTitle
+          : charName,
+        role_name: typingRoleTitle,
+        role_avatar: charAvatar,
+        is_typing: true
+      });
+    } catch {
+      clearAiTimersForRoom(numericRoomId);
+      return;
+    }
+
+    if (!aiChatEnabled()) {
+      entry.sendTimer = setTimeout(() => deliver(''), typingMs + sendPauseMs);
+      if (typeof entry.sendTimer.unref === 'function') entry.sendTimer.unref();
+      return;
+    }
+
+    const startedAt = Date.now();
+    // The AI cast is told how much episode time is left so it can close the
+    // story on schedule; a Master extension simply pushes the clock out.
+    const endsMs = room.ends_at ? new Date(room.ends_at).getTime() : NaN;
+    const minutesRemaining = Number.isFinite(endsMs)
+      ? Math.max(0, Math.round((endsMs - Date.now()) / 60000))
+      : null;
+    generateNpcDialogue({
+      room,
+      theme,
+      seat: targetSeat,
+      characterName: charName,
+      mood: room.active_scene_mood,
+      history,
+      mode,
+      triggerText,
+      storyPremise: room.story_premise || '',
+      chatMode: room.chat_mode || 'story',
+      minutesRemaining,
+      closing: minutesRemaining !== null && minutesRemaining <= 5
+    }).then((dialogue) => {
+      recordAiUsage(db, {
+        userId: room.master_user_id,
+        roomId: numericRoomId,
+        kind: 'npc',
+        durationMs: Date.now() - startedAt
+      });
+      if (entry.cancelled) return;
+      const waitMs = Math.max(0, typingMs - (Date.now() - startedAt));
+      entry.sendTimer = setTimeout(() => deliver(dialogue), waitMs + sendPauseMs);
+      if (typeof entry.sendTimer.unref === 'function') entry.sendTimer.unref();
+    }).catch(() => {
+      if (entry.cancelled) return;
+      entry.sendTimer = setTimeout(() => deliver(''), typingMs + sendPauseMs);
+      if (typeof entry.sendTimer.unref === 'function') entry.sendTimer.unref();
+    });
+  }, readPauseMs);
 
   if (typeof entry.readTimer.unref === 'function') entry.readTimer.unref();
-  if (typeof entry.sendTimer.unref === 'function') entry.sendTimer.unref();
   pendingRoomTimers.set(numericRoomId, entry);
 
-  return { targetSeatNumber: targetSeat.seat_number, delayMs: readPauseMs + typingMs };
+  return { targetSeatNumber: targetSeat.seat_number, delayMs: readPauseMs + typingMs + sendPauseMs };
+}
+
+/**
+ * Idle sweep: the AI cast waits for the human after it has spoken instead of
+ * talking to itself. When the room goes quiet, the waiting character sends a
+ * nudge (a prompt outside the chat feed) that asks the human to reply, and the
+ * next human turn gives the AI fresh context to answer.
+ */
+// Give a Story Master who is alone in a roleplay room one AI scene partner.
+// A real participant can still replace that AI seat later; the update only
+// succeeds while the seat is genuinely empty.
+function seatSoloAiScenePartner({ db, room, broadcastToRoom = () => {} }) {
+  if (!room) return null;
+  if (Number(room.ai_cast_enabled ?? 1) === 0) return null;
+  if (room.primary_genre && room.primary_genre !== 'roleplay') return null;
+  try {
+    const humanCast = db.prepare("SELECT COUNT(*) AS count FROM room_seats WHERE room_id = ? AND occupant_type = 'participant'").get(room.id);
+    if (Number(humanCast?.count || 0) > 0) return null;
+
+    const existing = db.prepare("SELECT * FROM room_seats WHERE room_id = ? AND occupant_type = 'ai_npc' ORDER BY seat_number ASC LIMIT 1").get(room.id);
+    if (existing) return existing;
+
+    const emptySeat = db.prepare(`
+      SELECT * FROM room_seats
+      WHERE room_id = ? AND seat_number > 1 AND occupant_type = 'empty'
+      ORDER BY seat_number ASC LIMIT 1
+    `).get(room.id);
+    if (!emptySeat) return null;
+
+    const personaName = getDefaultAiPersonaName(emptySeat.role_name, emptySeat.seat_number);
+    const info = db.prepare(`
+      UPDATE room_seats
+      SET occupant_type = 'ai_npc', character_name_snapshot = ?, character_avatar_snapshot = ?, joined_at = ?
+      WHERE id = ? AND occupant_type = 'empty'
+    `).run(personaName, emptySeat.role_avatar || '', new Date().toISOString(), emptySeat.id);
+    if (Number(info.changes || 0) === 0) return null;
+
+    const seated = db.prepare('SELECT * FROM room_seats WHERE id = ?').get(emptySeat.id);
+    if (!seated || seated.occupant_type !== 'ai_npc') return null;
+    broadcastToRoom(room.id, 'room_updated', { roomId: Number(room.id), reason: 'ai_seated' });
+    return seated;
+  } catch {
+    return null;
+  }
+}
+
+export function sweepAiIdleRooms({ db, broadcastToRoom = () => {}, cfg = {} } = {}) {
+  const idleSeconds = Math.max(20, Number(cfg.aiIdleNudgeSeconds || 75));
+  let rooms = [];
+  try {
+    rooms = db.prepare("SELECT id FROM rooms WHERE status = 'live'").all();
+  } catch {
+    return 0;
+  }
+
+  let scheduled = 0;
+  for (const row of rooms) {
+    const roomId = Number(row.id);
+    if (pendingRoomTimers.has(roomId)) continue;
+    if ((idleCounts.get(roomId) || 0) >= MAX_IDLE_AI_TURNS) continue;
+    try {
+      const room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(roomId);
+      if (!isRoomLogicallyActive(room)) continue;
+      if (Number(room.ai_cast_enabled ?? 1) === 0) continue;
+      let aiSeats = db.prepare("SELECT id FROM room_seats WHERE room_id = ? AND occupant_type = 'ai_npc'").all(roomId);
+      if (!aiSeats.length) {
+        const seated = seatSoloAiScenePartner({ db, room, broadcastToRoom });
+        if (!seated) continue;
+        aiSeats = [seated];
+      }
+
+      const last = db.prepare('SELECT created_at, sender_type FROM room_messages WHERE room_id = ? ORDER BY id DESC LIMIT 1').get(roomId);
+      const raw = String(last?.created_at || '').trim();
+      const lastMs = raw ? Date.parse(raw.includes('T') ? raw : `${raw.replace(' ', 'T')}Z`) : 0;
+      if (Number.isFinite(lastMs) && lastMs > 0 && Date.now() - lastMs < idleSeconds * 1000) continue;
+      // Only nudge once the AI has had its say: the room waits on a human line.
+      if (last?.sender_type === 'ai_npc') {
+        const waitingSeat = db
+          .prepare("SELECT * FROM room_seats WHERE room_id = ? AND occupant_type = 'ai_npc' ORDER BY seat_number ASC LIMIT 1")
+          .get(roomId);
+        idleCounts.set(roomId, (idleCounts.get(roomId) || 0) + 1);
+        broadcastToRoom(roomId, 'ai_nudge', {
+          roomId,
+          seat_number: waitingSeat?.seat_number ?? null,
+          role_name: waitingSeat?.role_title || waitingSeat?.role_name || '',
+          character_name: waitingSeat?.character_name_snapshot
+            || (waitingSeat ? getDefaultAiPersonaName(waitingSeat.role_name, waitingSeat.seat_number) : ''),
+          waiting_since: raw || null
+        });
+        scheduled += 1;
+        continue;
+      }
+
+      idleCounts.set(roomId, (idleCounts.get(roomId) || 0) + 1);
+      scheduleAiNpcReply({ db, broadcastToRoom, roomId, mode: 'idle', cfg });
+      scheduled += 1;
+    } catch {
+      // One broken room must not stop the sweep for the others.
+    }
+  }
+  return scheduled;
 }

@@ -14,6 +14,8 @@ import {
 } from './backup.js';
 import { isOffsiteBackupConfigured, uploadEncryptedBackupToOffsite } from './offsiteBackup.js';
 import { cleanupOrphanedTempFiles } from './mediaModeration.js';
+import { startSessionReminderScheduler } from './sessionReminders.js';
+import { sweepAiIdleRooms } from './aiNpcResponder.js';
 
 try {
   assertProductionConfig();
@@ -23,11 +25,13 @@ try {
 }
 
 const db = getDb();
-let hubRef = { broadcastToRoom: () => {}, disconnectUser: () => {} };
+let hubRef = { broadcastToRoom: () => {}, broadcastToSession: () => {}, disconnectUser: () => {} };
 
 const { app } = createApp({
   db,
   broadcastToRoom: (roomId, eventType, payload) => hubRef.broadcastToRoom(roomId, eventType, payload),
+  broadcastToUsers: (userIds, eventType, payload) => hubRef.broadcastToUsers(userIds, eventType, payload),
+  broadcastToSession: (sessionId, eventType, payload) => hubRef.broadcastToSession(sessionId, eventType, payload),
   disconnectUser: (userId) => hubRef.disconnectUser(userId)
 });
 
@@ -48,6 +52,17 @@ const expiryTimer = setInterval(() => {
 }, expiryIntervalMs);
 if (typeof expiryTimer.unref === 'function') expiryTimer.unref();
 
+// AI Characters keep a quiet live room moving (never more than three nudges
+// without a human message; any human message resets the budget).
+const aiIdleTimer = setInterval(() => {
+  try {
+    sweepAiIdleRooms({ db, broadcastToRoom: broadcast, cfg: config });
+  } catch (err) {
+    console.error('AI idle sweep error:', err.message);
+  }
+}, Math.max(15_000, 30_000));
+if (typeof aiIdleTimer.unref === 'function') aiIdleTimer.unref();
+
 const mediaCleanupTimer = setInterval(() => {
   try {
     cleanupOrphanedTempFiles(db);
@@ -56,6 +71,9 @@ const mediaCleanupTimer = setInterval(() => {
   }
 }, 24 * 60 * 60 * 1000);
 if (typeof mediaCleanupTimer.unref === 'function') mediaCleanupTimer.unref();
+
+// Reminder sweep: notify active community members shortly before a session starts.
+const sessionReminderTimer = startSessionReminderScheduler(db, { intervalMs: 60_000 });
 
 // Automated WAL-safe SQLite backups with integrity check & retention
 let backupTimer = null;
@@ -100,14 +118,61 @@ if (config.dbPath && config.dbPath !== ':memory:') {
   if (typeof backupTimer.unref === 'function') backupTimer.unref();
 }
 
+// Ops restart: a deployment update touches state/restart.request and this process
+// exits so the supervisor starts it again with the new code (no elevation needed).
+function resolveOpsRestartFile() {
+  const explicit = String(process.env.OPS_RESTART_FILE || '').trim();
+  if (explicit) return path.resolve(explicit);
+  if (!config.dbPath || config.dbPath === ':memory:') return '';
+  return path.resolve(path.dirname(config.dbPath), '..', '..', '..', 'state', 'restart.request');
+}
+
+const opsRestartFile = resolveOpsRestartFile();
+let opsRestartTimer = null;
+if (opsRestartFile) {
+  if (fs.existsSync(opsRestartFile)) {
+    // A leftover request from before this boot must not bounce us again.
+    try {
+      fs.unlinkSync(opsRestartFile);
+    } catch {
+      // Ignore; the watcher retries removal.
+    }
+  }
+  opsRestartTimer = setInterval(() => {
+    if (!fs.existsSync(opsRestartFile)) return;
+    try {
+      fs.unlinkSync(opsRestartFile);
+    } catch (err) {
+      console.error('Ops restart request could not be cleared:', err.message);
+      return;
+    }
+    console.log('Ops restart requested via ' + opsRestartFile + '; exiting for supervisor restart');
+    clearInterval(opsRestartTimer);
+    shutdown();
+    const forceExit = setTimeout(() => process.exit(0), 5000);
+    if (typeof forceExit.unref === 'function') forceExit.unref();
+  }, 5000);
+  if (typeof opsRestartTimer.unref === 'function') opsRestartTimer.unref();
+}
+
 function shutdown() {
   clearInterval(expiryTimer);
+  clearInterval(aiIdleTimer);
+  clearInterval(sessionReminderTimer);
+  if (opsRestartTimer) clearInterval(opsRestartTimer);
   if (backupTimer) clearInterval(backupTimer);
-  server.close(() => process.exit(0));
+  server.close(() => {
+    try {
+      db.close();
+    } catch {
+      // Exiting anyway; a failed close must not block shutdown.
+    }
+    process.exit(0);
+  });
 }
 process.once('SIGINT', shutdown);
 process.once('SIGTERM', shutdown);
 
-server.listen(config.port, () => {
-  console.log(`Roleplay Worlds API + WS listening on http://localhost:${config.port}`);
+server.listen(config.port, config.host, () => {
+  console.log(`Roleplay Worlds API + WS listening on http://${config.host}:${config.port}`);
 });
