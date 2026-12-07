@@ -82,6 +82,12 @@ export function createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }
   const router = express.Router();
   const maybeAuth = typeof optionalAuth === 'function' ? optionalAuth : (req, res, next) => next();
 
+  // The public catalogue (curated twenty) is identical for every visitor and
+  // changes only on admin/master writes, so cache its serialised form and drop
+  // it whenever a theme is created or its visuals are regenerated.
+  let catalogueCache = null;
+  const invalidateCatalogue = () => { catalogueCache = null; };
+
   router.get('/visual-provider', (req, res) => {
     const config = imageProviderConfig();
     return res.json({
@@ -97,12 +103,15 @@ export function createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }
   // The public catalogue is exactly the curated Roleplay twenty. A signed-in
   // Master also gets their own unlisted themes back so they can host with them.
   router.get('/', maybeAuth, (req, res) => {
-    const rows = db.prepare(`
-      SELECT * FROM themes
-      WHERE is_listed = 1 AND is_system = 0 AND primary_genre = 'roleplay'
-      ORDER BY sort_order ASC, id ASC
-    `).all();
-    const themes = rows.map(serialiseTheme);
+    if (!catalogueCache) {
+      const rows = db.prepare(`
+        SELECT * FROM themes
+        WHERE is_listed = 1 AND is_system = 0 AND primary_genre = 'roleplay'
+        ORDER BY sort_order ASC, id ASC
+      `).all();
+      catalogueCache = { themes: rows.map(serialiseTheme) };
+    }
+    const themes = catalogueCache.themes;
     let myThemes = [];
     if (req.user) {
       myThemes = db.prepare(`
@@ -191,6 +200,7 @@ export function createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }
     );
 
     const created = db.prepare('SELECT * FROM themes WHERE id = ?').get(info.lastInsertRowid);
+    invalidateCatalogue();
     return res.status(201).json({ theme: serialiseTheme(created) });
   });
 
@@ -261,6 +271,7 @@ export function createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }
         throw err;
       }
 
+      invalidateCatalogue();
       const updated = db.prepare('SELECT * FROM themes WHERE id = ?').get(theme.id);
       return res.json({
         cached: false,
