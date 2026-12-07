@@ -702,11 +702,18 @@ test('End-to-end Roleplay Worlds API: auth, 6-seat room, masking + silent alert,
     const viewRestored = await api(srv.baseUrl, `/api/media/${approvedUpload.data.media.id}/view`, { token: userToken });
     assert.equal(viewRestored.status, 200);
 
-    // 9. Room extension limited to once (+10 min)
+    // 9. Room extension is capped at 30 extra minutes, not at a single request
     const ext1 = await api(srv.baseUrl, '/api/rooms/1/extend', { method: 'POST', token: masterToken, body: { minutes: 10 } });
     assert.equal(ext1.status, 200);
+    assert.equal(ext1.data.extension_minutes, 10);
     const ext2 = await api(srv.baseUrl, '/api/rooms/1/extend', { method: 'POST', token: masterToken, body: { minutes: 10 } });
-    assert.equal(ext2.status, 400);
+    assert.equal(ext2.status, 200);
+    assert.equal(ext2.data.extension_minutes, 20);
+    const ext3 = await api(srv.baseUrl, '/api/rooms/1/extend', { method: 'POST', token: masterToken, body: { minutes: 10 } });
+    assert.equal(ext3.status, 200);
+    assert.equal(ext3.data.extension_minutes, 30);
+    const ext4 = await api(srv.baseUrl, '/api/rooms/1/extend', { method: 'POST', token: masterToken, body: { minutes: 10 } });
+    assert.equal(ext4.status, 400);
   } finally {
     config.paymentMode = prevPaymentMode;
     config.mediaUploadsEnabled = prevMediaUploads;
@@ -1480,9 +1487,16 @@ test('Room translation requires authorized access and sends only visible masked 
   const previousApiKey = config.googleTranslateApiKey;
   const originalFetch = globalThis.fetch;
   const providerRequests = [];
+  const publicRequests = [];
   let providerFailure = false;
   globalThis.fetch = async (input, options) => {
     const url = new URL(input);
+    if (url.hostname === 'clients5.google.com') {
+      const params = new URLSearchParams(String(options.body || ''));
+      const texts = params.getAll('q');
+      publicRequests.push(texts);
+      return new Response(JSON.stringify(texts.map((text) => [`public:${text}`, 'en'])), { status: 200 });
+    }
     if (url.hostname === 'translation.googleapis.com') {
       const request = { url, body: JSON.parse(options.body) };
       providerRequests.push(request);
@@ -1538,12 +1552,16 @@ test('Room translation requires authorized access and sends only visible masked 
       body: { message_ids: [visibleId], target_language: 'zz' }
     })).status, 400);
 
+    // Without a key the server uses the keyless public translator instead of failing.
     config.googleTranslateApiKey = '';
-    assert.equal((await api(srv.baseUrl, path, {
+    const keyless = await api(srv.baseUrl, path, {
       method: 'POST',
       token: master.data.token,
       body: { message_ids: [visibleId], target_language: 'hi' }
-    })).status, 503);
+    });
+    assert.equal(keyless.status, 200);
+    assert.deepEqual(keyless.data.translations, [{ message_id: visibleId, content: 'public:safe masked text' }]);
+    assert.deepEqual(publicRequests, [['safe masked text']]);
 
     config.googleTranslateApiKey = 'translation-test-secret';
     const preview = await api(srv.baseUrl, '/api/rooms/1/spectate', {
@@ -2196,8 +2214,12 @@ test('AI NPC characters display * label, emit typing indicator, and reply with h
 
   const prevMin = config.aiTypingMinMs;
   const prevMax = config.aiTypingMaxMs;
+  const prevSendPause = config.aiSendPauseMs;
   config.aiTypingMinMs = 80;
   config.aiTypingMaxMs = 140;
+  // The send beat after the last typed character is a human touch, not part of
+  // the typing window this test measures.
+  config.aiSendPauseMs = 0;
 
   const events = [];
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rw-ai-'));
@@ -2270,11 +2292,12 @@ test('AI NPC characters display * label, emit typing indicator, and reply with h
     const toggleOn = await api(baseUrl, '/api/rooms/2/seats/3/ai-npc', { method: 'POST', token: kabirToken });
     assert.equal(toggleOn.status, 200);
 
+    const seat3Role = db.prepare('SELECT role_name FROM room_seats WHERE room_id = 2 AND seat_number = 3').get().role_name;
     const immediateRoom = await api(baseUrl, '/api/rooms/2', { token: kabirToken });
     const aiSeat = immediateRoom.data.room.seats.find((s) => s.seat_number === 3);
     assert.equal(aiSeat.occupant_type, 'ai_npc');
-    assert.equal(aiSeat.character_name_snapshot, 'Karan');
-    assert.equal(aiSeat.role_name, 'Charming Driver');
+    assert.equal(aiSeat.character_name_snapshot, seat3Role);
+    assert.equal(aiSeat.role_name, seat3Role);
     assert.ok(!/\bAI\b/.test(aiSeat.character_name_snapshot));
     assert.equal(immediateRoom.data.messages.filter((m) => m.sender_type === 'ai_npc').length, 0);
 
@@ -2286,8 +2309,8 @@ test('AI NPC characters display * label, emit typing indicator, and reply with h
     const roomAfterIntro = await api(baseUrl, '/api/rooms/2', { token: kabirToken });
     const aiIntroMsgs = roomAfterIntro.data.messages.filter((m) => m.sender_type === 'ai_npc');
     assert.equal(aiIntroMsgs.length, 1);
-    assert.equal(aiIntroMsgs[0].character_name_snapshot, 'Karan');
-    assert.equal(aiIntroMsgs[0].role_name_snapshot, 'Charming Driver');
+    assert.equal(aiIntroMsgs[0].character_name_snapshot, seat3Role);
+    assert.equal(aiIntroMsgs[0].role_name_snapshot, seat3Role);
 
     // 2. End Room 2, launch custom-named Room with master_character_name "Neha", and join as user "Arjun"
     await api(baseUrl, '/api/rooms/2/end', { method: 'POST', token: kabirToken, body: {} });
@@ -2339,6 +2362,7 @@ test('AI NPC characters display * label, emit typing indicator, and reply with h
     clearAiTimersForRoom(3);
     config.aiTypingMinMs = prevMin;
     config.aiTypingMaxMs = prevMax;
+    config.aiSendPauseMs = prevSendPause;
     await new Promise((resClose) => server.close(resClose));
     db.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });

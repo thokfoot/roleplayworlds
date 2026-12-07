@@ -347,7 +347,8 @@ test('Email OTP code is single-use, hashed at rest and rejects a wrong code', as
     assert.equal(ok.status, 200);
 
     const replay = await signupWithEmail(srv.baseUrl, { email, code });
-    assert.equal(replay.status, 400, 'a used code cannot sign in again');
+    // A consumed code is a conflict, not a malformed request.
+    assert.equal(replay.status, 409, 'a used code cannot sign in again');
   } finally {
     await srv.close();
   }

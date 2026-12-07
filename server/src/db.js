@@ -938,6 +938,10 @@ function migrateLegacyAvatars(db) {
     if (r.includes('bride') || r.includes('runaway')) return 'Ananya';
     if (r.includes('driver')) return 'Karan';
     if (r.includes('flame')) return 'Dev';
+    // Story rooms store the character's own name in role_name; keep it rather
+    // than renaming the AI cast to a random pool name.
+    const label = String(roleName || '').trim();
+    if (label && label.length <= 40 && !/^(cast|guest|player|participant|member|extra|other|unknown)\b/i.test(label)) return label;
     const pool = ['Sumit', 'Riya', 'Aarav', 'Kavita', 'Nikhil', 'Pooja'];
     return pool[Math.abs(Number(seatNum || 0)) % pool.length];
   };

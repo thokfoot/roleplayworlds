@@ -60,11 +60,17 @@ const DEFAULT_AI_PERSONA_NAMES = {
   generic: 'Nikhil'
 };
 
+const GENERIC_ROLE_LABEL = /^(cast|guest|player|participant|member|extra|other|unknown)\b/i;
+
 export function getDefaultAiPersonaName(roleName, seatNumber = 2) {
   const key = getRoleKey(roleName);
   if (key !== 'generic' && DEFAULT_AI_PERSONA_NAMES[key]) {
     return DEFAULT_AI_PERSONA_NAMES[key];
   }
+  // Story rooms name every seat after a story character, so the AI cast filling
+  // that seat must speak under that character's name, not a random pool name.
+  const role = String(roleName || '').trim();
+  if (role && role.length <= 40 && !GENERIC_ROLE_LABEL.test(role)) return role;
   const pool = ['Sumit', 'Riya', 'Aarav', 'Kavita', 'Nikhil', 'Pooja'];
   return pool[Math.abs(Number(seatNumber || 0)) % pool.length];
 }
