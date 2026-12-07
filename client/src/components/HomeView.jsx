@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight, Clock, Compass, Flag, Languages, Play, Plus, Radio, RefreshCw, Search, Sparkles,
   Shield, ShieldCheck, Theater, Trophy, Users
@@ -284,6 +284,8 @@ export function HomeView({
   const [heroIndex, setHeroIndex] = useState(0);
   const [allRoomGenres, setAllRoomGenres] = useState(false);
   const [allWorldGenres, setAllWorldGenres] = useState(false);
+  const [storyPageIndex, setStoryPageIndex] = useState(null);
+  useEffect(() => { if (storyPageIndex !== null && (storyPageIndex < 0 || storyPageIndex >= filteredThemes.length)) setStoryPageIndex(null); }, [filteredThemes, storyPageIndex]);
 
   const heroSlides = useMemo(() => {
     const arts = themes.map((th) => th.slug).filter(Boolean).slice(0, 3).map(getWorldArtUrl);
@@ -704,10 +706,97 @@ export function HomeView({
               ) : null}
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredThemes.map((themeItem) => (
-                <WorldCard key={themeItem.id} themeItem={themeItem} onOpenWorld={onOpenWorld} />
-              ))}
+            <div className="rw-card-inset overflow-hidden">
+              {storyPageIndex === null ? (
+                <div className="p-4 sm:p-6">
+                  <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">Index</p>
+                  <ul className="divide-y divide-line/40">
+                    {filteredThemes.map((themeItem, idx) => (
+                      <li key={themeItem.id}>
+                        <button
+                          type="button"
+                          onClick={() => setStoryPageIndex(idx)}
+                          className="flex w-full items-center gap-3 py-3 text-left transition hover:bg-white/[0.04]"
+                        >
+                          <span className="grid h-12 w-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-line/60 bg-black/40">
+                            <img
+                              src={themeItem.thumbnail_url || getWorldArtUrl(themeItem.slug)}
+                              alt=""
+                              loading="lazy"
+                              onError={(e) => { e.currentTarget.src = '/worlds/fallback.svg'; }}
+                              className="h-full w-full object-cover"
+                            />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-[14px] font-semibold text-ivory line-clamp-1">{themeItem.title}</span>
+                            <span className="block text-[12px] text-slate-300 line-clamp-1">{themeItem.description}</span>
+                          </span>
+                          <span className="shrink-0 text-[11px] text-slate-400">{idx + 1}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <div
+                  className="relative min-h-[420px] overflow-hidden"
+                  style={{ background: filteredThemes[storyPageIndex]?.backdrop_gradient }}
+                >
+                  <img
+                    src={filteredThemes[storyPageIndex]?.thumbnail_url || getWorldArtUrl(filteredThemes[storyPageIndex]?.slug)}
+                    alt=""
+                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                    className="absolute inset-0 h-full w-full object-cover opacity-40"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0f0b1a] via-[#0f0b1a]/60 to-transparent" />
+                  <div className="relative z-10 flex h-full min-h-[420px] flex-col justify-end gap-4 p-6 sm:p-8">
+                    <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-white/20 bg-black/50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-fuchsia-100 backdrop-blur-md">
+                      <Sparkles className="h-3 w-3" aria-hidden="true" />
+                      {genreLabel(filteredThemes[storyPageIndex]?.genre || 'general')}
+                    </span>
+                    <h3 className="rw-display text-[2rem] leading-tight text-ivory">{filteredThemes[storyPageIndex]?.title}</h3>
+                    <p className="max-w-xl text-[14px] leading-relaxed text-slate-200">{filteredThemes[storyPageIndex]?.description}</p>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => onOpenWorld(filteredThemes[storyPageIndex]?.id)}
+                        className="rw-btn rw-btn-primary min-h-11 px-6"
+                      >
+                        {t('worlds.exploreStory')}
+                        <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setStoryPageIndex(null)}
+                        className="rw-btn rw-btn-quiet min-h-11 px-4 text-xs"
+                      >
+                        Back to index
+                      </button>
+                    </div>
+                    <div className="mt-2 flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={storyPageIndex <= 0}
+                        onClick={() => setStoryPageIndex((i) => Math.max(0, (i ?? 0) - 1))}
+                        className="rw-btn rw-btn-quiet min-h-9 px-3 text-xs disabled:opacity-40"
+                      >
+                        Prev
+                      </button>
+                      <span className="text-[11px] text-slate-300">
+                        {storyPageIndex + 1} / {filteredThemes.length}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={storyPageIndex >= filteredThemes.length - 1}
+                        onClick={() => setStoryPageIndex((i) => Math.min(filteredThemes.length - 1, (i ?? 0) + 1))}
+                        className="rw-btn rw-btn-quiet min-h-9 px-3 text-xs disabled:opacity-40"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
