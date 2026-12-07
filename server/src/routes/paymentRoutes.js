@@ -1,6 +1,7 @@
 import express from 'express';
 import { config } from '../config.js';
 import { isRoomExpired, expireElapsedRooms } from '../roomExpiry.js';
+import { castPriceForUser } from '../verifiedGirls.js';
 
 /**
  * Section 9 & 10: Payments, GST Breakdown, Creator Earnings Ledger & Payouts
@@ -62,7 +63,11 @@ export function createPaymentRoutes(db, { requireAuth, requireRole, broadcastToR
       }
     }
 
-    const grossInr = purchaseType === 'cast_seat' ? room.cast_price_inr : room.spectator_price_inr;
+    // Verified Girls pay half of the Master's cast price. The price is always
+    // recomputed on the server; the browser cannot choose what it pays.
+    const grossInr = purchaseType === 'cast_seat'
+      ? castPriceForUser(db, room.cast_price_inr, req.user.id)
+      : room.spectator_price_inr;
     const split = calculateSplit(grossInr);
     const orderRef = `ORD-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 

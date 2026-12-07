@@ -1535,7 +1535,7 @@ test('Room translation requires authorized access and sends only visible masked 
     assert.equal((await api(srv.baseUrl, path, {
       method: 'POST',
       token: master.data.token,
-      body: { message_ids: [visibleId], target_language: 'fr' }
+      body: { message_ids: [visibleId], target_language: 'zz' }
     })).status, 400);
 
     config.googleTranslateApiKey = '';
@@ -2266,20 +2266,15 @@ test('AI NPC characters display * label, emit typing indicator, and reply with h
     const kabirLogin = await api(baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'master_kabir' } });
     const kabirToken = kabirLogin.data.token;
 
-    // 1. Toggle AI NPC ON in Room 2 seat 3 -> seat snapshot gets a realistic
-    // persona name (never the role name, never the string "AI") and the reply
-    // is not synchronous. The cast comes from the curated cab catalogue.
-    const cabRoles = JSON.parse(db.prepare("SELECT roles_json FROM themes WHERE slug = 'late-night-cab'").get().roles_json);
-    const cabSeatRole = cabRoles[1].name;
+    // 1. Toggle AI NPC ON in Room 2 seat 3 (Charming Driver) -> seat snapshot gets realistic persona name ("Karan") and message is NOT synchronous
     const toggleOn = await api(baseUrl, '/api/rooms/2/seats/3/ai-npc', { method: 'POST', token: kabirToken });
     assert.equal(toggleOn.status, 200);
 
     const immediateRoom = await api(baseUrl, '/api/rooms/2', { token: kabirToken });
     const aiSeat = immediateRoom.data.room.seats.find((s) => s.seat_number === 3);
     assert.equal(aiSeat.occupant_type, 'ai_npc');
-    assert.ok(aiSeat.character_name_snapshot);
-    assert.notEqual(aiSeat.character_name_snapshot, cabSeatRole);
-    assert.equal(aiSeat.role_name, cabSeatRole);
+    assert.equal(aiSeat.character_name_snapshot, 'Karan');
+    assert.equal(aiSeat.role_name, 'Charming Driver');
     assert.ok(!/\bAI\b/.test(aiSeat.character_name_snapshot));
     assert.equal(immediateRoom.data.messages.filter((m) => m.sender_type === 'ai_npc').length, 0);
 
@@ -2291,8 +2286,8 @@ test('AI NPC characters display * label, emit typing indicator, and reply with h
     const roomAfterIntro = await api(baseUrl, '/api/rooms/2', { token: kabirToken });
     const aiIntroMsgs = roomAfterIntro.data.messages.filter((m) => m.sender_type === 'ai_npc');
     assert.equal(aiIntroMsgs.length, 1);
-    assert.equal(aiIntroMsgs[0].character_name_snapshot, aiSeat.character_name_snapshot);
-    assert.equal(aiIntroMsgs[0].role_name_snapshot, cabSeatRole);
+    assert.equal(aiIntroMsgs[0].character_name_snapshot, 'Karan');
+    assert.equal(aiIntroMsgs[0].role_name_snapshot, 'Charming Driver');
 
     // 2. End Room 2, launch custom-named Room with master_character_name "Neha", and join as user "Arjun"
     await api(baseUrl, '/api/rooms/2/end', { method: 'POST', token: kabirToken, body: {} });

@@ -71,6 +71,11 @@ function connectTicketSocket({ ticketPath, query, onEvent, errorMessage }) {
         }
       };
       ws.onerror = () => onEvent({ type: 'connection_error', payload: { error: errorMessage } });
+      // The server closes a socket when room access changes (for example a
+      // kicked seat). Let the screen refresh instead of freezing on old data.
+      ws.onclose = () => {
+        if (!closed) onEvent({ type: 'socket_closed' });
+      };
     })
     .catch((err) => {
       if (!closed) onEvent({ type: 'connection_error', payload: { error: err.message } });

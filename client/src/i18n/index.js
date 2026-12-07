@@ -10,6 +10,7 @@ import ja from './locales/ja.json';
 import ko from './locales/ko.json';
 import bn from './locales/bn.json';
 import ta from './locales/ta.json';
+import ur from './locales/ur.json';
 
 export const LOCALE_REGISTRY = [
   { code: 'en', intl: 'en-IN', label: 'English', dir: 'ltr' },
@@ -23,10 +24,11 @@ export const LOCALE_REGISTRY = [
   { code: 'ja', intl: 'ja-JP', label: '日本語', dir: 'ltr' },
   { code: 'ko', intl: 'ko-KR', label: '한국어', dir: 'ltr' },
   { code: 'bn', intl: 'bn-IN', label: 'বাংলা', dir: 'ltr' },
-  { code: 'ta', intl: 'ta-IN', label: 'தமிழ்', dir: 'ltr' }
+  { code: 'ta', intl: 'ta-IN', label: 'தமிழ்', dir: 'ltr' },
+  { code: 'ur', intl: 'ur-PK', label: 'اردو (Urdu)', dir: 'rtl' }
 ];
 
-export const messages = { en, hi, es, 'pt-BR': ptBR, fr, de, ar, id, ja, ko, bn, ta };
+export const messages = { en, hi, es, 'pt-BR': ptBR, fr, de, ar, id, ja, ko, bn, ta, ur };
 
 export function getLocaleMeta(code) {
   return LOCALE_REGISTRY.find((l) => l.code === code) || LOCALE_REGISTRY[0];

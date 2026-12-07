@@ -226,10 +226,11 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
 
   const links = [
     { id: 'lobby', label: t('nav.home'), action: () => onNavigate('lobby') },
-    { id: 'rooms', label: t('nav.exploreRooms'), action: () => onNavigate('rooms') },
-    { id: 'live', label: t('nav.liveRooms'), action: () => onGoLive() },
+    { id: 'genres', label: 'Genres & Themes', action: () => onNavigate('genres') },
+    { id: 'rooms', label: 'Explore Rooms', action: () => onNavigate('rooms') },
+    { id: 'live', label: 'Live Rooms', action: () => onGoLive() },
     { id: 'explore', label: t('nav.storyWorlds'), action: () => onNavigate('explore') },
-    { id: 'flow', label: t('nav.howItWorks'), action: () => onNavigate('flow') }
+    { id: 'flow', label: 'How It Works', action: () => onNavigate('flow') }
   ];
 
   const menuItem = 'min-h-10 w-full rounded-lg px-3 py-2 text-left transition hover:bg-white/[0.06]';
@@ -309,6 +310,7 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
               {menuOpen ? (
                 <div className="rw-glass absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl p-1.5 text-xs">
                   <button onClick={() => { setMenuOpen(false); onNavigate('myspace'); }} className={`${menuItem} font-semibold text-fuchsia-200 hover:bg-fuchsia-500/10`}>{t('nav.mySpace')}</button>
+                  <button onClick={() => { setMenuOpen(false); onNavigate('communities'); }} className={`${menuItem} text-slate-200`}>{t('nav.communities')}</button>
                   <button onClick={() => { setMenuOpen(false); onNavigate('profile'); }} className={`${menuItem} text-slate-200`}>{t('nav.profile')}</button>
                   <button onClick={() => { setMenuOpen(false); onNavigate('characters'); }} className={`${menuItem} text-slate-200`}>{t('menu.characters')}</button>
                   <button onClick={() => { setMenuOpen(false); onNavigate('studio'); }} className={`${menuItem} text-slate-200`}>{t('menu.masterStudio')}</button>

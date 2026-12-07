@@ -409,7 +409,7 @@ export const ROLEPLAY_THEMES = [
       { question: 'Sarpanch kya faisla legi?', options: ['Ped kaato', 'Pooja karao', 'Chup raho'] }
     ],
     cast: [
-      ['Sarpanch Devi', 'Village Head', 'Decides what the village is allowed to remember.'],
+      ['Sarpanch Devi', 'Sarpanch Devi', 'Decides what the village is allowed to remember.'],
       ['Masterji Raghunath', 'Schoolteacher', 'Records folk stories and doubts them publicly.'],
       ['Naina', 'Returning Daughter', 'Left at eighteen, back for the funeral.'],
       ['Pandit Tiwari', 'Temple Priest', 'The only one who will not go near the tree.'],

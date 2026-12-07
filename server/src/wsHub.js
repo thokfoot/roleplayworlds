@@ -79,7 +79,14 @@ export function attachWsHub(server, db) {
       }
       const room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(Number(roomId));
       if (!getRoomContentAccess(db, room, client.userId).allowed) {
-        client.close(1008, 'Room access expired');
+        // Tell the client before closing, so someone removed by the Master sees
+        // their seat disappear instead of a frozen screen until a reload.
+        sendPacket(client, JSON.stringify({
+          type: 'room_access_revoked',
+          payload: { roomId: Number(roomId) },
+          timestamp: new Date().toISOString()
+        }));
+        setTimeout(() => client.close(1008, 'Room access expired'), 150);
         continue;
       }
       if (eventType === 'new_message' && payload?.sender_user_id) {
@@ -88,6 +95,19 @@ export function attachWsHub(server, db) {
         if (blocked) continue;
       }
       client.send(packet);
+    }
+  }
+
+  // Side-chat packets only reach the accounts on that thread, so off-story
+  // messages never leak into the room feed.
+  function broadcastToUsers(userIds, eventType, payload) {
+    const packet = JSON.stringify({ type: eventType, payload, timestamp: new Date().toISOString() });
+    for (const userId of new Set((userIds || []).map((id) => Number(id)))) {
+      const set = userClients.get(userId);
+      if (!set) continue;
+      for (const client of set) {
+        if (client.readyState === 1) client.send(packet);
+      }
     }
   }
 
@@ -132,6 +152,7 @@ export function attachWsHub(server, db) {
       return false;
     }
     if (parsed.origin !== origin || !['http:', 'https:'].includes(parsed.protocol)) return false;
+    if (parsed.host.toLowerCase() === String(host || '').toLowerCase()) return true;
     if (config.clientOrigin && config.clientOrigin !== '*') {
       const allowed = String(config.clientOrigin).split(',').map((item) => {
         try {
@@ -300,5 +321,5 @@ export function attachWsHub(server, db) {
     for (const client of clients) client.close(1008, 'Account access revoked');
   }
 
-  return { broadcastToRoom, broadcastToSession, disconnectUser, wss };
+  return { broadcastToRoom, broadcastToUsers, broadcastToSession, disconnectUser, wss };
 }

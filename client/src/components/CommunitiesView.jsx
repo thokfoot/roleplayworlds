@@ -11,7 +11,7 @@ import {
 import { CreateCommunityWizard } from './CreateCommunityWizard';
 import { PageHeader } from './ui';
 
-const COVER_STYLES = {
+export const COVER_STYLES = {
   starlight: 'from-fuchsia-500/35 via-purple-600/25 to-indigo-700/30',
   garden: 'from-emerald-500/35 via-teal-600/25 to-teal-900/30',
   cafe: 'from-amber-500/35 via-orange-600/25 to-orange-900/30',

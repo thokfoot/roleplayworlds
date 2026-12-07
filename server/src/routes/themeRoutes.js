@@ -10,6 +10,26 @@ import {
   VisualProviderNotConfiguredError
 } from '../imageGeneration.js';
 import { resolveThemeVisuals } from '../themeVisuals.js';
+import { existingGeneratedAsset } from '../publicAssets.js';
+
+// Shipped role portraits used whenever a catalogue character's generated
+// portrait was never produced on this install; a missing file would otherwise
+// render as a broken image on every cast list.
+const ROLE_AVATAR_FALLBACKS = [
+  '/avatars/role-lead-stranger.jpg?v=1',
+  '/avatars/role-confidant.jpg?v=1',
+  '/avatars/role-troublemaker.jpg?v=1',
+  '/avatars/role-secret-admirer.jpg?v=1',
+  '/avatars/role-wildcard-guest.jpg?v=1'
+];
+
+function withExistingRoleAvatars(roles) {
+  return roles.map((role, idx) => ({
+    ...role,
+    avatar: existingGeneratedAsset(role?.avatar)
+      || ROLE_AVATAR_FALLBACKS[idx % ROLE_AVATAR_FALLBACKS.length]
+  }));
+}
 
 function persistThemeAssets(db, themeId, result) {
   const upsert = db.prepare(`
@@ -52,7 +72,7 @@ export function serialiseTheme(theme) {
     // Kept for older clients: `genre` is now only the subgenre tag.
     genre: theme.subgenre || theme.genre || '',
     is_listed: theme.is_listed == null ? 1 : Number(theme.is_listed),
-    roles: JSON.parse(theme.roles_json || '[]'),
+    roles: withExistingRoleAvatars(JSON.parse(theme.roles_json || '[]')),
     polls: JSON.parse(theme.polls_json || '[]'),
     ...visuals
   };
@@ -126,13 +146,7 @@ export function createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }
       return res.status(400).json({ error: 'Title, description, opening prompt, and exactly 5 unique roles are required.' });
     }
 
-    const roleFallbackPool = [
-      '/avatars/role-lead-stranger.jpg?v=1',
-      '/avatars/role-confidant.jpg?v=1',
-      '/avatars/role-troublemaker.jpg?v=1',
-      '/avatars/role-secret-admirer.jpg?v=1',
-      '/avatars/role-wildcard-guest.jpg?v=1',
-    ];
+    const roleFallbackPool = ROLE_AVATAR_FALLBACKS;
     const formattedRoles = rolesInput.map((r, idx) => {
       const name = typeof r === 'string' ? r.trim() : String(r.name || r.role || '').trim();
       const part = typeof r === 'object' && r ? String(r.role || 'Cast').trim().slice(0, 40) : 'Cast';

@@ -258,6 +258,9 @@ export function createIdentityRoutes(db, {
       delivery = await sendLoginCodeEmail({ email, code });
     } catch (err) {
       db.prepare('DELETE FROM email_login_codes WHERE id = ?').run(info.lastInsertRowid);
+      // Keep the reason in the host log (the code is already deleted, so this is
+      // never a valid secret): without it a provider rejection is invisible.
+      console.error('Email login code delivery failed:', err.message, '| recipient:', email.replace(/^(.).*(@.*)$/, '$1***$2'));
       return res.status(502).json({
         error: 'Could not send the sign-in email. Please try again.',
         code: err.code === 'EMAIL_NOT_CONFIGURED' ? 'EMAIL_NOT_CONFIGURED' : 'EMAIL_DELIVERY_FAILED'

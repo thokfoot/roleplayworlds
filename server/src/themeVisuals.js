@@ -13,6 +13,7 @@ import {
   VisualGenerationFailedError,
   VisualProviderNotConfiguredError
 } from './imageGeneration.js';
+import { existingGeneratedAsset } from './publicAssets.js';
 
 export {
   FALLBACK_VISUAL_URL,
@@ -43,15 +44,22 @@ export function visualProviderConfig(env = process.env) {
 export function resolveThemeVisuals(theme = {}) {
   const fallback = curatedVisualUrl(theme.slug);
   const status = theme.visual_status || 'fallback';
+  // A stored `/generated/...` URL only counts if the file is actually on disk;
+  // otherwise the client would request an image that can only 404 and show a
+  // broken picture instead of the curated artwork that ships with the app.
+  const storedThumb = existingGeneratedAsset(theme.thumbnail_url);
+  const storedBackground = existingGeneratedAsset(theme.background_url);
+  const thumbnail = storedThumb || fallback;
+  const background = storedBackground || storedThumb || fallback;
   return {
-    thumbnail_url: theme.thumbnail_url || fallback,
-    background_url: theme.background_url || theme.thumbnail_url || fallback,
+    thumbnail_url: thumbnail,
+    background_url: background,
     visual_status: status,
     visual_provider: theme.visual_provider || '',
     visual_generated_at: theme.visual_generated_at || null,
     visual_fallback_url: fallback,
     // Explicit flag for the UI: a curated fallback is never labelled AI.
-    is_ai_generated: status === 'generated'
+    is_ai_generated: status === 'generated' && Boolean(storedThumb)
   };
 }
 

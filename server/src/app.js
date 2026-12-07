@@ -21,6 +21,7 @@ import { createAdminRoutes } from './routes/adminRoutes.js';
 import { createCommunityRoutes } from './routes/communityRoutes.js';
 import { createMeRoutes } from './routes/meRoutes.js';
 import { createActivityRoutes } from './routes/activityRoutes.js';
+import { createTelemetryRoutes } from './routes/telemetryRoutes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -74,6 +75,7 @@ export function servesSpaShell(rawPath) {
 export function createApp({
   db: customDb = null,
   broadcastToRoom = () => {},
+  broadcastToUsers = () => {},
   broadcastToSession = () => {},
   disconnectUser = () => {},
   // Injectable so tests can verify the Google path with a local JWKS.
@@ -153,13 +155,14 @@ export function createApp({
   app.use('/api/auth', createAuthRoutes(db, { requireAuth }));
   app.use('/api/telegram', createTelegramRoutes(db));
   app.use('/api/characters', createCharacterRoutes(db, { requireAuth }));
-  app.use('/api/themes', createThemeRoutes(db, { requireAuth, requireRole }));
-  app.use('/api/rooms', createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, broadcastToRoom }));
+  app.use('/api/themes', createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }));
+  app.use('/api/rooms', createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, broadcastToRoom, broadcastToUsers }));
   app.use('/api/payments', createPaymentRoutes(db, { requireAuth, requireRole, broadcastToRoom }));
   app.use('/api', createSafetyRoutes(db, { requireAuth, optionalAuth, broadcastToRoom }));
   app.use('/api/communities', createCommunityRoutes(db, { requireAuth, optionalAuth, broadcastToSession }));
   app.use('/api/me', createMeRoutes(db, { requireAuth }));
   app.use('/api/activities', createActivityRoutes(db, { requireAuth, optionalAuth }));
+  app.use('/api/telemetry', createTelemetryRoutes(db, { optionalAuth }));
   app.use('/api/admin/passes', createAccessPassAdminRoutes(db, {
     requireAuth,
     requireRole,

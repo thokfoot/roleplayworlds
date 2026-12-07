@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, Bell, Bot, ChevronDown, ChevronLeft, ChevronRight, Clock, Globe,
   Compass, Crown, Eye, Flag, Headphones, Home, LayoutGrid, LogOut, MoreHorizontal, Play, Plus, Radio, Shield,
-  ShieldCheck, Sparkles, Theater, User, Users, Wallet
+  ShieldCheck, Sparkles, Theater, User, Wallet
 } from 'lucide-react';
 import { apiFetch, getStoredToken, resolveMediaUrl, setStoredToken } from './api';
 import { useI18n } from './i18n/I18nProvider.jsx';
@@ -29,10 +29,12 @@ import { MySpaceView } from './components/MySpaceView';
 import { PageHeader } from './components/ui';
 import { DesktopTopNav, MobileTopBar } from './components/AppChrome';
 import { RoomsView } from './components/RoomsView';
+import { GenresView } from './components/GenresView';
 import { AvatarStudioModal } from './components/AvatarStudioModal';
 import { getWorldArtUrl } from './lib/art';
-import { PRIMARY_GENRES, SUBGENRES, subgenreLabel, primaryGenreLabel } from './lib/genres.js';
-import { buildRoomCreatePayload } from './lib/roomCreatePayload.js';
+import { startVisitTracking } from './lib/visitTracking';
+import { GENRES } from './lib/genres.js';
+import { defaultRoleGender, roleGenderLabel } from './lib/roleGender.js';
 
 export default function App() {
   // lobby | flow | explore | communities | community | games | myspace | profile |
@@ -49,7 +51,6 @@ export default function App() {
   const [rooms, setRooms] = useState([]);
   const [endedRooms, setEndedRooms] = useState([]);
   const [themes, setThemes] = useState([]);
-  const [myThemes, setMyThemes] = useState([]);
   const [communities, setCommunities] = useState([]);
   const [myCommunities, setMyCommunities] = useState([]);
   const [upcomingEvents, setUpcomingEvents] = useState([]);
@@ -75,6 +76,8 @@ export default function App() {
   const [ledger, setLedger] = useState(null);
   const [systemStatus, setSystemStatus] = useState({ payment_mode: 'disabled', media_uploads_enabled: false });
   const [toast, setToast] = useState('');
+
+  useEffect(() => startVisitTracking(), []);
 
   useEffect(() => {
     if (activeRoomId && !previousRoomIdRef.current) {
@@ -117,14 +120,21 @@ export default function App() {
   const [masterCharName, setMasterCharName] = useState('');
   const [roomTitle, setRoomTitle] = useState('');
   const [roomDuration, setRoomDuration] = useState(30);
+  // Two top-level categories: 1) Role plays 2) Discussion groups.
+  const [roomCategory, setRoomCategory] = useState('roleplay');
+  // Set before the story starts: normal story chat, or intimate/romantic chat.
+  const [roomChatMode, setRoomChatMode] = useState('story');
   const [castPrice, setCastPrice] = useState(49);
+  // AI cast is included by default; the Master can switch it off here or from
+  // inside the room while the episode runs.
+  const [includeAiCast, setIncludeAiCast] = useState(true);
   const [spectatorPrice, setSpectatorPrice] = useState(19);
   const [spectatorAccess, setSpectatorAccess] = useState('open_preview');
-  const [roomPrimaryGenre, setRoomPrimaryGenre] = useState('');
-  const [roomSubgenre, setRoomSubgenre] = useState('');
+  const [roomGenre, setRoomGenre] = useState('');
   const [roomTopic, setRoomTopic] = useState('');
   const [roomType, setRoomType] = useState('live');
   const [roomCapacity, setRoomCapacity] = useState(6);
+  const [roleGenders, setRoleGenders] = useState([]);
   const [scheduledStart, setScheduledStart] = useState('');
   const [avatarStudioChar, setAvatarStudioChar] = useState(null);
 
@@ -166,7 +176,6 @@ export default function App() {
       setRooms(liveRes.rooms || []);
       setEndedRooms(endedRes.rooms || []);
       setThemes(themesRes.themes || []);
-      setMyThemes(themesRes.my_themes || []);
       setCommunities(communitiesRes.communities || []);
       setActivityTemplates(activitiesRes.templates || []);
       if (healthRes) setSystemStatus(healthRes);
@@ -248,20 +257,24 @@ export default function App() {
     loadAccount();
   }, [loadPublic, loadAccount]);
 
-  const hostableThemes = useMemo(() => {
-    const seen = new Set();
-    const merged = [];
-    for (const item of [...themes, ...myThemes]) {
-      if (!item || seen.has(item.id)) continue;
-      seen.add(item.id);
-      merged.push(item);
-    }
-    return merged;
-  }, [themes, myThemes]);
-
   const selectedThemeRoute = useMemo(
     () => themes.find((th) => String(th.id) === String(selectedThemeIdRoute)) || null,
     [themes, selectedThemeIdRoute]
+  );
+
+  const selectedThemeForCast = useMemo(
+    () => themes.find((th) => String(th.id) === String(selectedThemeId)) || null,
+    [themes, selectedThemeId]
+  );
+
+  useEffect(() => {
+    const roles = selectedThemeForCast?.roles || [];
+    setRoleGenders(roles.map((role, index) => defaultRoleGender(role, index)));
+  }, [selectedThemeForCast?.id]);
+
+  const effectiveRoleGenders = useMemo(
+    () => (selectedThemeForCast?.roles || []).map((role, index) => roleGenders[index] || defaultRoleGender(role, index)),
+    [selectedThemeForCast, roleGenders]
   );
 
   function scrollToSection(sectionId) {
@@ -297,32 +310,31 @@ export default function App() {
 
   async function handleCreateRoom(e) {
     e.preventDefault();
-    if (!roomPrimaryGenre) { flash(t('studio.chooseGenre')); return; }
-    if (roomPrimaryGenre === 'discussion' && !roomTopic.trim()) { flash(t('studio.discussionTopicRequired')); return; }
     try {
       const res = await apiFetch('/api/rooms', {
         method: 'POST',
-        body: JSON.stringify(buildRoomCreatePayload({
-          primaryGenre: roomPrimaryGenre,
-          topic: roomTopic,
-          themeId: selectedThemeId || hostableThemes[0]?.id,
-          masterCharacterName: masterCharName,
-          title: roomTitle,
-          duration: roomDuration,
-          castPrice,
-          spectatorPrice,
-          spectatorAccess,
-          roomType,
-          capacity: roomCapacity,
-          scheduledStartAt: roomType === 'scheduled' ? new Date(scheduledStart).toISOString() : undefined,
-          languageCode: roomLanguage
-        }))
+        body: JSON.stringify({
+          primary_genre: roomCategory,
+          chat_mode: roomCategory === 'roleplay' ? roomChatMode : 'story',
+          theme_id: roomCategory === 'roleplay' ? Number(selectedThemeId) : undefined,
+          master_character_name: masterCharName.trim() || undefined,
+          title: roomTitle || undefined,
+          topic: roomTopic.trim() || undefined,
+          duration_minutes: Number(roomDuration),
+          cast_price_inr: Number(castPrice),
+          ai_cast_enabled: roomCategory === 'roleplay' ? includeAiCast : false,
+          spectator_price_inr: Number(spectatorPrice),
+          spectator_access: spectatorAccess,
+          room_type: roomType,
+          capacity: Number(roomCapacity),
+          role_genders: effectiveRoleGenders,
+          scheduled_start_at: roomType === 'scheduled' ? new Date(scheduledStart).toISOString() : undefined,
+          language_code: roomLanguage || undefined
+        })
       });
       flash(t('studio.roomStartedToast'));
       setRoomTitle('');
       setRoomTopic('');
-      setRoomPrimaryGenre('');
-      setRoomSubgenre('');
       await loadPublic();
       openRoom(res.room.id);
     } catch (err) {
@@ -513,6 +525,18 @@ export default function App() {
               setNav('safety');
             }}
             onOpenHowItWorks={() => { setActiveRoomId(null); setNav('flow'); }}
+          />
+        ) : nav === 'genres' ? (
+          <GenresView
+            themes={themes}
+            rooms={rooms}
+            onOpenWorld={(id) => { setActiveRoomId(null); setSelectedThemeIdRoute(id); setNav('theme-detail'); }}
+            onOpenRoom={openRoom}
+            onOpenStudio={() => {
+              if (!currentUser) { setAuthOpen(true); return; }
+              setActiveRoomId(null);
+              setNav('studio');
+            }}
           />
         ) : nav === 'rooms' ? (
           <RoomsView
@@ -786,94 +810,161 @@ export default function App() {
                     </button>
                   </div>
 
-                  {!roomPrimaryGenre ? (
-                    <div className="space-y-2">
-                      <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">{t('studio.chooseGenre')}</p>
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        {PRIMARY_GENRES.map((genre) => (
-                          <button
-                            key={genre.slug}
-                            type="button"
-                            onClick={() => {
-                              setRoomPrimaryGenre(genre.slug);
-                              if (genre.slug === 'roleplay' && !selectedThemeId && hostableThemes[0]) {
-                                setSelectedThemeId(String(hostableThemes[0].id));
-                              }
-                            }}
-                            className="rw-card-inset flex flex-col items-start gap-1 p-4 text-left transition hover:border-fuchsia-400/45"
-                          >
-                            <span className="text-sm font-bold text-ivory">
-                              {genre.slug === 'discussion' ? t('studio.primaryDiscussion') : t('studio.primaryRoleplay')}
-                            </span>
-                            <span className="text-[12px] leading-relaxed text-slate-300">
-                              {genre.slug === 'discussion' ? t('studio.primaryDiscussionDesc') : t('studio.primaryRoleplayDesc')}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                      <p className="text-[11px] text-slate-400">{t('studio.chooseGenreHint')}</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="rw-badge border border-fuchsia-400/30 bg-fuchsia-500/10 text-fuchsia-100">
-                          {primaryGenreLabel(roomPrimaryGenre)}
-                        </span>
+                  <div>
+                    <p className="rw-label">Category</p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {[
+                        { slug: 'roleplay', title: '1 · Role Plays', hint: 'A curated story world with its own cast.' },
+                        { slug: 'discussion', title: '2 · Discussion Groups', hint: 'Open topic, Master-led, no casting.' }
+                      ].map((category) => (
                         <button
+                          key={category.slug}
                           type="button"
-                          onClick={() => setRoomPrimaryGenre('')}
-                          className="text-[11px] font-semibold text-slate-300 underline-offset-4 hover:text-ivory hover:underline"
+                          onClick={() => setRoomCategory(category.slug)}
+                          aria-pressed={roomCategory === category.slug}
+                          className={`rounded-xl border px-3 py-2 text-left transition ${
+                            roomCategory === category.slug
+                              ? 'border-fuchsia-400/60 bg-fuchsia-500/15'
+                              : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'
+                          }`}
                         >
-                          {t('studio.changeRoomType')}
+                          <span className="block text-xs font-bold text-white">{category.title}</span>
+                          <span className="block text-[10px] leading-snug text-slate-400">{category.hint}</span>
                         </button>
-                      </div>
-                      {roomPrimaryGenre === 'roleplay' ? (
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          <div>
-                            <label className="rw-label" htmlFor="studio-subgenre">{t('studio.subgenreLabel')}</label>
-                            <select
-                              id="studio-subgenre"
-                              value={roomSubgenre}
-                              onChange={(e) => {
-                                const nextSubgenre = e.target.value;
-                                setRoomSubgenre(nextSubgenre);
-                                const match = hostableThemes.find((th) => !nextSubgenre || (th.subgenre || th.genre) === nextSubgenre);
-                                if (match) setSelectedThemeId(String(match.id));
-                              }}
-                              className="rw-field"
-                            >
-                              <option value="">All story types</option>
-                              {SUBGENRES.map((subgenre) => (
-                                <option key={subgenre.slug} value={subgenre.slug}>{subgenre.label}</option>
-                              ))}
-                            </select>
-                          </div>
-                          <div>
-                            <label className="rw-label" htmlFor="studio-theme">{t('studio.themeRequiredLabel')}</label>
-                            <select
-                              id="studio-theme"
-                              value={selectedThemeId}
-                              onChange={(e) => setSelectedThemeId(e.target.value)}
-                              className="rw-field"
-                              required
-                            >
-                              {hostableThemes
-                                .filter((th) => !roomSubgenre || (th.subgenre || th.genre) === roomSubgenre)
-                                .map((th) => (
-                                  <option key={th.id} value={th.id}>{th.title} ({subgenreLabel(th.subgenre || th.genre)})</option>
-                                ))}
-                            </select>
-                          </div>
-                        </div>
-                      ) : (
-                        <p className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-[11px] leading-relaxed text-slate-300">
-                          {t('studio.guestSeatsNote')}
-                        </p>
-                      )}
+                      ))}
+                    </div>
+                  </div>
+
+                  {roomCategory === 'roleplay' && (
+                    <div className="rounded-xl border border-cyan-400/25 bg-cyan-500/[0.06] p-3">
+                      <label className="flex cursor-pointer items-start gap-3">
+                        <input
+                          type="checkbox"
+                          checked={includeAiCast}
+                          onChange={(e) => setIncludeAiCast(e.target.checked)}
+                          className="mt-0.5 h-4 w-4 shrink-0 accent-cyan-400"
+                        />
+                        <span className="min-w-0">
+                          <span className="block text-xs font-bold text-white">{t('studio.includeAiTitle')}</span>
+                          <span className="block text-[10px] leading-relaxed text-slate-400">{t('studio.includeAiHint')}</span>
+                        </span>
+                      </label>
                     </div>
                   )}
 
-                  <div>
+                  {roomCategory === 'roleplay' && (
+                    <div>
+                      <p className="rw-label mb-0">Chat before the story starts</p>
+                      <p className="mb-1.5 text-[10px] leading-relaxed text-slate-400">
+                        Choose before the first cast message. Intimate mode keeps the AI cast romantic and
+                        non-explicit; you can still switch it inside the room until the story begins.
+                      </p>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {[
+                          { slug: 'story', title: 'Normal chat', hint: 'Plot, secrets and drama.' },
+                          { slug: 'intimate', title: 'Intimate chat', hint: 'Romantic, tasteful, fade to black.' }
+                        ].map((mode) => (
+                          <button
+                            key={mode.slug}
+                            type="button"
+                            onClick={() => setRoomChatMode(mode.slug)}
+                            aria-pressed={roomChatMode === mode.slug}
+                            className={`rounded-xl border px-3 py-2 text-left transition ${
+                              roomChatMode === mode.slug
+                                ? 'border-rose-400/60 bg-rose-500/15'
+                                : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'
+                            }`}
+                          >
+                            <span className="block text-xs font-bold text-white">{mode.title}</span>
+                            <span className="block text-[10px] leading-snug text-slate-400">{mode.hint}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className={`grid gap-3 sm:grid-cols-2 ${roomCategory === 'discussion' ? 'hidden' : ''}`}>
+                    <div>
+                      <label className="rw-label" htmlFor="studio-genre">Genre</label>
+                      <select
+                        id="studio-genre"
+                        value={roomGenre}
+                        onChange={(e) => {
+                          const nextGenre = e.target.value;
+                          setRoomGenre(nextGenre);
+                          const match = themes.find((th) => !nextGenre || (th.genre || 'general') === nextGenre);
+                          if (match) setSelectedThemeId(String(match.id));
+                        }}
+                        className="rw-field"
+                      >
+                        <option value="">All genres</option>
+                        {GENRES.map((genre) => (
+                          <option key={genre.slug} value={genre.slug}>{genre.label}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="rw-label" htmlFor="studio-theme">{t('studio.storyThemeLabel')}</label>
+                      <select
+                        id="studio-theme"
+                        value={selectedThemeId}
+                        onChange={(e) => setSelectedThemeId(e.target.value)}
+                        className="rw-field"
+                      >
+                        {themes
+                          .filter((th) => !roomGenre || (th.genre || 'general') === roomGenre)
+                          .map((th) => (
+                            <option key={th.id} value={th.id}>{th.title} ({th.category})</option>
+                          ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {roomCategory === 'roleplay' && selectedThemeForCast?.roles?.length ? (
+                    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="rw-label mb-0">Cast balance</p>
+                        <span className="text-[10px] font-semibold text-cyan-200">
+                          {effectiveRoleGenders.filter((gender) => gender === 'female').length} {effectiveRoleGenders.filter((gender) => gender === 'female').length === 1 ? 'girl' : 'girls'} · {effectiveRoleGenders.filter((gender) => gender === 'male').length} {effectiveRoleGenders.filter((gender) => gender === 'male').length === 1 ? 'boy' : 'boys'}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[10px] leading-relaxed text-slate-400">
+                        You decide this story&apos;s gender balance. A player can only take a role that matches their profile gender.
+                      </p>
+                      <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+                        {selectedThemeForCast.roles.map((role, index) => {
+                          const selectedGender = effectiveRoleGenders[index];
+                          return (
+                            <div key={`${role.role || role.name}-${index}`} className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/30 px-2 py-1.5">
+                              <span className="min-w-0 truncate text-[11px] font-medium text-slate-200">{role.role || role.name}</span>
+                              <div className="flex shrink-0 overflow-hidden rounded-md border border-white/10">
+                                {['female', 'male'].map((gender) => (
+                                  <button
+                                    key={gender}
+                                    type="button"
+                                    onClick={() => setRoleGenders((previous) => {
+                                      const next = (selectedThemeForCast?.roles || []).map((item, i) => previous[i] || defaultRoleGender(item, i));
+                                      next[index] = gender;
+                                      return next;
+                                    })}
+                                    className={`px-2 py-1 text-[9px] font-semibold transition ${
+                                      selectedGender === gender
+                                        ? 'bg-fuchsia-600 text-white'
+                                        : 'bg-white/[0.04] text-slate-300 hover:bg-white/10'
+                                    }`}
+                                  >
+                                    {roleGenderLabel(gender)}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : null}
+
+                  <div className={roomCategory === 'discussion' ? 'hidden' : ''}>
                     <label className="rw-label" htmlFor="studio-language">{t('studio.roomLanguageLabel')}</label>
                     <select
                       id="studio-language"
@@ -888,53 +979,43 @@ export default function App() {
                     </select>
                   </div>
 
-                  {roomPrimaryGenre === 'roleplay' ? (
-                    <div>
-                      <label className="rw-label" htmlFor="studio-name">Your roleplay name in this story</label>
-                      <input
-                        id="studio-name"
-                        value={masterCharName}
-                        onChange={(e) => setMasterCharName(e.target.value)}
-                        maxLength={40}
-                        placeholder={characters[0]?.name || currentUser.display_name || 'e.g. Neha'}
-                        className="rw-field"
-                      />
-                    </div>
-                  ) : null}
+                  <div>
+                    <label className="rw-label" htmlFor="studio-name">Your roleplay name in this story</label>
+                    <input
+                      id="studio-name"
+                      value={masterCharName}
+                      onChange={(e) => setMasterCharName(e.target.value)}
+                      maxLength={40}
+                      placeholder={characters[0]?.name || currentUser.display_name || 'e.g. Neha'}
+                      className="rw-field"
+                    />
+                  </div>
 
-                  {roomPrimaryGenre === 'roleplay' ? (
-                    <div>
-                      <label className="rw-label" htmlFor="studio-title">Episode title</label>
-                      <input
-                        id="studio-title"
-                        value={roomTitle}
-                        onChange={(e) => setRoomTitle(e.target.value)}
-                        placeholder={t('studio.roomTitlePlaceholder')}
-                        className="rw-field"
-                      />
-                    </div>
-                  ) : null}
+                  <div>
+                    <label className="rw-label" htmlFor="studio-title">Episode title</label>
+                    <input
+                      id="studio-title"
+                      value={roomTitle}
+                      onChange={(e) => setRoomTitle(e.target.value)}
+                      placeholder={t('studio.roomTitlePlaceholder')}
+                      className="rw-field"
+                    />
+                  </div>
 
-                  {roomPrimaryGenre ? (
-                    <div>
-                      <label className="rw-label" htmlFor="studio-topic">
-                        {roomPrimaryGenre === 'discussion' ? t('studio.topicLabel') : 'Topic description'}
-                      </label>
-                      <textarea
-                        id="studio-topic"
-                        rows={2}
-                        value={roomTopic}
-                        onChange={(e) => setRoomTopic(e.target.value)}
-                        maxLength={250}
-                        required={roomPrimaryGenre === 'discussion'}
-                        placeholder={roomPrimaryGenre === 'discussion' ? t('studio.topicPlaceholder') : 'What is this room about tonight? Keep it non-explicit.'}
-                        className="rw-field resize-none"
-                      />
-                      {roomPrimaryGenre === 'discussion' && !roomTopic.trim() ? (
-                        <p className="mt-1 text-[11px] text-amber-300">{t('studio.discussionTopicRequired')}</p>
-                      ) : null}
-                    </div>
-                  ) : null}
+                  <div>
+                    <label className="rw-label" htmlFor="studio-topic">Topic description</label>
+                    <textarea
+                      id="studio-topic"
+                      rows={2}
+                      value={roomTopic}
+                      onChange={(e) => setRoomTopic(e.target.value)}
+                      maxLength={250}
+                      placeholder={roomCategory === 'discussion'
+                        ? 'What is the group discussing tonight? This is the topic and the opening message.'
+                        : 'What is this room about tonight? Keep it non-explicit.'}
+                      className="rw-field resize-none"
+                    />
+                  </div>
 
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                     <div>
@@ -961,6 +1042,9 @@ export default function App() {
                         onChange={(e) => setCastPrice(e.target.value)}
                         className="rw-field px-2"
                       />
+                      <p className="mt-1 text-[9px] leading-tight text-emerald-200/90">
+                        {t('studio.verifiedGirlPriceHint', { price: formatCurrency(Math.round(Number(castPrice || 0) / 2)) })}
+                      </p>
                     </div>
                     <div>
                       <label className="rw-label" htmlFor="studio-spec">{t('studio.spectatorPriceField')}</label>
@@ -1031,11 +1115,7 @@ export default function App() {
                     </select>
                   </div>
 
-                  <button
-                    type="submit"
-                    disabled={!roomPrimaryGenre || (roomPrimaryGenre === 'discussion' && !roomTopic.trim())}
-                    className="rw-btn rw-btn-primary w-full disabled:opacity-40"
-                  >
+                  <button type="submit" className="rw-btn rw-btn-primary w-full">
                     {t('studio.launchRoomBtn')}
                   </button>
                 </form>
@@ -1115,8 +1195,8 @@ export default function App() {
                   <label className="block text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
                     Genre
                     <select value={customThemeGenre} onChange={(e) => setCustomThemeGenre(e.target.value)} className="rw-field mt-1.5 min-h-11 w-full text-[14px] font-semibold normal-case tracking-normal text-ivory">
-                      {SUBGENRES.map((subgenre) => (
-                        <option key={subgenre.slug} value={subgenre.slug}>{subgenre.label}</option>
+                      {GENRES.map((genre) => (
+                        <option key={genre.slug} value={genre.slug}>{genre.label}</option>
                       ))}
                     </select>
                   </label>
@@ -1260,10 +1340,6 @@ export default function App() {
                       <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                       AI-generated world · {selectedThemeRoute.visual_provider || 'provider'}
                     </span>
-                  ) : selectedThemeRoute.thumbnail_url ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/40 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md">
-                      {t('worlds.curatedArt')}
-                    </span>
                   ) : null}
                 </div>
               </div>
@@ -1286,11 +1362,9 @@ export default function App() {
                   </div>
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
                     {(selectedThemeRoute.roles || []).map((r, i) => (
-                      <div key={`${r.name || r.role}-${i}`} className="rw-card-inset flex flex-col items-center p-3 text-center">
-                        <img src={r.avatar} alt={r.name || r.role} loading="lazy" className="h-12 w-12 rounded-full bg-slate-800 object-cover ring-2 ring-fuchsia-400/25" />
-                        <span className="mt-2 text-[12px] font-semibold text-ivory">{r.name || r.role}</span>
-                        {r.role ? <span className="text-[10px] uppercase tracking-[0.12em] text-slate-400">{r.role}</span> : null}
-                        {r.description ? <span className="mt-1 text-[10px] leading-snug text-slate-400">{r.description}</span> : null}
+                      <div key={`${r.role}-${i}`} className="rw-card-inset flex flex-col items-center p-3 text-center">
+                        <img src={r.avatar} alt={r.role} loading="lazy" className="h-11 w-11 rounded-full bg-slate-800 object-cover ring-2 ring-fuchsia-400/25" />
+                        <span className="mt-2 text-[12px] font-semibold text-ivory">{r.role}</span>
                       </div>
                     ))}
                   </div>
@@ -1372,6 +1446,7 @@ export default function App() {
             <div className="relative flex h-[72px] items-center justify-between overflow-visible rounded-[1.4rem] border border-white/10 bg-[#0c0916]/85 px-1.5 shadow-[0_-10px_40px_-14px_rgba(0,0,0,0.95)] backdrop-blur-xl">
               {[
                 { id: 'lobby', label: t('nav.home'), Icon: Home },
+                { id: 'genres', label: 'Genres', Icon: LayoutGrid },
                 { id: 'rooms', label: 'Rooms', Icon: Compass },
                 { id: 'explore', label: t('nav.storyWorlds'), Icon: Sparkles },
                 { id: 'myspace', label: t('nav.mySpace'), Icon: User, auth: true }

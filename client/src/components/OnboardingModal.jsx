@@ -7,19 +7,48 @@ import { useDialogA11y } from '../hooks/useDialogA11y.js';
 // app (client/public/worlds), so onboarding keeps one consistent art direction.
 const GENRES = [
   {
-    id: 'discussion',
-    label: 'Discussion',
-    blurb: 'Bring any topic. You set the subject, language and room rules.',
-    image: '/worlds/office-overtime.jpg',
-    interests: ['culture', 'storytelling', 'technology']
+    id: 'travel-romance',
+    label: 'Travel Romance',
+    blurb: 'Trains, cabs and strangers who change the trip.',
+    image: '/worlds/midnight-train.jpg',
+    interests: ['travel', 'storytelling', 'roleplay']
   },
   {
-    id: 'roleplay',
-    label: 'Roleplay',
-    blurb: 'Step into a curated story world with its own cast and opening scene.',
-    image: '/worlds/midnight-train.jpg',
-    interests: ['storytelling', 'roleplay', 'movies']
-  }];
+    id: 'flirty-thriller',
+    label: 'Flirty Thriller',
+    blurb: 'Late-night rides, secrets and second thoughts.',
+    image: '/worlds/late-night-cab.jpg',
+    interests: ['movies', 'series', 'storytelling']
+  },
+  {
+    id: 'bold-romance',
+    label: 'Bold Romance',
+    blurb: 'Old sparks, long hours and unfinished talk.',
+    image: '/worlds/office-overtime.jpg',
+    interests: ['storytelling', 'roleplay', 'poetry']
+  },
+  {
+    id: 'social-drama',
+    label: 'Social Drama',
+    blurb: 'Reunions, rooftops and truth-hour confessions.',
+    image: '/worlds/college-reunion.jpg',
+    interests: ['culture', 'roleplay', 'storytelling']
+  },
+  {
+    id: 'mystery-suspense',
+    label: 'Mystery & Suspense',
+    blurb: 'Locked doors, old houses and one missing letter.',
+    image: '/worlds/haunted-haveli.jpg',
+    interests: ['movies', 'books', 'storytelling']
+  },
+  {
+    id: 'cozy-slice',
+    label: 'Cozy Slice of Life',
+    blurb: 'Rain, chai and easy conversations.',
+    image: '/worlds/monsoon-cafe.jpg',
+    interests: ['food', 'cooking', 'music']
+  }
+];
 
 const MODES = [
   {

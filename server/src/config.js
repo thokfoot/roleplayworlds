@@ -48,9 +48,6 @@ export const config = {
   isProduction,
   allowTestHooks: !isProduction,
   port: Number(process.env.PORT || 4000),
-  // Bind loopback by default. Containers and managed hosts must set
-  // HOST=0.0.0.0 explicitly so external health checks and traffic can reach
-  // the process; direct local runs stay private to this machine.
   host: (process.env.HOST || '127.0.0.1').trim() || '127.0.0.1',
   jwtSecret: process.env.JWT_SECRET || 'dev-roleplay-worlds-secret-change-in-prod',
   dbPath: process.env.DB_PATH || path.join(serverRoot, 'data', 'roleplay.sqlite'),
@@ -73,8 +70,20 @@ export const config = {
   maskAlertWindowSeconds: Number(process.env.MASK_ALERT_WINDOW_SECONDS || 300),
   mediaScannerMode: process.env.MEDIA_SCANNER_MODE || 'local_heuristic',
   roomExpiryCheckMs: Number(process.env.ROOM_EXPIRY_CHECK_MS || 30_000),
-  aiTypingMinMs: Number(process.env.AI_TYPING_MIN_MS || 2200),
-  aiTypingMaxMs: Number(process.env.AI_TYPING_MAX_MS || 5200),
+  aiTypingMinMs: Number(process.env.AI_TYPING_MIN_MS || 3000),
+  aiTypingMaxMs: Number(process.env.AI_TYPING_MAX_MS || 6500),
+  aiSendPauseMs: Number(process.env.AI_SEND_PAUSE_MS || 450),
+  // Chat-aware AI Characters. Pollinations' text endpoint is free and keyless,
+  // so a self-hosted install needs no paid key; other OpenAI-compatible
+  // endpoints work through AI_CHAT_ENDPOINT. Outside production the provider
+  // stays off so tests and local runs never make network calls unless asked.
+  aiChatProvider: (process.env.AI_CHAT_PROVIDER || (isProduction ? 'pollinations' : 'off')).trim().toLowerCase(),
+  aiChatEndpoint: process.env.AI_CHAT_ENDPOINT || 'https://text.pollinations.ai/openai',
+  aiChatModel: process.env.AI_CHAT_MODEL || 'openai',
+  aiChatApiKey: process.env.AI_CHAT_API_KEY || '',
+  aiChatContextMessages: optionalNumber('AI_CHAT_CONTEXT_MESSAGES', 40),
+  aiChatTimeoutMs: optionalNumber('AI_CHAT_TIMEOUT_MS', 25_000),
+  aiIdleNudgeSeconds: optionalNumber('AI_IDLE_NUDGE_SECONDS', 75),
   backupDir: process.env.BACKUP_DIR || '',
   backupKeep: Number(process.env.BACKUP_KEEP || 14),
   backupIntervalMs: Number(process.env.BACKUP_INTERVAL_MS || 6 * 60 * 60 * 1000),

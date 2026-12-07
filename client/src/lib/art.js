@@ -5,7 +5,10 @@ const AI_WORLD_SLUGS = new Set([
   'film-set-backstage', 'bookstore-crush', 'cruise-deck', 'cozy-homestay'
 ]);
 
+// Only the slugs above ship a curated JPG in /public/worlds. Everything else
+// (discussion, newer catalogue themes) must fall back to the shared artwork
+// instead of a per-slug .svg that was never drawn and can only 404.
 export function getWorldArtUrl(slug) {
-  if (!slug) return '';
-  return `/worlds/${slug}.${AI_WORLD_SLUGS.has(slug) ? 'jpg' : 'svg'}?v=7`;
+  if (!slug || !AI_WORLD_SLUGS.has(slug)) return '/worlds/fallback.svg';
+  return `/worlds/${slug}.jpg?v=8`;
 }

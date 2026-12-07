@@ -23,7 +23,7 @@ export function createAdminRoutes(db, {
   // bypass this map; every other admin is confined to the areas the pass
   // names, and unmapped areas are denied rather than defaulted open.
   const ADMIN_AREA_PERMISSIONS = [
-    { test: /^\/(summary|analytics)$/, permission: 'admin.view' },
+    { test: /^\/(summary|analytics)/, permission: 'admin.view' },
     { test: /^\/reports/, permission: 'moderation.reports' },
     { test: /^\/word-dictionary/, permission: 'moderation.words' },
     { test: /^\/(media-queue|media\/|profile-images)/, permission: 'moderation.media' },
@@ -1187,6 +1187,153 @@ export function createAdminRoutes(db, {
         payment_mode: config.paymentMode,
         paid_records: count("SELECT COUNT(*) AS cnt FROM payments WHERE status = 'paid'")
       }
+    });
+  });
+
+  // Traffic & usage analytics: how many humans visited, how long they stayed,
+  // how long the AI ran, and what each customer has paid — one compact,
+  // sortable, paginated table so the console does not load every row at once.
+  router.get('/analytics/usage', (req, res) => {
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const perPage = Math.min(100, Math.max(10, Number(req.query.per_page) || 20));
+    const sortKey = String(req.query.sort || 'human_seconds');
+    const dir = String(req.query.dir || 'desc').toLowerCase() === 'asc' ? 'ASC' : 'DESC';
+    const q = String(req.query.q || '').trim();
+
+    const SORTS = {
+      name: 'LOWER(username)',
+      visits: 'visits',
+      human_seconds: 'human_seconds',
+      ai_seconds: 'ai_ms',
+      ai_messages: 'ai_messages',
+      messages: 'messages',
+      paid: 'paid_inr',
+      last_seen: 'last_seen',
+      joined: 'created_at'
+    };
+    const orderBy = SORTS[sortKey] || SORTS.human_seconds;
+
+    // A seat is capped at 4 hours so a forgotten tab cannot inflate the totals.
+    // Heartbeat time and historical room time are never added together for the
+    // same customer — whichever is larger is that customer's human time.
+    const CTES = `
+      visits AS (
+        SELECT user_id, COUNT(*) AS visits, SUM(seconds) AS seconds, MAX(last_seen_at) AS last_seen
+        FROM visitor_sessions WHERE user_id IS NOT NULL GROUP BY user_id
+      ),
+      ai AS (
+        SELECT user_id, SUM(duration_ms) AS ms FROM ai_usage WHERE user_id IS NOT NULL GROUP BY user_id
+      ),
+      paid AS (
+        SELECT user_id, SUM(gross_inr) AS paid_inr, COUNT(*) AS payment_count
+        FROM payments WHERE status = 'paid' GROUP BY user_id
+      ),
+      seat_time AS (
+        SELECT user_id, SUM(MIN(14400, MAX(0, (julianday(COALESCE(r.ended_at, datetime('now'))) - julianday(s.joined_at)) * 86400))) AS seconds
+        FROM room_seats s JOIN rooms r ON r.id = s.room_id
+        WHERE s.user_id IS NOT NULL AND s.occupant_type IN ('master','participant') AND s.joined_at IS NOT NULL
+        GROUP BY user_id
+      ),
+      room_time AS (
+        SELECT master_user_id AS user_id, SUM(MIN(14400, MAX(0, (julianday(COALESCE(ended_at, datetime('now'))) - julianday(started_at)) * 86400))) AS seconds
+        FROM rooms WHERE started_at IS NOT NULL GROUP BY master_user_id
+      ),
+      sent AS (
+        SELECT sender_user_id AS user_id, COUNT(*) AS messages
+        FROM room_messages WHERE sender_user_id IS NOT NULL AND sender_type IN ('master','participant')
+        GROUP BY sender_user_id
+      ),
+      ai_msgs AS (
+        SELECT r.master_user_id AS user_id, COUNT(*) AS n
+        FROM room_messages m JOIN rooms r ON r.id = m.room_id
+        WHERE m.sender_type = 'ai_npc' GROUP BY r.master_user_id
+      )
+    `;
+
+    const rowSource = `
+      SELECT u.id, u.username, u.display_name, u.email, u.role, u.created_at,
+             COALESCE(v.visits, 0) AS visits,
+             MAX(COALESCE(v.seconds, 0), COALESCE(st.seconds, 0) + COALESCE(rt.seconds, 0)) AS human_seconds,
+             COALESCE(a.ms, 0) AS ai_ms,
+             COALESCE(am.n, 0) AS ai_messages,
+             COALESCE(sd.messages, 0) AS messages,
+             COALESCE(p.paid_inr, 0) AS paid_inr,
+             COALESCE(p.payment_count, 0) AS payment_count,
+             v.last_seen AS last_seen
+      FROM users u
+      LEFT JOIN visits v ON v.user_id = u.id
+      LEFT JOIN ai a ON a.user_id = u.id
+      LEFT JOIN paid p ON p.user_id = u.id
+      LEFT JOIN seat_time st ON st.user_id = u.id
+      LEFT JOIN room_time rt ON rt.user_id = u.id
+      LEFT JOIN sent sd ON sd.user_id = u.id
+      LEFT JOIN ai_msgs am ON am.user_id = u.id
+    `;
+
+    const filter = q ? 'WHERE u.username LIKE ? OR u.display_name LIKE ? OR u.email LIKE ?' : '';
+    const filterParams = q ? [`%${q}%`, `%${q}%`, `%${q}%`] : [];
+
+    const total = db.prepare(`
+      WITH ${CTES} SELECT COUNT(*) AS n FROM (${rowSource} ${filter})
+    `).get(...filterParams).n;
+
+    const rows = db.prepare(`
+      WITH ${CTES}
+      SELECT * FROM (${rowSource} ${filter})
+      ORDER BY ${orderBy} ${dir}
+      LIMIT ? OFFSET ?
+    `).all(...filterParams, perPage, (page - 1) * perPage).map((row) => ({
+      ...row,
+      human_seconds: Math.round(Number(row.human_seconds) || 0),
+      ai_ms: Math.round(Number(row.ai_ms) || 0)
+    }));
+
+    const totals = db.prepare(`
+      WITH ${CTES}
+      SELECT COALESCE(SUM(human_seconds), 0) AS human_seconds,
+             COALESCE(SUM(ai_ms), 0) AS ai_ms,
+             COALESCE(SUM(ai_messages), 0) AS ai_messages,
+             COALESCE(SUM(messages), 0) AS messages,
+             COALESCE(SUM(paid_inr), 0) AS paid_inr,
+             COALESCE(SUM(CASE WHEN paid_inr > 0 THEN 1 ELSE 0 END), 0) AS paying_customers
+      FROM (${rowSource})
+    `).get();
+
+    const visitStats = db.prepare(`
+      SELECT COUNT(*) AS visits,
+             COALESCE(SUM(seconds), 0) AS seconds,
+             COALESCE(SUM(page_views), 0) AS page_views,
+             COUNT(DISTINCT COALESCE('u' || user_id, visitor_key)) AS humans_total,
+             COUNT(DISTINCT CASE WHEN julianday(last_seen_at) >= julianday('now', '-1 day') THEN COALESCE('u' || user_id, visitor_key) END) AS humans_24h,
+             COUNT(DISTINCT CASE WHEN julianday(last_seen_at) >= julianday('now', '-7 day') THEN COALESCE('u' || user_id, visitor_key) END) AS humans_7d,
+             MIN(started_at) AS tracking_since
+      FROM visitor_sessions
+    `).get();
+
+    const anonymousSeconds = db.prepare(
+      'SELECT COALESCE(SUM(seconds), 0) AS seconds FROM visitor_sessions WHERE user_id IS NULL'
+    ).get().seconds;
+
+    return res.json({
+      summary: {
+        humans_total: Number(visitStats.humans_total || 0),
+        humans_24h: Number(visitStats.humans_24h || 0),
+        humans_7d: Number(visitStats.humans_7d || 0),
+        visits: Number(visitStats.visits || 0),
+        page_views: Number(visitStats.page_views || 0),
+        human_seconds: Math.round(Number(totals.human_seconds || 0) + Number(anonymousSeconds || 0)),
+        ai_ms: Number(totals.ai_ms || 0),
+        ai_messages: Number(totals.ai_messages || 0),
+        messages: Number(totals.messages || 0),
+        paid_inr: Number(Number(totals.paid_inr || 0).toFixed(2)),
+        paying_customers: Number(totals.paying_customers || 0),
+        tracking_since: visitStats.tracking_since || null
+      },
+      rows,
+      page,
+      per_page: perPage,
+      total,
+      total_pages: Math.max(1, Math.ceil(total / perPage))
     });
   });
 

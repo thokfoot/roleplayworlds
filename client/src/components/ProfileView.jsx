@@ -7,6 +7,7 @@ import { SecuritySettings } from './SecuritySettings';
 export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
   const [displayName, setDisplayName] = useState(currentUser?.display_name || '');
   const [bio, setBio] = useState(currentUser?.bio || '');
+  const [gender, setGender] = useState(currentUser?.gender || '');
   const [latestRequest, setLatestRequest] = useState(null);
   const [selectedFile, setSelectedFile] = useState(null);
   const [localPreview, setLocalPreview] = useState('');
@@ -18,6 +19,7 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
   useEffect(() => {
     setDisplayName(currentUser?.display_name || '');
     setBio(currentUser?.bio || '');
+    setGender(currentUser?.gender || '');
   }, [currentUser]);
 
   const loadStatus = useCallback(async () => {
@@ -93,7 +95,7 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
     try {
       const res = await apiFetch('/api/auth/profile', {
         method: 'PATCH',
-        body: JSON.stringify({ display_name: displayName, bio })
+        body: JSON.stringify({ display_name: displayName, bio, gender })
       });
       onUserUpdated?.(res.user);
       onToast?.('Profile details saved.');
@@ -149,7 +151,7 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
             </span>
             <span className="rw-badge border border-white/10 bg-white/[0.04] text-slate-300">
               <ShieldCheck className="h-2.5 w-2.5" aria-hidden="true" />
-              Verified account
+              {currentUser.verified_girl ? 'Verified Girl · half cast entry' : 'Verified account'}
             </span>
           </div>
           {bio ? <p className="mt-3 max-w-lg text-xs leading-relaxed text-slate-300">{bio}</p> : null}
@@ -236,6 +238,23 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
               required
               className="rw-field"
             />
+          </div>
+
+          <div>
+            <label className="rw-label" htmlFor="profile-gender">Gender for roleplay casting</label>
+            <select
+              id="profile-gender"
+              value={gender}
+              onChange={(e) => setGender(e.target.value)}
+              className="rw-field"
+            >
+              <option value="">Select your gender</option>
+              <option value="female">Female</option>
+              <option value="male">Male</option>
+            </select>
+            <p className="mt-1 text-[10px] text-slate-400">
+              You can only take a cast role that matches this selection.
+            </p>
           </div>
 
           <div>

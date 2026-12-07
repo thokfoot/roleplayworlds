@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft, Bot, CheckCircle2, ChevronDown, Clock, Crown, Eye, Flag, ImagePlus,
-  Languages, LoaderCircle, Lock, MicOff, Send, ShieldBan, Sparkles, Vote
+  ArrowLeft, BellRing, Bot, CheckCircle2, ChevronDown, Clock, Crown, Eye, Flag, ImagePlus,
+  Languages, LoaderCircle, Lock, MessagesSquare, MicOff, MoreHorizontal, RefreshCw, ScrollText, Send, ShieldBan, Sparkles, Vote, X
 } from 'lucide-react';
 import { apiFetch, connectRoomSocket } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { WatermarkedMedia } from './WatermarkedMedia';
+import { SideChatDrawer } from './SideChatDrawer';
 import { CheckoutModal } from './CheckoutModal';
 import { useDialogA11y } from '../hooks/useDialogA11y.js';
 
@@ -17,9 +18,18 @@ function formatCountdown(targetIso) {
   return `${mins}:${secs}`;
 }
 
-function getOriginalLangTag(text) {
-  if (/[\u0900-\u097F]/.test(String(text || ''))) return 'हिंदी · Original';
-  return 'Original';
+/**
+ * The cast ticket this viewer would pay. Verified Girls (female accounts with
+ * an Admin-approved profile photo) pay half of the Master's price.
+ */
+function castPriceForViewer(room, currentUser) {
+  const base = Math.max(0, Number(room?.cast_price_inr || 0));
+  if (base === 0) return 0;
+  if (currentUser?.verified_girl) {
+    const half = Number(room?.verified_girl_cast_price_inr);
+    return Number.isFinite(half) && half >= 0 ? half : Math.round(base / 2);
+  }
+  return base;
 }
 
 function cleanRoleplayName(name) {
@@ -28,6 +38,18 @@ function cleanRoleplayName(name) {
     .replace(/^\*\s*/, '')
     .replace(/\s*\*$/, '')
     .trim();
+}
+
+/**
+ * An AI speaker shows its role first, then the character it plays behind a star:
+ * "Co-Passenger *Ankit". When the role itself is the character (Sarpanch Devi),
+ * only the role is shown so no invented name is appended.
+ */
+function aiSpeakerLabel(roleTitle, characterName) {
+  const role = cleanRoleplayName(roleTitle);
+  const name = cleanRoleplayName(characterName);
+  if (!name || !role || name.toLowerCase() === role.toLowerCase()) return role ? `*${role}` : '';
+  return `${role} *${name}`;
 }
 
 function defaultAiNameForRole(roleName, seatNumber = 2) {
@@ -43,6 +65,37 @@ function defaultAiNameForRole(roleName, seatNumber = 2) {
   return pool[Math.abs(Number(seatNumber || 0)) % pool.length];
 }
 
+/** Cast portrait that falls back to initials when a theme's art is missing. */
+function CastAvatar({ src, label, className = 'h-8 w-8', ring = '' }) {
+  const [broken, setBroken] = useState(false);
+  // "Co-Passenger *Aarav" should read as A, not C*.
+  const initials = (String(label || '').split('*').pop() || String(label || ''))
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0].toUpperCase())
+    .join('') || '?';
+  if (!src || broken) {
+    return (
+      <span
+        aria-hidden="true"
+        className={`grid shrink-0 place-items-center bg-gradient-to-br from-fuchsia-600/50 to-indigo-700/60 text-[9px] font-bold text-white ${className} ${ring}`}
+      >
+        {initials}
+      </span>
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt=""
+      onError={() => setBroken(true)}
+      className={`shrink-0 bg-slate-800 object-cover ${className} ${ring}`}
+    />
+  );
+}
+
 export function RoomView({ roomId, currentUser, characters, paymentsEnabled = false, mediaUploadsEnabled = false, onBack, onOpenReport, onRequireAuth }) {
   const { t, formatCurrency, formatNumber, appLanguage, locale } = useI18n();
   const [data, setData] = useState(null);
@@ -55,6 +108,35 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const [checkoutInfo, setCheckoutInfo] = useState(null);
   const [showMasterPanel, setShowMasterPanel] = useState(false);
   const [showCastGrid, setShowCastGrid] = useState(false);
+  const [showSideChat, setShowSideChat] = useState(false);
+  const [sideChatWith, setSideChatWith] = useState(null);
+  const [showSummary, setShowSummary] = useState(false);
+  const [summaryPayload, setSummaryPayload] = useState(null);
+  const [summaryStatus, setSummaryStatus] = useState('idle');
+  const [summaryError, setSummaryError] = useState('');
+
+  function openSideChatWith(userId) {
+    setSideChatWith(userId || null);
+    setShowSideChat(true);
+  }
+
+  async function loadStorySummary() {
+    setSummaryStatus('loading');
+    setSummaryError('');
+    try {
+      const res = await apiFetch(`/api/rooms/${roomId}/story-summary`, { method: 'POST' });
+      setSummaryPayload(res);
+      setSummaryStatus('ready');
+    } catch (err) {
+      setSummaryError(err.message || '');
+      setSummaryStatus('error');
+    }
+  }
+
+  function openStorySummary() {
+    setShowSummary(true);
+    if (!summaryPayload && summaryStatus !== 'loading') loadStorySummary();
+  }
   const [sceneMood, setSceneMood] = useState('');
   const [uploadStatus, setUploadStatus] = useState('');
   const [endRecap, setEndRecap] = useState('');
@@ -65,15 +147,23 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const [selectedSeatForAiFill, setSelectedSeatForAiFill] = useState(null);
   const [aiFillName, setAiFillName] = useState('');
   const [aiTyping, setAiTyping] = useState(null);
-  const [autoTranslate, setAutoTranslate] = useState(false);
+  const [aiNudge, setAiNudge] = useState(null);
+  const [showRoomMenu, setShowRoomMenu] = useState(false);
+  // The whole page follows the interface language, so the chat does too: every
+  // line is translated into it as soon as it arrives. The header button is the
+  // way back to the original lines.
+  const [autoTranslate, setAutoTranslate] = useState(() => localStorage.getItem('rw_chat_translate') !== '0');
   const [translationStatus, setTranslationStatus] = useState('');
   const [translationBusy, setTranslationBusy] = useState(false);
   const [translatedMessages, setTranslatedMessages] = useState({});
   const [originalMessageIds, setOriginalMessageIds] = useState(() => new Set());
   const freeJoinDialogRef = useDialogA11y(Boolean(selectedSeatForFreeJoin), () => setSelectedSeatForFreeJoin(null));
   const aiFillDialogRef = useDialogA11y(Boolean(selectedSeatForAiFill), () => setSelectedSeatForAiFill(null));
+  const summaryDialogRef = useDialogA11y(showSummary, () => setShowSummary(false));
 
   const chatContainerRef = useRef(null);
+  const composerRef = useRef(null);
+  const sideChatEventRef = useRef(null);
   const fileInputRef = useRef(null);
   const translationCacheRef = useRef(new Set());
   const translationRunRef = useRef(0);
@@ -121,19 +211,40 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       if (evt.type === 'new_message') {
         if (evt.payload?.sender_type === 'ai_npc') {
           setAiTyping(null);
+        } else if (evt.payload?.sender_type) {
+          // A human line gives the AI its next turn: the nudge is answered.
+          setAiNudge(null);
         }
         setData((prev) => {
           if (!prev) return prev;
           if (prev.messages.some((m) => m.id === evt.payload.id)) return prev;
-          return { ...prev, messages: [...prev.messages, evt.payload] };
+          // The first cast line starts the story server-side, so the Master's
+          // story and chat-mode switches lock right away instead of waiting
+          // for the next room refresh.
+          const startsStory = !prev.room?.story_locked
+            && evt.payload?.sender_type
+            && evt.payload.sender_type !== 'master';
+          return {
+            ...prev,
+            room: startsStory ? { ...prev.room, story_locked: 1 } : prev.room,
+            messages: [...prev.messages, evt.payload]
+          };
         });
+      } else if (evt.type === 'ai_nudge') {
+        setAiNudge(evt.payload || null);
       } else if (evt.type === 'ai_typing') {
         if (evt.payload?.is_typing) {
           setAiTyping(evt.payload);
         } else {
           setAiTyping(null);
         }
+      } else if (evt.type === 'side_message' || evt.type === 'side_thread_new' || evt.type === 'side_thread_updated') {
+        sideChatEventRef.current?.(evt.payload);
       } else if (evt.type === 'room_updated') {
+        fetchRoom();
+      } else if (evt.type === 'room_access_revoked' || evt.type === 'socket_closed') {
+        // A kicked seat or an expired preview closes the socket: reload so the
+        // screen shows the real state (spectator banner, no composer).
         fetchRoom();
       } else if (evt.type === 'connection_error') {
         setError(evt.payload?.error || 'Room connection failed.');
@@ -161,7 +272,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   }, [data?.messages?.length, aiTyping]);
 
   useEffect(() => {
-    if (!autoTranslate || !data?.messages?.length) {
+    if (!autoTranslate || !currentUser || !data?.messages?.length) {
       setTranslationBusy(false);
       return undefined;
     }
@@ -234,10 +345,56 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       cancelled = true;
       if (runId === translationRunRef.current) translationRunRef.current += 1;
     };
-  }, [autoTranslate, data?.messages, locale.label, roomId, t, targetLanguage]);
+  }, [autoTranslate, currentUser?.id, data?.messages, locale.label, roomId, t, targetLanguage]);
+
+  // Role titles and the scene label live in the database in English, so the room
+  // page would read half-translated. Translate those short labels into the same
+  // language as the chat and reuse them wherever they appear.
+  const labelCacheRef = useRef({});
+  const [labelTranslations, setLabelTranslations] = useState({});
+  const roomLabels = useMemo(() => {
+    if (!data?.room || !autoTranslate) return [];
+    const labels = new Set();
+    if (data.room.active_scene_mood) labels.add(data.room.active_scene_mood);
+    if (data.room.theme?.category) labels.add(data.room.theme.category);
+    for (const seat of data.room.seats || []) {
+      if (seat.role_title) labels.add(seat.role_title);
+    }
+    return [...labels].filter((label) => /[A-Za-z]/.test(String(label || '')));
+  }, [autoTranslate, data?.room]);
+
+  useEffect(() => {
+    if (!autoTranslate || !currentUser || !roomLabels.length) return undefined;
+    const pending = roomLabels.filter((label) => !labelCacheRef.current[`${targetLanguage}:${label}`]);
+    if (!pending.length) return undefined;
+    let cancelled = false;
+    apiFetch(`/api/rooms/${roomId}/labels/translate`, {
+      method: 'POST',
+      body: JSON.stringify({ labels: pending, target_language: targetLanguage })
+    })
+      .then((response) => {
+        if (cancelled) return;
+        const updates = {};
+        for (const [label, translated] of Object.entries(response?.translations || {})) {
+          if (typeof translated !== 'string' || !translated) continue;
+          labelCacheRef.current[`${targetLanguage}:${label}`] = translated;
+          updates[`${targetLanguage}:${label}`] = translated;
+        }
+        if (Object.keys(updates).length) setLabelTranslations((previous) => ({ ...previous, ...updates }));
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [autoTranslate, currentUser?.id, roomId, roomLabels, targetLanguage]);
+
+  // Original text when translation is off or the label only holds a name.
+  const tx = useCallback((text) => {
+    if (!autoTranslate || !text) return text;
+    return labelTranslations[`${targetLanguage}:${text}`] || text;
+  }, [autoTranslate, labelTranslations, targetLanguage]);
 
   function toggleChatTranslation() {
     if (autoTranslate) {
+      localStorage.setItem('rw_chat_translate', '0');
       setAutoTranslate(false);
       setTranslationStatus('');
       setTranslationBusy(false);
@@ -247,6 +404,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       onRequireAuth?.();
       return;
     }
+    localStorage.setItem('rw_chat_translate', '1');
     setAutoTranslate(true);
   }
 
@@ -267,6 +425,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
   const previewExpired = useMemo(() => {
     if (!data || isMaster || mySeat) return false;
+    // An ended episode shows its recap to everyone instead of a paywall.
+    if (data.room?.status === 'ended') return false;
     if (!currentUser) return false;
     if (mySpectator?.status === 'paid') return false;
     if (mySpectator?.status === 'pending_approval') return true;
@@ -283,6 +443,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         body: JSON.stringify({ content: messageText.trim() })
       });
       setMessageText('');
+      setAiNudge(null);
       setData((prev) => {
         if (!prev || prev.messages.some((m) => m.id === res.message.id)) return prev;
         return { ...prev, messages: [...prev.messages, res.message] };
@@ -297,7 +458,13 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   async function handleSeatClick(seat) {
     if (!currentUser) return onRequireAuth();
     if (isMaster) {
+      // Discussion rooms have no AI cast: guest seats are open to real people only.
+      if (data?.room?.primary_genre === 'discussion') return;
       if (seat.occupant_type === 'empty') {
+        if (data?.room?.ai_cast_enabled === false) {
+          setError(t('room.aiCastOffHint'));
+          return;
+        }
         setSelectedSeatForAiFill(seat);
         setAiFillName(defaultAiNameForRole(seat.role_name, seat.seat_number));
       } else if (seat.occupant_type === 'ai_npc') {
@@ -312,7 +479,21 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     if (mySeat) return;
     if (seat.occupant_type !== 'empty' && seat.occupant_type !== 'ai_npc') return;
 
-    if (data.room.cast_price_inr === 0 || hasCompCastPass) {
+    const requiredRoleGender = String(seat.role_gender || 'any').toLowerCase();
+    if (['male', 'female'].includes(requiredRoleGender)) {
+      const userGender = String(currentUser.gender || '').toLowerCase();
+      if (!userGender) {
+        setError(t('room.genderRequiredHint'));
+        return;
+      }
+      if (userGender !== requiredRoleGender) {
+        setError(t('room.roleForGender', { gender: requiredRoleGender, mine: userGender }));
+        return;
+      }
+    }
+
+    const myCastPrice = castPriceForViewer(data.room, currentUser);
+    if (myCastPrice === 0 || hasCompCastPass) {
       const firstChar = characters[0];
       setSelectedSeatForFreeJoin(seat);
       setFreeJoinCharId(firstChar?.id || '');
@@ -325,8 +506,21 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         purchaseType: 'cast_seat',
         seatNumber: seat.seat_number,
         roleName: seat.role_name,
-        priceInr: data.room.cast_price_inr
+        priceInr: myCastPrice
       });
+    }
+  }
+
+  async function toggleAiCast() {
+    const isOn = Number(data?.room?.ai_cast_enabled ?? 1) === 1;
+    try {
+      await apiFetch(`/api/rooms/${roomId}/ai-cast`, {
+        method: 'POST',
+        body: JSON.stringify({ enable: !isOn })
+      });
+      await fetchRoom();
+    } catch (err) {
+      setError(err.message);
     }
   }
 
@@ -431,13 +625,15 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   if (!data) return <div className="p-8 text-center text-sm text-rose-400">{error || t('room.unavailable')}</div>;
 
   const { room, messages, polls, pending_spectators: pendingSpectators } = data;
+  const viewerCastPrice = castPriceForViewer(room, currentUser);
+  const aiCastOn = Number(room.ai_cast_enabled ?? 1) === 1;
   const activePoll = polls.find((p) => p.is_active);
   const previewCountdown = previewSecs !== null
     ? `${Math.floor(previewSecs / 60)}:${String(previewSecs % 60).padStart(2, '0')}`
     : '';
 
   return (
-    <div className="relative flex min-h-[calc(100dvh-5rem)] flex-col overflow-hidden rounded-none border border-white/10 bg-[#090612]/80 shadow-[0_40px_120px_-70px_rgba(0,0,0,0.95)] backdrop-blur-xl sm:rounded-3xl lg:h-[calc(100dvh-5rem)] lg:min-h-0">
+    <div className="relative flex h-[calc(100dvh-4.5rem)] min-h-0 flex-col overflow-hidden rounded-none border border-white/10 bg-[#090612]/80 shadow-[0_40px_120px_-70px_rgba(0,0,0,0.95)] backdrop-blur-xl sm:rounded-3xl lg:h-[calc(100dvh-5rem)]">
       {/* Atmospheric Theme Header */}
       <div
         className="relative shrink-0 overflow-hidden border-b border-white/10 p-3 sm:p-3.5 lg:p-4"
@@ -452,63 +648,106 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
           />
         ) : null}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#08060d]/25 via-[#08060d]/55 to-[#08060d]/90" aria-hidden="true" />
-        <div className="relative flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <button onClick={onBack} aria-label={t('common.back')} className="min-h-11 min-w-11 shrink-0 rounded-xl bg-black/40 p-2 text-white hover:bg-black/60">
-              <ArrowLeft className="h-4 w-4" />
-            </button>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="whitespace-nowrap rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-fuchsia-200">
-                  {room.theme?.category}
-                </span>
-                <span className="whitespace-nowrap font-mono text-[10px] text-white/70">{room.code}</span>
-              </div>
-              <h2 className="line-clamp-2 break-words text-base font-bold leading-snug text-white">{room.title}</h2>
-              <div className="flex flex-wrap items-center gap-2 text-[11px] text-white/80">
-                <span>{t('room.sceneLabel', { mood: room.active_scene_mood })}</span>
-                <span>•</span>
+        <div className="relative flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 sm:flex-nowrap sm:items-start">
+          <button onClick={onBack} aria-label={t('common.back')} className="order-1 min-h-11 min-w-11 shrink-0 rounded-xl bg-black/40 p-2 text-white hover:bg-black/60">
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+          <div className="order-3 min-w-0 w-full sm:order-2 sm:flex-1">
+              <h2 className="line-clamp-2 break-words text-base font-bold leading-snug text-white sm:line-clamp-1" title={room.title}>
+                {room.title}
+                {room.story_run ? (
+                  <span
+                    className="ml-2 inline-block shrink-0 align-middle rounded-full bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-200/90"
+                    title={t('room.storyRunHint', { number: room.story_run })}
+                  >
+                    {t('room.storyRun', { number: formatNumber(room.story_run) })}
+                  </span>
+                ) : null}
+              </h2>
+              {room.story_title && room.story_title !== room.title ? (
+                <p className="truncate text-[11px] font-semibold text-amber-200/90" title={room.story_premise || room.story_title}>
+                  {room.story_title}
+                </p>
+              ) : null}
+              <div className="flex flex-wrap items-center gap-2 text-[11px] text-white/75">
+                <span>{t('room.sceneLabel', { mood: tx(room.active_scene_mood) })}</span>
                 <span className="flex items-center gap-1">
                   <Eye className="h-3 w-3" /> {t('room.watchingCount', { count: room.spectator_count })}
                 </span>
+                <span className="hidden rounded-full bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-fuchsia-200 sm:inline-block">
+                  {tx(room.theme?.category)}
+                </span>
               </div>
-            </div>
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5 self-end sm:self-auto">
-            <div className="flex min-h-10 items-center gap-1 rounded-xl bg-black/50 px-2.5 py-1.5 font-mono text-xs font-semibold text-amber-300">
-              <Clock className="h-3.5 w-3.5" />
+          <div className="relative order-2 flex shrink-0 items-center gap-1.5 sm:order-3">
+            <div className="flex min-h-10 items-center gap-1 rounded-xl bg-black/50 px-2 py-1.5 font-mono text-xs font-semibold text-amber-300">
+              <Clock className="hidden h-3.5 w-3.5 sm:block" />
               {room.status === 'live' ? timerLabel : t('room.endedBadge')}
             </div>
-            {currentUser && !isMaster && (
+            {currentUser && room.status === 'live' && !previewExpired && (
               <button
-                onClick={handleToggleFollow}
-                className={`min-h-10 rounded-xl px-2.5 py-1.5 text-xs font-medium ${
-                  data.viewer_state.is_following_master
-                    ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30'
-                    : 'bg-white/15 text-white hover:bg-white/25'
+                type="button"
+                onClick={toggleChatTranslation}
+                aria-pressed={autoTranslate}
+                title={`${autoTranslate
+                  ? t('room.translationOn', { language: locale.label })
+                  : t('room.translateTo', { language: locale.label })} — ${t('room.translationDisclosure')}`}
+                aria-label={t('room.translateTo', { language: locale.label })}
+                className={`grid min-h-10 min-w-10 place-items-center rounded-xl border transition ${
+                  autoTranslate
+                    ? 'border-fuchsia-400/45 bg-fuchsia-500/25 text-fuchsia-100'
+                    : 'border-white/10 bg-white/10 text-white/80 hover:bg-white/20'
                 }`}
               >
-                {data.viewer_state.is_following_master ? t('room.following') : t('room.followPlus')}
+                <Languages className="h-4 w-4" />
               </button>
             )}
             {currentUser && (
               <button
-                onClick={() =>
-                  onOpenReport({
-                    entityType: 'room',
-                    entityId: room.id,
-                    roomId: room.id,
-                    userId: room.master_user_id,
-                    label: `${t('room.reportTargetPrefix')}: ${room.title}`
-                  })
-                }
-                title={t('room.reportRoom')}
-                aria-label={t('room.reportRoom')}
-                className="min-h-11 min-w-11 rounded-xl bg-black/40 p-2 text-rose-300 hover:bg-rose-600 hover:text-white"
+                type="button"
+                onClick={() => setShowRoomMenu((open) => !open)}
+                aria-haspopup="menu"
+                aria-expanded={showRoomMenu}
+                aria-label={t('room.roomActionsAria')}
+                className="grid min-h-10 min-w-10 place-items-center rounded-xl border border-white/10 bg-white/10 text-white hover:bg-white/20"
               >
-                <Flag className="h-3.5 w-3.5" />
+                <MoreHorizontal className="h-4 w-4" />
               </button>
+            )}
+            {showRoomMenu && (
+              <>
+                <div className="fixed inset-0 z-40" aria-hidden="true" onClick={() => setShowRoomMenu(false)} />
+                <div role="menu" className="absolute right-0 top-full z-50 mt-1.5 w-56 rounded-2xl border border-white/10 bg-[#0f0b1a]/95 p-1.5 shadow-2xl backdrop-blur-xl">
+                  {currentUser && !previewExpired && (
+                    <button role="menuitem" onClick={() => { setShowRoomMenu(false); openStorySummary(); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-200 hover:bg-white/10">
+                      <ScrollText className="h-3.5 w-3.5 text-fuchsia-300" /> {t('room.storySummaryBtn') || 'Summary'}
+                    </button>
+                  )}
+                  {currentUser && room.status === 'live' && !previewExpired && (
+                    <button role="menuitem" onClick={() => { setShowRoomMenu(false); openSideChatWith(null); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-200 hover:bg-white/10">
+                      <MessagesSquare className="h-3.5 w-3.5 text-cyan-300" /> {t('room.sideChatTitle')}
+                    </button>
+                  )}
+                  {currentUser && !isMaster && (
+                    <button role="menuitem" onClick={() => { setShowRoomMenu(false); handleToggleFollow(); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-200 hover:bg-white/10">
+                      <CheckCircle2 className={`h-3.5 w-3.5 ${data.viewer_state.is_following_master ? 'text-emerald-300' : 'text-slate-400'}`} />
+                      {data.viewer_state.is_following_master ? t('room.following') : t('room.followPlus')}
+                    </button>
+                  )}
+                  {isMaster && room.status === 'live' && room.primary_genre !== 'discussion' && (
+                    <button role="menuitem" onClick={() => { setShowRoomMenu(false); toggleAiCast(); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-200 hover:bg-white/10">
+                      <Bot className={`h-3.5 w-3.5 ${aiCastOn ? 'text-cyan-300' : 'text-slate-500'}`} /> {t('room.aiCastMenu')}
+                      <span className={`ml-auto text-[10px] font-semibold ${aiCastOn ? 'text-cyan-300' : 'text-slate-400'}`}>{aiCastOn ? t('room.aiCastOn') : t('room.aiCastOff')}</span>
+                    </button>
+                  )}
+                  {currentUser && (
+                    <button role="menuitem" onClick={() => { setShowRoomMenu(false); onOpenReport({ entityType: 'room', entityId: room.id, roomId: room.id, userId: room.master_user_id, label: `${t('room.reportTargetPrefix')}: ${room.title}` }); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-rose-200 hover:bg-rose-500/15">
+                      <Flag className="h-3.5 w-3.5" /> {t('room.reportRoom')}
+                    </button>
+                  )}
+                </div>
+              </>
             )}
           </div>
         </div>
@@ -517,17 +756,20 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         <div className="relative mt-3 flex items-center justify-between gap-3 lg:hidden">
           <div className="flex items-center gap-1.5">
             {room.seats.map((seat) => (
-              <img
+              <CastAvatar
                 key={seat.id}
                 src={seat.character_avatar_snapshot || seat.role_avatar}
-                alt=""
-                className={`h-7 w-7 rounded-full object-cover ${
+                label={seat.occupant_type === 'ai_npc'
+                  ? aiSpeakerLabel(tx(seat.role_title || seat.role_name), seat.character_name_snapshot)
+                  : (seat.character_name_snapshot || seat.role_name)}
+                className="h-7 w-7 rounded-full"
+                ring={
                   seat.occupant_type === 'master'
                     ? 'ring-2 ring-amber-400'
                     : seat.occupant_type === 'empty'
                     ? 'opacity-50 grayscale ring-1 ring-white/20'
                     : 'ring-1 ring-fuchsia-400/60'
-                }`}
+                }
               />
             ))}
             <span className="ml-1 text-[10px] font-semibold text-white/70">
@@ -545,8 +787,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
           </button>
         </div>
 
-        {/* 6-Seat Uniform Visual Character Stage (1 Master + 5 Unique Roles) */}
-        <div className={`relative mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6 ${showCastGrid ? '' : 'hidden lg:grid'}`}>
+        {/* Compact cast strip: one short row so the story feed keeps the height */}
+        <div className={`relative mt-2 pb-0.5 ${showCastGrid ? 'flex flex-wrap gap-1.5' : 'hidden gap-1.5 overflow-x-auto lg:flex'}`}>
           {room.seats.map((seat) => {
             const isEmpty = seat.occupant_type === 'empty';
             const isAi = seat.occupant_type === 'ai_npc';
@@ -554,19 +796,17 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             const isParticipant = seat.occupant_type === 'participant';
             const isSelf = currentUser && seat.user_id === currentUser.id;
             const avatar = seat.character_avatar_snapshot || seat.role_avatar;
-            const canClickSeat = isMaster ? (isEmpty || isAi) : (!mySeat && (isEmpty || isAi));
-
-            const roleBadgeLabel = isSeatMaster
-              ? t('room.roleMaster')
-              : (isParticipant || isAi)
-              ? t('room.roleParticipant')
-              : t('room.roleAvailable');
-
-            const roleBadgeStyle = isSeatMaster
-              ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
-              : (isParticipant || isAi)
-              ? 'bg-fuchsia-500/20 text-fuchsia-200 border-fuchsia-400/40'
-              : 'bg-emerald-500/15 text-emerald-200 border-emerald-400/35';
+            // Expanded cast shows every name in full, so a long role title wraps
+            // instead of being cut to "Co-Passenger *Aarab…".
+            const seatLabel = isEmpty
+              ? tx(seat.role_title || seat.role_name)
+              : isAi
+              ? aiSpeakerLabel(tx(seat.role_title || seat.role_name), seat.character_name_snapshot)
+              : (cleanRoleplayName(seat.character_name_snapshot) || tx(seat.role_name));
+            const canClickSeat = room.status === 'live'
+              && (isMaster
+                ? (room.primary_genre !== 'discussion' && (isEmpty || isAi))
+                : (!mySeat && (isEmpty || isAi)));
 
             const ringStyle = isSeatMaster
               ? 'ring-2 ring-amber-400'
@@ -580,14 +820,21 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 onClick={() => canClickSeat && handleSeatClick(seat)}
                 role={canClickSeat ? 'button' : undefined}
                 tabIndex={canClickSeat ? 0 : undefined}
-                aria-label={canClickSeat ? `${seat.role_name}, ${isEmpty ? t('room.roleAvailable') : t('room.roleParticipant')}` : undefined}
+                title={isMaster && isEmpty
+                  ? (room.ai_cast_enabled === false ? t('room.aiCastOff') : t('room.addAiBtn'))
+                  : undefined}
+                aria-label={canClickSeat ? `${tx(seat.role_title || seat.role_name)}, ${isEmpty ? t('room.roleAvailable') : t('room.roleParticipant')}` : undefined}
                 onKeyDown={(event) => {
                   if (canClickSeat && (event.key === 'Enter' || event.key === ' ')) {
                     event.preventDefault();
                     handleSeatClick(seat);
                   }
                 }}
-                className={`relative flex min-w-0 flex-col rounded-xl border bg-white/[0.015] p-2 text-left backdrop-blur-md transition hover:shadow-[0_18px_40px_-26px_rgba(0,0,0,0.9)] sm:rounded-2xl sm:p-2.5 sm:text-center ${
+                className={`relative flex items-center gap-1.5 rounded-lg border bg-white/[0.015] px-1.5 py-1 text-left backdrop-blur-md transition hover:shadow-[0_18px_40px_-26px_rgba(0,0,0,0.9)] ${
+                  showCastGrid
+                    ? 'shrink-0 grow-0 basis-[calc(50%-0.375rem)] px-2 py-1.5 sm:basis-[calc(33.333%-0.5rem)]'
+                    : 'min-w-0 flex-1'
+                } ${
                   isSelf
                     ? 'border-fuchsia-400/70 bg-fuchsia-500/20 shadow-lg shadow-fuchsia-950/30'
                     : isSeatMaster
@@ -599,33 +846,19 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                     : 'border-white/15 bg-black/45'
                 } ${isMaster && isAi ? 'cursor-pointer hover:border-cyan-300' : ''}`}
               >
-                <div className="mb-1 flex w-full items-center justify-between gap-1">
-                  <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider ${roleBadgeStyle}`}>
-                    {isSeatMaster && <Crown className="h-2.5 w-2.5" />}
-                    {roleBadgeLabel}
-                  </span>
-                  <span className={`text-[9px] font-medium ${isEmpty ? 'text-emerald-300' : 'text-slate-300'}`}>
-                    {isEmpty ? 'Open' : t('room.statusOccupied')}
-                  </span>
-                </div>
-
-                <div className="flex min-w-0 items-center gap-2 sm:flex-col">
-                  <div className="relative my-0 shrink-0 sm:my-0.5">
-                    <img
+                <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                  <div className="relative my-0 shrink-0">
+                    <CastAvatar
                       src={avatar}
-                      alt={seat.role_name}
-                      className={`h-10 w-10 rounded-full bg-slate-800 object-cover sm:h-12 sm:w-12 ${ringStyle}`}
+                      label={seatLabel}
+                      className="h-7 w-7 rounded-full"
+                      ring={ringStyle}
                     />
                     {isSeatMaster && (
                       <span className="absolute -right-1 -bottom-0.5 rounded-full bg-amber-400 p-0.5 text-black shadow" title={t('room.storyMasterTitle')}>
                         <Crown className="h-2.5 w-2.5" />
                       </span>
                     )}
-                    {String(avatar || '').startsWith('/generated/') && !isSeatMaster ? (
-                      <span className="absolute -right-1 -top-1 rounded-full border border-cyan-200/50 bg-cyan-500 px-1 py-px text-[7px] font-extrabold leading-none text-black shadow" title="AI-generated character portrait">
-                        AI
-                      </span>
-                    ) : null}
                     {Boolean(seat.is_muted) && (
                       <span className="absolute -left-1 -bottom-0.5 rounded-full bg-rose-600 p-0.5 text-white shadow">
                         <MicOff className="h-2.5 w-2.5" />
@@ -633,62 +866,162 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                     )}
                   </div>
 
-                  <div className="min-w-0 flex-1 sm:mt-1.5 sm:w-full">
-                    <div className="line-clamp-2 break-words text-[11px] font-bold leading-tight text-white sm:text-xs">
-                      {isEmpty
-                        ? seat.role_name
-                        : (cleanRoleplayName(seat.character_name_snapshot) || seat.role_name)}
+                  <div className={`min-w-0 flex-1 ${isMaster && isAi ? 'pr-5' : ''}`}>
+                    <div
+                      className={showCastGrid
+                        ? 'line-clamp-2 break-words text-[11px] font-bold leading-snug text-white'
+                        : 'truncate text-[10px] font-bold leading-tight text-white'}
+                      title={seatLabel}
+                    >
+                      {seatLabel}
                     </div>
-                    <div className="mt-0.5 line-clamp-2 break-words text-[9px] leading-tight text-slate-300 sm:text-[10px]">
-                      {isEmpty
-                        ? isMaster
-                          ? (
-                            <span className="inline-block rounded-md border border-cyan-400/35 bg-cyan-500/15 px-1.5 py-0.5 font-semibold text-cyan-200 sm:px-2">
-                              {t('room.addAiBtn')}
-                            </span>
-                          )
+                    {isEmpty && !isMaster && (
+                      <div className="truncate text-[8px] leading-tight text-slate-300">
+                        {room.status !== 'live'
+                          ? <span className="text-slate-400">{t('room.roleAvailable')}</span>
                           : hasCompCastPass
-                          ? <span className="text-emerald-300 font-semibold">{t('room.vipPassShort')}</span>
-                          : room.cast_price_inr === 0
-                          ? <span className="text-emerald-300 font-semibold">{t('room.joinFree')}</span>
-                          : !paymentsEnabled
-                          ? <span className="text-amber-200/90 font-medium">{t('room.betaPassRequired')}</span>
-                          : t('room.joinFormattedPrice', { price: formatCurrency(room.cast_price_inr) })
-                        : isAi
-                        ? <span className="text-cyan-200 font-medium">*{seat.role_name}</span>
-                        : seat.role_name}
-                    </div>
+                            ? <span className="font-semibold text-emerald-300">{t('room.vipPassShort')}</span>
+                            : viewerCastPrice === 0
+                            ? <span className="font-semibold text-emerald-300">{t('room.joinFree')}</span>
+                            : !paymentsEnabled
+                            ? <span className="font-medium text-amber-200/90">{t('room.betaPassRequired')}</span>
+                            : (
+                              <span className="text-fuchsia-200" title={t('room.joinFormattedPrice', { price: formatCurrency(viewerCastPrice) })}>
+                                {formatCurrency(viewerCastPrice)}
+                                {currentUser?.verified_girl ? <span className="ml-1 text-emerald-300">50%</span> : null}
+                              </span>
+                            )}
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                {isMaster && isParticipant && (
-                  <div className="mt-1 flex gap-1" onClick={(e) => e.stopPropagation()}>
+                {isMaster && isParticipant && room.status === 'live' && (
+                  <div className="flex shrink-0 gap-1" onClick={(e) => e.stopPropagation()}>
                     <button
                       onClick={() => apiFetch(`/api/rooms/${roomId}/moderation/mute`, { method: 'POST', body: JSON.stringify({ user_id: seat.user_id }) }).then(fetchRoom)}
-                      className="rounded-md bg-white/10 px-2 py-0.5 text-[9px] font-semibold text-amber-200 hover:bg-amber-500/30"
+                      title={seat.is_muted ? t('room.unmute') : t('safety.mute')}
+                      aria-label={seat.is_muted ? t('room.unmute') : t('safety.mute')}
+                      className="rounded-md bg-white/10 p-1 text-amber-200 hover:bg-amber-500/30"
                     >
-                      {seat.is_muted ? t('room.unmute') : t('safety.mute')}
+                      <MicOff className="h-3 w-3" />
                     </button>
                     <button
                       onClick={() => apiFetch(`/api/rooms/${roomId}/moderation/kick`, { method: 'POST', body: JSON.stringify({ user_id: seat.user_id }) }).then(fetchRoom)}
-                      className="rounded-md bg-rose-500/20 px-2 py-0.5 text-[9px] font-semibold text-rose-200 hover:bg-rose-500/40"
+                      title={t('room.kick')}
+                      aria-label={t('room.kick')}
+                      className="rounded-md bg-rose-500/20 p-1 text-rose-200 hover:bg-rose-500/40"
                     >
-                      {t('room.kick')}
+                      <ShieldBan className="h-3 w-3" />
                     </button>
                   </div>
                 )}
 
-                {isMaster && isAi && (
-                  <div className="mt-1.5">
-                    <span className="inline-block rounded-md border border-cyan-400/30 bg-[#090612]/70 px-2 py-0.5 text-[9px] font-semibold text-cyan-200">
-                      {t('room.removeAiBtn')}
-                    </span>
-                  </div>
+                {room.status === 'live' && !previewExpired && !isEmpty && seat.user_id && Number(seat.user_id) !== Number(currentUser?.id) && (
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      openSideChatWith(seat.user_id);
+                    }}
+                    title={t('room.sideChatWith', { name: seat.character_name_snapshot || seat.role_name })}
+                    aria-label={t('room.sideChatWith', { name: seat.character_name_snapshot || seat.role_name })}
+                    className="shrink-0 rounded-md border border-fuchsia-400/30 bg-fuchsia-500/15 p-1 text-fuchsia-200 hover:bg-fuchsia-500/30"
+                  >
+                    <MessagesSquare className="h-3 w-3" />
+                  </button>
+                )}
+
+                {isMaster && isAi && room.status === 'live' && (
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      handleSeatClick(seat);
+                    }}
+                    title={t('room.removeAiBtn')}
+                    aria-label={t('room.removeAiBtn')}
+                    className="shrink-0 rounded-md border border-cyan-400/30 bg-[#090612]/80 px-1 py-0.5 text-[10px] font-semibold leading-none text-cyan-200 hover:bg-cyan-950"
+                  >
+                    ×
+                  </button>
                 )}
               </div>
             );
           })}
         </div>
+
+        {/* Story under this title + the Master's pre-start switches.
+            Discussion rooms have no story, so the bar stays out of them. */}
+        {(room.primary_genre || 'roleplay') !== 'discussion'
+          && room.status === 'live'
+          && (room.chat_mode === 'intimate' || (isMaster && !room.story_locked)) && (
+          <div
+            className="relative mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-black/40 px-2 py-1"
+            title={t('room.storySwitchHint')}
+          >
+            {isMaster && !room.story_locked && (
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-cyan-200">
+                {t('room.storyLabel') || 'Story'}
+              </span>
+            )}
+            <span className="min-w-0 flex-1" />
+            {room.chat_mode === 'intimate' ? (
+              <span className="rounded-full bg-rose-500/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-rose-200">
+                {t('room.chatModeIntimate')}
+              </span>
+            ) : null}
+            {isMaster && room.status === 'live' && !room.story_locked ? (
+              <>
+                {(data.story_options || []).length > 1 ? (
+                  <select
+                    value={room.story_key || 'main'}
+                    onChange={(event) =>
+                      apiFetch(`/api/rooms/${roomId}/story`, {
+                        method: 'POST',
+                        body: JSON.stringify({ story_key: event.target.value })
+                      }).then(fetchRoom).catch((err) => setError(err.message))
+                    }
+                    aria-label={t('room.switchStoryAria')}
+                    className="min-h-8 max-w-[46%] rounded-lg border border-white/15 bg-[#090612] px-2 text-[11px] text-white"
+                  >
+                    {(data.story_options || []).map((story) => (
+                      <option key={story.key} value={story.key}>{story.title}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <span
+                    className="max-w-[46%] truncate rounded-lg border border-white/10 px-2 py-1 text-[11px] text-white/80"
+                    title={room.story_premise || ''}
+                  >
+                    {room.story_title || t('room.storyLabel') || 'Story'}
+                  </span>
+                )}
+                <div className="flex overflow-hidden rounded-lg border border-white/15">
+                  {[['story', t('room.chatModeStory')], ['intimate', t('room.chatModeIntimate')]].map(([mode, label]) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() =>
+                        apiFetch(`/api/rooms/${roomId}/chat-mode`, {
+                          method: 'POST',
+                          body: JSON.stringify({ mode })
+                        }).then(fetchRoom).catch((err) => setError(err.message))
+                      }
+                      className={`px-2 py-1 text-[10px] font-semibold ${
+                        room.chat_mode === mode
+                          ? 'bg-fuchsia-600 text-white'
+                          : 'bg-white/[0.04] text-slate-300 hover:bg-white/10'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : null}
+          </div>
+        )}
       </div>
 
       {/* Spectator / Private Access Banner */}
@@ -727,7 +1060,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 </button>
               ) : (
                 <span className="rounded-lg border border-amber-400/30 bg-amber-500/15 px-2.5 py-1 text-[11px] font-medium text-amber-200">
-                  Closed Beta • Paid passes disabled
+                  {t('room.paidPassesDisabledShort')}
                 </span>
               )}
             </>
@@ -764,11 +1097,11 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       )}
 
       {/* Prominent Story Decision Poll Card */}
-      {activePoll && !previewExpired && (() => {
+      {activePoll && !previewExpired && room.status === 'live' && (() => {
         const sumVotes = activePoll.counts.reduce((a, b) => a + b, 0);
         const denom = sumVotes || 1;
         return (
-          <div className="shrink-0 border-b border-white/10 bg-gradient-to-r from-[#170b2b] via-[#121029] to-[#0c162b] px-4 py-3.5">
+          <div className="max-h-[26dvh] shrink-0 overflow-y-auto overscroll-contain border-b border-white/10 bg-gradient-to-r from-[#170b2b] via-[#121029] to-[#0c162b] px-4 py-3.5 lg:max-h-none lg:overflow-visible">
             <div className="rw-glass rounded-2xl border-fuchsia-400/30 p-3.5 space-y-3 shadow-fuchsia-950/30">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-fuchsia-300">
@@ -819,7 +1152,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       })()}
 
       {/* Main Live Chat / Preview Lock / Episode Ending */}
-      <div ref={chatContainerRef} className="relative min-h-[52dvh] flex-1 overflow-y-auto p-3 sm:p-4 space-y-3 lg:min-h-0">
+      <div ref={chatContainerRef} className="relative min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain p-2.5 sm:p-3">
         {room.status === 'ended' && (
           <div className="mb-3 rounded-2xl border border-fuchsia-500/40 bg-gradient-to-br from-fuchsia-950/70 to-indigo-950/70 p-4 space-y-2">
             <div className="flex items-center gap-2 text-fuchsia-300 font-semibold text-sm">
@@ -837,39 +1170,19 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
           </div>
         )}
 
-        {room.status === 'live' && !previewExpired && (
-          <div className="mb-3 rounded-xl border border-white/10 bg-[#090612]/70 px-3 py-2.5">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-2">
-                <Languages className="h-4 w-4 shrink-0 text-fuchsia-300" />
-                <span className="truncate text-xs font-medium text-slate-200">
-                  {autoTranslate
-                    ? t('room.translationOn', { language: locale.label })
-                    : t('room.translateTo', { language: locale.label })}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={toggleChatTranslation}
-                aria-pressed={autoTranslate}
-                className={`min-h-9 shrink-0 rounded-lg px-3 text-xs font-semibold ${
-                  autoTranslate
-                    ? 'border border-fuchsia-400/40 bg-fuchsia-500/15 text-fuchsia-200'
-                    : 'bg-fuchsia-600 text-white hover:bg-fuchsia-500'
-                }`}
-              >
-                {autoTranslate ? t('room.translationOff') : t('room.translationEnable')}
-              </button>
-            </div>
-            <p className="mt-1.5 text-[10px] leading-relaxed text-slate-300">
-              {t('room.translationDisclosure')}
-            </p>
-            {(translationBusy || translationStatus) && (
-              <div className="mt-2 flex items-center gap-1.5 text-[10px] text-slate-300" role="status">
-                {translationBusy && <LoaderCircle className="h-3 w-3 animate-spin" />}
-                <span>{translationStatus}</span>
-              </div>
-            )}
+        {room.status === 'live' && !previewExpired && autoTranslate && (
+          <div className="mb-2 flex items-center justify-between gap-2 text-[10px] text-slate-400">
+            <span className="flex items-center gap-1.5 text-fuchsia-200">
+              <Languages className="h-3 w-3" />
+              {t('room.translationOn', { language: locale.label })}
+            </span>
+            <span className="hidden truncate text-slate-500 sm:inline">{t('room.translationDisclosure')}</span>
+          </div>
+        )}
+        {(translationBusy || translationStatus) && room.status === 'live' && !previewExpired && (
+          <div className="mb-2 flex items-center gap-1.5 text-[10px] text-slate-300" role="status">
+            {translationBusy && <LoaderCircle className="h-3 w-3 animate-spin" />}
+            <span>{translationStatus}</span>
           </div>
         )}
 
@@ -900,7 +1213,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 </button>
               ) : (
                 <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-200">
-                  Paid Spectator Passes are disabled during closed beta. Ask an Admin for a free Room Pass.
+                  {t('room.paidPassesDisabled')}
                 </div>
               )
             )}
@@ -923,7 +1236,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               if (isSystem) {
                 return (
                   <div key={m.id} className="text-center text-[11px] text-fuchsia-300/80 italic py-1">
-                    — {m.content} —
+                    — {showOriginal ? m.content : translation?.text || m.content} —
                   </div>
                 );
               }
@@ -943,12 +1256,13 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 : 'bg-[#0f0b1a]/95 border border-white/10 text-ivory';
 
               return (
-                <div key={m.id} className={`flex items-start gap-2.5 ${isMe ? 'flex-row-reverse' : ''}`}>
+                <div key={m.id} className={`group flex items-start gap-2.5 ${isMe ? 'flex-row-reverse' : ''}`}>
                   <div className="relative shrink-0">
-                    <img
+                    <CastAvatar
                       src={m.character_avatar_snapshot}
-                      alt={m.character_name_snapshot}
-                      className={`h-9 w-9 rounded-full bg-slate-800 object-cover ${avatarRing}`}
+                      label={m.character_name_snapshot || m.role_name_snapshot}
+                      className="h-8 w-8 rounded-full"
+                      ring={avatarRing}
                     />
                     {isMasterMsg && (
                       <span className="absolute -right-0.5 -bottom-0.5 rounded-full bg-amber-400 p-0.5 text-black shadow">
@@ -960,22 +1274,21 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                   <div className={`max-w-[82%] space-y-1 ${isMe ? 'items-end text-right' : ''}`}>
                     <div className={`flex flex-wrap items-center gap-1.5 text-[11px] ${isMe ? 'justify-end' : ''}`}>
                       <span className="font-semibold text-white">
-                        {isAiMsg ? cleanRoleplayName(m.character_name_snapshot) : m.character_name_snapshot}
+                        {isAiMsg ? aiSpeakerLabel(tx(m.role_name_snapshot), m.character_name_snapshot) : m.character_name_snapshot}
                       </span>
-                      <span
-                        className={`rounded-md border px-1.5 py-0.5 text-[9px] font-semibold ${
-                          isMasterMsg
-                            ? 'border-amber-400/35 bg-amber-500/15 text-amber-200'
-                            : 'border-white/10 bg-white/10 text-fuchsia-200'
-                        }`}
-                      >
-                        {isAiMsg ? `*${m.role_name_snapshot}` : m.role_name_snapshot}
-                      </span>
-                      <span className="rounded bg-white/[0.05] px-1.5 py-0.5 text-[9px] text-slate-300">
-                        {getOriginalLangTag(m.content)}
-                      </span>
+                      {!isAiMsg && (
+                        <span
+                          className={`rounded-md border px-1.5 py-0.5 text-[9px] font-semibold ${
+                            isMasterMsg
+                              ? 'border-amber-400/35 bg-amber-500/15 text-amber-200'
+                              : 'border-white/10 bg-white/10 text-fuchsia-200'
+                          }`}
+                        >
+                          {tx(m.role_name_snapshot)}
+                        </span>
+                      )}
                       {currentUser && !isMe && m.sender_user_id && (
-                        <span className="inline-flex items-center gap-1 ml-1">
+                        <span className="ml-1 inline-flex items-center gap-1 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
                           <button
                             onClick={() =>
                               onOpenReport({
@@ -1005,17 +1318,24 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                       )}
                     </div>
 
-                    <div className={`rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed ${bubbleClass}`}>
+                    <div className={`rounded-2xl px-3 py-2 text-xs sm:text-sm leading-relaxed ${bubbleClass}`}>
                       {messageContent}
                       {autoTranslate && translation && (
                         <button
                           type="button"
                           onClick={() => toggleMessageOriginal(m.id)}
-                          className={`mt-2 block text-[10px] font-medium underline underline-offset-2 ${
-                            isMe ? 'ml-auto text-fuchsia-200' : 'text-slate-300'
+                          aria-pressed={showOriginal}
+                          title={showOriginal ? t('room.showTranslation') : t('room.showOriginalBySender')}
+                          aria-label={showOriginal ? t('room.showTranslation') : t('room.showOriginalBySender')}
+                          className={`mt-1 grid h-6 w-6 place-items-center rounded-md border transition ${
+                            isMe ? 'ml-auto' : ''
+                          } ${
+                            showOriginal
+                              ? 'border-fuchsia-400/40 bg-fuchsia-500/15 text-fuchsia-200'
+                              : 'border-white/15 bg-black/30 text-slate-300 hover:bg-white/10 hover:text-white'
                           }`}
                         >
-                          {showOriginal ? t('room.showTranslation') : t('room.showOriginal')}
+                          <Languages className="h-3 w-3" />
                         </button>
                       )}
                       {m.media && (
@@ -1043,8 +1363,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                   />
                 )}
                 <div className="inline-flex items-center gap-2 rounded-2xl border border-cyan-400/30 bg-cyan-500/10 px-3.5 py-2 text-xs text-cyan-100">
-                  <span className="font-semibold">{cleanRoleplayName(aiTyping.character_name || aiTyping.role_name)}</span>
-                  <span className="text-[10px] text-cyan-200/80">(*{aiTyping.role_name})</span>
+                  <span className="font-semibold">{aiSpeakerLabel(aiTyping.role_name, aiTyping.character_name)}</span>
                   <span className="text-cyan-200/80">is typing</span>
                   <span className="inline-flex items-center gap-0.5">
                     <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 animate-bounce [animation-delay:0ms]" />
@@ -1060,7 +1379,20 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
       {/* Master Storyteller Drawer */}
       {isMaster && showMasterPanel && room.status === 'live' && (
-        <div className="shrink-0 border-t border-white/10 bg-[#0f0b1a] p-3 text-xs space-y-3 max-h-64 overflow-y-auto">
+        <div className="absolute inset-x-0 bottom-[4.5rem] z-40 max-h-[70dvh] overflow-y-auto rounded-t-2xl border-t border-white/10 bg-[#0f0b1a] p-3 text-xs space-y-3 shadow-[0_-20px_60px_-20px_rgba(0,0,0,0.9)] sm:static sm:z-auto sm:max-h-64 sm:rounded-none sm:shadow-none">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-300">
+              {t('room.studioBtn')}
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowMasterPanel(false)}
+              aria-label={t('common.close') || 'Close'}
+              className="grid h-8 w-8 place-items-center rounded-lg bg-white/10 text-white hover:bg-white/20"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <input
               value={sceneMood}
@@ -1074,7 +1406,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             >
               {t('room.setScene')}
             </button>
-            {!room.extension_used && (
+            {Number(room.extension_minutes || 0) < 30 && (
               <button
                 onClick={() => apiFetch(`/api/rooms/${roomId}/extend`, { method: 'POST', body: JSON.stringify({ minutes: 10 }) }).then(fetchRoom)}
                 className="rounded-lg bg-amber-600 px-3 py-1.5 font-medium text-white"
@@ -1137,9 +1469,39 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         </div>
       )}
 
+      {/* AI cast nudge: the character waits for the human, so the prompt sits
+          outside the story feed instead of filling it with AI monologue. */}
+      {aiNudge && room.status === 'live' && !previewExpired && (
+        <div className="shrink-0 border-t border-fuchsia-400/25 bg-fuchsia-500/10 px-2.5 py-1.5">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setAiNudge(null);
+                composerRef.current?.focus();
+              }}
+              className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-fuchsia-400/30 bg-black/35 px-2.5 py-1.5 text-left text-[11px] font-medium text-fuchsia-100 transition hover:bg-black/50"
+            >
+              <BellRing className="h-3.5 w-3.5 shrink-0 text-fuchsia-300" />
+              <span className="min-w-0 flex-1">
+                {t('room.aiNudge', { name: aiNudge.character_name || aiNudge.role_name || t('room.castLabel') })}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setAiNudge(null)}
+              aria-label={t('common.close')}
+              className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Bottom Chat Input Bar */}
       {room.status === 'live' && (
-        <div className="rw-glass-bar shrink-0 p-2.5 sm:p-3">
+        <div className="rw-glass-bar shrink-0 p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:p-3">
           {error && <div className="mb-2 text-xs text-rose-400">{error}</div>}
           {mySeat ? (
             <form onSubmit={handleSendMessage} className="flex items-center gap-2">
@@ -1155,6 +1517,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 </button>
               )}
               <input
+                ref={composerRef}
                 value={messageText}
                 onChange={(e) => setMessageText(e.target.value)}
                 placeholder={t('room.speakAs', { name: mySeat.character_name_snapshot })}
@@ -1188,21 +1551,26 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             tabIndex={-1}
             className="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-2xl border border-white/12 bg-[#0f0b1a]/85 p-4 space-y-3 backdrop-blur-2xl"
           >
-            <h3 id="free-join-dialog-title" className="font-semibold text-white">{t('room.joinAsRole', { role: selectedSeatForFreeJoin.role_name })}</h3>
+            <h3 id="free-join-dialog-title" className="font-semibold text-white">{t('room.joinAsRole', { role: selectedSeatForFreeJoin.role_title || selectedSeatForFreeJoin.role_name })}</h3>
+            {['male', 'female'].includes(selectedSeatForFreeJoin.role_gender) ? (
+              <p className="text-[11px] text-cyan-200/80">
+                {t('room.roleGenderOnly', { gender: selectedSeatForFreeJoin.role_gender })}
+              </p>
+            ) : null}
             <div>
-              <label htmlFor="free-join-character-name" className="mb-1 block text-xs text-slate-300">Your Name in this Story</label>
+              <label htmlFor="free-join-character-name" className="mb-1 block text-xs text-slate-300">{t('room.yourNameInStory')}</label>
               <input
                 id="free-join-character-name"
                 data-dialog-initial-focus
                 value={freeJoinCharName}
                 onChange={(e) => setFreeJoinCharName(e.target.value)}
                 maxLength={40}
-                placeholder="e.g. Neha, Arjun..."
+                placeholder={t('room.yourNameExample')}
                 className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2 text-sm text-white"
               />
             </div>
             <div>
-              <label htmlFor="free-join-character" className="mb-1 block text-xs text-slate-300">Character Passport Avatar</label>
+              <label htmlFor="free-join-character" className="mb-1 block text-xs text-slate-300">{t('room.characterPassportAvatar')}</label>
               <select
                 id="free-join-character"
                 value={freeJoinCharId}
@@ -1241,20 +1609,25 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             tabIndex={-1}
             className="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-2xl border border-white/12 bg-[#0f0b1a]/85 p-4 space-y-3 backdrop-blur-2xl"
           >
-            <h3 id="ai-fill-dialog-title" className="font-semibold text-white">Add {selectedSeatForAiFill.role_name}</h3>
+            <h3 id="ai-fill-dialog-title" className="font-semibold text-white">{t('room.addRoleTitle', { role: selectedSeatForAiFill.role_title || selectedSeatForAiFill.role_name })}</h3>
             <div>
-              <label htmlFor="ai-fill-character-name" className="mb-1 block text-xs text-slate-300">Character Name</label>
+              <label htmlFor="ai-fill-character-name" className="mb-1 block text-xs text-slate-300">{t('room.characterNameLabel')}</label>
               <input
                 id="ai-fill-character-name"
                 data-dialog-initial-focus
                 value={aiFillName}
                 onChange={(e) => setAiFillName(e.target.value)}
                 maxLength={40}
-                placeholder="e.g. Sumit"
+                placeholder={t('room.characterNameExample')}
                 className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2 text-sm text-white"
               />
               <p className="mt-1 text-[11px] text-slate-300">
-                Appears as <strong>{aiFillName.trim() || defaultAiNameForRole(selectedSeatForAiFill.role_name, selectedSeatForAiFill.seat_number)}</strong> / <span className="text-cyan-300">*{selectedSeatForAiFill.role_name}</span>
+                {t('room.aiAppearsAs')} <span className="text-cyan-300">
+                  {aiSpeakerLabel(
+                    selectedSeatForAiFill.role_title || selectedSeatForAiFill.role_name,
+                    aiFillName.trim() || defaultAiNameForRole(selectedSeatForAiFill.role_name, selectedSeatForAiFill.seat_number)
+                  )}
+                </span>
               </p>
             </div>
             <div className="flex gap-2">
@@ -1262,12 +1635,107 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 {t('common.cancel')}
               </button>
               <button onClick={confirmAiFill} className="flex-1 rounded-xl bg-cyan-600 py-2 text-xs font-semibold text-white hover:bg-cyan-500">
-                Add to Story
+                {t('room.addToStory')}
               </button>
             </div>
           </div>
         </div>
       )}
+
+      {/* Story-so-far recap: AI compiles the whole room into 4-5 lines for new viewers */}
+      {showSummary && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4"
+          onClick={() => setShowSummary(false)}
+        >
+          <div
+            ref={summaryDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="story-summary-title"
+            tabIndex={-1}
+            onClick={(event) => event.stopPropagation()}
+            className="max-h-[80dvh] w-full overflow-y-auto rounded-t-3xl border border-white/12 bg-[#0f0b1a]/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-2xl sm:max-w-lg sm:rounded-2xl sm:pb-4"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h3 id="story-summary-title" className="flex items-center gap-2 text-sm font-bold text-white">
+                  <ScrollText className="h-4 w-4 text-fuchsia-300" />
+                  {t('room.storySummaryTitle') || 'Story so far'}
+                </h3>
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+                  {t('room.storySummaryHint') || 'AI reads every chat in this room and compiles a 4–5 line recap for anyone who just joined.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSummary(false)}
+                aria-label={t('common.close') || 'Close'}
+                className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-xl bg-white/10 p-2 text-white hover:bg-white/20"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-3 min-h-[4rem]" aria-live="polite">
+              {summaryStatus === 'loading' ? (
+                <div className="flex items-center gap-2 text-xs text-slate-300">
+                  <LoaderCircle className="h-4 w-4 animate-spin text-fuchsia-300" />
+                  {t('room.storySummaryLoading') || 'Compiling the story so far...'}
+                </div>
+              ) : summaryStatus === 'error' ? (
+                <p className="text-xs text-rose-300">
+                  {summaryError || t('room.storySummaryError') || 'Could not build the summary. Try again.'}
+                </p>
+              ) : summaryPayload?.summary ? (
+                <>
+                  <p className="whitespace-pre-line text-sm leading-relaxed text-slate-100">{summaryPayload.summary}</p>
+                  {!summaryPayload.ai && (
+                    <p className="mt-2 text-[10px] leading-relaxed text-amber-200/80">
+                      {t('room.storySummaryOffline') || 'AI recap is offline right now — showing the latest lines instead.'}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <p className="text-xs text-slate-300">
+                  {summaryStatus === 'ready'
+                    ? (t('room.storySummaryEmpty') || 'The story has not started yet.')
+                    : (t('room.storySummaryLoading') || 'Compiling the story so far...')}
+                </p>
+              )}
+            </div>
+
+            <div className="mt-4 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={loadStorySummary}
+                disabled={summaryStatus === 'loading'}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-fuchsia-600 px-3 text-xs font-semibold text-white hover:bg-fuchsia-500 disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${summaryStatus === 'loading' ? 'animate-spin' : ''}`} />
+                {t('room.storySummaryRefresh') || 'Refresh summary'}
+              </button>
+              {summaryPayload?.message_count ? (
+                <span className="text-[10px] text-slate-400">
+                  {formatNumber(summaryPayload.message_count)} {t('room.storySummaryMessages') || 'messages'}
+                </span>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <SideChatDrawer
+        roomId={roomId}
+        currentUser={currentUser}
+        open={showSideChat && room.status === 'live'}
+        onClose={() => {
+          setShowSideChat(false);
+          setSideChatWith(null);
+        }}
+        initialUserId={sideChatWith}
+        eventRef={sideChatEventRef}
+      />
 
       <CheckoutModal
         checkoutInfo={checkoutInfo}

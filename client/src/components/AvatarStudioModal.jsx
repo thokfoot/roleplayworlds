@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Sparkles, Wand2, X } from 'lucide-react';
 import { apiFetch } from '../api';
-import { subgenreLabel } from '../lib/genres.js';
+import { genreLabel } from '../lib/genres.js';
 
 export function AvatarStudioModal({ character, themes = [], onClose, onApplied }) {
   const [themeId, setThemeId] = useState('');
@@ -88,7 +88,7 @@ export function AvatarStudioModal({ character, themes = [], onClose, onApplied }
             >
               {themes.map((theme) => (
                 <option key={theme.id} value={theme.id}>
-                  {theme.title} — {subgenreLabel(theme.subgenre || theme.genre)}
+                  {theme.title} — {genreLabel(theme.genre || 'general')}
                 </option>
               ))}
             </select>
@@ -98,7 +98,7 @@ export function AvatarStudioModal({ character, themes = [], onClose, onApplied }
             <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-2.5">
               <img src={chosenTheme.thumbnail_url} alt="" className="h-12 w-20 rounded-lg object-cover" />
               <p className="text-[11px] leading-relaxed text-slate-300">
-                Style: {subgenreLabel(chosenTheme.subgenre || chosenTheme.genre)} · {chosenTheme.ambient_label || 'cinematic'}
+                Style: {genreLabel(chosenTheme.genre || 'general')} · {chosenTheme.ambient_label || 'cinematic'}
               </p>
             </div>
           ) : null}

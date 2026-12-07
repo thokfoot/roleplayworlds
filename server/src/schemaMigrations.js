@@ -6,6 +6,7 @@
 // upgrades exactly once and a failed migration rolls back atomically.
 import { ageFromDob, bandForAge, bandMinAge, normalizeAgeBand } from './ageBands.js';
 import { applyCatalogue } from './catalogueSeeding.js';
+import { ROLEPLAY_THEMES } from './roleplayThemes.js';
 
 export const SCHEMA_MIGRATIONS = [
   {
@@ -611,6 +612,257 @@ export const SCHEMA_MIGRATIONS = [
       if (hasRooms) {
         db.exec('CREATE INDEX IF NOT EXISTS idx_rooms_primary_genre ON rooms(primary_genre, status)');
       }
+    }
+  },
+  {
+    version: 15,
+    name: 'room-seat-role-title',
+    up: (db) => {
+      const hasTable = (name) => Boolean(
+        db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?").get(name)
+      );
+      if (!hasTable('room_seats')) return;
+
+      const columns = db.prepare('PRAGMA table_info(room_seats)').all().map((column) => column.name);
+      if (!columns.includes('role_title')) {
+        db.exec("ALTER TABLE room_seats ADD COLUMN role_title TEXT NOT NULL DEFAULT ''");
+      }
+
+      // Curated characters have a separate role title ("Co-Passenger")
+      // and persona name ("Aarav Menon"). Backfill existing seats from the
+      // catalogue so older rooms also show the role instead of the persona.
+      const titleByCharacter = new Map();
+      for (const entry of ROLEPLAY_THEMES) {
+        for (const role of entry.roles) titleByCharacter.set(role.name, role.role);
+      }
+      const update = db.prepare('UPDATE room_seats SET role_title = ? WHERE role_name = ?');
+      for (const [characterName, roleTitle] of titleByCharacter) {
+        update.run(roleTitle, characterName);
+      }
+      db.exec("UPDATE room_seats SET role_title = role_name WHERE role_title = ''");
+    }
+  },
+  {
+    version: 16,
+    name: 'ai-message-role-title-backfill',
+    up: (db) => {
+      const hasTable = (name) => Boolean(
+        db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?").get(name)
+      );
+      if (!hasTable('room_messages')) return;
+      const titleByCharacter = new Map();
+      for (const entry of ROLEPLAY_THEMES) {
+        for (const role of entry.roles) titleByCharacter.set(role.name, role.role);
+      }
+      const update = db.prepare(
+        "UPDATE room_messages SET role_name_snapshot = ? WHERE sender_type = 'ai_npc' AND character_name_snapshot = ?"
+      );
+      for (const [characterName, roleTitle] of titleByCharacter) {
+        update.run(roleTitle, characterName);
+      }
+    }
+  },
+  {
+    version: 17,
+    name: 'ai-message-role-title-by-role-snapshot',
+    up: (db) => {
+      const hasTable = (name) => Boolean(
+        db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?").get(name)
+      );
+      if (!hasTable('room_messages')) return;
+      const titleByCharacter = new Map();
+      for (const entry of ROLEPLAY_THEMES) {
+        for (const role of entry.roles) titleByCharacter.set(role.name, role.role);
+      }
+      const update = db.prepare(
+        "UPDATE room_messages SET role_name_snapshot = ? WHERE sender_type = 'ai_npc' AND role_name_snapshot = ?"
+      );
+      for (const [characterName, roleTitle] of titleByCharacter) {
+        update.run(roleTitle, characterName);
+      }
+    }
+  },
+  {
+    version: 18,
+    name: 'sarpanch-devi-role-title',
+    up: (db) => {
+      const hasTable = (name) => Boolean(
+        db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?").get(name)
+      );
+      if (hasTable('themes')) {
+        const updateTheme = db.prepare('UPDATE themes SET roles_json = ? WHERE id = ?');
+        for (const row of db.prepare("SELECT id, roles_json FROM themes WHERE roles_json LIKE '%Sarpanch Devi%'").all()) {
+          try {
+            const roles = JSON.parse(row.roles_json || '[]');
+            let changed = false;
+            for (const role of roles) {
+              if (role?.name === 'Sarpanch Devi' && role.role === 'Village Head') {
+                role.role = 'Sarpanch Devi';
+                changed = true;
+              }
+            }
+            if (changed) updateTheme.run(JSON.stringify(roles), row.id);
+          } catch {
+            // Leave malformed custom theme JSON untouched.
+          }
+        }
+      }
+      if (hasTable('room_seats')) {
+        db.prepare("UPDATE room_seats SET role_title = 'Sarpanch Devi' WHERE role_name = 'Sarpanch Devi' AND role_title = 'Village Head'").run();
+      }
+      if (hasTable('room_messages')) {
+        db.prepare("UPDATE room_messages SET role_name_snapshot = 'Sarpanch Devi' WHERE sender_type = 'ai_npc' AND role_name_snapshot = 'Village Head'").run();
+      }
+    }
+  },
+  {
+    version: 14,
+    name: 'profile-gender-and-role-gender',
+    up: (db) => {
+      const hasTable = (name) => Boolean(
+        db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?").get(name)
+      );
+      const columnsOf = (table) => new Set(
+        hasTable(table) ? db.prepare(`PRAGMA table_info(${table})`).all().map((column) => column.name) : []
+      );
+      const addColumn = (table, columns, name, definition) => {
+        if (columns.has(name)) return;
+        db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${definition}`);
+        columns.add(name);
+      };
+
+      if (hasTable('users')) {
+        addColumn('users', columnsOf('users'), 'gender', "TEXT NOT NULL DEFAULT ''");
+      }
+      if (hasTable('room_seats')) {
+        addColumn('room_seats', columnsOf('room_seats'), 'role_gender', "TEXT NOT NULL DEFAULT 'any'");
+      }
+    }
+  },
+  {
+    version: 19,
+    name: 'story-choice-chat-mode-and-side-chat',
+    up: (db) => {
+      const hasTable = (name) => Boolean(
+        db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?").get(name)
+      );
+      const columnsOf = (table) => new Set(
+        hasTable(table) ? db.prepare(`PRAGMA table_info(${table})`).all().map((column) => column.name) : []
+      );
+      const addColumn = (table, columns, name, definition) => {
+        if (columns.has(name)) return;
+        db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${definition}`);
+        columns.add(name);
+      };
+
+      if (hasTable('rooms')) {
+        const columns = columnsOf('rooms');
+        // Which story under this title is being played, and the plot text the AI
+        // Characters must follow for the whole episode.
+        addColumn('rooms', columns, 'story_key', "TEXT NOT NULL DEFAULT 'main'");
+        addColumn('rooms', columns, 'story_title', "TEXT NOT NULL DEFAULT ''");
+        addColumn('rooms', columns, 'story_premise', "TEXT NOT NULL DEFAULT ''");
+        // 'story' or 'intimate'. Chosen by the Master before the story starts.
+        addColumn('rooms', columns, 'chat_mode', "TEXT NOT NULL DEFAULT 'story'");
+        // Story/mode stay switchable until the first cast message is sent.
+        addColumn('rooms', columns, 'story_locked', 'INTEGER NOT NULL DEFAULT 0');
+
+        if (hasTable('themes')) {
+          db.prepare(`
+            UPDATE rooms SET story_title = COALESCE((SELECT title FROM themes WHERE themes.id = rooms.theme_id), '')
+            WHERE story_title = ''
+          `).run();
+          db.prepare(`
+            UPDATE rooms SET story_premise = COALESCE((SELECT description FROM themes WHERE themes.id = rooms.theme_id), '')
+            WHERE story_premise = ''
+          `).run();
+        }
+        db.prepare("UPDATE rooms SET story_locked = 1 WHERE status != 'live'").run();
+        db.exec('CREATE INDEX IF NOT EXISTS idx_rooms_story ON rooms(theme_id, story_key)');
+      }
+
+      // Side chat: private off-story threads inside one live room. One-to-one is
+      // just a thread with two members; "add more" adds members to the same row.
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS room_side_threads (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          room_id INTEGER NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+          created_by_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          title TEXT NOT NULL DEFAULT '',
+          is_group INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS room_side_thread_members (
+          thread_id INTEGER NOT NULL REFERENCES room_side_threads(id) ON DELETE CASCADE,
+          user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          last_read_message_id INTEGER NOT NULL DEFAULT 0,
+          added_at TEXT NOT NULL DEFAULT (datetime('now')),
+          PRIMARY KEY (thread_id, user_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS room_side_messages (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          thread_id INTEGER NOT NULL REFERENCES room_side_threads(id) ON DELETE CASCADE,
+          sender_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          body TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_room_side_threads_room ON room_side_threads(room_id);
+        CREATE INDEX IF NOT EXISTS idx_room_side_members_user ON room_side_thread_members(user_id);
+        CREATE INDEX IF NOT EXISTS idx_room_side_messages_thread ON room_side_messages(thread_id, id);
+      `);
+    }
+  },
+  {
+    version: 20,
+    name: 'room-ai-cast-switch',
+    up: (db) => {
+      // Master's single switch for the AI cast: on by default, and also
+      // toggled from inside the room while the episode runs.
+      const columns = new Set(db.prepare('PRAGMA table_info(rooms)').all().map((column) => column.name));
+      if (!columns.has('ai_cast_enabled')) {
+        db.exec('ALTER TABLE rooms ADD COLUMN ai_cast_enabled INTEGER NOT NULL DEFAULT 1');
+      }
+    }
+  },
+  {
+    version: 21,
+    name: 'usage-tracking',
+    up: (db) => {
+      // Admin traffic/usage analytics: visit heartbeats and measured AI time.
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS visitor_sessions (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          visitor_key TEXT NOT NULL,
+          user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+          ip_hash TEXT,
+          started_at TEXT NOT NULL,
+          last_seen_at TEXT NOT NULL,
+          seconds INTEGER NOT NULL DEFAULT 0,
+          page_views INTEGER NOT NULL DEFAULT 0,
+          last_path TEXT,
+          user_agent TEXT
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_visitor_sessions_seen ON visitor_sessions(last_seen_at);
+        CREATE INDEX IF NOT EXISTS idx_visitor_sessions_user ON visitor_sessions(user_id);
+        CREATE INDEX IF NOT EXISTS idx_visitor_sessions_key ON visitor_sessions(visitor_key);
+
+        CREATE TABLE IF NOT EXISTS ai_usage (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+          room_id INTEGER,
+          kind TEXT NOT NULL DEFAULT 'npc',
+          duration_ms INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_ai_usage_created ON ai_usage(created_at);
+        CREATE INDEX IF NOT EXISTS idx_ai_usage_user ON ai_usage(user_id);
+      `);
     }
   }
 ];

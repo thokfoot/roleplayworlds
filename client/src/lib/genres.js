@@ -1,41 +1,29 @@
-// Two primary genres. Discussion is free-form and Master-led; Roleplay draws from
-// the curated theme catalogue. Subgenres are discovery tags shown inside
-// Roleplay only — they are never a primary creation choice.
-export const PRIMARY_GENRES = [
-  { slug: 'discussion', label: 'Discussion' },
-  { slug: 'roleplay', label: 'Roleplay' }
-];
-
-export const SUBGENRES = [
+// Genres are catalogue metadata. Adding one here (and to the server taxonomy)
+// is enough to create new theme/room groupings; no schema change is required.
+export const GENRES = [
+  { slug: 'fantasy', label: 'Fantasy' },
   { slug: 'romance', label: 'Romance' },
   { slug: 'mystery', label: 'Mystery' },
   { slug: 'thriller', label: 'Thriller' },
-  { slug: 'drama', label: 'Drama' },
   { slug: 'horror', label: 'Horror' },
-  { slug: 'fantasy', label: 'Fantasy' },
+  { slug: 'adventure', label: 'Adventure' },
   { slug: 'sci-fi', label: 'Science Fiction' },
+  { slug: 'comedy', label: 'Comedy' },
   { slug: 'historical', label: 'Historical' },
   { slug: 'supernatural', label: 'Supernatural' },
-  { slug: 'adventure', label: 'Adventure' },
-  { slug: 'crime', label: 'Crime' },
-  { slug: 'comedy', label: 'Comedy' },
-  { slug: 'sports', label: 'Sports' },
-  { slug: 'travel', label: 'Travel' }
+  { slug: 'anime', label: 'Anime-inspired' },
+  { slug: 'gaming', label: 'Gaming' },
+  { slug: 'casual', label: 'Casual Conversations' },
+  { slug: 'friendship', label: 'Friendship' },
+  { slug: 'travel', label: 'Travel' },
+  { slug: 'education', label: 'Education' },
+  { slug: 'hobbies', label: 'Hobbies' },
+  { slug: 'drama', label: 'Drama' },
+  { slug: 'general', label: 'General Discussion' }
 ];
 
-const SUBGENRE_LABELS = new Map(SUBGENRES.map((item) => [item.slug, item.label]));
+const BY_SLUG = new Map(GENRES.map((genre) => [genre.slug, genre.label]));
 
-export function subgenreLabel(slug) {
-  if (!slug) return 'Roleplay';
-  return SUBGENRE_LABELS.get(slug) || 'Roleplay';
-}
-
-export function primaryGenreLabel(slug) {
-  if (slug === 'discussion') return 'Discussion';
-  return 'Roleplay';
-}
-
-// Backwards-compatible name used by existing cards.
 export function genreLabel(slug) {
-  return subgenreLabel(slug);
+  return BY_SLUG.get(slug) || 'General Discussion';
 }

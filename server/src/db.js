@@ -190,6 +190,7 @@ export function initSchema(db) {
       avatar_url TEXT NOT NULL,
       bio TEXT DEFAULT '',
       role TEXT NOT NULL DEFAULT 'participant' CHECK(role IN ('participant','master','admin')),
+      gender TEXT NOT NULL DEFAULT '',
       dob_declared TEXT DEFAULT '',
       guidelines_accepted INTEGER NOT NULL DEFAULT 0,
       account_status TEXT NOT NULL DEFAULT 'active' CHECK(account_status IN ('active','muted','suspended','banned')),
@@ -258,7 +259,14 @@ export function initSchema(db) {
       ends_at TEXT NOT NULL,
       ended_at TEXT,
       recap_summary TEXT DEFAULT '',
-      cliffhanger_text TEXT DEFAULT ''
+      cliffhanger_text TEXT DEFAULT '',
+      story_key TEXT NOT NULL DEFAULT 'main',
+      story_title TEXT NOT NULL DEFAULT '',
+      story_premise TEXT NOT NULL DEFAULT '',
+      chat_mode TEXT NOT NULL DEFAULT 'story',
+      story_locked INTEGER NOT NULL DEFAULT 0,
+      -- Master's switch: AI characters play the empty cast seats (on by default).
+      ai_cast_enabled INTEGER NOT NULL DEFAULT 1
     );
 
     CREATE TABLE IF NOT EXISTS room_seats (
@@ -266,7 +274,9 @@ export function initSchema(db) {
       room_id INTEGER NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
       seat_number INTEGER NOT NULL CHECK(seat_number BETWEEN 1 AND 6),
       role_name TEXT NOT NULL,
+      role_title TEXT NOT NULL DEFAULT '',
       role_avatar TEXT NOT NULL,
+      role_gender TEXT NOT NULL DEFAULT 'any',
       occupant_type TEXT NOT NULL DEFAULT 'empty' CHECK(occupant_type IN ('empty','master','participant','ai_npc')),
       user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
       character_id INTEGER REFERENCES characters(id) ON DELETE SET NULL,
@@ -330,6 +340,34 @@ export function initSchema(db) {
       option_index INTEGER NOT NULL,
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       UNIQUE(poll_id, user_id)
+    );
+
+    -- Off-story side chat inside a live room: one-to-one is a two-member
+    -- thread, and "add more" puts another member on the same thread.
+    CREATE TABLE IF NOT EXISTS room_side_threads (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      room_id INTEGER NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+      created_by_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      title TEXT NOT NULL DEFAULT '',
+      is_group INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS room_side_thread_members (
+      thread_id INTEGER NOT NULL REFERENCES room_side_threads(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      last_read_message_id INTEGER NOT NULL DEFAULT 0,
+      added_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (thread_id, user_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS room_side_messages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      thread_id INTEGER NOT NULL REFERENCES room_side_threads(id) ON DELETE CASCADE,
+      sender_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      body TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
     CREATE TABLE IF NOT EXISTS media_items (

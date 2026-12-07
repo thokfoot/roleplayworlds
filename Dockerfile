@@ -14,7 +14,6 @@ RUN npm --prefix server ci --omit=dev
 COPY server ./server
 
 ENV PORT=4000
-ENV HOST=0.0.0.0
 ENV NODE_ENV=production
 EXPOSE 4000
 

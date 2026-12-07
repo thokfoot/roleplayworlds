@@ -34,6 +34,7 @@ export function sanitizeUser(user) {
     bio: user.bio,
     email: user.email || '',
     role: user.role,
+    gender: user.gender || '',
     admin_tier: user.role === 'admin' ? (user.admin_tier || 'delegated') : '',
     admin_permissions: user.role === 'admin' ? adminPermissions : [],
     is_root_admin: isRootAdmin(user),
@@ -42,6 +43,9 @@ export function sanitizeUser(user) {
     guidelines_accepted: Boolean(user.guidelines_accepted),
     account_status: user.account_status,
     payout_kyc_status: user.payout_kyc_status,
+    // Female account whose profile photo an Admin approved: pays half the
+    // Master's cast entry fee.
+    verified_girl: Boolean(user.verified_girl),
     created_at: user.created_at
   };
 }
@@ -55,7 +59,15 @@ export function createAuthMiddleware(db) {
         return res.status(401).json({ error: 'Authentication required' });
       }
       const payload = verifyToken(token);
-      const found = db.prepare('SELECT * FROM users WHERE id = ?').get(payload.userId);
+      const found = db.prepare(`
+        SELECT u.*, (
+          lower(coalesce(u.gender, '')) = 'female' AND EXISTS (
+            SELECT 1 FROM profile_avatar_requests p
+            WHERE p.user_id = u.id AND p.status = 'approved'
+          )
+        ) AS verified_girl
+        FROM users u WHERE u.id = ?
+      `).get(payload.userId);
       if (!found) {
         return res.status(401).json({ error: 'Account not found' });
       }
@@ -84,7 +96,15 @@ export function createAuthMiddleware(db) {
       const token = header.startsWith('Bearer ') ? header.slice(7) : null;
       if (token) {
         const payload = verifyToken(token);
-        const found = db.prepare('SELECT * FROM users WHERE id = ?').get(payload.userId);
+        const found = db.prepare(`
+          SELECT u.*, (
+            lower(coalesce(u.gender, '')) = 'female' AND EXISTS (
+              SELECT 1 FROM profile_avatar_requests p
+              WHERE p.user_id = u.id AND p.status = 'approved'
+            )
+          ) AS verified_girl
+          FROM users u WHERE u.id = ?
+        `).get(payload.userId);
         const validSession = found && Number(payload.sv ?? 0) === Number(found.session_version ?? 0);
         const user = validSession ? autoLiftExpiredStatus(db, found) : null;
         if (user && user.account_status !== 'banned' && user.account_status !== 'suspended') {

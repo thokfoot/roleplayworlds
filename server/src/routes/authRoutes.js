@@ -372,8 +372,13 @@ export function createAuthRoutes(db, { requireAuth }) {
   router.patch('/profile', requireAuth, (req, res) => {
     const displayName = String(req.body.display_name || req.user.display_name).trim().slice(0, 40);
     const bio = String(req.body.bio ?? req.user.bio).trim().slice(0, 220);
+    let gender = String(req.user.gender || '').toLowerCase();
+    if (req.body.gender !== undefined) {
+      const requestedGender = String(req.body.gender || '').trim().toLowerCase();
+      gender = ['male', 'female'].includes(requestedGender) ? requestedGender : '';
+    }
     // Profile avatar updates strictly require Admin approval via POST /api/auth/profile-image
-    db.prepare('UPDATE users SET display_name = ?, bio = ? WHERE id = ?').run(displayName, bio, req.user.id);
+    db.prepare('UPDATE users SET display_name = ?, bio = ?, gender = ? WHERE id = ?').run(displayName, bio, gender, req.user.id);
     const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
     return res.json({ user: sanitizeUser(updated) });
   });

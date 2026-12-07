@@ -9,7 +9,7 @@ import { INTERESTS, TEXT_SCALES, interestLabel } from '../lib/social';
 import { NotificationPreferences } from './NotificationPreferences';
 import { PageHeader } from './ui';
 
-const LANGUAGE_CODES = ['en', 'hi', 'es', 'pt-BR', 'fr', 'de', 'ar', 'id', 'ja', 'ko', 'bn', 'ta'];
+const LANGUAGE_CODES = ['en', 'hi', 'ur', 'es', 'pt-BR', 'fr', 'de', 'ar', 'id', 'ja', 'ko', 'bn', 'ta'];
 
 export function MySpaceView({
   currentUser,

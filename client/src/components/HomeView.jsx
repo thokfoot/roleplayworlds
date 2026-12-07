@@ -5,13 +5,14 @@ import {
 } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { getWorldArtUrl } from '../lib/art';
-import { subgenreLabel } from '../lib/genres.js';
+import { genreLabel } from '../lib/genres.js';
 import {
   ALL_LANGUAGES, DURATION_BANDS, availableLanguages, categoryOptions,
   filterLiveRooms, filterWorlds, languageLabel, languageShort
 } from '../lib/discoveryFilters';
 import { SectionHeading } from './ui';
 import { categoryLabel } from '../lib/social';
+import { COVER_STYLES } from './CommunitiesView';
 
 const ACTIVITY_KIND_KEYS = {
   quiz: 'games.kindQuiz',
@@ -168,7 +169,7 @@ function WorldCard({ themeItem, onOpenWorld }) {
         <span className="absolute inset-0 bg-gradient-to-t from-[#0f0b1a] via-transparent to-transparent" />
         <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-fuchsia-100 backdrop-blur-md">
           <Sparkles className="h-3 w-3" aria-hidden="true" />
-          {subgenreLabel(themeItem.subgenre || themeItem.genre)}
+          {genreLabel(themeItem.genre || 'general')}
         </span>
       </span>
 
@@ -197,6 +198,48 @@ function WorldCard({ themeItem, onOpenWorld }) {
           </span>
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/20 bg-white/[0.07] px-3 py-1.5 text-[11px] font-semibold text-ivory transition group-hover:border-fuchsia-400/50 group-hover:bg-fuchsia-500/25">
             {t('worlds.exploreStory')}
+            <ArrowRight className="h-3 w-3" aria-hidden="true" />
+          </span>
+        </span>
+      </span>
+    </button>
+  );
+}
+
+function HomeCommunityCard({ community, onOpen }) {
+  const { t } = useI18n();
+  const cover = COVER_STYLES[community.cover_key] || COVER_STYLES.starlight;
+
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(community.id)}
+      className="rw-card rw-card-lift group flex h-full w-full flex-col overflow-hidden text-left"
+    >
+      <span className={`relative block h-20 bg-gradient-to-br ${cover}`}>
+        <span className="absolute left-3 top-3 rounded-full bg-black/35 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-ivory backdrop-blur">
+          {categoryLabel(community.category_slug)}
+        </span>
+        {community.live_session_count > 0 ? (
+          <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-emerald-600/40 px-2 py-1 text-[10px] font-semibold text-emerald-50 backdrop-blur">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" aria-hidden="true" />
+            {t('communities.liveNow', { count: community.live_session_count })}
+          </span>
+        ) : null}
+      </span>
+
+      <span className="flex flex-1 flex-col gap-2 p-4">
+        <span className="rw-display block text-[1.2rem] leading-tight text-ivory line-clamp-2">{community.name}</span>
+        {community.description ? (
+          <span className="block text-[13px] leading-relaxed text-slate-300 line-clamp-2">{community.description}</span>
+        ) : null}
+        <span className="mt-auto flex items-center justify-between gap-2 pt-2 text-[11px] font-medium text-slate-300">
+          <span className="inline-flex items-center gap-1">
+            <Users className="h-3.5 w-3.5 text-fuchsia-300" aria-hidden="true" />
+            {t('communities.memberCount', { count: community.member_count })}
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/20 bg-white/[0.07] px-3 py-1.5 text-[11px] font-semibold text-ivory transition group-hover:border-fuchsia-400/50 group-hover:bg-fuchsia-500/25">
+            {t('home.openCommunity')}
             <ArrowRight className="h-3 w-3" aria-hidden="true" />
           </span>
         </span>
@@ -263,7 +306,7 @@ export function HomeView({
   const worldCategories = useMemo(() => {
     const seen = new Set();
     for (const theme of themes) {
-      seen.add(subgenreLabel(theme.subgenre || theme.genre));
+      seen.add(genreLabel(theme.genre || 'general'));
     }
     return ['All', ...seen];
   }, [themes]);
@@ -271,11 +314,16 @@ export function HomeView({
 
   const filteredThemes = useMemo(
     () => filterWorlds(themes, { query: worldQuery, category: 'All', language: worldLanguage })
-      .filter((theme) => worldFilter === 'All' || subgenreLabel(theme.subgenre || theme.genre) === worldFilter),
+      .filter((theme) => worldFilter === 'All' || genreLabel(theme.genre || 'general') === worldFilter),
     [themes, worldFilter, worldQuery, worldLanguage]
   );
 
   const visibleThemes = filteredThemes.slice(0, 3);
+
+  const joinedCommunities = myCommunities.slice(0, 3);
+  const recommendedCommunities = communities
+    .filter((community) => community.membership_status !== 'active')
+    .slice(0, 3);
 
   const steps = useMemo(
     () => STEPS.map((step) => ({ ...step, title: t(step.titleKey), desc: step.descKey ? t(step.descKey) : '' })),
@@ -667,11 +715,101 @@ export function HomeView({
         </div>
       </section>
 
+      {/* ── 03 Communities ──────────────────────────────────── */}
+      <section id="communities" className="scroll-mt-24 border-b border-line/60 py-9 lg:py-14">
+        <div className="space-y-5">
+          <SectionHeading
+            index="03"
+            eyebrow={t('home.communitiesEyebrow')}
+            title={t('home.communitiesTitle')}
+            subtitle={t('home.communitiesSubtitle')}
+            action={(
+              <button type="button" onClick={onOpenCommunities} className="rw-btn rw-btn-quiet min-h-10 px-4 text-xs">
+                {t('home.viewAllCommunities')}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+          />
+
+          {communities.length === 0 && myCommunities.length === 0 ? (
+            <div className="rw-glass flex flex-col items-center gap-3 rounded-3xl px-5 py-8 text-center">
+              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-fuchsia-500/25 to-indigo-600/25 ring-1 ring-white/15">
+                <Users className="h-6 w-6 text-fuchsia-200" aria-hidden="true" />
+              </span>
+              <div>
+                <h3 className="rw-display text-[1.5rem] leading-tight text-ivory">{t('home.communitiesEmptyTitle')}</h3>
+                <p className="mx-auto mt-1.5 max-w-sm text-[13px] leading-relaxed text-slate-300">
+                  {t('home.communitiesEmptyBody')}
+                </p>
+              </div>
+              <button type="button" onClick={onCreateCommunity} className="rw-btn rw-btn-primary min-h-11 w-full sm:w-auto sm:px-6">
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {t('home.createCommunity')}
+              </button>
+            </div>
+          ) : null}
+
+          {joinedCommunities.length > 0 ? (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-300">{t('home.yourCommunities')}</h3>
+                <button type="button" onClick={onOpenMyCommunities} className="text-[11px] font-semibold text-fuchsia-200 transition hover:text-fuchsia-100">
+                  {t('nav.myCommunities')}
+                </button>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {joinedCommunities.map((community) => (
+                  <HomeCommunityCard key={community.id} community={community} onOpen={onOpenCommunity} />
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {recommendedCommunities.length > 0 ? (
+            <div className="space-y-3">
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-300">{t('home.discoverCommunities')}</h3>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {recommendedCommunities.map((community) => (
+                  <HomeCommunityCard key={community.id} community={community} onOpen={onOpenCommunity} />
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {upcomingEvents.length > 0 ? (
+            <div className="space-y-2">
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-300">{t('home.upcomingEvents')}</h3>
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {upcomingEvents.slice(0, 3).map((event) => (
+                  <li key={event.id}>
+                    <button
+                      type="button"
+                      onClick={() => onOpenCommunity(event.community_id)}
+                      className="rw-card-inset flex w-full items-center justify-between gap-3 p-3 text-left transition hover:border-fuchsia-400/30"
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate text-[13px] font-semibold text-ivory">{event.title}</span>
+                        <span className="block truncate text-[11px] text-slate-400">
+                          {event.community_name ? `${event.community_name} · ` : ''}{formatDateTime(event.starts_at)}
+                        </span>
+                      </span>
+                      <span className="rw-badge shrink-0 border border-white/10 bg-white/[0.05] text-slate-200">
+                        {event.status === 'live' ? t('events.live') : t('events.scheduled')}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
+      </section>
+
       {/* ── 04 Games & activities ───────────────────────────── */}
       <section id="games" className="scroll-mt-24 border-b border-line/60 py-9 lg:py-14">
         <div className="space-y-5">
           <SectionHeading
-            index="03"
+            index="04"
             eyebrow={t('home.gamesEyebrow')}
             title={t('home.gamesTitle')}
             subtitle={t('home.gamesSubtitle')}
@@ -718,7 +856,7 @@ export function HomeView({
       <section id="how" className="scroll-mt-24 border-b border-line/60 py-9 lg:py-14">
         <div className="space-y-5">
           <SectionHeading
-            index="04"
+            index="05"
             eyebrow={t('section.how')}
             title={t('landing.howSubtitle')}
           />
@@ -767,7 +905,7 @@ export function HomeView({
         <section className="border-b border-line/60 py-9 lg:py-14">
           <div className="space-y-5">
             <SectionHeading
-              index="05"
+              index="06"
               eyebrow={t('landing.recapTag')}
               title={t('landing.recentEpisodes')}
               action={(
@@ -822,7 +960,7 @@ export function HomeView({
       <section className="border-b border-line/60 py-9 lg:py-12">
         <div className="space-y-5">
           <SectionHeading
-            index="06"
+            index="07"
             eyebrow={t('home.safetyEyebrow')}
             title={t('home.safetyTitle')}
             subtitle={t('home.safetyBody')}
