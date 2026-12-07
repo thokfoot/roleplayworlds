@@ -1,3 +1,4 @@
+
 name: Uptime Ping
 
 on:
@@ -9,6 +10,7 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     timeout-minutes: 2
+
     steps:
       - name: Check required secrets
         env:
@@ -27,33 +29,55 @@ jobs:
         env:
           APP_URL: ${{ secrets.APP_URL }}
         run: |
-          set +e
           URL="${APP_URL%/}/api/health"
+
+          set +e
           HTTP_CODE=$(curl -sS -o /tmp/body.txt -w "%{http_code}" --max-time 20 "$URL")
           CURL_EXIT=$?
-          echo "http_code=$HTTP_CODE" >> "$GITHUB_OUTPUT"
+          set -e
+
+          echo "http_code=${HTTP_CODE:-000}" >> "$GITHUB_OUTPUT"
+
           if [ "$CURL_EXIT" -ne 0 ]; then
             echo "curl failed with exit code $CURL_EXIT"
             echo "status=DOWN" >> "$GITHUB_OUTPUT"
             exit 1
           fi
+
           if [ "$HTTP_CODE" != "200" ]; then
             echo "Health check returned HTTP $HTTP_CODE"
             cat /tmp/body.txt
             echo "status=DOWN" >> "$GITHUB_OUTPUT"
             exit 1
           fi
+
+          echo "status=UP" >> "$GITHUB_OUTPUT"
           echo "UP (HTTP $HTTP_CODE)"
 
       - name: Alert on Telegram
-        if: failure()
+        if: always() && steps.ping.outcome != 'skipped'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           APP_URL: ${{ secrets.APP_URL }}
           HTTP_CODE: ${{ steps.ping.outputs.http_code }}
+          PING_OUTCOME: ${{ steps.ping.outcome }}
         run: |
-          curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+          set -e
+
+          if [ "$PING_OUTCOME" = "success" ]; then
+            MESSAGE="✅ Roleplay Worlds UP: health check passed (HTTP ${HTTP_CODE}). URL: ${APP_URL}"
+          else
+            MESSAGE="🚨 Roleplay Worlds DOWN: health check failed (HTTP ${HTTP_CODE:-n/a}). URL: ${APP_URL}"
+          fi
+
+          RESPONSE=$(curl -sS --max-time 15 -X POST \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
-            --data-urlencode "text=🚨 Roleplay Worlds DOWN: health check failed (HTTP ${HTTP_CODE:-n/a}). URL: ${APP_URL}" \
-            >/dev/null || true
+            --data-urlencode "text=${MESSAGE}")
+
+          echo "$RESPONSE" | jq '{ok, description, result: {message_id: .result.message_id, chat: {id: .result.chat.id}}}'
+
+          echo "$RESPONSE" | jq -e '.ok == true' >/dev/null
+
+          echo "Telegram API accepted the message."
