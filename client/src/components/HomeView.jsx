@@ -318,8 +318,6 @@ export function HomeView({
     [themes, worldFilter, worldQuery, worldLanguage]
   );
 
-  const visibleThemes = filteredThemes.slice(0, 3);
-
   const joinedCommunities = myCommunities.slice(0, 3);
   const recommendedCommunities = communities
     .filter((community) => community.membership_status !== 'active')
@@ -692,7 +690,7 @@ export function HomeView({
             </label>
           ) : null}
 
-          {visibleThemes.length === 0 ? (
+          {filteredThemes.length === 0 ? (
             <div className="rw-card-inset px-6 py-10 text-center text-sm text-slate-300">
               {isWorldFiltered ? t('worlds.noMatch') : t('worlds.empty')}
               {isWorldFiltered ? (
@@ -707,7 +705,7 @@ export function HomeView({
             </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {visibleThemes.map((themeItem) => (
+              {filteredThemes.map((themeItem) => (
                 <WorldCard key={themeItem.id} themeItem={themeItem} onOpenWorld={onOpenWorld} />
               ))}
             </div>
