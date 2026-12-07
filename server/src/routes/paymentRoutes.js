@@ -20,8 +20,10 @@ export function calculateSplit(grossInr) {
 
 export function createPaymentRoutes(db, { requireAuth, requireRole, broadcastToRoom }) {
   const router = express.Router();
-  // No payment provider is integrated; all payment modes must fail closed.
-  const paymentsDisabled = () => true;
+  // Sandbox mode enables the checkout flow for testing (no real money, no gateway).
+  // Real provider modes (razorpay/cashfree/stripe) stay fail-closed until a
+  // verified payment provider is integrated and approved.
+  const paymentsDisabled = () => config.paymentMode !== 'sandbox';
 
   router.post('/checkout', requireAuth, (req, res) => {
     if (paymentsDisabled()) {
@@ -156,12 +158,8 @@ export function createPaymentRoutes(db, { requireAuth, requireRole, broadcastToR
   });
 
   router.post('/payout-request', requireAuth, requireRole('master', 'admin'), (req, res) => {
-    if (paymentsDisabled()) {
-      return res.status(503).json({ error: 'Payments and payouts are disabled during closed beta.' });
-    }
-    return res.status(501).json({
-      error: 'Automated bank payouts require verified transfer confirmation; no creator ledger entries were marked paid_out.'
-    });
+    // Payouts are never automated: no verified bank transfer exists yet.
+    return res.status(503).json({ error: 'Payments and payouts are disabled during closed beta.' });
   });
 
   return router;

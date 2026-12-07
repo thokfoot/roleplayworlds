@@ -156,8 +156,9 @@ export function validateProductionConfig(cfg = config) {
   if (webauthnOrigins.some((origin) => !/^https:\/\//.test(String(origin)))) {
     errors.push('WEBAUTHN_ORIGINS must list HTTPS origins only in production.');
   }
-  if (cfg.paymentMode !== 'disabled') {
-    errors.push('PAYMENT_MODE must be disabled until a verified payment provider is configured.');
+  const allowedPaymentModes = new Set(['disabled', 'sandbox']);
+  if (!allowedPaymentModes.has(cfg.paymentMode)) {
+    errors.push('PAYMENT_MODE must be disabled or sandbox until a verified payment provider is configured.');
   }
   if (cfg.mediaUploadsEnabled && cfg.mediaScannerMode === 'local_heuristic') {
     errors.push('MEDIA_SCANNER_MODE must be a real provider when MEDIA_UPLOADS_ENABLED=true in production.');

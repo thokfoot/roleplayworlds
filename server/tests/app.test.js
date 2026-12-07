@@ -183,7 +183,7 @@ test('Production config validation rejects unsafe defaults and accepts safe valu
   });
   // Production now also requires a real WebAuthn RP ID (passkeys cannot work
   // against localhost in production), so the unsafe set has one more error.
-  assert.equal(unsafe.length, 7);
+  assert.equal(unsafe.length, 6);
   assert.ok(unsafe.some((error) => error.includes('WEBAUTHN_RP_ID')));
   const missingWebhook = validateProductionConfig({
     isProduction: true,
