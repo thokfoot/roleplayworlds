@@ -34,13 +34,13 @@ jobs:
           echo "http_code=$HTTP_CODE" >> "$GITHUB_OUTPUT"
           if [ "$CURL_EXIT" -ne 0 ]; then
             echo "curl failed with exit code $CURL_EXIT"
-            echo "DOWN" >> "$GITHUB_OUTPUT"
+            echo "status=DOWN" >> "$GITHUB_OUTPUT"
             exit 1
           fi
           if [ "$HTTP_CODE" != "200" ]; then
             echo "Health check returned HTTP $HTTP_CODE"
             cat /tmp/body.txt
-            echo "DOWN" >> "$GITHUB_OUTPUT"
+            echo "status=DOWN" >> "$GITHUB_OUTPUT"
             exit 1
           fi
           echo "UP (HTTP $HTTP_CODE)"
