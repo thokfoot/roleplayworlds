@@ -7,8 +7,21 @@ export function AvatarStudioModal({ character, themes = [], onClose, onApplied }
   const [themeId, setThemeId] = useState('');
   const [status, setStatus] = useState('idle');
   const [options, setOptions] = useState([]);
+  const [gallery, setGallery] = useState([]);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    apiFetch('/api/characters/avatar-options')
+      .then((res) => {
+        if (active) setGallery(res.avatars || []);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!character) return;
@@ -60,17 +73,17 @@ export function AvatarStudioModal({ character, themes = [], onClose, onApplied }
   }
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={`AI portrait for ${character.name}`}>
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={`Portrait for ${character.name}`}>
       <div className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-white/10 bg-[#0f0b1a] p-5 shadow-2xl sm:rounded-3xl sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="rw-eyebrow">
               <span className="rw-eyebrow-rule" aria-hidden="true" />
-              AI character portrait
+              Character portrait
             </p>
             <h2 className="rw-display mt-1.5 text-2xl text-ivory">Choose a face for {character.name}</h2>
             <p className="mt-2 text-xs leading-relaxed text-slate-300">
-              Portraits are generated inside the selected theme&apos;s visual world. Your real profile photo is never replaced.
+              Pick a ready-made portrait, or generate AI options. Your real profile photo is never replaced.
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[0.05] text-slate-300 hover:bg-white/10">
@@ -78,7 +91,47 @@ export function AvatarStudioModal({ character, themes = [], onClose, onApplied }
           </button>
         </div>
 
+        {error ? (
+          <p className="mt-3 rounded-xl border border-rose-400/25 bg-rose-500/[0.08] px-3 py-2 text-[11px] leading-relaxed text-rose-200">{error}</p>
+        ) : null}
+
         <div className="mt-4 space-y-3">
+          {gallery.length > 0 ? (
+            <div>
+              <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Ready-made images</p>
+              <div className="grid max-h-64 grid-cols-4 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-6">
+                {gallery.map((face) => {
+                  const selected = String(character.avatar_url || '').startsWith(face.url);
+                  return (
+                    <button
+                      key={face.url}
+                      type="button"
+                      onClick={() => apply(face.url)}
+                      disabled={status === 'applying' || selected}
+                      title={face.label}
+                      aria-label={`Use ${face.label} as the portrait`}
+                      aria-pressed={selected}
+                      className={`overflow-hidden rounded-xl border transition disabled:opacity-70 ${
+                        selected
+                          ? 'border-fuchsia-400/80 ring-2 ring-fuchsia-400/60'
+                          : 'border-white/10 hover:ring-2 hover:ring-fuchsia-400/50'
+                      }`}
+                    >
+                      <img src={face.url} alt={face.label} className="aspect-square w-full object-cover" />
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-[10px] leading-relaxed text-slate-400">Tap an image to use it as this character&apos;s portrait.</p>
+            </div>
+          ) : null}
+
+          <div className="flex items-center gap-3 pt-1">
+            <span className="h-px flex-1 bg-white/10" aria-hidden="true" />
+            <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Or generate one</span>
+            <span className="h-px flex-1 bg-white/10" aria-hidden="true" />
+          </div>
+
           <label className="block text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
             Theme / visual world
             <select
@@ -110,7 +163,7 @@ export function AvatarStudioModal({ character, themes = [], onClose, onApplied }
             className="rw-btn rw-btn-primary min-h-11 w-full text-xs disabled:opacity-60"
           >
             <Wand2 className={`h-4 w-4 ${status === 'loading' ? 'animate-pulse' : ''}`} aria-hidden="true" />
-            {status === 'loading' ? 'Generating portraits…' : options.length ? 'Generate 3 more options' : 'Generate 3 portrait options'}
+            {status === 'loading' ? 'Generating portraits…' : options.length ? 'Generate 3 more AI options' : 'Generate 3 AI portrait options'}
           </button>
 
           {status === 'loading' ? (
@@ -119,9 +172,6 @@ export function AvatarStudioModal({ character, themes = [], onClose, onApplied }
             </p>
           ) : null}
 
-          {error ? (
-            <p className="rounded-xl border border-rose-400/25 bg-rose-500/[0.08] px-3 py-2 text-[11px] leading-relaxed text-rose-200">{error}</p>
-          ) : null}
           {notice ? (
             <p className="rounded-xl border border-amber-400/25 bg-amber-500/[0.08] px-3 py-2 text-[11px] leading-relaxed text-amber-200">{notice}</p>
           ) : null}

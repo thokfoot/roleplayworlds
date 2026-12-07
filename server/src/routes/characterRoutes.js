@@ -1,7 +1,38 @@
 import express from 'express';
 
+// Ready-made portraits a player can pick for a character passport. Choosing a
+// face never depends on the image provider being reachable, so this list is
+// served straight from the curated art shipped in client/public/avatars.
+const READY_AVATARS = [
+  ['role-lead-stranger', 'Lead Stranger'],
+  ['role-confidant', 'Confidant'],
+  ['role-co-passenger', 'Co-Passenger'],
+  ['role-mystery-stranger', 'Mystery Stranger'],
+  ['role-secret-admirer', 'Secret Admirer'],
+  ['role-ex-flame', 'Ex-Flame'],
+  ['role-corporate-boss', 'Corporate Boss'],
+  ['role-journalist', 'Journalist'],
+  ['role-artist', 'Artist'],
+  ['role-barista', 'Barista'],
+  ['role-chaiwala', 'Chaiwala'],
+  ['role-cab-driver', 'Cab Driver'],
+  ['role-cab-corider', 'Co-Rider'],
+  ['role-night-guard', 'Night Guard'],
+  ['role-tte-officer', 'TTE Officer'],
+  ['role-bride-bestie', "Bride's Bestie"],
+  ['role-dulha-bhai', 'Dulha Bhai'],
+  ['role-runaway-bride', 'Runaway Bride'],
+  ['role-troublemaker', 'Troublemaker'],
+  ['role-wildcard-guest', 'Wildcard Guest'],
+  ['char-vikram', 'Vikram'],
+  ['char-inspector-dev', 'Inspector Dev'],
+  ['discussion-guest', 'Guest']
+].map(([slug, label]) => ({ url: `/avatars/${slug}.jpg`, label }));
+
 export function createCharacterRoutes(db, { requireAuth }) {
   const router = express.Router();
+
+  router.get('/avatar-options', requireAuth, (req, res) => res.json({ avatars: READY_AVATARS }));
 
   router.get('/', requireAuth, (req, res) => {
     const rows = db.prepare('SELECT * FROM characters WHERE user_id = ? ORDER BY id ASC').all(req.user.id);

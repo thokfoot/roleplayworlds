@@ -9,6 +9,7 @@ import {
 } from './admin/SafetyModerationViews';
 import { RoomsManagementView } from './admin/RoomsManagementView';
 import { SpecialAccessPassManager } from './admin/SpecialAccessPassManager';
+import { UsageAnalyticsView } from './admin/UsageAnalyticsView';
 import { AuditLogsSection, FinancesSection } from './admin/FinanceAuditViews';
 import {
   PlatformAnalyticsSection, PlatformCategoriesSection, PlatformCommunitiesSection,
@@ -413,6 +414,10 @@ export function AdminPanel() {
 
           {section === 'platform_sessions' && (
             <PlatformSessionsSection sessions={platformSessions} />
+          )}
+
+          {section === 'platform_usage' && (
+            <UsageAnalyticsView />
           )}
 
           {section === 'platform_analytics' && (

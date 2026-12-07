@@ -97,14 +97,14 @@ export function CheckoutModal({ checkoutInfo, characters, onClose, onSuccess }) 
             <div className="space-y-3">
               <div>
                 <label htmlFor="checkout-character-name" className="mb-1 block text-xs font-medium text-slate-300">
-                  Your Name in this Story
+                  {t('room.yourNameInStory')}
                 </label>
                 <input
                   id="checkout-character-name"
                   value={customCharName}
                   onChange={(e) => setCustomCharName(e.target.value)}
                   maxLength={40}
-                  placeholder="Enter roleplay name..."
+                  placeholder={t('room.roleplayNameExample')}
                   className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2 text-sm text-white"
                 />
               </div>

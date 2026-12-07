@@ -465,7 +465,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       if (primaryGenre === 'discussion') {
         // Discussion has no casting: one host plus open guest seats.
         for (let seat = 2; seat <= capacity; seat += 1) {
-          insertSeat.run(roomId, seat, `Guest ${seat}`, `Guest ${seat}`, '/avatars/discussion-guest.svg', 'any', 'empty', null, null, '', '', null);
+          insertSeat.run(roomId, seat, `Guest ${seat}`, `Guest ${seat}`, '/avatars/discussion-guest.jpg', 'any', 'empty', null, null, '', '', null);
         }
       } else {
         resolvedRoles.forEach(({ name: roleName, title: roleTitle, avatar: rawAvatar, gender: roleGender }, idx) => {

@@ -1,5 +1,5 @@
 import {
-  BarChart3, BookOpen, Camera, ClipboardList, DoorOpen, FileWarning, Flag,
+  Activity, BarChart3, BookOpen, Camera, ClipboardList, DoorOpen, FileWarning, Flag,
   Image, KeyRound, Radio, Receipt, Scale, ShieldAlert, ShieldCheck, Tags, Ticket, ToggleLeft, Users
 } from 'lucide-react';
 
@@ -42,6 +42,7 @@ export const ADMIN_NAV_GROUPS = [
       { id: 'platform_categories', label: 'Categories', icon: Tags },
       { id: 'platform_flags', label: 'Feature Flags', icon: ToggleLeft },
       { id: 'platform_sessions', label: 'Community Sessions', icon: Radio },
+      { id: 'platform_usage', label: 'Traffic & Usage', icon: Activity },
       { id: 'platform_analytics', label: 'Analytics', icon: BarChart3 }
     ]
   },

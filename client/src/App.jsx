@@ -691,7 +691,7 @@ export default function App() {
                       className="rw-btn rw-btn-quiet min-h-9 justify-center px-3 text-[11px]"
                     >
                       <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                      Generate AI portrait
+                      Choose image
                     </button>
                     <p className="line-clamp-4 text-xs leading-relaxed text-slate-300">
                       {c.bio || t('chars.noBio')}

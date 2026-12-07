@@ -15,3 +15,7 @@ process.env.TELEGRAM_WEBHOOK_SECRET = '';
 process.env.RESEND_API_KEY = '';
 process.env.OTP_EMAIL_FROM = '';
 process.env.EMAIL_CODE_RESEND_COOLDOWN_SECONDS = '0';
+// Tests must never reach a real text provider: a developer .env can enable one,
+// and AI calls would make the suite slow, flaky and quota-hungry.
+process.env.AI_CHAT_PROVIDER = 'off';
+process.env.AI_CHAT_API_KEY = '';
