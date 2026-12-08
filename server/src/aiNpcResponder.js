@@ -375,10 +375,14 @@ export function scheduleAiNpcReply({
         ? roleTitle
         : charName;
 
+      // The entrance line is a prompt for the Master, not a story beat, so it
+      // is kept out of the main feed (is_hidden) and surfaced as a nudge popup
+      // instead of being appended to the story messages.
+      const isHidden = mode === 'intro' ? 1 : 0;
       const info = db.prepare(`
-        INSERT INTO room_messages (room_id, sender_user_id, sender_character_id, sender_type, character_name_snapshot, character_avatar_snapshot, role_name_snapshot, masked_content, original_content)
-        VALUES (?, NULL, NULL, 'ai_npc', ?, ?, ?, ?, ?)
-      `).run(numericRoomId, speakerName, charAvatar, roleTitle, finalText, finalText);
+        INSERT INTO room_messages (room_id, sender_user_id, sender_character_id, sender_type, character_name_snapshot, character_avatar_snapshot, role_name_snapshot, masked_content, original_content, is_hidden)
+        VALUES (?, NULL, NULL, 'ai_npc', ?, ?, ?, ?, ?, ?)
+      `).run(numericRoomId, speakerName, charAvatar, roleTitle, finalText, finalText, isHidden);
 
       // The first AI line starts the story just like a human cast line: from
       // here on the Master can no longer switch the story or the chat mode.
@@ -407,7 +411,18 @@ export function scheduleAiNpcReply({
         seat_number: freshSeat.seat_number,
         is_typing: false
       });
-      broadcastToRoom(numericRoomId, 'new_message', publicMsg);
+      if (mode === 'intro') {
+        broadcastToRoom(numericRoomId, 'ai_nudge', {
+          roomId: numericRoomId,
+          seat_number: freshSeat.seat_number,
+          character_name: speakerName,
+          role_name: roleTitle,
+          role_avatar: charAvatar,
+          text: finalText
+        });
+      } else {
+        broadcastToRoom(numericRoomId, 'new_message', publicMsg);
+      }
     } catch {
       // Ignore if DB closed during shutdown/tests
     }

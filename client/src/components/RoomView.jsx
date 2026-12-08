@@ -1522,7 +1522,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             >
               <BellRing className="h-3.5 w-3.5 shrink-0 text-fuchsia-300" />
               <span className="min-w-0 flex-1">
-                {t('room.aiNudge', { name: aiNudge.character_name || aiNudge.role_name || t('room.castLabel') })}
+                {aiNudge.text ? aiNudge.text : t('room.aiNudge', { name: aiNudge.character_name || aiNudge.role_name || t('room.castLabel') })}
               </span>
             </button>
             <button

@@ -2307,10 +2307,14 @@ test('AI NPC characters display * label, emit typing indicator, and reply with h
     assert.ok(events.some((e) => e.eventType === 'ai_typing' && e.payload?.is_typing === false));
 
     const roomAfterIntro = await api(baseUrl, '/api/rooms/2', { token: kabirToken });
+    // The entrance line is a prompt, not a story beat: it is kept out of the
+    // main feed (is_hidden) and surfaced as an ai_nudge popup instead.
     const aiIntroMsgs = roomAfterIntro.data.messages.filter((m) => m.sender_type === 'ai_npc');
-    assert.equal(aiIntroMsgs.length, 1);
-    assert.equal(aiIntroMsgs[0].character_name_snapshot, seat3Role);
-    assert.equal(aiIntroMsgs[0].role_name_snapshot, seat3Role);
+    assert.equal(aiIntroMsgs.length, 0);
+    assert.ok(events.some((e) => e.eventType === 'ai_nudge' && e.payload?.text));
+    const hiddenIntro = db.prepare("SELECT character_name_snapshot, role_name_snapshot FROM room_messages WHERE room_id = 2 AND sender_type = 'ai_npc' AND is_hidden = 1").get();
+    assert.equal(hiddenIntro?.character_name_snapshot, seat3Role);
+    assert.equal(hiddenIntro?.role_name_snapshot, seat3Role);
 
     // 2. End Room 2, launch custom-named Room with master_character_name "Neha", and join as user "Arjun"
     await api(baseUrl, '/api/rooms/2/end', { method: 'POST', token: kabirToken, body: {} });
@@ -2348,15 +2352,16 @@ test('AI NPC characters display * label, emit typing indicator, and reply with h
     assert.equal(sendRes.status, 201);
 
     const rightAfterSend = await api(baseUrl, `/api/rooms/${customRoom.data.room.id}`, { token: kabirToken });
-    assert.equal(rightAfterSend.data.messages.filter((m) => m.sender_type === 'ai_npc').length, 1);
+    // The entrance line is hidden from the main feed; only the reply (below) is visible.
+    assert.equal(rightAfterSend.data.messages.filter((m) => m.sender_type === 'ai_npc').length, 0);
 
     await new Promise((r) => setTimeout(r, 260));
     assert.ok(events.some((e) => e.eventType === 'ai_typing' && e.payload?.is_typing === true));
     const roomAfterReply = await api(baseUrl, `/api/rooms/${customRoom.data.room.id}`, { token: kabirToken });
     const aiReplies = roomAfterReply.data.messages.filter((m) => m.sender_type === 'ai_npc');
-    assert.equal(aiReplies.length, 2);
-    assert.equal(aiReplies[1].character_name_snapshot, 'Sumit');
-    assert.notEqual(aiReplies[1].content, aiReplies[0].content);
+    // Only the reply is visible; the entrance line is hidden from the feed.
+    assert.equal(aiReplies.length, 1);
+    assert.equal(aiReplies[0].character_name_snapshot, 'Sumit');
   } finally {
     clearAiTimersForRoom(2);
     clearAiTimersForRoom(3);
