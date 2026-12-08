@@ -478,17 +478,6 @@ export function HomeView({
       {/* ── 01 Worlds ────────────────────────────────────────── */}
       <section id="story-worlds" className="scroll-mt-24 border-b border-line/60 py-9 lg:py-14">
         <div className="space-y-5">
-          <SectionHeading
-            index="01"
-            eyebrow={t('worlds.eyebrow')}
-            title={t('worlds.homeTitle')}
-            action={(
-              <button type="button" onClick={onExploreAll} className="rw-btn rw-btn-quiet min-h-10 px-4 text-xs">
-                {t('worlds.viewAllShort')}
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            )}
-          />
 
           <label className="relative block">
             <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
