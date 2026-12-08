@@ -316,6 +316,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    max-width: 900px;
+    margin: 0 auto;
     padding: 0 2px 8px;
   }
 
@@ -368,12 +370,16 @@
     transition: width 0.35s ease;
   }
 
+  /* The stacks sit against the pages and grow outwards, so the gap between a
+     page edge and its stack never changes with the page count. */
   .rw-book-stack-left {
-    left: 0;
+    left: 14px;
+    transform: translateX(-100%);
   }
 
   .rw-book-stack-right {
-    right: 0;
+    right: 14px;
+    transform: translateX(100%);
   }
 
   .rw-book-pages {
@@ -454,11 +460,11 @@
 
   .rw-book-page-title {
     position: absolute;
-    left: 20px;
-    right: 20px;
+    left: 18px;
+    right: 18px;
     bottom: 22px;
     z-index: 4;
-    font-size: 13px;
+    font-size: clamp(13px, 1.5vw, 18px);
     font-weight: 600;
     line-height: 1.25;
     color: #fdf7ec;
@@ -469,11 +475,13 @@
     overflow: hidden;
   }
 
+  /* The folio lives in the paper margin under the front page, never over it. */
   .rw-book-folio {
     position: absolute;
-    bottom: 1px;
+    bottom: 2px;
     z-index: 4;
-    font-size: 9px;
+    font-size: clamp(8px, 0.8vw, 9px);
+    line-height: 1;
     font-weight: 700;
     letter-spacing: 0.22em;
     color: rgba(253, 247, 236, 0.45);
@@ -667,21 +675,13 @@
     }
   }
 
-  .rw-book-page-solo .rw-book-page-frame {
-    inset: 10px;
-  }
-
   .rw-book-page-solo .rw-book-page-title {
-    left: 22px;
-    right: 22px;
-    bottom: 30px;
-    font-size: clamp(14px, 2.2vw, 22px);
+    bottom: 22px;
+    font-size: clamp(15px, 2vw, 24px);
   }
 
   .rw-book-page-solo .rw-book-folio {
-    right: 20px;
-    bottom: 4px;
-    font-size: 10px;
+    right: 18px;
   }
 
   /* The chosen story's details sit under the book once its spread has settled. */
@@ -690,7 +690,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    margin-top: 10px;
+    max-width: 900px;
+    margin: 10px auto 0;
     padding: 10px 12px;
     border-radius: 0.75rem;
     border: 1px solid rgba(255, 255, 255, 0.12);
@@ -710,7 +711,7 @@
   }
 
   .rw-book-hint {
-    margin: 8px 0 0;
+    margin: 10px 0 0;
     text-align: center;
     font-size: 10px;
     font-weight: 700;

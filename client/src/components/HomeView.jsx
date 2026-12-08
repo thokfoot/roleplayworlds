@@ -332,7 +332,7 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose }
             aria-label={t('worlds.prevAria')}
             disabled={page === 0 || Boolean(turn)}
             onClick={() => go(page - 1)}
-            className="rw-btn rw-btn-quiet h-8 w-8 p-0 disabled:opacity-30"
+            className="rw-btn rw-btn-quiet h-9 w-9 min-h-0 p-0 disabled:opacity-30"
           >
             <ArrowRight className="h-3.5 w-3.5 rotate-180" aria-hidden="true" />
           </button>
@@ -341,7 +341,7 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose }
             aria-label={t('worlds.nextAria')}
             disabled={page === total - 1 || Boolean(turn)}
             onClick={() => go(page + 1)}
-            className="rw-btn rw-btn-quiet h-8 w-8 p-0 disabled:opacity-30"
+            className="rw-btn rw-btn-quiet h-9 w-9 min-h-0 p-0 disabled:opacity-30"
           >
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
