@@ -285,7 +285,6 @@ export function HomeView({
   const [allRoomGenres, setAllRoomGenres] = useState(false);
   const [allWorldGenres, setAllWorldGenres] = useState(false);
   const [storyPageIndex, setStoryPageIndex] = useState(null);
-  useEffect(() => { if (storyPageIndex !== null && (storyPageIndex < 0 || storyPageIndex >= filteredThemes.length)) setStoryPageIndex(null); }, [filteredThemes, storyPageIndex]);
 
   const heroSlides = useMemo(() => {
     const arts = themes.map((th) => th.slug).filter(Boolean).slice(0, 3).map(getWorldArtUrl);
@@ -319,6 +318,8 @@ export function HomeView({
       .filter((theme) => worldFilter === 'All' || genreLabel(theme.genre || 'general') === worldFilter),
     [themes, worldFilter, worldQuery, worldLanguage]
   );
+
+  useEffect(() => { if (storyPageIndex !== null && (storyPageIndex < 0 || storyPageIndex >= filteredThemes.length)) setStoryPageIndex(null); }, [filteredThemes, storyPageIndex]);
 
   const joinedCommunities = myCommunities.slice(0, 3);
   const recommendedCommunities = communities
