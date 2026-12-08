@@ -145,7 +145,7 @@ export function ChipRow({ children, className = '' }) {
     <div className="relative">
       <div
         ref={ref}
-        className={`rw-mask-fade no-scrollbar -mr-4 flex items-center gap-2 overflow-x-auto pb-1 pr-4 ${className}`}
+        className={`rw-mask-fade no-scrollbar -mr-4 flex items-center gap-2 overflow-x-auto pb-1 pr-4 sm:-mr-6 sm:pr-6 lg:-mr-8 lg:pr-8 ${className}`}
       >
         {children}
       </div>

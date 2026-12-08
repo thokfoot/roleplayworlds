@@ -237,7 +237,7 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
 
   return (
     <header className="sticky top-0 z-40 hidden border-b border-white/[0.07] bg-[#08060d]/80 backdrop-blur-2xl lg:block">
-      <div className="mx-auto flex h-16 w-full max-w-[1280px] items-center gap-5 px-6">
+      <div className="mx-auto flex h-16 w-full max-w-[1280px] items-center gap-5 px-4 sm:px-6 lg:px-8">
         <Brand onClick={() => onNavigate('lobby')} />
 
         <nav aria-label={t('nav.home')} className="flex items-center gap-0.5">

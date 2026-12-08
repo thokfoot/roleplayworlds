@@ -117,7 +117,7 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
   }[latestRequest.status] : null;
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-5xl">
       <PageHeader
         eyebrow={t('profilePage.eyebrow')}
         title={t('profilePage.title')}

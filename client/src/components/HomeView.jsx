@@ -355,7 +355,7 @@ export function HomeView({
   };
 
   return (
-    <div className="min-w-0">
+    <div className="mx-auto w-full min-w-0 max-w-6xl">
       {/* ── Hero · phone ─────────────────────────────────────── */}
       <section className="lg:hidden">
         <div className="relative overflow-hidden rounded-[1.6rem] border border-white/[0.1] shadow-[0_30px_80px_-52px_rgba(0,0,0,0.95)]">
@@ -511,7 +511,7 @@ export function HomeView({
               <select
                 value={worldLanguage}
                 onChange={(e) => setWorldLanguage(e.target.value)}
-                className="rw-field h-10 min-w-0 rounded-full px-3 text-[13px] font-semibold normal-case tracking-normal text-ivory"
+                className="rw-field h-10 w-auto min-w-0 shrink-0 rounded-full px-3 text-[13px] font-semibold normal-case tracking-normal text-ivory"
               >
                 <option value={ALL_LANGUAGES}>{t('rooms.languageAll')}</option>
                 {worldLanguages.map((code) => (
@@ -539,7 +539,7 @@ export function HomeView({
               {storyPageIndex === null ? (
                 <div className="p-4 sm:p-6">
                   <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">{bookText(appLanguage, 'index')}</p>
-                  <ul className="space-y-0.5">
+                  <ul className="grid gap-x-6 gap-y-0.5 lg:grid-cols-2">
                     {filteredThemes.map((themeItem, idx) => (
                       <li key={themeItem.id}>
                         <button

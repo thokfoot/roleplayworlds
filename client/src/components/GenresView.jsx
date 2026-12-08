@@ -178,7 +178,7 @@ export function GenresView({ themes = [], rooms = [], onOpenWorld, onOpenStudio,
               <select
                 value={language}
                 onChange={(event) => setLanguage(event.target.value)}
-                className="rw-field h-11 rounded-full px-3 text-[13px] font-semibold normal-case tracking-normal text-ivory"
+                className="rw-field h-11 w-auto shrink-0 rounded-full px-3 text-[13px] font-semibold normal-case tracking-normal text-ivory"
               >
                 <option value={ALL_LANGUAGES}>{t('rooms.languageAll')}</option>
                 {languages.map((code) => (
