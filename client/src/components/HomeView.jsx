@@ -561,24 +561,24 @@ export function HomeView({
             <button
               type="button"
               onClick={goLive}
-              className="rw-btn rw-glow mt-5 h-14 w-full bg-gradient-to-r from-fuchsia-500 via-fuchsia-600 to-indigo-600 text-[16px] font-semibold shadow-[0_20px_50px_-16px_rgba(217,70,239,0.9)]"
+              className="rw-btn rw-btn-primary mt-5 h-[52px] w-full text-[15px]"
             >
-              <Play className="h-[18px] w-[18px]" aria-hidden="true" />
+              <Play className="h-4 w-4" aria-hidden="true" />
               {t('hero.exploreLiveRooms')}
             </button>
+            <p className="mt-2.5 flex items-center justify-center gap-1.5 text-[11.5px] font-medium text-slate-300/85">
+              <Clock className="h-3.5 w-3.5 text-ember" aria-hidden="true" />
+              {t('hero.freePreview')}
+            </p>
             <button
               type="button"
               onClick={onExploreAll}
-              className="mt-2 flex h-[52px] w-full items-center justify-center gap-2 rounded-full border border-white/25 bg-white/[0.06] text-[15px] font-semibold text-ivory backdrop-blur-md active:scale-[0.99]"
+              className="mx-auto mt-2 flex h-9 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-fuchsia-100/80 transition hover:text-white active:text-white"
             >
-              <Compass className="h-[18px] w-[18px] text-fuchsia-200" aria-hidden="true" />
+              <Compass className="h-4 w-4 text-fuchsia-300/80" aria-hidden="true" />
               {t('hero.exploreWorlds')}
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
-
-            <span className="mx-auto mt-3.5 inline-flex w-fit items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-[11.5px] font-semibold text-slate-100 backdrop-blur-md">
-              <Clock className="h-3.5 w-3.5 text-ember" aria-hidden="true" />
-              {t('hero.freePreview')}
-            </span>
 
             {heroSlides.length > 1 ? (
               <div className="mt-4 flex items-center justify-center gap-1.5">
@@ -634,10 +634,10 @@ export function HomeView({
               </button>
             </div>
 
-            <span className="mt-5 inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-[12px] font-semibold text-slate-200">
+            <p className="mt-4 flex items-center gap-2 text-[12px] font-medium text-slate-300/85">
               <Clock className="h-3.5 w-3.5 text-ember" aria-hidden="true" />
               {t('hero.freePreview')}
-            </span>
+            </p>
           </div>
 
           <div className="relative">
