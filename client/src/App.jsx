@@ -44,6 +44,7 @@ export default function App() {
   // lobby | flow | explore | communities | community | games | myspace | profile |
   // characters | studio | safety | admin | notifications | referrals | theme-detail
   const [nav, setNav] = useState(() => sessionStorage.getItem('rw_nav') || 'lobby');
+  const [homeNonce, setHomeNonce] = useState(0);
   const [selectedThemeIdRoute, setSelectedThemeIdRoute] = useState(() => {
     const saved = sessionStorage.getItem('rw_themeRoute');
     return saved ? saved : null;
@@ -488,7 +489,7 @@ export default function App() {
     <div className={`min-h-screen overflow-x-clip text-ivory ${mobileBottomNavVisible ? 'pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-0' : 'pb-0'}`}>
       <DesktopTopNav
         nav={nav}
-        onNavigate={(id) => { setActiveRoomId(null); setNav(id); }}
+        onNavigate={(id) => { setActiveRoomId(null); setNav(id); if (id === 'lobby') setHomeNonce((n) => n + 1); }}
         onGoLive={() => { setActiveRoomId(null); setNav('rooms'); }}
         currentUser={currentUser}
         rooms={rooms}
@@ -501,7 +502,7 @@ export default function App() {
       <div>
         <MobileTopBar
           currentUser={currentUser}
-          onNavigate={(id) => { setActiveRoomId(null); setNav(id); }}
+          onNavigate={(id) => { setActiveRoomId(null); setNav(id); if (id === 'lobby') setHomeNonce((n) => n + 1); }}
           onOpenAuth={() => setAuthOpen(true)}
         />
 
@@ -556,6 +557,7 @@ export default function App() {
               setNav('safety');
             }}
             onOpenHowItWorks={() => { setActiveRoomId(null); setNav('flow'); }}
+            homeNonce={homeNonce}
           />
         ) : nav === 'genres' ? (
           <GenresView

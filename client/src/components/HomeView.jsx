@@ -473,7 +473,8 @@ export function HomeView({
   onOpenWorld,
   onOpenSafety,
   onOpenLegal = () => {},
-  onOpenHowItWorks
+  onOpenHowItWorks,
+  homeNonce = 0
 }) {
   const { t, appLanguage } = useI18n();
   const [worldQuery] = useState('');
@@ -483,6 +484,7 @@ export function HomeView({
   const [allWorldGenres, setAllWorldGenres] = useState(false);
   const [storyPageIndex, setStoryPageIndex] = useState(null);
   const [pendingStorySlug, setPendingStorySlug] = useState(() => sessionStorage.getItem('rw_storySlug'));
+  const prevHomeNonceRef = useRef(homeNonce);
 
   const indexCardRef = useRef(null);
 
@@ -541,6 +543,16 @@ export function HomeView({
       setPendingStorySlug(null);
     }
   }, [pendingStorySlug, storyPageIndex, filteredThemes]);
+
+  // Clicking the brand/icon on the top bar resets the home page (closes any
+  // open story book) even when already on home.
+  useEffect(() => {
+    if (homeNonce === prevHomeNonceRef.current) return;
+    prevHomeNonceRef.current = homeNonce;
+    setStoryPageIndex(null);
+    setPendingStorySlug(null);
+    sessionStorage.removeItem('rw_storySlug');
+  }, [homeNonce]);
 
   // Stories with a room on air get a green dot in the index.
   const liveSlugs = useMemo(
