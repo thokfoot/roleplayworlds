@@ -382,6 +382,7 @@
     perspective: 2200px;
     overflow: hidden;
     border-radius: 4px;
+    touch-action: pan-y;
     background: #0b0714;
     box-shadow:
       0 22px 40px -26px rgba(0, 0, 0, 0.95),
@@ -564,6 +565,11 @@
     -webkit-backface-visibility: hidden;
   }
 
+  .rw-book-leaf-face > .rw-book-page,
+  .rw-book-solo > .rw-book-page {
+    height: 100%;
+  }
+
   .rw-book-leaf-back {
     transform: rotateY(180deg);
   }
@@ -579,15 +585,15 @@
       rgba(0, 0, 0, 0.05) 55%,
       rgba(255, 255, 255, 0.07)
     );
-    animation: rw-book-shade 0.64s ease-in both;
+    animation: rw-book-shade 1s ease-in both;
   }
 
   .rw-book-leaf-next {
-    animation: rw-book-fold 0.64s cubic-bezier(0.5, 0.02, 0.3, 1) both;
+    animation: rw-book-fold 1s cubic-bezier(0.45, 0.05, 0.25, 1) both;
   }
 
   .rw-book-leaf-prev {
-    animation: rw-book-unfold 0.64s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+    animation: rw-book-unfold 1s cubic-bezier(0.3, 0.7, 0.4, 1) both;
   }
 
   @keyframes rw-book-fold {
@@ -618,6 +624,64 @@
     100% {
       opacity: 0.25;
     }
+  }
+
+  /* The chosen page opens out of its half of the spread to the whole book. */
+  .rw-book-solo {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 8;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 4px;
+    touch-action: pan-y;
+    cursor: pointer;
+    animation: rw-book-solo-in 0.9s cubic-bezier(0.22, 0.8, 0.24, 1) both;
+  }
+
+  .rw-book-solo-out {
+    animation: rw-book-solo-out 0.52s cubic-bezier(0.4, 0, 0.6, 1) both;
+  }
+
+  @keyframes rw-book-solo-in {
+    0% {
+      width: 50%;
+      opacity: 0.9;
+    }
+    100% {
+      width: 100%;
+      opacity: 1;
+    }
+  }
+
+  @keyframes rw-book-solo-out {
+    0% {
+      width: 100%;
+      opacity: 1;
+    }
+    100% {
+      width: 50%;
+      opacity: 0.65;
+    }
+  }
+
+  .rw-book-page-solo .rw-book-page-frame {
+    inset: 10px;
+  }
+
+  .rw-book-page-solo .rw-book-page-title {
+    left: 22px;
+    right: 22px;
+    bottom: 30px;
+    font-size: clamp(14px, 2.2vw, 22px);
+  }
+
+  .rw-book-page-solo .rw-book-folio {
+    right: 20px;
+    bottom: 4px;
+    font-size: 10px;
   }
 
   /* The chosen story's details sit under the book once its spread has settled. */

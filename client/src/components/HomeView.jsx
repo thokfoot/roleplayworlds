@@ -51,9 +51,12 @@ function CategoryChips({ categories, active, onSelect, expanded, onToggle, allLa
 // the last spread, so its page also shows how often that story has run and how
 // many versions of it exist.
 const COVERS_PER_LEAF = 2;
-const STORY_FLIP_MS = 220;
-const STORY_TURN_MS = 640;
+const STORY_FLIP_MS = 300;
+const STORY_TURN_MS = 1000;
 const STORY_SETTLE_MS = 60;
+const STORY_SOLO_MS = 900;
+const STORY_SOLO_OUT_MS = 520;
+const SWIPE_MIN_PX = 42;
 
 // The book opens under the sticky header instead of somewhere off screen.
 function scrollPastChrome(element) {
@@ -86,7 +89,13 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose }
   const total = leaves.length;
   const [page, setPage] = useState(0);
   const [turn, setTurn] = useState(null);
+  // The chosen page opens out of its half of the spread to the whole book, and
+  // a swipe folds it back into the two-page spread.
+  const [solo, setSolo] = useState(false);
+  const [soloClosing, setSoloClosing] = useState(false);
+  const [soloDismissed, setSoloDismissed] = useState(false);
   const timers = useRef([]);
+  const gesture = useRef(null);
   const riffleRef = useRef(total > 1);
 
   const later = (fn, ms) => {
@@ -155,9 +164,21 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose }
     };
   }, [total]);
 
+  // The chosen page settles into the whole book once its spread is still.
+  useEffect(() => {
+    if (turn || solo || soloDismissed || page !== total - 1) return undefined;
+    const timer = setTimeout(() => setSolo(true), 240);
+    return () => clearTimeout(timer);
+  }, [page, total, turn, solo, soloDismissed]);
+
   const go = (next) => {
     if (turn || next < 0 || next >= total || next === page) return;
     riffleRef.current = false;
+    if (solo) {
+      setSolo(false);
+      setSoloClosing(false);
+    }
+    setSoloDismissed(false);
     clearTimers();
     setTurn({ dir: next > page ? 'next' : 'prev', from: page, to: next, ms: STORY_TURN_MS });
     later(() => {
@@ -185,10 +206,59 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose }
       finishRiffle();
       return;
     }
-    if (turn) return;
+    if (turn || solo) return;
     if (page < total - 1) go(page + 1);
     else enter();
   };
+
+  // Folding the chosen page back into the two-page spread.
+  const collapseSolo = () => {
+    if (!solo || soloClosing) return;
+    setSoloClosing(true);
+    setSoloDismissed(true);
+    later(() => {
+      setSolo(false);
+      setSoloClosing(false);
+    }, STORY_SOLO_OUT_MS);
+  };
+
+  const swipe = (direction) => {
+    if (solo) {
+      collapseSolo();
+      return;
+    }
+    if (direction > 0) {
+      if (page < total - 1) go(page + 1);
+    } else if (page > 0) {
+      go(page - 1);
+    }
+  };
+
+  // A page turns on a swipe; a tap keeps its old meaning.
+  const gestureProps = (onTap) => ({
+    onPointerDown: (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      gesture.current = { x: event.clientX, y: event.clientY, at: Date.now() };
+      try {
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+      } catch {
+        // Synthetic pointers have no active capture target.
+      }
+    },
+    onPointerUp: (event) => {
+      const start = gesture.current;
+      gesture.current = null;
+      if (!start) return;
+      const dx = event.clientX - start.x;
+      const dy = event.clientY - start.y;
+      if (Math.abs(dx) >= SWIPE_MIN_PX && Math.abs(dx) > Math.abs(dy)) {
+        swipe(dx < 0 ? 1 : -1);
+        return;
+      }
+      if (Math.abs(dx) < 14 && Math.abs(dy) < 14 && Date.now() - start.at < 800) onTap();
+    },
+    onPointerCancel: () => { gesture.current = null; }
+  });
 
   // A spread is the left page (the back of the previous leaf) and the right
   // page (the front of this leaf). A last leaf with a single story keeps its
@@ -294,7 +364,7 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose }
             role="button"
             tabIndex={0}
             aria-label={page < total - 1 ? bookText(appLanguage, 'turn') : (liveRoom ? t('rooms.previewBtn') : t('worlds.exploreStory'))}
-            onClick={advance}
+            {...gestureProps(advance)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); advance(); }
               if (e.key === 'ArrowRight') { e.preventDefault(); go(page + 1); }
@@ -320,6 +390,23 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose }
                 {turningBack ? renderPage(turningBack, 'left') : null}
                 <span className="rw-book-leaf-shade" style={{ animationDuration: `${turn.ms}ms` }} />
               </div>
+            </div>
+          ) : null}
+
+          {solo ? (
+            <div
+              role="button"
+              tabIndex={0}
+              aria-label={liveRoom ? t('rooms.previewBtn') : t('worlds.exploreStory')}
+              className={`rw-book-solo${soloClosing ? ' rw-book-solo-out' : ''}`}
+              style={{ animationDuration: `${soloClosing ? STORY_SOLO_OUT_MS : STORY_SOLO_MS}ms` }}
+              {...gestureProps(enter)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enter(); }
+                if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); collapseSolo(); }
+              }}
+            >
+              {renderPage(spreadAt(page).right, 'solo')}
             </div>
           ) : null}
 
