@@ -250,8 +250,6 @@
   "menu.notifications": "Benachrichtigungen",
   "menu.referrals": "Empfehlungen",
   "menu.safety": "Sicherheit und Warnungen",
-  "menu.chatLanguage": "Chat Translation Language",
-  "menu.chatLangDemo": "Chat translation is not active yet (demo/pending). Original messages are shown.",
   "menu.signOut": "Abmelden",
   "menu.account": "{role}-Konto",
   "hero.badge": "Vom Schöpfer geleitet • 6-köpfige Besetzung • Nicht explizite Fiktion",
@@ -1252,5 +1250,17 @@
   "profilePage.errType": "Nur PNG-, JPEG- oder WebP-Bilder sind erlaubt.",
   "profilePage.errSize": "Das Bild darf höchstens 2 MB groß sein.",
   "profilePage.errSelect": "Wähle zuerst ein Bild.",
-  "profilePage.submittedToast": "Zur Admin-Freigabe gesendet."
+  "profilePage.submittedToast": "Zur Admin-Freigabe gesendet.",
+  "chars.eyebrow": "Besetzung",
+  "chars.aiPortraitBadge": "KI-Porträt",
+  "chars.chooseImageBtn": "Bild wählen",
+  "chars.newPassport": "Neuer Steckbrief",
+  "chars.nameLabel": "Name",
+  "chars.personalityLabel": "Persönlichkeit",
+  "chars.backstoryLabel": "Vorgeschichte",
+  "studio.eyebrow": "Ersteller",
+  "safety.eyebrow": "Vertrauen & Sicherheit",
+  "safety.subtitle": "Wie Meldungen, Moderation und Einsprüche funktionieren.",
+  "notif.eyebrow": "Posteingang",
+  "ref.eyebrow": "Einladung"
 }

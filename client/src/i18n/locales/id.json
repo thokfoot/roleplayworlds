@@ -250,8 +250,6 @@
   "menu.notifications": "Pemberitahuan",
   "menu.referrals": "Referensi",
   "menu.safety": "Keamanan & Peringatan",
-  "menu.chatLanguage": "Chat Translation Language",
-  "menu.chatLangDemo": "Chat translation is not active yet (demo/pending). Original messages are shown.",
   "menu.signOut": "Keluar",
   "menu.account": "akun {role}",
   "hero.badge": "Dipimpin oleh Kreator • Pemeran 6 Kursi • Fiksi Non-Eksplisit",
@@ -1252,5 +1250,17 @@
   "profilePage.errType": "Hanya gambar PNG, JPEG, atau WebP yang diizinkan.",
   "profilePage.errSize": "Gambar harus 2 MB atau lebih kecil.",
   "profilePage.errSelect": "Pilih gambar dulu.",
-  "profilePage.submittedToast": "Dikirim untuk persetujuan admin."
+  "profilePage.submittedToast": "Dikirim untuk persetujuan admin.",
+  "chars.eyebrow": "Pemeran",
+  "chars.aiPortraitBadge": "Potret AI",
+  "chars.chooseImageBtn": "Pilih gambar",
+  "chars.newPassport": "Paspor baru",
+  "chars.nameLabel": "Nama",
+  "chars.personalityLabel": "Kepribadian",
+  "chars.backstoryLabel": "Latar belakang",
+  "studio.eyebrow": "Kreator",
+  "safety.eyebrow": "Kepercayaan & Keamanan",
+  "safety.subtitle": "Cara kerja laporan, moderasi, dan banding.",
+  "notif.eyebrow": "Kotak masuk",
+  "ref.eyebrow": "Undangan"
 }

@@ -250,8 +250,6 @@
   "menu.notifications": "বিজ্ঞপ্তি",
   "menu.referrals": "রেফারেল",
   "menu.safety": "নিরাপত্তা এবং সতর্কতা",
-  "menu.chatLanguage": "Chat Translation Language",
-  "menu.chatLangDemo": "Chat translation is not active yet (demo/pending). Original messages are shown.",
   "menu.signOut": "সাইন আউট",
   "menu.account": "{role} অ্যাকাউন্ট",
   "hero.badge": "স্রষ্টা-নেতৃত্বাধীন • 6-সিট কাস্ট • অ-স্পষ্ট কল্পকাহিনী",
@@ -1252,5 +1250,17 @@
   "profilePage.errType": "শুধু PNG, JPEG বা WebP ছবি অনুমোদিত।",
   "profilePage.errSize": "ছবি ২ MB বা তার কম হতে হবে।",
   "profilePage.errSelect": "আগে একটি ছবি বেছে নিন।",
-  "profilePage.submittedToast": "অ্যাডমিন অনুমোদনের জন্য পাঠানো হয়েছে।"
+  "profilePage.submittedToast": "অ্যাডমিন অনুমোদনের জন্য পাঠানো হয়েছে।",
+  "chars.eyebrow": "কাস্ট",
+  "chars.aiPortraitBadge": "এআই পোর্ট্রেট",
+  "chars.chooseImageBtn": "ছবি বাছুন",
+  "chars.newPassport": "নতুন পাসপোর্ট",
+  "chars.nameLabel": "নাম",
+  "chars.personalityLabel": "ব্যক্তিত্ব",
+  "chars.backstoryLabel": "পটভূমি",
+  "studio.eyebrow": "ক্রিয়েটর",
+  "safety.eyebrow": "বিশ্বাস ও নিরাপত্তা",
+  "safety.subtitle": "রিপোর্ট, মডারেশন ও আপিল কীভাবে কাজ করে।",
+  "notif.eyebrow": "ইনবক্স",
+  "ref.eyebrow": "আমন্ত্রণ"
 }

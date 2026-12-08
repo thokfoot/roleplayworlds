@@ -1250,5 +1250,17 @@
   "profilePage.errSize": "Image must be 2 MB or smaller.",
   "profilePage.errSelect": "Please select an image first.",
   "genresPage.themeCount": "{count, plural, one {# theme} other {# themes}}",
-  "profilePage.submittedToast": "Submitted for Admin approval."
+  "profilePage.submittedToast": "Submitted for Admin approval.",
+  "chars.eyebrow": "Cast",
+  "chars.aiPortraitBadge": "AI portrait",
+  "chars.chooseImageBtn": "Choose image",
+  "chars.newPassport": "New passport",
+  "chars.nameLabel": "Name",
+  "chars.personalityLabel": "Personality",
+  "chars.backstoryLabel": "Backstory",
+  "studio.eyebrow": "Creator",
+  "safety.eyebrow": "Trust & Safety",
+  "safety.subtitle": "How reporting, moderation and appeals work.",
+  "notif.eyebrow": "Inbox",
+  "ref.eyebrow": "Invite"
 }

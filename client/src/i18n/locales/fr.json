@@ -250,8 +250,6 @@
   "menu.notifications": "Notifications",
   "menu.referrals": "Références",
   "menu.safety": "Sécurité et alertes",
-  "menu.chatLanguage": "Chat Translation Language",
-  "menu.chatLangDemo": "Chat translation is not active yet (demo/pending). Original messages are shown.",
   "menu.signOut": "Se déconnecter",
   "menu.account": "compte {role}",
   "hero.badge": "Dirigé par un créateur • Casting de 6 places • Fiction non explicite",
@@ -1252,5 +1250,17 @@
   "profilePage.errType": "Seules les images PNG, JPEG ou WebP sont autorisées.",
   "profilePage.errSize": "L'image doit faire 2 Mo ou moins.",
   "profilePage.errSelect": "Choisissez d'abord une image.",
-  "profilePage.submittedToast": "Envoyé pour approbation de l'administrateur."
+  "profilePage.submittedToast": "Envoyé pour approbation de l'administrateur.",
+  "chars.eyebrow": "Casting",
+  "chars.aiPortraitBadge": "Portrait IA",
+  "chars.chooseImageBtn": "Choisir une image",
+  "chars.newPassport": "Nouveau passeport",
+  "chars.nameLabel": "Nom",
+  "chars.personalityLabel": "Personnalité",
+  "chars.backstoryLabel": "Historique",
+  "studio.eyebrow": "Créateur",
+  "safety.eyebrow": "Confiance et sécurité",
+  "safety.subtitle": "Comment fonctionnent les signalements, la modération et les recours.",
+  "notif.eyebrow": "Boîte de réception",
+  "ref.eyebrow": "Invitation"
 }

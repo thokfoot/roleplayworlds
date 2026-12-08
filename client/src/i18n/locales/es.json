@@ -17,8 +17,6 @@
   "menu.notifications": "Notificaciones",
   "menu.referrals": "Referencias",
   "menu.safety": "Seguridad y alertas",
-  "menu.chatLanguage": "Chat Translation Language",
-  "menu.chatLangDemo": "Chat translation is not active yet (demo/pending). Original messages are shown.",
   "menu.signOut": "Desconectar",
   "hero.start": "Unirse a una sala",
   "lang.incomplete": "Algunas etiquetas en este idioma vuelven al inglés mientras la traducción está en curso.",
@@ -1252,5 +1250,17 @@
   "profilePage.errType": "Solo se permiten imágenes PNG, JPEG o WebP.",
   "profilePage.errSize": "La imagen debe pesar 2 MB o menos.",
   "profilePage.errSelect": "Primero elige una imagen.",
-  "profilePage.submittedToast": "Enviado para aprobación del administrador."
+  "profilePage.submittedToast": "Enviado para aprobación del administrador.",
+  "chars.eyebrow": "Reparto",
+  "chars.aiPortraitBadge": "Retrato IA",
+  "chars.chooseImageBtn": "Elegir imagen",
+  "chars.newPassport": "Pasaporte nuevo",
+  "chars.nameLabel": "Nombre",
+  "chars.personalityLabel": "Personalidad",
+  "chars.backstoryLabel": "Historia",
+  "studio.eyebrow": "Creador",
+  "safety.eyebrow": "Confianza y seguridad",
+  "safety.subtitle": "Cómo funcionan los reportes, la moderación y las apelaciones.",
+  "notif.eyebrow": "Bandeja de entrada",
+  "ref.eyebrow": "Invitación"
 }

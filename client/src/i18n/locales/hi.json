@@ -1250,5 +1250,17 @@
   "profilePage.errType": "सिर्फ़ PNG, JPEG या WebP छवियाँ मान्य हैं।",
   "profilePage.errSize": "छवि 2 MB या उससे छोटी होनी चाहिए।",
   "profilePage.errSelect": "पहले एक छवि चुनें।",
-  "profilePage.submittedToast": "एडमिन मंज़ूरी के लिए भेज दिया गया।"
+  "profilePage.submittedToast": "एडमिन मंज़ूरी के लिए भेज दिया गया।",
+  "chars.eyebrow": "कास्ट",
+  "chars.aiPortraitBadge": "एआई पोर्ट्रेट",
+  "chars.chooseImageBtn": "इमेज चुनें",
+  "chars.newPassport": "नया पासपोर्ट",
+  "chars.nameLabel": "नाम",
+  "chars.personalityLabel": "व्यक्तित्व",
+  "chars.backstoryLabel": "पृष्ठभूमि",
+  "studio.eyebrow": "क्रिएटर",
+  "safety.eyebrow": "भरोसा और सुरक्षा",
+  "safety.subtitle": "रिपोर्ट, मॉडरेशन और अपील कैसे काम करते हैं।",
+  "notif.eyebrow": "इनबॉक्स",
+  "ref.eyebrow": "आमंत्रण"
 }

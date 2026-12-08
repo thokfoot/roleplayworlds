@@ -250,8 +250,6 @@
   "menu.notifications": "通知",
   "menu.referrals": "紹介",
   "menu.safety": "安全性と警告",
-  "menu.chatLanguage": "Chat Translation Language",
-  "menu.chatLangDemo": "Chat translation is not active yet (demo/pending). Original messages are shown.",
   "menu.signOut": "サインアウト",
   "menu.account": "{role} アカウント",
   "hero.badge": "クリエイター主導 • 6 人キャスト • 明示的ではないフィクション",
@@ -1252,5 +1250,17 @@
   "profilePage.errType": "PNG、JPEG、WebP画像のみ可能です。",
   "profilePage.errSize": "画像は2 MB以下にしてください。",
   "profilePage.errSelect": "先に画像を選んでください。",
-  "profilePage.submittedToast": "管理者の承認のために送信しました。"
+  "profilePage.submittedToast": "管理者の承認のために送信しました。",
+  "chars.eyebrow": "キャスト",
+  "chars.aiPortraitBadge": "AIポートレート",
+  "chars.chooseImageBtn": "画像を選ぶ",
+  "chars.newPassport": "新しいパスポート",
+  "chars.nameLabel": "名前",
+  "chars.personalityLabel": "性格",
+  "chars.backstoryLabel": "背景設定",
+  "studio.eyebrow": "クリエイター",
+  "safety.eyebrow": "信頼と安全",
+  "safety.subtitle": "通報・モデレーション・異議申し立ての仕組み。",
+  "notif.eyebrow": "受信箱",
+  "ref.eyebrow": "招待"
 }

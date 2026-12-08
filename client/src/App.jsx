@@ -651,7 +651,7 @@ export default function App() {
         ) : nav === 'characters' && currentUser ? (
           <div className="mx-auto max-w-6xl">
             <PageHeader
-              eyebrow="Cast"
+              eyebrow={t('chars.eyebrow')}
               title={t('chars.headingWithLimit', { count: characters.length })}
               subtitle={t('chars.subtitle')}
               action={(
@@ -659,7 +659,7 @@ export default function App() {
                   onClick={() => setNav('profile')}
                   className="rw-btn rw-btn-quiet text-xs"
                 >
-                  Edit Profile Photo
+                  {t('profilePage.changePhoto')}
                 </button>
               )}
             />
@@ -678,7 +678,7 @@ export default function App() {
                         <div className="flex flex-wrap items-center gap-1.5">
                           <div className="truncate text-sm font-bold text-ivory">{c.name}</div>
                           {c.avatar_ai_generated ? (
-                            <span className="rw-badge border border-cyan-300/30 bg-cyan-500/10 text-cyan-200">AI portrait</span>
+                            <span className="rw-badge border border-cyan-300/30 bg-cyan-500/10 text-cyan-200">{t('chars.aiPortraitBadge')}</span>
                           ) : null}
                         </div>
                         <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-fuchsia-300">
@@ -692,7 +692,7 @@ export default function App() {
                       className="rw-btn rw-btn-quiet min-h-9 justify-center px-3 text-[11px]"
                     >
                       <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                      Choose image
+                      {t('chars.chooseImageBtn')}
                     </button>
                     <p className="line-clamp-4 text-xs leading-relaxed text-slate-300">
                       {c.bio || t('chars.noBio')}
@@ -719,12 +719,12 @@ export default function App() {
                   <div>
                     <p className="rw-eyebrow">
                       <span className="rw-eyebrow-rule" aria-hidden="true" />
-                      New passport
+                      {t('chars.newPassport')}
                     </p>
                     <h2 className="rw-display mt-1.5 text-2xl text-ivory">{t('chars.createNewTitle')}</h2>
                   </div>
                   <div>
-                    <label className="rw-label" htmlFor="char-name">Name</label>
+                    <label className="rw-label" htmlFor="char-name">{t('chars.nameLabel')}</label>
                     <input
                       id="char-name"
                       value={newCharName}
@@ -735,7 +735,7 @@ export default function App() {
                     />
                   </div>
                   <div>
-                    <label className="rw-label" htmlFor="char-personality">Personality</label>
+                    <label className="rw-label" htmlFor="char-personality">{t('chars.personalityLabel')}</label>
                     <input
                       id="char-personality"
                       value={newCharPersonality}
@@ -745,7 +745,7 @@ export default function App() {
                     />
                   </div>
                   <div>
-                    <label className="rw-label" htmlFor="char-bio">Backstory</label>
+                    <label className="rw-label" htmlFor="char-bio">{t('chars.backstoryLabel')}</label>
                     <textarea
                       id="char-bio"
                       rows={3}
@@ -768,12 +768,12 @@ export default function App() {
         ) : nav === 'studio' && currentUser ? (
           <div className="mx-auto max-w-6xl">
             <PageHeader
-              eyebrow="Creator"
+              eyebrow={t('studio.eyebrow')}
               title={t('menu.masterStudio')}
               subtitle={t('studio.oneRoomRule')}
               action={currentUser.role !== 'participant' ? (
                 <button onClick={() => setNav('profile')} className="rw-btn rw-btn-quiet text-xs">
-                  Edit Profile Photo
+                  {t('profilePage.changePhoto')}
                 </button>
               ) : null}
             />
@@ -1215,9 +1215,9 @@ export default function App() {
         ) : nav === 'safety' && currentUser ? (
           <div className="mx-auto max-w-4xl">
             <PageHeader
-              eyebrow="Trust & Safety"
+              eyebrow={t('safety.eyebrow')}
               title={t('menu.safety')}
-              subtitle={t('safety.guidelinesAppealsBody')}
+              subtitle={t('safety.subtitle')}
               backLabel={t('nav.home')}
               onBack={() => setNav('lobby')}
             />
@@ -1261,7 +1261,7 @@ export default function App() {
         ) : nav === 'notifications' && currentUser ? (
           <div className="mx-auto max-w-3xl">
             <PageHeader
-              eyebrow="Inbox"
+              eyebrow={t('notif.eyebrow')}
               title={t('menu.notifications')}
               backLabel={t('safety.backToSafety')}
               onBack={() => setNav('safety')}
@@ -1299,7 +1299,7 @@ export default function App() {
         ) : nav === 'referrals' && currentUser ? (
           <div className="mx-auto max-w-3xl">
             <PageHeader
-              eyebrow="Invite"
+              eyebrow={t('ref.eyebrow')}
               title={t('menu.referrals')}
               backLabel={t('safety.backToSafety')}
               onBack={() => setNav('safety')}

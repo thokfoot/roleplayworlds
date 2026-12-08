@@ -17,8 +17,6 @@
   "menu.notifications": "إشعارات",
   "menu.referrals": "الإحالات",
   "menu.safety": "السلامة والتنبيهات",
-  "menu.chatLanguage": "Chat Translation Language",
-  "menu.chatLangDemo": "Chat translation is not active yet (demo/pending). Original messages are shown.",
   "menu.signOut": "تسجيل الخروج",
   "hero.start": "انضم إلى غرفة",
   "lang.incomplete": "تعود بعض التصنيفات بهذه اللغة إلى اللغة الإنجليزية أثناء تقدم الترجمة.",
@@ -1252,5 +1250,17 @@
   "profilePage.errType": "يُسمح بصور PNG أو JPEG أو WebP فقط.",
   "profilePage.errSize": "يجب أن تكون الصورة 2 ميجابايت أو أقل.",
   "profilePage.errSelect": "اختر صورة أولًا.",
-  "profilePage.submittedToast": "أُرسلت لموافقة المشرف."
+  "profilePage.submittedToast": "أُرسلت لموافقة المشرف.",
+  "chars.eyebrow": "طاقم الشخصيات",
+  "chars.aiPortraitBadge": "صورة بالذكاء الاصطناعي",
+  "chars.chooseImageBtn": "اختر صورة",
+  "chars.newPassport": "جواز جديد",
+  "chars.nameLabel": "الاسم",
+  "chars.personalityLabel": "الشخصية",
+  "chars.backstoryLabel": "الخلفية",
+  "studio.eyebrow": "منشئ المحتوى",
+  "safety.eyebrow": "الثقة والأمان",
+  "safety.subtitle": "كيف تعمل البلاغات والإشراف والاستئنافات.",
+  "notif.eyebrow": "الوارد",
+  "ref.eyebrow": "دعوة"
 }

@@ -250,8 +250,6 @@
   "menu.notifications": "알림",
   "menu.referrals": "추천",
   "menu.safety": "안전 및 경고",
-  "menu.chatLanguage": "Chat Translation Language",
-  "menu.chatLangDemo": "Chat translation is not active yet (demo/pending). Original messages are shown.",
   "menu.signOut": "로그아웃",
   "menu.account": "{role} 계정",
   "hero.badge": "크리에이터 주도 • 6인 출연 • 선정적이지 않은 소설",
@@ -1252,5 +1250,17 @@
   "profilePage.errType": "PNG, JPEG, WebP 이미지만 허용됩니다.",
   "profilePage.errSize": "이미지는 2MB 이하여야 합니다.",
   "profilePage.errSelect": "먼저 이미지를 선택하세요.",
-  "profilePage.submittedToast": "관리자 승인 요청을 보냈습니다."
+  "profilePage.submittedToast": "관리자 승인 요청을 보냈습니다.",
+  "chars.eyebrow": "캐스트",
+  "chars.aiPortraitBadge": "AI 초상화",
+  "chars.chooseImageBtn": "이미지 선택",
+  "chars.newPassport": "새 여권",
+  "chars.nameLabel": "이름",
+  "chars.personalityLabel": "성격",
+  "chars.backstoryLabel": "배경 이야기",
+  "studio.eyebrow": "크리에이터",
+  "safety.eyebrow": "신뢰와 안전",
+  "safety.subtitle": "신고, 모더레이션, 이의 제기 절차 안내.",
+  "notif.eyebrow": "받은편지함",
+  "ref.eyebrow": "초대"
 }

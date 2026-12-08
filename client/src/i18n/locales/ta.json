@@ -250,8 +250,6 @@
   "menu.notifications": "அறிவிப்புகள்",
   "menu.referrals": "பரிந்துரைகள்",
   "menu.safety": "பாதுகாப்பு & எச்சரிக்கைகள்",
-  "menu.chatLanguage": "Chat Translation Language",
-  "menu.chatLangDemo": "Chat translation is not active yet (demo/pending). Original messages are shown.",
   "menu.signOut": "வெளியேறு",
   "menu.account": "{role} கணக்கு",
   "hero.badge": "படைப்பாளர் தலைமையில் • 6-இருக்கை நடிகர்கள் • வெளிப்படையான புனைகதை",
@@ -1252,5 +1250,17 @@
   "profilePage.errType": "PNG, JPEG அல்லது WebP படங்கள் மட்டுமே அனுமதிக்கப்படும்.",
   "profilePage.errSize": "படம் 2 MB அல்லது அதற்குக் குறைவாக இருக்க வேண்டும்.",
   "profilePage.errSelect": "முதலில் ஒரு படத்தைத் தேர்ந்தெடுங்கள்.",
-  "profilePage.submittedToast": "நிர்வாகி ஒப்புதலுக்கு அனுப்பப்பட்டது."
+  "profilePage.submittedToast": "நிர்வாகி ஒப்புதலுக்கு அனுப்பப்பட்டது.",
+  "chars.eyebrow": "நடிகர்கள்",
+  "chars.aiPortraitBadge": "AI உருவப்படம்",
+  "chars.chooseImageBtn": "படத்தைத் தேர்ந்தெடு",
+  "chars.newPassport": "புதிய கடவுச்சீட்டு",
+  "chars.nameLabel": "பெயர்",
+  "chars.personalityLabel": "ஆளுமை",
+  "chars.backstoryLabel": "பின்னணிக் கதை",
+  "studio.eyebrow": "படைப்பாளர்",
+  "safety.eyebrow": "நம்பிக்கை & பாதுகாப்பு",
+  "safety.subtitle": "புகார், மதிப்பாய்வு, மேல்முறையீடு எப்படி வேலை செய்கிறது.",
+  "notif.eyebrow": "உள்வரவு",
+  "ref.eyebrow": "அழைப்பு"
 }

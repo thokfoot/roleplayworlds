@@ -250,8 +250,6 @@
   "menu.notifications": "Notificações",
   "menu.referrals": "Referências",
   "menu.safety": "Segurança e alertas",
-  "menu.chatLanguage": "Chat Translation Language",
-  "menu.chatLangDemo": "Chat translation is not active yet (demo/pending). Original messages are shown.",
   "menu.signOut": "Sair",
   "menu.account": "conta {role}",
   "hero.badge": "Liderado pelo criador • Elenco de 6 lugares • Ficção não explícita",
@@ -1252,5 +1250,17 @@
   "profilePage.errType": "Só são permitidas imagens PNG, JPEG ou WebP.",
   "profilePage.errSize": "A imagem deve ter 2 MB ou menos.",
   "profilePage.errSelect": "Escolha uma imagem primeiro.",
-  "profilePage.submittedToast": "Enviado para aprovação do administrador."
+  "profilePage.submittedToast": "Enviado para aprovação do administrador.",
+  "chars.eyebrow": "Elenco",
+  "chars.aiPortraitBadge": "Retrato IA",
+  "chars.chooseImageBtn": "Escolher imagem",
+  "chars.newPassport": "Novo passaporte",
+  "chars.nameLabel": "Nome",
+  "chars.personalityLabel": "Personalidade",
+  "chars.backstoryLabel": "História",
+  "studio.eyebrow": "Criador",
+  "safety.eyebrow": "Confiança e segurança",
+  "safety.subtitle": "Como funcionam as denúncias, a moderação e os recursos.",
+  "notif.eyebrow": "Caixa de entrada",
+  "ref.eyebrow": "Convite"
 }

@@ -1250,5 +1250,17 @@
   "profilePage.errType": "صرف PNG، JPEG یا WebP تصاویر کی اجازت ہے۔",
   "profilePage.errSize": "تصویر 2 MB یا اس سے چھوٹی ہونی چاہیے۔",
   "profilePage.errSelect": "پہلے ایک تصویر چنیں۔",
-  "profilePage.submittedToast": "ایڈمن کی منظوری کے لیے بھیج دیا گیا۔"
+  "profilePage.submittedToast": "ایڈمن کی منظوری کے لیے بھیج دیا گیا۔",
+  "chars.eyebrow": "کاسٹ",
+  "chars.aiPortraitBadge": "AI پورٹریٹ",
+  "chars.chooseImageBtn": "تصویر منتخب کریں",
+  "chars.newPassport": "نیا پاسپورٹ",
+  "chars.nameLabel": "نام",
+  "chars.personalityLabel": "شخصیت",
+  "chars.backstoryLabel": "پس منظر",
+  "studio.eyebrow": "تخلیق کار",
+  "safety.eyebrow": "اعتماد اور تحفظ",
+  "safety.subtitle": "رپورٹ، نگرانی اور اپیل کیسے کام کرتے ہیں۔",
+  "notif.eyebrow": "ان باکس",
+  "ref.eyebrow": "دعوت"
 }
