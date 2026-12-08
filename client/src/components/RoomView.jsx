@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft, BellRing, Bot, CheckCircle2, ChevronDown, Clock, Crown, Eye, Flag, ImagePlus,
-  Languages, LoaderCircle, Lock, MessagesSquare, MicOff, MoreHorizontal, RefreshCw, ScrollText, Send, ShieldBan, Sparkles, Vote, X
+  Languages, LoaderCircle, Lock, MessagesSquare, MicOff, RefreshCw, ScrollText, Send, ShieldBan, Sparkles, Vote, X
 } from 'lucide-react';
 import { apiFetch, connectRoomSocket } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
@@ -149,7 +149,6 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const [aiFillName, setAiFillName] = useState('');
   const [aiTyping, setAiTyping] = useState(null);
   const [aiNudge, setAiNudge] = useState(null);
-  const [showRoomMenu, setShowRoomMenu] = useState(false);
   // The whole page follows the interface language, so the chat does too: every
   // line is translated into it as soon as it arrives. The header button is the
   // way back to the original lines.
@@ -635,6 +634,91 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
   return (
     <div className="relative flex h-[calc(100dvh-4.5rem)] min-h-0 flex-col overflow-hidden rounded-none border border-white/10 bg-[#090612]/80 shadow-[0_40px_120px_-70px_rgba(0,0,0,0.95)] backdrop-blur-xl sm:rounded-3xl lg:h-[calc(100dvh-5rem)]">
+      {/* Room actions: the old three-dot menu as the fixed top row, timer on the right */}
+      <div className="relative z-30 flex shrink-0 items-center gap-1 border-b border-white/10 bg-[#0b0714]/95 px-2 py-1.5 backdrop-blur">
+        <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto">
+          {currentUser && !previewExpired && (
+            <button
+              type="button"
+              onClick={openStorySummary}
+              aria-label={t('room.storySummaryBtn') || 'Summary'}
+              title={t('room.storySummaryBtn') || 'Summary'}
+              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-[10px] font-semibold sm:px-2 sm:text-[11px] text-slate-200 transition hover:bg-white/10"
+            >
+              <ScrollText className="h-3.5 w-3.5 text-fuchsia-300" aria-hidden="true" />
+              <span className="whitespace-nowrap">{t('room.storySummaryBtn') || 'Summary'}</span>
+            </button>
+          )}
+          {currentUser && room.status === 'live' && !previewExpired && (
+            <button
+              type="button"
+              onClick={() => openSideChatWith(null)}
+              aria-label={t('room.sideChatTitle')}
+              title={t('room.sideChatTitle')}
+              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-[10px] font-semibold sm:px-2 sm:text-[11px] text-slate-200 transition hover:bg-white/10"
+            >
+              <MessagesSquare className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
+              <span className="whitespace-nowrap">{t('room.sideChatTitle')}</span>
+            </button>
+          )}
+          {currentUser && !isMaster && (
+            <button
+              type="button"
+              onClick={handleToggleFollow}
+              aria-pressed={data.viewer_state.is_following_master}
+              aria-label={data.viewer_state.is_following_master ? t('room.following') : t('room.followPlus')}
+              title={data.viewer_state.is_following_master ? t('room.following') : t('room.followPlus')}
+              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-[10px] font-semibold sm:px-2 sm:text-[11px] text-slate-200 transition hover:bg-white/10"
+            >
+              <CheckCircle2
+                className={`h-3.5 w-3.5 ${data.viewer_state.is_following_master ? 'text-emerald-300' : 'text-slate-400'}`}
+                aria-hidden="true"
+              />
+              <span className="whitespace-nowrap">
+                {data.viewer_state.is_following_master ? t('room.following') : t('room.followPlus')}
+              </span>
+            </button>
+          )}
+          {isMaster && room.status === 'live' && room.primary_genre !== 'discussion' && (
+            <button
+              type="button"
+              onClick={toggleAiCast}
+              aria-pressed={aiCastOn}
+              aria-label={t('room.aiCastMenu')}
+              title={`${t('room.aiCastMenu')} — ${aiCastOn ? t('room.aiCastOn') : t('room.aiCastOff')}`}
+              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-[10px] font-semibold sm:px-2 sm:text-[11px] text-slate-200 transition hover:bg-white/10"
+            >
+              <Bot className={`h-3.5 w-3.5 ${aiCastOn ? 'text-cyan-300' : 'text-slate-500'}`} aria-hidden="true" />
+              <span className="whitespace-nowrap">{t('room.aiCastMenu')}</span>
+              <span className={`hidden text-[10px] font-bold sm:inline ${aiCastOn ? 'text-cyan-300' : 'text-slate-400'}`}>
+                {aiCastOn ? t('room.aiCastOn') : t('room.aiCastOff')}
+              </span>
+            </button>
+          )}
+          {currentUser && (
+            <button
+              type="button"
+              onClick={() => onOpenReport({
+                entityType: 'room',
+                entityId: room.id,
+                roomId: room.id,
+                userId: room.master_user_id,
+                label: `${t('room.reportTargetPrefix')}: ${room.title}`
+              })}
+              aria-label={t('room.reportRoom')}
+              title={t('room.reportRoom')}
+              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-[10px] font-semibold sm:px-2 sm:text-[11px] text-rose-200 transition hover:bg-rose-500/15"
+            >
+              <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="whitespace-nowrap">{t('room.reportRoom')}</span>
+            </button>
+          )}
+        </div>
+        <div className="flex shrink-0 items-center gap-1 rounded-lg bg-black/55 px-2 py-1 font-mono text-[11px] font-semibold text-amber-300">
+          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+          {room.status === 'live' ? timerLabel : t('room.endedBadge')}
+        </div>
+      </div>
       {/* Atmospheric Theme Header */}
       <div
         className="relative shrink-0 overflow-hidden border-b border-white/10 p-3 sm:p-3.5 lg:p-4"
@@ -682,10 +766,6 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
           </div>
 
           <div className="relative order-2 flex shrink-0 items-center gap-1.5 sm:order-3">
-            <div className="flex min-h-10 items-center gap-1 rounded-xl bg-black/50 px-2 py-1.5 font-mono text-xs font-semibold text-amber-300">
-              <Clock className="hidden h-3.5 w-3.5 sm:block" />
-              {room.status === 'live' ? timerLabel : t('room.endedBadge')}
-            </div>
             {currentUser && room.status === 'live' && !previewExpired && (
               <button
                 type="button"
@@ -703,52 +783,6 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               >
                 <Languages className="h-4 w-4" />
               </button>
-            )}
-            {currentUser && (
-              <button
-                type="button"
-                onClick={() => setShowRoomMenu((open) => !open)}
-                aria-haspopup="menu"
-                aria-expanded={showRoomMenu}
-                aria-label={t('room.roomActionsAria')}
-                className="grid min-h-10 min-w-10 place-items-center rounded-xl border border-white/10 bg-white/10 text-white hover:bg-white/20"
-              >
-                <MoreHorizontal className="h-4 w-4" />
-              </button>
-            )}
-            {showRoomMenu && (
-              <>
-                <div className="fixed inset-0 z-40" aria-hidden="true" onClick={() => setShowRoomMenu(false)} />
-                <div role="menu" className="absolute right-0 top-full z-50 mt-1.5 w-56 rounded-2xl border border-white/10 bg-[#0f0b1a]/95 p-1.5 shadow-2xl backdrop-blur-xl">
-                  {currentUser && !previewExpired && (
-                    <button role="menuitem" onClick={() => { setShowRoomMenu(false); openStorySummary(); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-200 hover:bg-white/10">
-                      <ScrollText className="h-3.5 w-3.5 text-fuchsia-300" /> {t('room.storySummaryBtn') || 'Summary'}
-                    </button>
-                  )}
-                  {currentUser && room.status === 'live' && !previewExpired && (
-                    <button role="menuitem" onClick={() => { setShowRoomMenu(false); openSideChatWith(null); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-200 hover:bg-white/10">
-                      <MessagesSquare className="h-3.5 w-3.5 text-cyan-300" /> {t('room.sideChatTitle')}
-                    </button>
-                  )}
-                  {currentUser && !isMaster && (
-                    <button role="menuitem" onClick={() => { setShowRoomMenu(false); handleToggleFollow(); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-200 hover:bg-white/10">
-                      <CheckCircle2 className={`h-3.5 w-3.5 ${data.viewer_state.is_following_master ? 'text-emerald-300' : 'text-slate-400'}`} />
-                      {data.viewer_state.is_following_master ? t('room.following') : t('room.followPlus')}
-                    </button>
-                  )}
-                  {isMaster && room.status === 'live' && room.primary_genre !== 'discussion' && (
-                    <button role="menuitem" onClick={() => { setShowRoomMenu(false); toggleAiCast(); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-200 hover:bg-white/10">
-                      <Bot className={`h-3.5 w-3.5 ${aiCastOn ? 'text-cyan-300' : 'text-slate-500'}`} /> {t('room.aiCastMenu')}
-                      <span className={`ml-auto text-[10px] font-semibold ${aiCastOn ? 'text-cyan-300' : 'text-slate-400'}`}>{aiCastOn ? t('room.aiCastOn') : t('room.aiCastOff')}</span>
-                    </button>
-                  )}
-                  {currentUser && (
-                    <button role="menuitem" onClick={() => { setShowRoomMenu(false); onOpenReport({ entityType: 'room', entityId: room.id, roomId: room.id, userId: room.master_user_id, label: `${t('room.reportTargetPrefix')}: ${room.title}` }); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-rose-200 hover:bg-rose-500/15">
-                      <Flag className="h-3.5 w-3.5" /> {t('room.reportRoom')}
-                    </button>
-                  )}
-                </div>
-              </>
             )}
           </div>
         </div>
