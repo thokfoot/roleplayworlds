@@ -11,6 +11,7 @@ import { RoomsManagementView } from './admin/RoomsManagementView';
 import { SpecialAccessPassManager } from './admin/SpecialAccessPassManager';
 import { UsageAnalyticsView } from './admin/UsageAnalyticsView';
 import { AuditLogsSection, FinancesSection } from './admin/FinanceAuditViews';
+import { tStatic } from '../i18n/index';
 import {
   PlatformAnalyticsSection, PlatformCategoriesSection, PlatformCommunitiesSection,
   PlatformCommunityReportsSection, PlatformFlagsSection, PlatformSessionsSection
@@ -232,7 +233,7 @@ export function AdminPanel() {
           </div>
           <div>
             <h2 className="text-lg font-bold text-white">{t('admin.consoleTitle')}</h2>
-            <p className="text-[11px] text-slate-300">Manage access, safety and rooms.</p>
+            <p className="text-[11px] text-slate-300">{tStatic('admin.adm.manage-access-safety-and-rooms')}</p>
           </div>
         </div>
         <button
@@ -255,7 +256,7 @@ export function AdminPanel() {
           className="text-left rounded-2xl border border-white/10 bg-[#0f0b1a]/90 p-4 hover:border-emerald-400/40 transition"
         >
           <div className="flex items-center justify-between text-xs text-slate-300">
-            <span>Live Rooms</span>
+            <span>{tStatic('admin.adm.live-rooms')}</span>
             <DoorOpen className="h-4 w-4 text-emerald-400" />
           </div>
           <div className="mt-2 text-2xl font-extrabold text-emerald-300 tabular-nums">{formatNumber(liveRoomsCount)}</div>
@@ -267,7 +268,7 @@ export function AdminPanel() {
           className="text-left rounded-2xl border border-white/10 bg-[#0f0b1a]/90 p-4 hover:border-amber-400/40 transition"
         >
           <div className="flex items-center justify-between text-xs text-slate-300">
-            <span>Pending Reports</span>
+            <span>{tStatic('admin.adm.pending-reports')}</span>
             <FileWarning className="h-4 w-4 text-amber-400" />
           </div>
           <div className="mt-2 text-2xl font-extrabold text-amber-300 tabular-nums">{formatNumber(pendingReportsCount)}</div>
@@ -279,7 +280,7 @@ export function AdminPanel() {
           className="text-left rounded-2xl border border-white/10 bg-[#0f0b1a]/90 p-4 hover:border-cyan-400/40 transition"
         >
           <div className="flex items-center justify-between text-xs text-slate-300">
-            <span>Pending Media</span>
+            <span>{tStatic('admin.adm.pending-media')}</span>
             <Image className="h-4 w-4 text-cyan-400" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
@@ -296,7 +297,7 @@ export function AdminPanel() {
           className="text-left rounded-2xl border border-white/10 bg-[#0f0b1a]/90 p-4 hover:border-fuchsia-400/40 transition"
         >
           <div className="flex items-center justify-between text-xs text-slate-300">
-            <span>Pending KYC</span>
+            <span>{tStatic('admin.adm.pending-kyc')}</span>
             <ShieldCheck className="h-4 w-4 text-fuchsia-400" />
           </div>
           <div className="mt-2 text-2xl font-extrabold text-fuchsia-300 tabular-nums">{formatNumber(pendingKycCount)}</div>

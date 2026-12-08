@@ -798,7 +798,7 @@ export default function App() {
                     <div>
                       <p className="rw-eyebrow">
                         <span className="rw-eyebrow-rule" aria-hidden="true" />
-                        Episode setup
+                        {t('studio.episodeSetup')}
                       </p>
                       <h2 className="rw-display mt-1.5 text-2xl text-ivory">{t('studio.startRoomTitle')}</h2>
                     </div>
@@ -812,11 +812,11 @@ export default function App() {
                   </div>
 
                   <div>
-                    <p className="rw-label">Category</p>
+                    <p className="rw-label">{t('studio.categoryLabel')}</p>
                     <div className="grid gap-2 sm:grid-cols-2">
                       {[
-                        { slug: 'roleplay', title: '1 · Role Plays', hint: 'A curated story world with its own cast.' },
-                        { slug: 'discussion', title: '2 · Discussion Groups', hint: 'Open topic, Master-led, no casting.' }
+                        { slug: 'roleplay', title: t('studio.catRoleplayTitle'), hint: t('studio.catRoleplayHint') },
+                        { slug: 'discussion', title: t('studio.catDiscussionTitle'), hint: t('studio.catDiscussionHint') }
                       ].map((category) => (
                         <button
                           key={category.slug}
@@ -855,15 +855,14 @@ export default function App() {
 
                   {roomCategory === 'roleplay' && (
                     <div>
-                      <p className="rw-label mb-0">Chat before the story starts</p>
+                      <p className="rw-label mb-0">{t('studio.chatModeLabel')}</p>
                       <p className="mb-1.5 text-[10px] leading-relaxed text-slate-400">
-                        Choose before the first cast message. Intimate mode keeps the AI cast romantic and
-                        non-explicit; you can still switch it inside the room until the story begins.
+                        {t('studio.chatModeHint')}
                       </p>
                       <div className="grid gap-2 sm:grid-cols-2">
                         {[
-                          { slug: 'story', title: 'Normal chat', hint: 'Plot, secrets and drama.' },
-                          { slug: 'intimate', title: 'Intimate chat', hint: 'Romantic, tasteful, fade to black.' }
+                          { slug: 'story', title: t('studio.modeNormalTitle'), hint: t('studio.modeNormalHint') },
+                          { slug: 'intimate', title: t('studio.modeIntimateTitle'), hint: t('studio.modeIntimateHint') }
                         ].map((mode) => (
                           <button
                             key={mode.slug}
@@ -886,7 +885,7 @@ export default function App() {
 
                   <div className={`grid gap-4 ${roomCategory === 'discussion' ? 'hidden' : ''}`}>
                     <div>
-                      <label className="rw-label" htmlFor="studio-genre">Genre</label>
+                      <label className="rw-label" htmlFor="studio-genre">{t('studio.genreLabel')}</label>
                       <select
                         id="studio-genre"
                         value={roomGenre}
@@ -898,7 +897,7 @@ export default function App() {
                         }}
                         className="rw-field"
                       >
-                        <option value="">All genres</option>
+                        <option value="">{t('studio.allGenres')}</option>
                         {GENRES.map((genre) => (
                           <option key={genre.slug} value={genre.slug}>{genre.label}</option>
                         ))}
@@ -924,13 +923,13 @@ export default function App() {
                   {roomCategory === 'roleplay' && selectedThemeForCast?.roles?.length ? (
                     <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="rw-label mb-0">Cast balance</p>
+                        <p className="rw-label mb-0">{t('studio.castBalanceLabel')}</p>
                         <span className="text-[10px] font-semibold text-cyan-200">
-                          {effectiveRoleGenders.filter((gender) => gender === 'female').length} {effectiveRoleGenders.filter((gender) => gender === 'female').length === 1 ? 'girl' : 'girls'} · {effectiveRoleGenders.filter((gender) => gender === 'male').length} {effectiveRoleGenders.filter((gender) => gender === 'male').length === 1 ? 'boy' : 'boys'}
+                          {t('studio.girls', { count: effectiveRoleGenders.filter((gender) => gender === 'female').length })} · {t('studio.boys', { count: effectiveRoleGenders.filter((gender) => gender === 'male').length })}
                         </span>
                       </div>
                       <p className="mt-1 text-[10px] leading-relaxed text-slate-400">
-                        You decide this story&apos;s gender balance. A player can only take a role that matches their profile gender.
+                        {t('studio.castBalanceHint')}
                       </p>
                       <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
                         {selectedThemeForCast.roles.map((role, index) => {
@@ -981,19 +980,19 @@ export default function App() {
                   </div>
 
                   <div>
-                    <label className="rw-label" htmlFor="studio-name">Your roleplay name in this story</label>
+                    <label className="rw-label" htmlFor="studio-name">{t('studio.masterNameLabel')}</label>
                     <input
                       id="studio-name"
                       value={masterCharName}
                       onChange={(e) => setMasterCharName(e.target.value)}
                       maxLength={40}
-                      placeholder={characters[0]?.name || currentUser.display_name || 'e.g. Neha'}
+                      placeholder={characters[0]?.name || currentUser.display_name || t('studio.masterNamePlaceholder')}
                       className="rw-field"
                     />
                   </div>
 
                   <div>
-                    <label className="rw-label" htmlFor="studio-title">Episode title</label>
+                    <label className="rw-label" htmlFor="studio-title">{t('studio.episodeTitleLabel')}</label>
                     <input
                       id="studio-title"
                       value={roomTitle}
@@ -1004,7 +1003,7 @@ export default function App() {
                   </div>
 
                   <div>
-                    <label className="rw-label" htmlFor="studio-topic">Topic description</label>
+                    <label className="rw-label" htmlFor="studio-topic">{t('studio.topicLabel')}</label>
                     <textarea
                       id="studio-topic"
                       rows={2}
@@ -1012,8 +1011,8 @@ export default function App() {
                       onChange={(e) => setRoomTopic(e.target.value)}
                       maxLength={250}
                       placeholder={roomCategory === 'discussion'
-                        ? 'What is the group discussing tonight? This is the topic and the opening message.'
-                        : 'What is this room about tonight? Keep it non-explicit.'}
+                        ? t('studio.topicPlaceholderDiscussion')
+                        : t('studio.topicPlaceholderRoleplay')}
                       className="rw-field resize-none"
                     />
                   </div>
@@ -1063,19 +1062,19 @@ export default function App() {
 
                   <div className="grid gap-3 sm:grid-cols-3">
                     <div>
-                      <label className="rw-label" htmlFor="studio-room-type">Room type</label>
+                      <label className="rw-label" htmlFor="studio-room-type">{t('studio.roomTypeLabel')}</label>
                       <select
                         id="studio-room-type"
                         value={roomType}
                         onChange={(e) => setRoomType(e.target.value)}
                         className="rw-field px-2"
                       >
-                        <option value="live">Open now</option>
-                        <option value="scheduled">Scheduled</option>
+                        <option value="live">{t('studio.roomTypeLive')}</option>
+                        <option value="scheduled">{t('studio.roomTypeScheduled')}</option>
                       </select>
                     </div>
                     <div>
-                      <label className="rw-label" htmlFor="studio-capacity">Capacity</label>
+                      <label className="rw-label" htmlFor="studio-capacity">{t('studio.capacityLabel')}</label>
                       <select
                         id="studio-capacity"
                         value={roomCapacity}
@@ -1083,12 +1082,12 @@ export default function App() {
                         className="rw-field px-2"
                       >
                         {[2, 3, 4, 5, 6].map((size) => (
-                          <option key={size} value={size}>{size} seats ({size - 1} cast + host)</option>
+                          <option key={size} value={size}>{t('studio.capacityOption', { seats: size, cast: size - 1 })}</option>
                         ))}
                       </select>
                     </div>
                     <div>
-                      <label className="rw-label" htmlFor="studio-start">Start time</label>
+                      <label className="rw-label" htmlFor="studio-start">{t('studio.startTimeLabel')}</label>
                       <input
                         id="studio-start"
                         type="datetime-local"
@@ -1100,7 +1099,7 @@ export default function App() {
                     </div>
                   </div>
                   <p className="text-[11px] leading-relaxed text-slate-400">
-                    One host plus up to five cast seats. A scheduled room stays closed to joins until its start time.
+                    {t('studio.capacityHint')}
                   </p>
 
                   <div>
@@ -1155,7 +1154,7 @@ export default function App() {
                         </button>
                       ) : (
                         <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-3 py-2.5 text-center text-[11px] leading-relaxed text-amber-200">
-                          Closed Beta: payments and payouts are disabled until live bank transfer integration is enabled.
+                          {t('studio.closedBetaPayments')}
                         </div>
                       )}
                     </div>
@@ -1165,7 +1164,7 @@ export default function App() {
                     <form onSubmit={handleSubmitKyc} className="rw-card space-y-3 p-5">
                       <h3 className="text-sm font-bold text-ivory">{t('studio.kycFormTitle')}</h3>
                       <div>
-                        <label className="rw-label" htmlFor="kyc-pan">PAN</label>
+                        <label className="rw-label" htmlFor="kyc-pan">{t('studio.panLabel')}</label>
                         <input id="kyc-pan" value={kycPan} onChange={(e) => setKycPan(e.target.value)} placeholder={t('studio.panPlaceholder')} required className="rw-field" />
                       </div>
                       <div className="grid grid-cols-2 gap-2">
@@ -1186,7 +1185,7 @@ export default function App() {
                 <div>
                   <p className="rw-eyebrow">
                     <span className="rw-eyebrow-rule" aria-hidden="true" />
-                    Template
+                    {t('studio.templateEyebrow')}
                   </p>
                   <h3 className="rw-display mt-1.5 text-2xl text-ivory">{t('studio.customThemeTitle')}</h3>
                 </div>
@@ -1194,7 +1193,7 @@ export default function App() {
                   <input value={customThemeTitle} onChange={(e) => setCustomThemeTitle(e.target.value)} placeholder={t('studio.themeTitlePlaceholder')} required aria-label={t('studio.themeTitlePlaceholder')} className="rw-field" />
                   <input value={customThemeCategory} onChange={(e) => setCustomThemeCategory(e.target.value)} placeholder={t('studio.themeCategoryPlaceholder')} required aria-label={t('studio.themeCategoryPlaceholder')} className="rw-field" />
                   <label className="block text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                    Genre
+                    {t('studio.genreLabel')}
                     <select value={customThemeGenre} onChange={(e) => setCustomThemeGenre(e.target.value)} className="rw-field mt-1.5 min-h-11 w-full text-[14px] font-semibold normal-case tracking-normal text-ivory">
                       {GENRES.map((genre) => (
                         <option key={genre.slug} value={genre.slug}>{genre.label}</option>
@@ -1202,7 +1201,7 @@ export default function App() {
                     </select>
                   </label>
                   <p className="text-[11px] leading-relaxed text-slate-400">
-                    A matching visual world is attached automatically when image generation is configured; until then curated fallback artwork is used. You can regenerate it later from the theme record.
+                    {t('studio.themeVisualNote')}
                   </p>
                 </div>
                 <input value={customThemeDesc} onChange={(e) => setCustomThemeDesc(e.target.value)} placeholder={t('studio.themeDescPlaceholder')} required aria-label={t('studio.themeDescPlaceholder')} className="rw-field" />

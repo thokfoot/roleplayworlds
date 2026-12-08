@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Check, Copy, KeyRound, ShieldCheck, Ticket, UserX } from 'lucide-react';
 import { apiFetch } from '../../api';
+import { tStatic } from '../../i18n/index';
 
 const EXPIRY_OPTIONS = [
-  { value: 24, label: '24 hours' },
-  { value: 24 * 7, label: '7 days' },
-  { value: 24 * 30, label: '30 days' },
-  { value: 24 * 90, label: '90 days' },
-  { value: 0, label: 'Never expires' }
+  { value: 24, labelKey: 'admin.sap.hours24' },
+  { value: 24 * 7, labelKey: 'admin.sap.days7' },
+  { value: 24 * 30, labelKey: 'admin.sap.days30' },
+  { value: 24 * 90, labelKey: 'admin.sap.days90' },
+  { value: 0, labelKey: 'admin.sap.n-ever-expires' }
 ];
 
 export function SpecialAccessPassManager({
@@ -116,32 +117,31 @@ export function SpecialAccessPassManager({
     <div className="space-y-4">
       <div className="rounded-2xl border border-white/10 bg-[#0f0b1a]/90 p-4">
         <h3 className="flex items-center gap-2 text-sm font-bold text-white">
-          <Ticket className="h-4 w-4 text-amber-300" /> Special Access Pass Manager
+          <Ticket className="h-4 w-4 text-amber-300" /> {tStatic('admin.spe.special-access-pass-manager')}
         </h3>
         <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
-          Master passes unlock Story Master Studio only. Admin passes grant a delegated admin role with exactly the
-          permissions you tick — never Root. Only a Root Admin can issue or revoke an Admin Pass.
+          {tStatic('admin.spe.manager-intro')}
         </p>
       </div>
 
       <form onSubmit={generate} className="space-y-3 rounded-2xl border border-white/10 bg-[#0f0b1a]/90 p-4 text-xs">
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="rw-label" htmlFor="pass-type">Pass type</label>
+            <label className="rw-label" htmlFor="pass-type">{tStatic('admin.spe.pass-type')}</label>
             <select
               id="pass-type"
               value={passType}
               onChange={(e) => setPassType(e.target.value)}
               className="rw-field"
             >
-              <option value="master">Master Pass (Story Master)</option>
+              <option value="master">{tStatic('admin.spe.master-pass-story-master')}</option>
               <option value="admin" disabled={!canIssueAdmin}>
-                Admin Pass {canIssueAdmin ? '' : '(Root Admin only)'}
+                {tStatic('admin.spe.admin-pass')} {canIssueAdmin ? '' : tStatic('admin.spe.root-admin-only')}
               </option>
             </select>
           </div>
           <div>
-            <label className="rw-label" htmlFor="pass-expiry">Expiry</label>
+            <label className="rw-label" htmlFor="pass-expiry">{tStatic('admin.spe.expiry')}</label>
             <select
               id="pass-expiry"
               value={expiresInHours}
@@ -149,12 +149,12 @@ export function SpecialAccessPassManager({
               className="rw-field"
             >
               {EXPIRY_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>{option.label}</option>
+                <option key={option.value} value={option.value}>{tStatic(option.labelKey)}</option>
               ))}
             </select>
           </div>
           <div>
-            <label className="rw-label" htmlFor="pass-uses">Maximum redemptions</label>
+            <label className="rw-label" htmlFor="pass-uses">{tStatic('admin.spe.maximum-redemptions')}</label>
             <input
               id="pass-uses"
               type="number"
@@ -164,16 +164,16 @@ export function SpecialAccessPassManager({
               onChange={(e) => setMaxRedemptions(e.target.value)}
               className="rw-field"
             />
-            <p className="mt-1 text-[10px] text-slate-400">Single-use by default.</p>
+            <p className="mt-1 text-[10px] text-slate-400">{tStatic('admin.spe.single-use-by-default')}</p>
           </div>
           <div>
-            <label className="rw-label" htmlFor="pass-note">Note (audit trail)</label>
+            <label className="rw-label" htmlFor="pass-note">{tStatic('admin.spe.note-audit-trail')}</label>
             <input
               id="pass-note"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               maxLength={200}
-              placeholder="e.g. Beta host cohort"
+              placeholder={tStatic('admin.spe.e-g-beta-host-cohort')}
               className="rw-field"
             />
           </div>
@@ -182,7 +182,7 @@ export function SpecialAccessPassManager({
         {passType === 'admin' ? (
           <div className="rounded-xl border border-amber-400/25 bg-amber-500/[0.07] p-3">
             <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold text-amber-100">
-              <ShieldCheck className="h-3.5 w-3.5" /> Assigned admin permissions
+              <ShieldCheck className="h-3.5 w-3.5" /> {tStatic('admin.spe.assigned-admin-permissions')}
             </div>
             <div className="grid gap-1.5 sm:grid-cols-2">
               {availablePermissions.map((permission) => (
@@ -198,13 +198,13 @@ export function SpecialAccessPassManager({
               ))}
             </div>
             <p className="mt-2 text-[10px] text-amber-100/80">
-              Nothing is granted beyond these permissions. Root-level actions stay unavailable to pass holders.
+              {tStatic('admin.spe.nothing-is-granted-beyond-these-permissions')}
             </p>
           </div>
         ) : null}
 
         <button type="submit" disabled={busy} className="rw-btn rw-btn-primary w-full text-xs disabled:opacity-50">
-          <KeyRound className="h-3.5 w-3.5" /> {busy ? 'Generating…' : 'Generate pass'}
+          <KeyRound className="h-3.5 w-3.5" /> {busy ? tStatic('admin.sap.generating') : tStatic('admin.sap.generate-pass')}
         </button>
       </form>
 
@@ -214,7 +214,7 @@ export function SpecialAccessPassManager({
             {created.pass_type === 'admin' ? 'Admin' : 'Master'} pass {created.pass_number} created
           </div>
           <p className="text-[11px] leading-relaxed text-emerald-100/85">
-            Copy this code now. Only a hash is stored, so it can never be shown again.
+            {tStatic('admin.spe.copy-this-code-now-only-a')}
           </p>
           <div className="flex items-center gap-2">
             <code className="min-w-0 flex-1 truncate rounded-xl border border-emerald-400/30 bg-[#04140d] px-3 py-2 font-mono text-xs text-emerald-100">
@@ -234,7 +234,7 @@ export function SpecialAccessPassManager({
             onClick={() => setCreated(null)}
             className="text-[10px] text-emerald-200/80 underline-offset-2 hover:underline"
           >
-            I have saved the code
+            {tStatic('admin.spe.i-have-saved-the-code')}
           </button>
         </div>
       ) : null}
@@ -243,19 +243,19 @@ export function SpecialAccessPassManager({
         <table className="w-full min-w-[640px] text-left text-[11px]">
           <thead className="bg-white/[0.04] text-[10px] uppercase tracking-wider text-slate-300">
             <tr>
-              <th className="px-3 py-2">Pass</th>
-              <th className="px-3 py-2">Type</th>
-              <th className="px-3 py-2">Code</th>
-              <th className="px-3 py-2">Status</th>
-              <th className="px-3 py-2">Used</th>
-              <th className="px-3 py-2">Expires</th>
+              <th className="px-3 py-2">{tStatic('admin.spe.pass')}</th>
+              <th className="px-3 py-2">{tStatic('admin.spe.type')}</th>
+              <th className="px-3 py-2">{tStatic('admin.spe.code')}</th>
+              <th className="px-3 py-2">{tStatic('admin.spe.status')}</th>
+              <th className="px-3 py-2">{tStatic('admin.spe.used')}</th>
+              <th className="px-3 py-2">{tStatic('admin.spe.expires')}</th>
               <th className="px-3 py-2" />
             </tr>
           </thead>
           <tbody>
             {passes.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-3 py-6 text-center text-slate-400">No passes issued yet.</td>
+                <td colSpan={7} className="px-3 py-6 text-center text-slate-400">{tStatic('admin.spe.no-passes-issued-yet')}</td>
               </tr>
             ) : passes.map((pass) => (
               <tr key={pass.id} className="border-t border-white/5">
@@ -282,7 +282,7 @@ export function SpecialAccessPassManager({
                       disabled={busy}
                       className="rounded-lg border border-white/10 px-2 py-1 text-[10px] text-slate-300 hover:border-rose-400/40 hover:text-rose-200"
                     >
-                      Revoke
+                      {tStatic('admin.spe.revoke')}
                     </button>
                   ) : null}
                 </td>
@@ -294,10 +294,10 @@ export function SpecialAccessPassManager({
 
       <div className="grid gap-3 lg:grid-cols-2">
         <div className="rounded-2xl border border-white/10 bg-[#0f0b1a]/90 p-4">
-          <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-300">Redemptions</h4>
+          <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-300">{tStatic('admin.spe.redemptions')}</h4>
           <ul className="mt-2 space-y-1.5 text-[11px]">
             {(audit?.redemptions || []).length === 0 ? (
-              <li className="text-slate-400">No redemptions yet.</li>
+              <li className="text-slate-400">{tStatic('admin.spe.no-redemptions-yet')}</li>
             ) : audit.redemptions.slice(0, 12).map((row) => (
               <li key={row.id} className="flex items-center justify-between gap-2 border-b border-white/5 pb-1.5">
                 <span className="min-w-0 truncate text-slate-200">
@@ -312,10 +312,10 @@ export function SpecialAccessPassManager({
         </div>
 
         <div className="rounded-2xl border border-white/10 bg-[#0f0b1a]/90 p-4">
-          <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-300">Creation & revocation log</h4>
+          <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-300">{tStatic('admin.spe.creation-revocation-log')}</h4>
           <ul className="mt-2 space-y-1.5 text-[11px]">
             {(audit?.security_log || []).length === 0 ? (
-              <li className="text-slate-400">No pass events yet.</li>
+              <li className="text-slate-400">{tStatic('admin.spe.no-pass-events-yet')}</li>
             ) : audit.security_log.slice(0, 12).map((row) => (
               <li key={row.id} className="border-b border-white/5 pb-1.5">
                 <div className="flex items-center justify-between gap-2">
@@ -334,29 +334,29 @@ export function SpecialAccessPassManager({
       {canIssueAdmin ? (
         <form onSubmit={revokeRole} className="space-y-2 rounded-2xl border border-rose-400/25 bg-rose-500/[0.06] p-4 text-xs">
           <h4 className="flex items-center gap-1.5 text-[11px] font-bold text-rose-100">
-            <UserX className="h-3.5 w-3.5" /> Revoke an elevated role
+            <UserX className="h-3.5 w-3.5" /> {tStatic('admin.spe.revoke-an-elevated-role')}
           </h4>
           <p className="text-[10px] leading-relaxed text-rose-100/80">
-            Downgrades the account to participant, clears delegated permissions and signs out every existing session.
+            {tStatic('admin.spe.downgrades-the-account-to-participant-clears')}
           </p>
           <div className="grid gap-2 sm:grid-cols-[140px_1fr_auto]">
             <input
-              aria-label="User id"
+              aria-label={tStatic('admin.spe.user-id')}
               value={revokeUserId}
               onChange={(e) => setRevokeUserId(e.target.value.replace(/\D/g, ''))}
-              placeholder="User id"
+              placeholder={tStatic('admin.spe.user-id')}
               className="rw-field"
               required
             />
             <input
-              aria-label="Revocation reason"
+              aria-label={tStatic('admin.spe.revocation-reason')}
               value={revokeReason}
               onChange={(e) => setRevokeReason(e.target.value)}
-              placeholder="Reason (audited)"
+              placeholder={tStatic('admin.spe.reason-audited')}
               className="rw-field"
             />
             <button type="submit" disabled={busy} className="rw-btn rw-btn-quiet px-3 text-[10px]">
-              Revoke role
+              {tStatic('admin.spe.revoke-role')}
             </button>
           </div>
         </form>

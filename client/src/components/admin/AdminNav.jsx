@@ -2,56 +2,57 @@ import {
   Activity, BarChart3, BookOpen, Camera, ClipboardList, DoorOpen, FileWarning, Flag,
   Image, KeyRound, Radio, Receipt, Scale, ShieldAlert, ShieldCheck, Tags, Ticket, ToggleLeft, Users
 } from 'lucide-react';
+import { tStatic } from '../../i18n/index';
 
 export const ADMIN_NAV_GROUPS = [
   {
     id: 'accounts',
-    label: 'Accounts & Access',
+    labelKey: 'admin.nav.groupAccounts',
     items: [
-      { id: 'users', label: 'Users & KYC', icon: Users },
-      { id: 'bypass', label: 'Bypass Links', icon: KeyRound },
-      { id: 'passes', label: 'Room Passes', icon: Ticket },
-      { id: 'special_passes', label: 'Special Access Passes', icon: ShieldCheck }
+      { id: 'users', labelKey: 'admin.nav.usersKyc', icon: Users },
+      { id: 'bypass', labelKey: 'admin.nav.bypassLinks', icon: KeyRound },
+      { id: 'passes', labelKey: 'admin.nav.roomPasses', icon: Ticket },
+      { id: 'special_passes', labelKey: 'admin.nav.specialPasses', icon: ShieldCheck }
     ]
   },
   {
     id: 'safety',
-    label: 'Safety & Moderation',
+    labelKey: 'admin.nav.groupSafety',
     items: [
-      { id: 'reports', label: 'Reports', icon: FileWarning },
-      { id: 'profile_photos', label: 'Profile Photo Review', icon: Camera },
-      { id: 'media', label: 'Media Queue', icon: Image },
-      { id: 'dictionary', label: 'Word Dictionary', icon: BookOpen },
-      { id: 'appeals', label: 'Account Appeals', icon: Scale }
+      { id: 'reports', labelKey: 'admin.nav.reports', icon: FileWarning },
+      { id: 'profile_photos', labelKey: 'admin.nav.profilePhotos', icon: Camera },
+      { id: 'media', labelKey: 'admin.nav.mediaQueue', icon: Image },
+      { id: 'dictionary', labelKey: 'admin.nav.dictionary', icon: BookOpen },
+      { id: 'appeals', labelKey: 'admin.nav.appeals', icon: Scale }
     ]
   },
   {
     id: 'rooms',
-    label: 'Room Management',
+    labelKey: 'admin.nav.groupRooms',
     items: [
-      { id: 'rooms_live', label: 'Live Rooms', icon: DoorOpen },
-      { id: 'rooms_ended', label: 'Ended Rooms', icon: ShieldAlert }
+      { id: 'rooms_live', labelKey: 'admin.nav.roomsLive', icon: DoorOpen },
+      { id: 'rooms_ended', labelKey: 'admin.nav.roomsEnded', icon: ShieldAlert }
     ]
   },
   {
     id: 'platform',
-    label: 'Platform',
+    labelKey: 'admin.nav.groupPlatform',
     items: [
-      { id: 'platform_communities', label: 'Communities', icon: Users },
-      { id: 'platform_community_reports', label: 'Community Reports', icon: Flag },
-      { id: 'platform_categories', label: 'Categories', icon: Tags },
-      { id: 'platform_flags', label: 'Feature Flags', icon: ToggleLeft },
-      { id: 'platform_sessions', label: 'Community Sessions', icon: Radio },
-      { id: 'platform_usage', label: 'Traffic & Usage', icon: Activity },
-      { id: 'platform_analytics', label: 'Analytics', icon: BarChart3 }
+      { id: 'platform_communities', labelKey: 'admin.nav.communities', icon: Users },
+      { id: 'platform_community_reports', labelKey: 'admin.nav.communityReports', icon: Flag },
+      { id: 'platform_categories', labelKey: 'admin.nav.categories', icon: Tags },
+      { id: 'platform_flags', labelKey: 'admin.nav.featureFlags', icon: ToggleLeft },
+      { id: 'platform_sessions', labelKey: 'admin.nav.sessions', icon: Radio },
+      { id: 'platform_usage', labelKey: 'admin.nav.usage', icon: Activity },
+      { id: 'platform_analytics', labelKey: 'admin.nav.analytics', icon: BarChart3 }
     ]
   },
   {
     id: 'finance',
-    label: 'Finance & Audit',
+    labelKey: 'admin.nav.groupFinance',
     items: [
-      { id: 'finances', label: 'Finances', icon: Receipt },
-      { id: 'audit', label: 'Audit Logs', icon: ClipboardList }
+      { id: 'finances', labelKey: 'admin.nav.finances', icon: Receipt },
+      { id: 'audit', labelKey: 'admin.nav.audit', icon: ClipboardList }
     ]
   }
 ];
@@ -65,7 +66,7 @@ export function AdminNav({ activeSection, onSelect, counts = {} }) {
       {/* Mobile / Tablet Compact Selector */}
       <div className="lg:hidden rounded-2xl border border-white/10 bg-[#0f0b1a]/90 p-3 space-y-2 text-xs">
         <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-300">
-          Console Section
+          {tStatic('admin.nav.consoleSection')}
         </label>
         <select
           value={currentItem.id}
@@ -73,13 +74,13 @@ export function AdminNav({ activeSection, onSelect, counts = {} }) {
           className="w-full rounded-xl border border-white/15 bg-[#090612] px-3 py-2 text-xs font-semibold text-white"
         >
           {ADMIN_NAV_GROUPS.map((group) => (
-            <optgroup key={group.id} label={group.label}>
+            <optgroup key={group.id} label={tStatic(group.labelKey)}>
               {group.items.map((item) => {
                 const count = counts[item.id];
                 const badgeText = count > 0 ? ` (${count})` : '';
                 return (
                   <option key={item.id} value={item.id}>
-                    {item.label}{badgeText}
+                    {tStatic(item.labelKey)}{badgeText}
                   </option>
                 );
               })}
@@ -94,7 +95,7 @@ export function AdminNav({ activeSection, onSelect, counts = {} }) {
           {ADMIN_NAV_GROUPS.map((group) => (
             <div key={group.id} className="space-y-1">
               <div className="px-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-300">
-                {group.label}
+                {tStatic(group.labelKey)}
               </div>
               <div className="space-y-0.5">
                 {group.items.map((item) => {
@@ -114,7 +115,7 @@ export function AdminNav({ activeSection, onSelect, counts = {} }) {
                     >
                       <span className="flex items-center gap-2 min-w-0">
                         <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-white' : 'text-slate-300'}`} />
-                        <span className="truncate">{item.label}</span>
+                        <span className="truncate">{tStatic(item.labelKey)}</span>
                       </span>
                       {typeof count === 'number' && count > 0 && (
                         <span

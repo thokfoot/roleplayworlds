@@ -75,3 +75,17 @@ export function translate(code, key, vars = {}) {
 
   return { text, usedFallback, missing: false };
 }
+
+// Non-hook translation for module-level tables (admin console labels, nav
+// groups) and deep helper functions. I18nProvider keeps this in sync, and a
+// language switch re-renders the whole tree from the provider.
+let activeLanguage = 'en';
+
+export function setActiveLanguage(code) {
+  activeLanguage = messages[code] ? code : 'en';
+}
+
+export function tStatic(key, vars) {
+  const res = translate(activeLanguage, key, vars);
+  return res.missing ? '' : res.text;
+}

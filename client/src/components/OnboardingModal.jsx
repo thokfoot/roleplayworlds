@@ -2,49 +2,44 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Check, Crown, Sparkles, Users, X } from 'lucide-react';
 import { apiFetch } from '../api';
 import { useDialogA11y } from '../hooks/useDialogA11y.js';
+import { useI18n } from '../i18n/I18nProvider.jsx';
 
 // Genre cards. Visuals reuse the AI-generated world art already shipped with the
 // app (client/public/worlds), so onboarding keeps one consistent art direction.
 const GENRES = [
   {
     id: 'travel-romance',
-    label: 'Travel Romance',
-    blurb: 'Trains, cabs and strangers who change the trip.',
+    key: 'travel',
     image: '/worlds/midnight-train.jpg',
     interests: ['travel', 'storytelling', 'roleplay']
   },
   {
     id: 'flirty-thriller',
-    label: 'Flirty Thriller',
-    blurb: 'Late-night rides, secrets and second thoughts.',
+    key: 'thriller',
     image: '/worlds/late-night-cab.jpg',
     interests: ['movies', 'series', 'storytelling']
   },
   {
     id: 'bold-romance',
-    label: 'Bold Romance',
-    blurb: 'Old sparks, long hours and unfinished talk.',
+    key: 'bold',
     image: '/worlds/office-overtime.jpg',
     interests: ['storytelling', 'roleplay', 'poetry']
   },
   {
     id: 'social-drama',
-    label: 'Social Drama',
-    blurb: 'Reunions, rooftops and truth-hour confessions.',
+    key: 'drama',
     image: '/worlds/college-reunion.jpg',
     interests: ['culture', 'roleplay', 'storytelling']
   },
   {
     id: 'mystery-suspense',
-    label: 'Mystery & Suspense',
-    blurb: 'Locked doors, old houses and one missing letter.',
+    key: 'mystery',
     image: '/worlds/haunted-haveli.jpg',
     interests: ['movies', 'books', 'storytelling']
   },
   {
     id: 'cozy-slice',
-    label: 'Cozy Slice of Life',
-    blurb: 'Rain, chai and easy conversations.',
+    key: 'cozy',
     image: '/worlds/monsoon-cafe.jpg',
     interests: ['food', 'cooking', 'music']
   }
@@ -53,17 +48,11 @@ const GENRES = [
 const MODES = [
   {
     id: 'audience',
-    title: "I'm an Audience Member",
-    copy: 'Discover communities, join conversations, meet people and take part in activities.',
-    cta: 'Explore communities',
     image: '/worlds/college-reunion.jpg',
     Icon: Users
   },
   {
     id: 'owner',
-    title: "I'm a Story Master",
-    copy: 'Host themed chat rooms, choose a world and a cast, and run sessions on your schedule.',
-    cta: 'Open the Studio',
     image: '/worlds/office-overtime.jpg',
     Icon: Crown
   }
@@ -90,6 +79,7 @@ export function OnboardingModal({
   onClose
 }) {
   const dialogRef = useDialogA11y(open, onClose);
+  const { t } = useI18n();
   const [step, setStep] = useState(1);
   const [mode, setMode] = useState('');
   const [genre, setGenre] = useState('');
@@ -143,7 +133,7 @@ export function OnboardingModal({
       onComplete?.({ primary_mode: 'owner', intent: 'owner' });
       onClose?.();
     } catch (err) {
-      setError(err.message || 'Could not save your choice.');
+      setError(err.message || t('onboard.errChoice'));
     } finally {
       setSaving(false);
     }
@@ -164,7 +154,7 @@ export function OnboardingModal({
       onComplete?.({ primary_mode: 'audience', intent: 'audience', genre: selectedGenre, interests: merged });
       onClose?.();
     } catch (err) {
-      setError(err.message || 'Could not save your choices.');
+      setError(err.message || t('onboard.errChoices'));
     } finally {
       setSaving(false);
     }
@@ -184,7 +174,7 @@ export function OnboardingModal({
         <button
           type="button"
           onClick={skip}
-          aria-label="Skip"
+          aria-label={t('onboard.skipClose')}
           className="absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-black/40 text-slate-300 transition hover:text-white"
         >
           <X className="h-4 w-4" aria-hidden="true" />
@@ -193,22 +183,23 @@ export function OnboardingModal({
         <div className="max-h-[88vh] overflow-y-auto p-5 sm:p-7">
           <p className="rw-eyebrow">
             <span className="rw-eyebrow-rule" aria-hidden="true" />
-            {isOwner ? 'Host a themed room' : step === 1 ? 'Step 1 of 2' : 'Step 2 of 2'}
+            {isOwner ? t('onboard.eyebrowOwner') : step === 1 ? t('onboard.step1') : t('onboard.step2')}
           </p>
           <h2 id="onboarding-title" className="rw-display mt-2 text-2xl text-ivory sm:text-3xl">
             {step === 1
-              ? `Welcome${user?.display_name ? `, ${user.display_name}` : ''} — how do you want to start?`
-              : 'What do you want to explore?'}
+              ? t('onboard.welcome', { name: user?.display_name ? `, ${user.display_name}` : '' })
+              : t('onboard.titleGenre')}
           </h2>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-            {step === 1
-              ? 'Choose how you want to begin. You can do both later — this only decides where we take you first.'
-              : 'Pick one genre now — it personalises the communities and rooms we suggest. You can change it anytime in My Space.'}
+            {step === 1 ? t('onboard.subtitleMode') : t('onboard.subtitleGenre')}
           </p>
 
           {step === 1 ? (
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              {MODES.map(({ id, title, copy, cta, image, Icon }) => {
+              {MODES.map(({ id, image, Icon }) => {
+                const title = t(`onboard.${id}Title`);
+                const copy = t(`onboard.${id}Copy`);
+                const cta = t(`onboard.${id}Cta`);
                 const active = mode === id;
                 return (
                   <div
@@ -261,7 +252,7 @@ export function OnboardingModal({
                         }}
                         className="rw-btn rw-btn-primary min-h-10 w-full px-4 text-xs disabled:opacity-40"
                       >
-                        {id === 'owner' && saving && active ? 'Opening…' : cta}
+                        {id === 'owner' && saving && active ? t('onboard.opening') : cta}
                         <ArrowRight className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
@@ -294,8 +285,8 @@ export function OnboardingModal({
                     />
                     <span className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-[#0b0813] via-[#0b0813]/70 to-transparent" />
                     <span className="absolute inset-x-0 bottom-0 p-2.5">
-                      <span className="block text-[12px] font-bold text-ivory">{g.label}</span>
-                      <span className="mt-0.5 hidden text-[10px] leading-snug text-slate-300 sm:block">{g.blurb}</span>
+                      <span className="block text-[12px] font-bold text-ivory">{t(`onboard.genre.${g.key}.label`)}</span>
+                      <span className="mt-0.5 hidden text-[10px] leading-snug text-slate-300 sm:block">{t(`onboard.genre.${g.key}.blurb`)}</span>
                     </span>
                     {active ? (
                       <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-fuchsia-500 text-white">
@@ -316,12 +307,12 @@ export function OnboardingModal({
               onClick={skip}
               className="text-[11px] font-medium text-slate-400 transition hover:text-slate-200"
             >
-              Decide later
+              {t('onboard.decideLater')}
             </button>
             <div className="flex items-center gap-2">
               {step === 2 ? (
                 <button type="button" onClick={() => setStep(1)} className="rw-btn rw-btn-ghost min-h-10 px-3 text-xs">
-                  Back
+                  {t('onboard.back')}
                 </button>
               ) : null}
               {step === 2 ? (
@@ -331,7 +322,7 @@ export function OnboardingModal({
                   onClick={finishAsAudience}
                   className="rw-btn rw-btn-primary min-h-11 px-6 text-xs disabled:opacity-40"
                 >
-                  {saving ? 'Opening…' : 'Join'}
+                  {saving ? t('onboard.opening') : t('onboard.join')}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               ) : null}

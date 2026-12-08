@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Activity, ArrowDown, ArrowUp, Bot, Clock, RefreshCw, Search, Users, Wallet } from 'lucide-react';
 import { apiFetch } from '../../api';
+import { tStatic } from '../../i18n/index';
 
 function hoursLabel(seconds) {
   const total = Math.max(0, Math.round(Number(seconds) || 0));
@@ -19,14 +20,14 @@ function shortDate(value) {
 }
 
 const COLUMNS = [
-  { key: 'name', label: 'Customer', align: 'left' },
-  { key: 'visits', label: 'Visits', align: 'right' },
-  { key: 'human_seconds', label: 'Human time', align: 'right' },
-  { key: 'ai_seconds', label: 'AI chat', align: 'right' },
-  { key: 'ai_messages', label: 'AI msgs', align: 'right' },
-  { key: 'messages', label: 'Human msgs', align: 'right' },
-  { key: 'paid', label: 'Paid', align: 'right' },
-  { key: 'last_seen', label: 'Last seen', align: 'right' }
+  { key: 'name', labelKey: 'admin.usa.customer', align: 'left' },
+  { key: 'visits', labelKey: 'admin.usa.visits', align: 'right' },
+  { key: 'human_seconds', labelKey: 'admin.usa.humanTime', align: 'right' },
+  { key: 'ai_seconds', labelKey: 'admin.usa.aiChat', align: 'right' },
+  { key: 'ai_messages', labelKey: 'admin.usa.aiMsgs', align: 'right' },
+  { key: 'messages', labelKey: 'admin.usa.humanMsgs', align: 'right' },
+  { key: 'paid', labelKey: 'admin.usa.paid', align: 'right' },
+  { key: 'last_seen', labelKey: 'admin.usa.lastSeen', align: 'right' }
 ];
 
 function Kpi({ label, value, hint, icon: Icon, tone }) {
@@ -99,7 +100,7 @@ export function UsageAnalyticsView() {
   const rows = data?.rows || [];
   const totalPages = data?.total_pages || 1;
   const rangeLabel = useMemo(() => {
-    if (!data?.total) return 'No customers yet';
+    if (!data?.total) return tStatic('admin.usa.noCustomers');
     const from = (page - 1) * perPage + 1;
     const to = Math.min(data.total, page * perPage);
     return `${from}–${to} of ${data.total}`;
@@ -113,9 +114,9 @@ export function UsageAnalyticsView() {
             <Activity className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
-            <h3 className="text-sm font-bold text-white">Traffic &amp; Usage</h3>
+            <h3 className="text-sm font-bold text-white">{tStatic('admin.usa.traffic-usage')}</h3>
             <p className="mt-0.5 text-[11px] leading-relaxed text-slate-400">
-              Humans, hours, AI chat time and payments per customer — one page at a time.
+              {tStatic('admin.usa.humans-hours-ai-chat-time-and')}
             </p>
           </div>
         </div>
@@ -125,7 +126,7 @@ export function UsageAnalyticsView() {
           className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-white/[0.06]"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-          Refresh
+          {tStatic('admin.usa.refresh')}
         </button>
       </div>
 
@@ -135,37 +136,37 @@ export function UsageAnalyticsView() {
 
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
         <Kpi
-          label="Humans"
+          label={tStatic('admin.usa.humans')}
           value={summary ? summary.humans_total.toLocaleString() : '—'}
-          hint={summary ? `${summary.humans_24h} today · ${summary.humans_7d} in 7 days` : ''}
+          hint={summary ? tStatic('admin.usa.humansHint', { today: summary.humans_24h, week: summary.humans_7d }) : ''}
           icon={Users}
           tone="text-emerald-300"
         />
         <Kpi
-          label="Human hours"
+          label={tStatic('admin.usa.human-hours')}
           value={summary ? hoursLabel(summary.human_seconds) : '—'}
-          hint={summary ? `${summary.page_views.toLocaleString()} page views` : ''}
+          hint={summary ? tStatic('admin.usa.pageViewsHint', { count: summary.page_views.toLocaleString() }) : ''}
           icon={Clock}
           tone="text-sky-300"
         />
         <Kpi
-          label="AI chat time"
+          label={tStatic('admin.usa.ai-chat-time')}
           value={summary ? hoursLabel((summary.ai_ms || 0) / 1000) : '—'}
-          hint={summary ? `${summary.ai_messages.toLocaleString()} AI replies` : ''}
+          hint={summary ? tStatic('admin.usa.aiRepliesHint', { count: summary.ai_messages.toLocaleString() }) : ''}
           icon={Bot}
           tone="text-fuchsia-300"
         />
         <Kpi
-          label="Human messages"
+          label={tStatic('admin.usa.human-messages')}
           value={summary ? summary.messages.toLocaleString() : '—'}
-          hint={summary ? `${summary.visits.toLocaleString()} visits` : ''}
+          hint={summary ? tStatic('admin.usa.visitsHint', { count: summary.visits.toLocaleString() }) : ''}
           icon={Activity}
           tone="text-amber-300"
         />
         <Kpi
-          label="Paid total"
+          label={tStatic('admin.usa.paid-total')}
           value={summary ? `₹${summary.paid_inr.toLocaleString()}` : '—'}
-          hint={summary ? `${summary.paying_customers} paying customers` : ''}
+          hint={summary ? tStatic('admin.usa.payingHint', { count: summary.paying_customers }) : ''}
           icon={Wallet}
           tone="text-emerald-300"
         />
@@ -177,7 +178,7 @@ export function UsageAnalyticsView() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search username, name or email"
+            placeholder={tStatic('admin.usa.search-username-name-or-email')}
             className="w-full rounded-lg border border-white/15 bg-[#090612] py-1.5 pl-8 pr-2.5 text-[11px] text-white placeholder:text-slate-500"
           />
         </label>
@@ -185,10 +186,10 @@ export function UsageAnalyticsView() {
           value={perPage}
           onChange={(e) => setPerPage(Number(e.target.value))}
           className="rounded-lg border border-white/15 bg-[#090612] px-2 py-1.5 text-[11px] font-semibold text-white"
-          aria-label="Rows per page"
+          aria-label={tStatic('admin.usa.rows-per-page')}
         >
           {[10, 20, 50, 100].map((size) => (
-            <option key={size} value={size}>{size} / page</option>
+            <option key={size} value={size}>{tStatic('admin.usa.perPageOption', { size })}</option>
           ))}
         </select>
         <span className="text-[11px] text-slate-400 tabular-nums">{rangeLabel}</span>
@@ -207,7 +208,7 @@ export function UsageAnalyticsView() {
                       onClick={() => toggleSort(column.key)}
                       className={`inline-flex items-center gap-1 ${active ? 'text-white' : 'hover:text-white'}`}
                     >
-                      {column.label}
+                      {tStatic(column.labelKey)}
                       {active ? (
                         dir === 'asc'
                           ? <ArrowUp className="h-3 w-3" aria-hidden="true" />
@@ -223,7 +224,7 @@ export function UsageAnalyticsView() {
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={COLUMNS.length} className="px-2 py-6 text-center text-xs text-slate-400">
-                  {loading ? 'Loading…' : 'No customers match this view yet.'}
+                  {loading ? tStatic('admin.usa.loading') : tStatic('admin.usa.noMatch')}
                 </td>
               </tr>
             ) : rows.map((row) => (
@@ -251,7 +252,7 @@ export function UsageAnalyticsView() {
 
       <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
         <span>
-          {summary?.tracking_since ? `Tracking since ${shortDate(summary.tracking_since)}` : 'Tracking starts with the first visit.'}
+          {summary?.tracking_since ? tStatic('admin.usa.trackingSince', { date: shortDate(summary.tracking_since) }) : tStatic('admin.usa.trackingStarts')}
         </span>
         <div className="flex items-center gap-1.5">
           <button
@@ -260,7 +261,7 @@ export function UsageAnalyticsView() {
             disabled={page <= 1}
             className="rounded-lg border border-white/15 px-2 py-1 font-semibold text-slate-200 disabled:opacity-40"
           >
-            Prev
+            {tStatic('admin.usa.prev')}
           </button>
           <span className="tabular-nums">{page} / {totalPages}</span>
           <button
@@ -269,7 +270,7 @@ export function UsageAnalyticsView() {
             disabled={page >= totalPages}
             className="rounded-lg border border-white/15 px-2 py-1 font-semibold text-slate-200 disabled:opacity-40"
           >
-            Next
+            {tStatic('admin.usa.next')}
           </button>
         </div>
       </div>

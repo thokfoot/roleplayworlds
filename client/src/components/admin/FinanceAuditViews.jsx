@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Receipt, Search } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
+import { tStatic } from '../../i18n/index';
 
 export function FinancesSection({ summary, payments }) {
   const { t, formatCurrency, formatNumber } = useI18n();
@@ -20,19 +21,19 @@ export function FinancesSection({ summary, payments }) {
     <div className="space-y-4 text-xs">
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-2xl border border-white/10 bg-[#0f0b1a] p-4">
-          <div className="text-[11px] text-slate-300">Gross Revenue</div>
+          <div className="text-[11px] text-slate-300">{tStatic('admin.fin.gross-revenue')}</div>
           <div className="mt-1 text-xl font-bold text-emerald-300">
             {formatCurrency(summary?.gross_revenue_inr || 0, 'INR', 2)}
           </div>
         </div>
         <div className="rounded-2xl border border-white/10 bg-[#0f0b1a] p-4">
-          <div className="text-[11px] text-slate-300">Platform Share</div>
+          <div className="text-[11px] text-slate-300">{tStatic('admin.fin.platform-share')}</div>
           <div className="mt-1 text-xl font-bold text-fuchsia-300">
             {formatCurrency(summary?.platform_revenue_inr || 0, 'INR', 2)}
           </div>
         </div>
         <div className="rounded-2xl border border-white/10 bg-[#0f0b1a] p-4">
-          <div className="text-[11px] text-slate-300">Transactions</div>
+          <div className="text-[11px] text-slate-300">{tStatic('admin.fin.transactions')}</div>
           <div className="mt-1 text-xl font-bold text-white">
             {formatNumber(payments.length)}
           </div>
@@ -43,14 +44,14 @@ export function FinancesSection({ summary, payments }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 font-bold text-white text-sm">
             <Receipt className="h-4 w-4 text-emerald-400" />
-            Ledger & Transactions
+            {tStatic('admin.fin.ledger-transactions')}
           </div>
           <div className="relative w-full sm:w-64">
             <Search className="h-3.5 w-3.5 text-slate-300 absolute left-3 top-2.5" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search order ref, room, user..."
+              placeholder={tStatic('admin.fin.search-order-ref-room-user')}
               className="w-full rounded-xl border border-white/10 bg-[#090612] pl-8 pr-3 py-1.5 text-white"
             />
           </div>
@@ -62,15 +63,15 @@ export function FinancesSection({ summary, payments }) {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full min-w-[680px] text-left border-collapse">
               <thead>
                 <tr className="border-b border-white/10 text-[11px] text-slate-300">
-                  <th className="py-2 pr-3 font-medium">Order Ref</th>
-                  <th className="py-2 pr-3 font-medium">Room</th>
-                  <th className="py-2 pr-3 font-medium">Buyer → Master</th>
-                  <th className="py-2 pr-3 font-medium">Type</th>
-                  <th className="py-2 pr-3 font-medium text-right">Gross</th>
-                  <th className="py-2 font-medium text-right">Split</th>
+                  <th className="py-2 pr-3 font-medium">{tStatic('admin.fin.order-ref')}</th>
+                  <th className="py-2 pr-3 font-medium">{tStatic('admin.fin.room')}</th>
+                  <th className="py-2 pr-3 font-medium">{tStatic('admin.fin.buyer-master')}</th>
+                  <th className="py-2 pr-3 font-medium">{tStatic('admin.fin.type')}</th>
+                  <th className="py-2 pr-3 font-medium text-right">{tStatic('admin.fin.gross')}</th>
+                  <th className="py-2 font-medium text-right">{tStatic('admin.fin.split')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
@@ -125,13 +126,13 @@ export function AuditLogsSection({ auditLogs }) {
   return (
     <div className="rounded-2xl border border-white/10 bg-[#0f0b1a] p-4 space-y-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="font-bold text-white text-sm">Admin Audit History ({filtered.length})</div>
+        <div className="font-bold text-white text-sm">{tStatic('admin.fin.admin-audit-history')} ({filtered.length})</div>
         <div className="relative w-full sm:w-72">
           <Search className="h-3.5 w-3.5 text-slate-300 absolute left-3 top-2.5" />
           <input
             value={query}
             onChange={(e) => { setQuery(e.target.value); setPage(1); }}
-            placeholder="Search admin, action, target, reason..."
+            placeholder={tStatic('admin.fin.search-admin-action-target-reason')}
             className="w-full rounded-xl border border-white/10 bg-[#090612] pl-8 pr-3 py-1.5 text-white"
           />
         </div>
@@ -139,18 +140,18 @@ export function AuditLogsSection({ auditLogs }) {
 
       {pageRows.length === 0 ? (
         <div className="rounded-xl border border-dashed border-white/10 bg-[#090612]/60 p-6 text-center text-slate-300">
-          No matching audit events found.
+          {tStatic('admin.fin.no-matching-audit-events-found')}
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full min-w-[680px] text-left border-collapse">
             <thead>
               <tr className="border-b border-white/10 text-[11px] text-slate-300">
-                <th className="py-2 pr-3 font-medium">Date / Time</th>
-                <th className="py-2 pr-3 font-medium">Admin</th>
-                <th className="py-2 pr-3 font-medium">Action</th>
-                <th className="py-2 pr-3 font-medium">Affected Resource</th>
-                <th className="py-2 font-medium">Details</th>
+                <th className="py-2 pr-3 font-medium">{tStatic('admin.fin.date-time')}</th>
+                <th className="py-2 pr-3 font-medium">{tStatic('admin.fin.admin')}</th>
+                <th className="py-2 pr-3 font-medium">{tStatic('admin.fin.action')}</th>
+                <th className="py-2 pr-3 font-medium">{tStatic('admin.fin.affected-resource')}</th>
+                <th className="py-2 font-medium">{tStatic('admin.fin.details')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
@@ -186,7 +187,7 @@ export function AuditLogsSection({ auditLogs }) {
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#090612] px-2.5 py-1 text-slate-200 disabled:opacity-40"
             >
-              <ChevronLeft className="h-3.5 w-3.5" /> Prev
+              <ChevronLeft className="h-3.5 w-3.5" /> {tStatic('admin.fin.prev')}
             </button>
             <button
               type="button"
@@ -194,7 +195,7 @@ export function AuditLogsSection({ auditLogs }) {
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#090612] px-2.5 py-1 text-slate-200 disabled:opacity-40"
             >
-              Next <ChevronRight className="h-3.5 w-3.5" />
+              {tStatic('admin.fin.next')} <ChevronRight className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>

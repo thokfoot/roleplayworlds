@@ -619,6 +619,14 @@
   line-height: 1.16;
 }
 
+/* The brand Latin font supplies the space glyph, which is narrower than the
+   fallback Devanagari/Bengali/Tamil/Arabic faces that paint the scripts — so
+   mixed runs such as "1 मास्टर" or "AI कास्ट" read as one glued word. Nudge the
+   word space so it matches the script font's own metrics. */
+:is(html[lang='hi'], html[lang='bn'], html[lang='ta'], html[lang='ar'], html[lang='ur']) body {
+  word-spacing: 0.06em;
+}
+
 /* Clipped display text (truncation and line-clamp) cuts the tops of Indic and
    Arabic marks, because overflow is cut at the padding box while the ink sits
    above the line box. A little padding lifts the cut above the glyphs. */

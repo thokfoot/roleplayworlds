@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { BarChart3, Flag, Radio, Tags, ToggleLeft, Users } from 'lucide-react';
+import { tStatic } from '../../i18n/index';
 
 function Panel({ title, note, icon: Icon, children }) {
   return (
@@ -27,13 +28,13 @@ const STATUS_TONE = {
 export function PlatformCommunitiesSection({ communities = [], onStatus }) {
   return (
     <Panel
-      title="Communities"
-      note="Hosts and moderators never reach this console. Suspending or archiving a community closes its scheduled and live sessions."
+      title={tStatic('admin.pla.communities')}
+      note={tStatic('admin.pla.hosts-and-moderators-never-reach-this')}
       icon={Users}
     >
       {communities.length === 0 ? (
         <p className="rounded-xl border border-white/10 bg-white/[0.02] p-4 text-center text-xs text-slate-400">
-          No communities yet.
+          {tStatic('admin.pla.no-communities-yet')}
         </p>
       ) : (
         <div className="space-y-2">
@@ -62,7 +63,7 @@ export function PlatformCommunitiesSection({ communities = [], onStatus }) {
                     onClick={() => onStatus?.(community, status)}
                     className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[10px] font-semibold text-slate-200 hover:bg-white/[0.08] disabled:opacity-40"
                   >
-                    {status === 'active' ? 'Restore' : status === 'suspended' ? 'Suspend' : 'Archive'}
+                    {status === 'active' ? tStatic('admin.pla.restore') : status === 'suspended' ? tStatic('admin.pla.suspend') : tStatic('admin.pla.archive')}
                   </button>
                 ))}
               </div>
@@ -78,8 +79,8 @@ export function PlatformCategoriesSection({ categories = [], onCreate, onToggle 
   const [label, setLabel] = useState('');
   return (
     <Panel
-      title="Categories"
-      note="Categories feed community discovery and interest-based matching. Add only what you can moderate."
+      title={tStatic('admin.pla.categories')}
+      note={tStatic('admin.pla.categories-feed-community-discovery-and-interest')}
       icon={Tags}
     >
       <form
@@ -94,14 +95,14 @@ export function PlatformCategoriesSection({ categories = [], onCreate, onToggle 
         <input
           value={label}
           onChange={(e) => setLabel(e.target.value)}
-          placeholder="New category label"
+          placeholder={tStatic('admin.pla.new-category-label')}
           className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-white outline-none focus:border-fuchsia-400/50"
         />
         <button
           type="submit"
           className="shrink-0 rounded-xl border border-fuchsia-500/30 bg-fuchsia-500/15 px-3 py-2 text-xs font-semibold text-fuchsia-100 hover:bg-fuchsia-500/25"
         >
-          Add
+          {tStatic('admin.pla.add')}
         </button>
       </form>
       <div className="grid gap-2 sm:grid-cols-2">
@@ -120,7 +121,7 @@ export function PlatformCategoriesSection({ categories = [], onCreate, onToggle 
                   : 'border-white/10 bg-white/[0.03] text-slate-400'
               }`}
             >
-              {category.is_active ? 'Active' : 'Hidden'}
+              {category.is_active ? tStatic('admin.pla.active') : tStatic('admin.pla.hidden')}
             </button>
           </div>
         ))}
@@ -134,8 +135,8 @@ const PROTECTED_FLAGS = ['monetization', 'media_uploads', 'direct_messages', 'ex
 export function PlatformFlagsSection({ flags = [], onToggle }) {
   return (
     <Panel
-      title="Feature flags"
-      note="Monetization, media uploads, direct messages and explicit adult roleplay stay off until their separate approval."
+      title={tStatic('admin.pla.feature-flags')}
+      note={tStatic('admin.pla.monetization-media-uploads-direct-messages-and')}
       icon={ToggleLeft}
     >
       <div className="space-y-2">
@@ -160,7 +161,7 @@ export function PlatformFlagsSection({ flags = [], onToggle }) {
                     : 'border-white/10 bg-white/[0.03] text-slate-400'
                 } disabled:cursor-not-allowed disabled:opacity-50`}
               >
-                {flag.enabled ? 'Enabled' : 'Disabled'}
+                {flag.enabled ? tStatic('admin.pla.enabled') : tStatic('admin.pla.disabled')}
               </button>
             </div>
           );
@@ -173,13 +174,13 @@ export function PlatformFlagsSection({ flags = [], onToggle }) {
 export function PlatformSessionsSection({ sessions = [] }) {
   return (
     <Panel
-      title="Community sessions"
-      note="Live and scheduled conversation sessions across all communities."
+      title={tStatic('admin.pla.community-sessions')}
+      note={tStatic('admin.pla.live-and-scheduled-conversation-sessions-across')}
       icon={Radio}
     >
       {sessions.length === 0 ? (
         <p className="rounded-xl border border-white/10 bg-white/[0.02] p-4 text-center text-xs text-slate-400">
-          No community sessions yet.
+          {tStatic('admin.pla.no-community-sessions-yet')}
         </p>
       ) : (
         <div className="space-y-2">
@@ -223,13 +224,13 @@ const COMMUNITY_REPORT_STATUS_TONE = {
 export function PlatformCommunityReportsSection({ reports = [], onStatus }) {
   return (
     <Panel
-      title="Community reports"
-      note="Reports filed against a community. Reporter identities stay hidden from hosts and their moderators."
+      title={tStatic('admin.pla.community-reports')}
+      note={tStatic('admin.pla.reports-filed-against-a-community-reporter')}
       icon={Flag}
     >
       {reports.length === 0 ? (
         <p className="rounded-xl border border-white/10 bg-white/[0.02] p-4 text-center text-xs text-slate-400">
-          No community reports yet.
+          {tStatic('admin.pla.no-community-reports-yet')}
         </p>
       ) : (
         <div className="space-y-2">
@@ -275,24 +276,24 @@ export function PlatformCommunityReportsSection({ reports = [], onStatus }) {
 export function PlatformAnalyticsSection({ analytics }) {
   if (!analytics) {
     return (
-      <Panel title="Analytics" note="Platform-wide counters. No personal data is included." icon={BarChart3}>
+      <Panel title={tStatic('admin.pla.analytics')} note={tStatic('admin.pla.platform-wide-counters-no-personal-data')} icon={BarChart3}>
         <p className="rounded-xl border border-white/10 bg-white/[0.02] p-4 text-center text-xs text-slate-400">
-          Analytics are unavailable right now.
+          {tStatic('admin.pla.analytics-are-unavailable-right-now')}
         </p>
       </Panel>
     );
   }
 
   const groups = [
-    { key: 'users', label: 'Users' },
-    { key: 'communities', label: 'Communities' },
-    { key: 'sessions', label: 'Community sessions' },
-    { key: 'story_worlds', label: 'Story worlds' },
-    { key: 'safety', label: 'Safety' }
+    { key: 'users', label: tStatic('admin.pla.usersMetric') },
+    { key: 'communities', label: tStatic('admin.pla.communities') },
+    { key: 'sessions', label: tStatic('admin.pla.community-sessions') },
+    { key: 'story_worlds', label: tStatic('admin.pla.storyWorlds') },
+    { key: 'safety', label: tStatic('admin.pla.safety') }
   ];
 
   return (
-    <Panel title="Analytics" note="Platform-wide counters. No personal data is included." icon={BarChart3}>
+    <Panel title={tStatic('admin.pla.analytics')} note={tStatic('admin.pla.platform-wide-counters-no-personal-data')} icon={BarChart3}>
       <div className="grid gap-3 sm:grid-cols-2">
         {groups.map((group) => (
           <div key={group.key} className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
@@ -300,7 +301,7 @@ export function PlatformAnalyticsSection({ analytics }) {
             <dl className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1.5">
               {Object.entries(analytics[group.key] || {}).map(([key, value]) => (
                 <div key={key} className="min-w-0">
-                  <dt className="truncate text-[10px] text-slate-500">{key.replace(/_/g, ' ')}</dt>
+                  <dt className="truncate text-[10px] text-slate-500">{tStatic(`admin.metric.${key}`) || key.replace(/_/g, ' ')}</dt>
                   <dd className="text-sm font-bold tabular-nums text-white">{value}</dd>
                 </div>
               ))}
@@ -310,7 +311,7 @@ export function PlatformAnalyticsSection({ analytics }) {
       </div>
       {analytics.monetization ? (
         <p className="text-[11px] text-slate-400">
-          Payments: <span className="font-semibold text-white">{analytics.monetization.payment_mode}</span>
+          {tStatic('admin.pla.payments')} <span className="font-semibold text-white">{analytics.monetization.payment_mode}</span>
         </p>
       ) : null}
     </Panel>

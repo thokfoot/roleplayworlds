@@ -1,4 +1,5 @@
 import { translate } from './i18n/index.js';
+import { localizeServerMessage } from './i18n/serverMessages.js';
 
 const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '');
 
@@ -41,7 +42,7 @@ export async function apiFetch(path, options = {}) {
     const language = localStorage.getItem('rw_app_language') || 'en';
     const fallbackMessage = translate(language, 'common.requestFailed', { status: res.status }).text
       || `Request failed (${res.status})`;
-    const err = new Error(data?.error || fallbackMessage);
+    const err = new Error(localizeServerMessage(data?.error, language) || fallbackMessage);
     err.status = res.status;
     err.data = data;
     throw err;

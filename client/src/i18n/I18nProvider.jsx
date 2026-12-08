@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { LOCALE_REGISTRY, getLocaleMeta, messages, translate } from './index';
+import { LOCALE_REGISTRY, getLocaleMeta, messages, translate, setActiveLanguage } from './index';
 
 const I18nContext = createContext(null);
 const STORAGE_KEY = 'rw_app_language';
@@ -18,6 +18,7 @@ export function I18nProvider({ children }) {
 
   useEffect(() => {
     const meta = getLocaleMeta(appLanguage);
+    setActiveLanguage(appLanguage);
     document.documentElement.lang = appLanguage;
     document.documentElement.dir = meta.dir || 'ltr';
     const title = translate(appLanguage, 'app.documentTitle').text

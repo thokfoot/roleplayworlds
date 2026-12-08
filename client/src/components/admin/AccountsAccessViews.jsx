@@ -4,6 +4,7 @@ import { apiFetch } from '../../api';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { enumLabel } from '../../i18n/labels.js';
 import { useDialogA11y } from '../../hooks/useDialogA11y.js';
+import { tStatic } from '../../i18n/index';
 
 function statusPillClass(status) {
   if (status === 'active' || status === 'approved') return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
@@ -36,25 +37,25 @@ export function UsersKycSection({ users, onReload, onQuickBypass, onNotice, onEr
     <div className="space-y-4 text-xs">
       <div className="rounded-2xl border border-white/10 bg-[#0f0b1a] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="font-bold text-white text-sm">Users & KYC ({filtered.length})</div>
+          <div className="font-bold text-white text-sm">{tStatic('admin.acc.users-kyc')} ({filtered.length})</div>
           <div className="flex flex-wrap items-center gap-2">
             <select
               value={kycFilter}
               onChange={(e) => setKycFilter(e.target.value)}
               className="rounded-xl border border-white/10 bg-[#090612] px-3 py-1.5 text-white"
             >
-              <option value="all">All KYC States</option>
-              <option value="pending">KYC Pending</option>
-              <option value="approved">KYC Approved</option>
-              <option value="not_started">Not Started</option>
-              <option value="rejected">Rejected</option>
+              <option value="all">{tStatic('admin.acc.all-kyc-states')}</option>
+              <option value="pending">{tStatic('admin.acc.kyc-pending')}</option>
+              <option value="approved">{tStatic('admin.acc.kyc-approved')}</option>
+              <option value="not_started">{tStatic('admin.acc.not-started')}</option>
+              <option value="rejected">{tStatic('admin.acc.rejected')}</option>
             </select>
             <div className="relative w-56">
               <Search className="h-3.5 w-3.5 text-slate-300 absolute left-3 top-2" />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search @username, name..."
+                placeholder={tStatic('admin.acc.search-username-name')}
                 className="w-full rounded-xl border border-white/10 bg-[#090612] pl-8 pr-3 py-1.5 text-white"
               />
             </div>
@@ -63,18 +64,18 @@ export function UsersKycSection({ users, onReload, onQuickBypass, onNotice, onEr
 
         {filtered.length === 0 ? (
           <div className="rounded-xl border border-dashed border-white/10 bg-[#090612]/60 p-6 text-center text-slate-300">
-            No accounts match your filter.
+            {tStatic('admin.acc.no-accounts-match-your-filter')}
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full min-w-[680px] text-left border-collapse">
               <thead>
                 <tr className="border-b border-white/10 text-[11px] text-slate-300">
-                  <th className="py-2 pr-3 font-medium">User</th>
-                  <th className="py-2 pr-3 font-medium">Role</th>
-                  <th className="py-2 pr-3 font-medium">Account Status</th>
-                  <th className="py-2 pr-3 font-medium">KYC Status</th>
-                  <th className="py-2 text-right font-medium">Actions</th>
+                  <th className="py-2 pr-3 font-medium">{tStatic('admin.acc.user')}</th>
+                  <th className="py-2 pr-3 font-medium">{tStatic('admin.acc.role')}</th>
+                  <th className="py-2 pr-3 font-medium">{tStatic('admin.acc.account-status')}</th>
+                  <th className="py-2 pr-3 font-medium">{tStatic('admin.acc.kyc-status')}</th>
+                  <th className="py-2 text-right font-medium">{tStatic('admin.acc.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
@@ -108,7 +109,7 @@ export function UsersKycSection({ users, onReload, onQuickBypass, onNotice, onEr
                         onClick={() => setSelectedUserId(u.id)}
                         className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-ivory hover:bg-white/[0.1]"
                       >
-                        <SlidersHorizontal className="h-3 w-3" /> Manage
+                        <SlidersHorizontal className="h-3 w-3" /> {tStatic('admin.acc.manage')}
                       </button>
                     </td>
                   </tr>
@@ -142,7 +143,7 @@ export function UsersKycSection({ users, onReload, onQuickBypass, onNotice, onEr
 
             <div className="space-y-3">
               <div className="rounded-xl border border-white/10 bg-[#0f0b1a] p-3.5 space-y-2">
-                <label className="block text-[11px] font-semibold text-slate-300">Role Assignment</label>
+                <label className="block text-[11px] font-semibold text-slate-300">{tStatic('admin.acc.role-assignment')}</label>
                 <select
                   value={selectedUser.role}
                   onChange={(e) =>
@@ -155,18 +156,18 @@ export function UsersKycSection({ users, onReload, onQuickBypass, onNotice, onEr
                   }
                   className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2 text-white"
                 >
-                  <option value="participant">Participant</option>
-                  <option value="master">Master</option>
-                  <option value="admin">Admin</option>
+                  <option value="participant">{tStatic('admin.acc.participant')}</option>
+                  <option value="master">{tStatic('admin.acc.master')}</option>
+                  <option value="admin">{tStatic('admin.acc.admin')}</option>
                 </select>
               </div>
 
               <div className="rounded-xl border border-white/10 bg-[#0f0b1a] p-3.5 space-y-2">
                 <div className="font-semibold text-slate-200 flex items-center gap-1.5">
-                  <ShieldCheck className="h-4 w-4 text-cyan-300" /> Creator Payout KYC
+                  <ShieldCheck className="h-4 w-4 text-cyan-300" /> {tStatic('admin.acc.creator-payout-kyc')}
                 </div>
                 <div className="text-[11px] text-slate-300">
-                  Status: <span className="text-white font-semibold capitalize">{enumLabel(t, 'admin.kycStatus', selectedUser.payout_kyc_status)}</span>
+                  {tStatic('admin.acc.status')} <span className="text-white font-semibold capitalize">{enumLabel(t, 'admin.kycStatus', selectedUser.payout_kyc_status)}</span>
                   {selectedUser.payout_bank_last4 ? ` • Bank ****${selectedUser.payout_bank_last4}` : ''}
                 </div>
                 {selectedUser.payout_kyc_status === 'pending' && (
@@ -183,20 +184,20 @@ export function UsersKycSection({ users, onReload, onQuickBypass, onNotice, onEr
                       onClick={() => apiFetch(`/api/admin/users/${selectedUser.id}/kyc`, { method: 'POST', body: JSON.stringify({ approve: false }) }).then(() => { onNotice(`Rejected KYC for @${selectedUser.username}`); onReload(); })}
                       className="flex-1 rounded-lg bg-rose-600/80 py-2 font-semibold text-white hover:bg-rose-600"
                     >
-                      Reject KYC
+                      {tStatic('admin.acc.reject-kyc')}
                     </button>
                   </div>
                 )}
               </div>
 
               <div className="rounded-xl border border-white/10 bg-[#0f0b1a] p-3.5 space-y-2">
-                <div className="font-semibold text-slate-200">Account Actions</div>
+                <div className="font-semibold text-slate-200">{tStatic('admin.acc.account-actions')}</div>
                 <button
                   type="button"
                   onClick={() => { onQuickBypass(selectedUser); setSelectedUserId(null); }}
                   className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-cyan-600/20 border border-cyan-400/35 py-2 font-semibold text-cyan-200 hover:bg-cyan-600/35"
                 >
-                  <KeyRound className="h-3.5 w-3.5" /> Issue 24h Bypass Login
+                  <KeyRound className="h-3.5 w-3.5" /> {tStatic('admin.acc.issue-24h-bypass-login')}
                 </button>
                 {selectedUser.account_status !== 'active' ? (
                   <button
@@ -276,7 +277,7 @@ export function BypassLinksSection({
       setBypassNewPhone('');
       setBypassNewUsername('');
       setBypassNewDisplay('');
-      onNotice('Bypass login link created.');
+      onNotice(tStatic('admin.acc.bypass-login-link-created'));
       onReload();
     } catch (err) {
       onError(err.message);
@@ -300,7 +301,7 @@ export function BypassLinksSection({
         <form onSubmit={handleCreateBypass} className="rounded-2xl border border-white/10 bg-[#0f0b1a] p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 font-bold text-white text-sm">
-              <KeyRound className="h-4 w-4 text-cyan-300" /> Generate Bypass Link
+              <KeyRound className="h-4 w-4 text-cyan-300" /> {tStatic('admin.acc.generate-bypass-link')}
             </div>
             <div className="flex rounded-lg bg-[#090612] p-0.5 border border-white/10">
               <button
@@ -308,14 +309,14 @@ export function BypassLinksSection({
                 onClick={() => setBypassMode('existing')}
                 className={`rounded-md px-2.5 py-1 text-[11px] font-medium ${bypassMode === 'existing' ? 'bg-cyan-600 text-white' : 'text-slate-300'}`}
               >
-                Existing
+                {tStatic('admin.acc.existing')}
               </button>
               <button
                 type="button"
                 onClick={() => setBypassMode('new')}
                 className={`rounded-md px-2.5 py-1 text-[11px] font-medium ${bypassMode === 'new' ? 'bg-cyan-600 text-white' : 'text-slate-300'}`}
               >
-                New User
+                {tStatic('admin.acc.new-user')}
               </button>
             </div>
           </div>
@@ -334,33 +335,33 @@ export function BypassLinksSection({
             </select>
           ) : (
             <div className="grid grid-cols-2 gap-2">
-              <input value={bypassNewPhone} onChange={(e) => setBypassNewPhone(e.target.value)} placeholder="10-digit phone" required className="rounded-xl border border-white/10 bg-[#090612] p-2 text-white" />
-              <input value={bypassNewUsername} onChange={(e) => setBypassNewUsername(e.target.value)} placeholder="username" required className="rounded-xl border border-white/10 bg-[#090612] p-2 text-white" />
-              <input value={bypassNewDisplay} onChange={(e) => setBypassNewDisplay(e.target.value)} placeholder="Display name" className="rounded-xl border border-white/10 bg-[#090612] p-2 text-white" />
+              <input value={bypassNewPhone} onChange={(e) => setBypassNewPhone(e.target.value)} placeholder={tStatic('admin.acc.10-digit-phone')} required className="rounded-xl border border-white/10 bg-[#090612] p-2 text-white" />
+              <input value={bypassNewUsername} onChange={(e) => setBypassNewUsername(e.target.value)} placeholder={tStatic('admin.acc.username')} required className="rounded-xl border border-white/10 bg-[#090612] p-2 text-white" />
+              <input value={bypassNewDisplay} onChange={(e) => setBypassNewDisplay(e.target.value)} placeholder={tStatic('admin.acc.display-name')} className="rounded-xl border border-white/10 bg-[#090612] p-2 text-white" />
               <select value={bypassNewRole} onChange={(e) => setBypassNewRole(e.target.value)} className="rounded-xl border border-white/10 bg-[#090612] p-2 text-white">
-                <option value="participant">Participant</option>
-                <option value="master">Master</option>
-                <option value="admin">Admin</option>
+                <option value="participant">{tStatic('admin.acc.participant')}</option>
+                <option value="master">{tStatic('admin.acc.master')}</option>
+                <option value="admin">{tStatic('admin.acc.admin')}</option>
               </select>
             </div>
           )}
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="text-[10px] text-slate-300">Expires In</label>
+              <label className="text-[10px] text-slate-300">{tStatic('admin.acc.expires-in')}</label>
               <select value={bypassHours} onChange={(e) => setBypassHours(Number(e.target.value))} className="w-full rounded-xl border border-white/10 bg-[#090612] p-2 text-white">
-                <option value={24}>24 Hours</option>
-                <option value={72}>3 Days</option>
-                <option value={168}>7 Days</option>
-                <option value={720}>30 Days</option>
+                <option value={24}>{tStatic('admin.acc.hours24')}</option>
+                <option value={72}>{tStatic('admin.acc.days3')}</option>
+                <option value={168}>{tStatic('admin.acc.days7')}</option>
+                <option value={720}>{tStatic('admin.acc.days30')}</option>
               </select>
             </div>
             <div>
-              <label className="text-[10px] text-slate-300">Usage Limit</label>
+              <label className="text-[10px] text-slate-300">{tStatic('admin.acc.usage-limit')}</label>
               <select value={bypassMaxUses} onChange={(e) => setBypassMaxUses(Number(e.target.value))} className="w-full rounded-xl border border-white/10 bg-[#090612] p-2 text-white">
-                <option value={1}>1 Use (Single)</option>
-                <option value={5}>5 Uses</option>
-                <option value={25}>25 Uses</option>
+                <option value={1}>{tStatic('admin.acc.singleUse')}</option>
+                <option value={5}>{tStatic('admin.acc.uses5')}</option>
+                <option value={25}>{tStatic('admin.acc.uses25')}</option>
               </select>
             </div>
           </div>
@@ -368,12 +369,12 @@ export function BypassLinksSection({
           <input
             value={bypassLabel}
             onChange={(e) => setBypassLabel(e.target.value)}
-            placeholder="Label / Note (optional)"
+            placeholder={tStatic('admin.acc.label-note-optional')}
             className="w-full rounded-xl border border-white/10 bg-[#090612] p-2 text-white"
           />
 
           <button type="submit" className="w-full rounded-xl bg-cyan-600 py-2.5 font-semibold text-white hover:bg-cyan-500">
-            Generate Bypass
+            {tStatic('admin.acc.generate-bypass')}
           </button>
         </form>
 
@@ -383,7 +384,7 @@ export function BypassLinksSection({
             <>
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="font-bold text-cyan-200 text-sm">Generated Invite Ready</div>
+                  <div className="font-bold text-cyan-200 text-sm">{tStatic('admin.acc.generated-invite-ready')}</div>
                   <div className="text-[11px] text-slate-300">
                     For @{createdBypass.token_record?.target_username} • Paste in the Admin login modal • Copy now (hidden after leaving)
                   </div>
@@ -416,10 +417,10 @@ export function BypassLinksSection({
                 {createdBypass.token_record?.id && (
                   <button
                     type="button"
-                    onClick={() => apiFetch(`/api/admin/bypass-tokens/${createdBypass.token_record.id}/revoke`, { method: 'POST' }).then(() => { onClearCreated(); onNotice('Bypass link revoked.'); onReload(); })}
+                    onClick={() => apiFetch(`/api/admin/bypass-tokens/${createdBypass.token_record.id}/revoke`, { method: 'POST' }).then(() => { onClearCreated(); onNotice(tStatic('admin.acc.bypass-link-revoked')); onReload(); })}
                     className="rounded-xl bg-rose-500/20 px-3 py-2 font-semibold text-rose-200 hover:bg-rose-500/35"
                   >
-                    Revoke
+                    {tStatic('admin.acc.revoke')}
                   </button>
                 )}
               </div>
@@ -427,9 +428,9 @@ export function BypassLinksSection({
           ) : (
             <div className="m-auto text-center space-y-1.5 py-6">
               <KeyRound className="h-6 w-6 text-slate-600 mx-auto" />
-              <div className="font-semibold text-slate-300">One-Time Link Output</div>
+              <div className="font-semibold text-slate-300">{tStatic('admin.acc.one-time-link-output')}</div>
               <p className="text-[11px] text-slate-500 max-w-xs">
-                Generated access codes appear here once for copying and are never included in URLs. Codes are hashed on the server and never shown again.
+                {tStatic('admin.acc.bypass-output-note')}
               </p>
             </div>
           )}
@@ -439,32 +440,32 @@ export function BypassLinksSection({
       {/* Issued Bypass Tokens Compact Table */}
       <div className="rounded-2xl border border-white/10 bg-[#0f0b1a] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="font-bold text-white text-sm">Issued Invites ({filteredTokens.length})</div>
+          <div className="font-bold text-white text-sm">{tStatic('admin.acc.issued-invites')} ({filteredTokens.length})</div>
           <div className="relative w-56">
             <Search className="h-3.5 w-3.5 text-slate-300 absolute left-3 top-2" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search user or prefix..."
+              placeholder={tStatic('admin.acc.search-user-or-prefix')}
               className="w-full rounded-xl border border-white/10 bg-[#090612] pl-8 pr-3 py-1.5 text-white"
             />
           </div>
         </div>
         {filteredTokens.length === 0 ? (
           <div className="rounded-xl border border-dashed border-white/10 bg-[#090612]/60 p-6 text-center text-slate-300">
-            No bypass links issued yet.
+            {tStatic('admin.acc.no-bypass-links-issued-yet')}
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full min-w-[680px] text-left border-collapse">
               <thead>
                 <tr className="border-b border-white/10 text-[11px] text-slate-300">
-                  <th className="py-2 pr-3 font-medium">Account</th>
-                  <th className="py-2 pr-3 font-medium">Token Prefix</th>
-                  <th className="py-2 pr-3 font-medium">Label</th>
-                  <th className="py-2 pr-3 font-medium">Uses</th>
-                  <th className="py-2 pr-3 font-medium">Expires</th>
-                  <th className="py-2 text-right font-medium">Action</th>
+                  <th className="py-2 pr-3 font-medium">{tStatic('admin.acc.account')}</th>
+                  <th className="py-2 pr-3 font-medium">{tStatic('admin.acc.token-prefix')}</th>
+                  <th className="py-2 pr-3 font-medium">{tStatic('admin.acc.label')}</th>
+                  <th className="py-2 pr-3 font-medium">{tStatic('admin.acc.uses')}</th>
+                  <th className="py-2 pr-3 font-medium">{tStatic('admin.acc.expires')}</th>
+                  <th className="py-2 text-right font-medium">{tStatic('admin.acc.action')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
@@ -479,16 +480,16 @@ export function BypassLinksSection({
                       <td className="py-2 pr-3 text-slate-300 whitespace-nowrap">{formatDateTime(bt.expires_at)}</td>
                       <td className="py-2 text-right">
                         {bt.revoked ? (
-                          <span className="text-[10px] font-semibold uppercase text-rose-400">Revoked</span>
+                          <span className="text-[10px] font-semibold uppercase text-rose-400">{tStatic('admin.acc.revoked')}</span>
                         ) : exhausted ? (
-                          <span className="text-[10px] font-semibold uppercase text-amber-300">Used</span>
+                          <span className="text-[10px] font-semibold uppercase text-amber-300">{tStatic('admin.acc.used')}</span>
                         ) : (
                           <button
                             type="button"
-                            onClick={() => apiFetch(`/api/admin/bypass-tokens/${bt.id}/revoke`, { method: 'POST' }).then(() => { onNotice('Bypass link revoked.'); onReload(); })}
+                            onClick={() => apiFetch(`/api/admin/bypass-tokens/${bt.id}/revoke`, { method: 'POST' }).then(() => { onNotice(tStatic('admin.acc.bypass-link-revoked')); onReload(); })}
                             className="rounded-lg bg-rose-500/20 px-2.5 py-1 text-[11px] text-rose-200 hover:bg-rose-500/35"
                           >
-                            Revoke
+                            {tStatic('admin.acc.revoke')}
                           </button>
                         )}
                       </td>
@@ -528,7 +529,7 @@ export function RoomPassesSection({ users, adminRooms, roomPasses, onReload, onE
           note: passNote
         })
       });
-      onNotice('Complimentary room pass granted.');
+      onNotice(tStatic('admin.acc.complimentary-room-pass-granted'));
       onReload();
     } catch (err) {
       onError(err.message);
@@ -550,7 +551,7 @@ export function RoomPassesSection({ users, adminRooms, roomPasses, onReload, onE
       {/* Separate Grant Form */}
       <form onSubmit={handleGrantPass} className="rounded-2xl border border-white/10 bg-[#0f0b1a] p-4 space-y-3">
         <div className="flex items-center gap-2 font-bold text-white text-sm">
-          <Ticket className="h-4 w-4 text-fuchsia-300" /> Grant Complimentary Room Pass
+          <Ticket className="h-4 w-4 text-fuchsia-300" /> {tStatic('admin.acc.grant-complimentary-room-pass')}
         </div>
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           <select value={selectedPassUserId} onChange={(e) => setPassUserId(e.target.value)} className="rounded-xl border border-white/10 bg-[#090612] p-2 text-white">
@@ -559,27 +560,27 @@ export function RoomPassesSection({ users, adminRooms, roomPasses, onReload, onE
             ))}
           </select>
           <select value={passRoomId} onChange={(e) => setPassRoomId(e.target.value)} className="rounded-xl border border-white/10 bg-[#090612] p-2 text-white">
-            <option value="">All Live & Future Rooms</option>
+            <option value="">{tStatic('admin.acc.all-live-future-rooms')}</option>
             {adminRooms.filter((r) => r.status === 'live').map((rm) => (
               <option key={rm.id} value={rm.id}>{rm.code}: {rm.title}</option>
             ))}
           </select>
           <select value={passType} onChange={(e) => setPassType(e.target.value)} className="rounded-xl border border-white/10 bg-[#090612] p-2 text-white">
-            <option value="all_access">All Access (Cast + Spectator)</option>
-            <option value="cast_seat">Free Cast Seat Pass</option>
-            <option value="spectator_pass">Spectator Pass Only</option>
+            <option value="all_access">{tStatic('admin.acc.all-access-cast-spectator')}</option>
+            <option value="cast_seat">{tStatic('admin.acc.free-cast-seat-pass')}</option>
+            <option value="spectator_pass">{tStatic('admin.acc.spectator-pass-only')}</option>
           </select>
           <select value={passHours} onChange={(e) => setPassHours(e.target.value)} className="rounded-xl border border-white/10 bg-[#090612] p-2 text-white">
-            <option value="0">Permanent (Until Revoked)</option>
-            <option value="24">24 Hours</option>
-            <option value="168">7 Days</option>
-            <option value="720">30 Days</option>
+            <option value="0">{tStatic('admin.acc.permanent-until-revoked')}</option>
+            <option value="24">{tStatic('admin.acc.hours24')}</option>
+            <option value="168">{tStatic('admin.acc.days7')}</option>
+            <option value="720">{tStatic('admin.acc.days30')}</option>
           </select>
         </div>
         <div className="flex flex-wrap gap-2">
-          <input value={passNote} onChange={(e) => setPassNote(e.target.value)} placeholder="Reason / Note" className="flex-1 min-w-[200px] rounded-xl border border-white/10 bg-[#090612] px-3 py-2 text-white" />
+          <input value={passNote} onChange={(e) => setPassNote(e.target.value)} placeholder={tStatic('admin.acc.reason-note')} className="flex-1 min-w-[200px] rounded-xl border border-white/10 bg-[#090612] px-3 py-2 text-white" />
           <button type="submit" className="rounded-xl bg-fuchsia-600 px-5 py-2 font-semibold text-white hover:bg-fuchsia-500">
-            Grant Pass
+            {tStatic('admin.acc.grant-pass')}
           </button>
         </div>
       </form>
@@ -587,31 +588,31 @@ export function RoomPassesSection({ users, adminRooms, roomPasses, onReload, onE
       {/* Searchable Compact Passes Table */}
       <div className="rounded-2xl border border-white/10 bg-[#0f0b1a] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="font-bold text-white text-sm">Existing Passes ({filtered.length})</div>
+          <div className="font-bold text-white text-sm">{tStatic('admin.acc.existing-passes')} ({filtered.length})</div>
           <div className="relative w-56">
             <Search className="h-3.5 w-3.5 text-slate-300 absolute left-3 top-2" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search user, room, type..."
+              placeholder={tStatic('admin.acc.search-user-room-type')}
               className="w-full rounded-xl border border-white/10 bg-[#090612] pl-8 pr-3 py-1.5 text-white"
             />
           </div>
         </div>
         {filtered.length === 0 ? (
           <div className="rounded-xl border border-dashed border-white/10 bg-[#090612]/60 p-6 text-center text-slate-300">
-            No room passes granted yet.
+            {tStatic('admin.acc.no-room-passes-granted-yet')}
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full min-w-[680px] text-left border-collapse">
               <thead>
                 <tr className="border-b border-white/10 text-[11px] text-slate-300">
-                  <th className="py-2 pr-3 font-medium">User</th>
-                  <th className="py-2 pr-3 font-medium">Pass Type</th>
-                  <th className="py-2 pr-3 font-medium">Scope</th>
-                  <th className="py-2 pr-3 font-medium">Note</th>
-                  <th className="py-2 text-right font-medium">Action</th>
+                  <th className="py-2 pr-3 font-medium">{tStatic('admin.acc.user')}</th>
+                  <th className="py-2 pr-3 font-medium">{tStatic('admin.acc.pass-type')}</th>
+                  <th className="py-2 pr-3 font-medium">{tStatic('admin.acc.scope')}</th>
+                  <th className="py-2 pr-3 font-medium">{tStatic('admin.acc.note')}</th>
+                  <th className="py-2 text-right font-medium">{tStatic('admin.acc.action')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
@@ -622,19 +623,19 @@ export function RoomPassesSection({ users, adminRooms, roomPasses, onReload, onE
                       <span className="rounded bg-fuchsia-500/20 px-2 py-0.5 text-[10px] font-medium text-fuchsia-200">{rp.pass_type}</span>
                     </td>
                     <td className="py-2 pr-3 text-slate-300">
-                      {rp.room_title ? `${rp.room_code}: ${rp.room_title}` : 'All Rooms'}
+                      {rp.room_title ? `${rp.room_code}: ${rp.room_title}` : tStatic('admin.acc.all-rooms')}
                     </td>
                     <td className="py-2 pr-3 text-slate-300 truncate max-w-[180px]">{rp.note || 'VIP'}</td>
                     <td className="py-2 text-right">
                       {rp.revoked ? (
-                        <span className="text-[10px] font-semibold uppercase text-rose-400">Revoked</span>
+                        <span className="text-[10px] font-semibold uppercase text-rose-400">{tStatic('admin.acc.revoked')}</span>
                       ) : (
                         <button
                           type="button"
-                          onClick={() => apiFetch(`/api/admin/room-passes/${rp.id}/revoke`, { method: 'POST' }).then(() => { onNotice('Room pass revoked.'); onReload(); })}
+                          onClick={() => apiFetch(`/api/admin/room-passes/${rp.id}/revoke`, { method: 'POST' }).then(() => { onNotice(tStatic('admin.acc.room-pass-revoked')); onReload(); })}
                           className="rounded-lg bg-rose-500/20 px-2.5 py-1 text-[11px] text-rose-200 hover:bg-rose-500/35"
                         >
-                          Revoke
+                          {tStatic('admin.acc.revoke')}
                         </button>
                       )}
                     </td>

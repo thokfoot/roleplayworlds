@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { apiFetch, connectRoomSocket } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
+import { localizeServerMessage } from '../i18n/serverMessages.js';
 import { WatermarkedMedia } from './WatermarkedMedia';
 import { SideChatDrawer } from './SideChatDrawer';
 import { CheckoutModal } from './CheckoutModal';
@@ -247,7 +248,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         // screen shows the real state (spectator banner, no composer).
         fetchRoom();
       } else if (evt.type === 'connection_error') {
-        setError(evt.payload?.error || 'Room connection failed.');
+        setError(localizeServerMessage(evt.payload?.error, localStorage.getItem('rw_app_language') || 'en') || t('room.connectionFailed'));
       }
     });
     return () => ws.close();
