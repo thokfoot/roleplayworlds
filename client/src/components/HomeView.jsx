@@ -482,6 +482,8 @@ export function HomeView({
   const [heroIndex, setHeroIndex] = useState(0);
   const [allWorldGenres, setAllWorldGenres] = useState(false);
   const [storyPageIndex, setStoryPageIndex] = useState(null);
+  const [pendingStorySlug, setPendingStorySlug] = useState(() => sessionStorage.getItem('rw_storySlug'));
+
   const indexCardRef = useRef(null);
 
   const heroSlides = useMemo(() => {
@@ -522,7 +524,23 @@ export function HomeView({
     });
   }, [themes, worldFilter, worldQuery, worldLanguage, appLanguage]);
 
-  useEffect(() => { if (storyPageIndex !== null && (storyPageIndex < 0 || storyPageIndex >= filteredThemes.length)) setStoryPageIndex(null); }, [filteredThemes, storyPageIndex]);
+  useEffect(() => {
+    if (storyPageIndex !== null && (storyPageIndex < 0 || storyPageIndex >= filteredThemes.length)) {
+      setStoryPageIndex(null);
+      sessionStorage.removeItem('rw_storySlug');
+      setPendingStorySlug(null);
+    }
+  }, [filteredThemes, storyPageIndex]);
+
+  // Restore an open story book after a hard refresh.
+  useEffect(() => {
+    if (pendingStorySlug && storyPageIndex === null && filteredThemes.length > 0) {
+      const idx = filteredThemes.findIndex((t) => String(t.slug || t.id) === String(pendingStorySlug));
+      if (idx >= 0) setStoryPageIndex(idx);
+      else { sessionStorage.removeItem('rw_storySlug'); }
+      setPendingStorySlug(null);
+    }
+  }, [pendingStorySlug, storyPageIndex, filteredThemes]);
 
   // Stories with a room on air get a green dot in the index.
   const liveSlugs = useMemo(
@@ -549,6 +567,8 @@ export function HomeView({
   // Closing the book puts the reader back on the index they came from.
   const closeBook = () => {
     setStoryPageIndex(null);
+    sessionStorage.removeItem('rw_storySlug');
+    setPendingStorySlug(null);
     window.requestAnimationFrame(() => scrollPastChrome(indexCardRef.current));
   };
 
@@ -703,7 +723,11 @@ export function HomeView({
                       <li key={themeItem.id}>
                         <button
                           type="button"
-                          onClick={() => setStoryPageIndex(idx)}
+                          onClick={() => {
+                            setStoryPageIndex(idx);
+                            const slug = filteredThemes[idx]?.slug || filteredThemes[idx]?.id;
+                            if (slug != null) sessionStorage.setItem('rw_storySlug', String(slug));
+                          }}
                           className="group flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-white/[0.04]"
                         >
                           <span className="w-6 shrink-0 text-[11px] tabular-nums text-slate-500">{String(idx + 1).padStart(2, '0')}</span>
