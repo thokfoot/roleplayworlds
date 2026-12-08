@@ -683,22 +683,6 @@ export function HomeView({
             />
           </ChipRow>
 
-          {worldLanguages.length > 0 ? (
-            <label className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
-              <Languages className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="shrink-0">{t('worlds.languageFilter')}</span>
-              <select
-                value={worldLanguage}
-                onChange={(e) => setWorldLanguage(e.target.value)}
-                className="rw-field h-10 w-auto min-w-0 shrink-0 rounded-full px-3 text-[13px] font-semibold normal-case tracking-normal text-ivory"
-              >
-                <option value={ALL_LANGUAGES}>{t('rooms.languageAll')}</option>
-                {worldLanguages.map((code) => (
-                  <option key={code} value={code}>{languageLabel(code)}</option>
-                ))}
-              </select>
-            </label>
-          ) : null}
 
           {filteredThemes.length === 0 ? (
             <div className="rw-card-inset px-6 py-10 text-center text-sm text-slate-300">
