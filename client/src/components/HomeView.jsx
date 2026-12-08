@@ -596,8 +596,7 @@ export function HomeView({
             </span>
 
             <h1 className="rw-display mt-3 text-[2.6rem] font-semibold leading-[0.92] tracking-[-0.02em] text-ivory">
-              {t('hero.title1')}
-              <span className="rw-display-italic mt-1 block bg-gradient-to-r from-fuchsia-200 via-fuchsia-300 to-indigo-200 bg-clip-text text-transparent">
+              <span className="rw-display-italic block bg-gradient-to-r from-fuchsia-200 via-fuchsia-300 to-indigo-200 bg-clip-text text-transparent">
                 {t('hero.title2')}
               </span>
             </h1>
@@ -658,8 +657,7 @@ export function HomeView({
             </span>
 
             <h1 className="rw-display mt-6 text-[clamp(3rem,4.4vw,4.3rem)] text-ivory">
-              {t('hero.title1')}
-              <span className="rw-display-italic mt-1 block bg-gradient-to-r from-fuchsia-200 via-fuchsia-300 to-indigo-200 bg-clip-text text-transparent">
+              <span className="rw-display-italic block bg-gradient-to-r from-fuchsia-200 via-fuchsia-300 to-indigo-200 bg-clip-text text-transparent">
                 {t('hero.title2')}
               </span>
             </h1>
