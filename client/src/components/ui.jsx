@@ -41,7 +41,7 @@ export function PageHeader({ eyebrow, title, subtitle, action, backLabel, onBack
           <h1 className="rw-display mt-2.5 text-[clamp(2rem,4.4vw,3.4rem)] text-ivory">{title}</h1>
           {subtitle ? <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-slate-300">{subtitle}</p> : null}
         </div>
-        {action ? <div className="flex flex-wrap items-center gap-2">{action}</div> : null}
+        {action ? <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto [&>*]:w-full sm:[&>*]:w-auto">{action}</div> : null}
       </div>
     </header>
   );

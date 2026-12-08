@@ -134,7 +134,7 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
 
       {/* Identity card */}
       <section className="rw-card mb-5 flex flex-col gap-5 p-6 sm:flex-row sm:items-center">
-        <div className="relative shrink-0">
+        <div className="relative shrink-0 self-start">
           <img
             src={localPreview || resolveMediaUrl(currentUser.avatar_url)}
             alt={currentUser.display_name}

@@ -26,16 +26,16 @@ export function ReferralAffiliate({ user, onClose, asPage = false }) {
 
   return (
     <div className={`${asPage ? 'max-w-3xl mx-auto' : ''} rounded-2xl border border-white/10 bg-[#0f0b1a] p-4 sm:p-5 space-y-4 text-xs`}>
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 font-bold text-white text-sm">
           <Users className="h-4 w-4 text-emerald-400" /> {t('ref.title')}
         </div>
         <div className="flex items-center gap-2">
           <div className="flex rounded-lg border border-white/10 bg-[#090612] p-0.5 text-[11px]">
-            <button type="button" onClick={() => setMode('demo')} className={`min-h-10 px-2.5 rounded-md ${mode === 'demo' ? 'bg-fuchsia-600 text-white' : 'text-slate-300'}`}>
+            <button type="button" onClick={() => setMode('demo')} className={`min-h-10 px-3 rounded-md ${mode === 'demo' ? 'bg-fuchsia-600 text-white' : 'text-slate-300'}`}>
               {t('common.demo')}
             </button>
-            <button type="button" onClick={() => setMode('live')} className={`min-h-10 px-2.5 rounded-md ${mode === 'live' ? 'bg-fuchsia-600 text-white' : 'text-slate-300'}`}>
+            <button type="button" onClick={() => setMode('live')} className={`min-h-10 px-3 rounded-md ${mode === 'live' ? 'bg-fuchsia-600 text-white' : 'text-slate-300'}`}>
               {t('common.liveLabel')}
             </button>
           </div>
