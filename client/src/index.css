@@ -296,19 +296,73 @@
     }
   }
 
-  .rw-page-flip {
-    animation: rw-page-flip 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-    transform-origin: left center;
-    backface-visibility: hidden;
+  /* ---------- Story book ---------- */
+  .rw-book {
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 1rem;
+    box-shadow: 0 24px 60px -34px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   }
 
-  @keyframes rw-page-flip {
+  .rw-book-stage {
+    perspective: 1800px;
+  }
+
+  .rw-book-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 16px;
+    z-index: 30;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0.55), transparent);
+  }
+
+  .rw-book-stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 29;
+    pointer-events: none;
+    box-shadow: inset 0 0 44px rgba(0, 0, 0, 0.45);
+  }
+
+  .rw-book-page {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: #100b1c;
+    backface-visibility: hidden;
+    cursor: pointer;
+  }
+
+  .rw-book-page-next {
+    transform-origin: left center;
+    animation: rw-book-next 0.62s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .rw-book-page-prev {
+    transform-origin: right center;
+    animation: rw-book-prev 0.62s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  @keyframes rw-book-next {
     0% {
-      transform: perspective(1600px) rotateY(-88deg);
-      opacity: 0.35;
+      transform: rotateY(-104deg) translateX(-3%);
+      opacity: 0.2;
     }
     100% {
-      transform: perspective(1600px) rotateY(0deg);
+      transform: rotateY(0deg) translateX(0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes rw-book-prev {
+    0% {
+      transform: rotateY(104deg) translateX(3%);
+      opacity: 0.2;
+    }
+    100% {
+      transform: rotateY(0deg) translateX(0);
       opacity: 1;
     }
   }

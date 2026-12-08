@@ -33,7 +33,8 @@ import { GenresView } from './components/GenresView';
 import { AvatarStudioModal } from './components/AvatarStudioModal';
 import { getWorldArtUrl } from './lib/art';
 import { startVisitTracking } from './lib/visitTracking';
-import { GENRES } from './lib/genres.js';
+import { GENRES, genreLabel } from './lib/genres.js';
+import { storyCopy } from './i18n/storyCopy.js';
 import { defaultRoleGender, roleGenderLabel } from './lib/roleGender.js';
 
 export default function App() {
@@ -1308,9 +1309,9 @@ export default function App() {
         ) : nav === 'theme-detail' && selectedThemeRoute ? (
           <div className="mx-auto max-w-5xl">
             <PageHeader
-              eyebrow={selectedThemeRoute.category}
-              title={selectedThemeRoute.title}
-              subtitle={selectedThemeRoute.description}
+              eyebrow={genreLabel(selectedThemeRoute.genre || selectedThemeRoute.subgenre || 'general', appLanguage)}
+              title={storyCopy(selectedThemeRoute.slug, appLanguage)?.title || selectedThemeRoute.title}
+              subtitle={storyCopy(selectedThemeRoute.slug, appLanguage)?.tagline || selectedThemeRoute.description}
               backLabel={t('theme.backToWorlds')}
               onBack={() => setNav('explore')}
             />

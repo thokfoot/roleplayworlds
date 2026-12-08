@@ -22,8 +22,13 @@ export const GENRES = [
   { slug: 'general', label: 'General Discussion' }
 ];
 
+import { genreText } from '../i18n/catalogUi.js';
+
 const BY_SLUG = new Map(GENRES.map((genre) => [genre.slug, genre.label]));
 
-export function genreLabel(slug) {
-  return BY_SLUG.get(slug) || 'General Discussion';
+// Genre names follow the interface language; unknown slugs and languages fall
+// back to the English catalogue label.
+export function genreLabel(slug, lang = 'en') {
+  const key = String(slug || 'general');
+  return genreText(key, lang) || BY_SLUG.get(key) || 'General Discussion';
 }

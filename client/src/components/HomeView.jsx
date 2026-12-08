@@ -4,6 +4,8 @@ import {
   Shield, ShieldCheck, Theater, Trophy, Users
 } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
+import { storyCopy } from '../i18n/storyCopy.js';
+import { bookText } from '../i18n/catalogUi.js';
 import { getWorldArtUrl } from '../lib/art';
 import { genreLabel } from '../lib/genres.js';
 import {
@@ -147,8 +149,11 @@ function RoomCard({ room, onOpen }) {
 }
 
 function WorldCard({ themeItem, onOpenWorld }) {
-  const { t } = useI18n();
+  const { t, appLanguage } = useI18n();
   const roles = themeItem.roles?.length || 5;
+  const copy = storyCopy(themeItem.slug, appLanguage);
+  const title = copy?.title || themeItem.title;
+  const tagline = copy?.tagline || themeItem.description;
 
   return (
     <button
@@ -169,14 +174,14 @@ function WorldCard({ themeItem, onOpenWorld }) {
         <span className="absolute inset-0 bg-gradient-to-t from-[#0f0b1a] via-transparent to-transparent" />
         <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-fuchsia-100 backdrop-blur-md">
           <Sparkles className="h-3 w-3" aria-hidden="true" />
-          {genreLabel(themeItem.genre || 'general')}
+          {genreLabel(themeItem.genre || 'general', appLanguage)}
         </span>
       </span>
 
       <span className="flex flex-1 flex-col gap-2 p-4">
-        <span className="rw-display block text-[1.3rem] leading-tight text-ivory line-clamp-1">{themeItem.title}</span>
+        <span className="rw-display block text-[1.3rem] leading-tight text-ivory line-clamp-1">{title}</span>
         <span className="block text-[13px] leading-relaxed text-slate-300 line-clamp-2">
-          {themeItem.description}
+          {tagline}
         </span>
 
         <span className="mt-auto flex items-center justify-between gap-2 pt-2">
@@ -248,6 +253,208 @@ function HomeCommunityCard({ community, onOpen }) {
   );
 }
 
+// A five-page story book: cover, setting, cast, before-you-enter and ready.
+// Selecting a story opens the cover and the pages turn by themselves once; any
+// tap or arrow switches to manual turning. The last page is the only one that
+// starts the chat.
+function StoryBook({ theme, onOpen, onClose }) {
+  const { t, appLanguage } = useI18n();
+  const copy = storyCopy(theme.slug, appLanguage);
+  const title = copy?.title || theme.title;
+  const tagline = copy?.tagline || theme.description;
+  const art = theme.thumbnail_url || getWorldArtUrl(theme.slug);
+  const roles = (theme.roles || []).slice(0, 5);
+  const total = 5;
+  const [page, setPage] = useState(0);
+  const [dir, setDir] = useState('next');
+  const [auto, setAuto] = useState(true);
+
+  useEffect(() => {
+    if (!auto || page >= total - 1) return undefined;
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const timer = setTimeout(() => {
+      setDir('next');
+      setPage((current) => Math.min(total - 1, current + 1));
+    }, 1900);
+    return () => clearTimeout(timer);
+  }, [auto, page]);
+
+  const go = (next) => {
+    setAuto(false);
+    if (next < 0 || next > total - 1 || next === page) return;
+    setDir(next > page ? 'next' : 'prev');
+    setPage(next);
+  };
+
+  const advance = () => {
+    if (page < total - 1) go(page + 1);
+    else onOpen(theme.id);
+  };
+
+  const genreBadge = (
+    <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-white/20 bg-black/50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-fuchsia-100 backdrop-blur-md">
+      <Sparkles className="h-3 w-3" aria-hidden="true" />
+      {genreLabel(theme.genre || theme.subgenre || 'general', appLanguage)}
+    </span>
+  );
+
+  const pages = [
+    <div key="cover" className="relative flex h-full flex-col justify-end overflow-hidden p-6 sm:p-8">
+      <img
+        src={art}
+        alt=""
+        onError={(e) => { e.currentTarget.style.display = 'none'; }}
+        className="absolute inset-0 h-full w-full object-cover"
+      />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#0f0b1a] via-[#0f0b1a]/45 to-transparent" />
+      <div className="relative z-10 space-y-3">
+        {genreBadge}
+        <h3 className="rw-display text-[clamp(1.8rem,5vw,2.4rem)] leading-[1.02] text-ivory">{title}</h3>
+        <p className="max-w-lg text-[13.5px] leading-relaxed text-slate-200">{tagline}</p>
+      </div>
+    </div>,
+    <div key="setting" className="flex h-full flex-col overflow-y-auto">
+      <div className="relative h-36 shrink-0 overflow-hidden sm:h-44">
+        <img
+          src={art}
+          alt=""
+          onError={(e) => { e.currentTarget.style.display = 'none'; }}
+          className="h-full w-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#100b1c] via-[#100b1c]/30 to-transparent" />
+      </div>
+      <div className="flex flex-col gap-3 p-5 sm:p-6">
+        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">{bookText(appLanguage, 'setting')}</p>
+        <h4 className="rw-display text-[1.55rem] leading-tight text-ivory">{title}</h4>
+        <p className="text-[13.5px] leading-relaxed text-slate-200">{tagline}</p>
+        {genreBadge}
+      </div>
+    </div>,
+    <div key="cast" className="flex h-full flex-col gap-4 overflow-y-auto p-5 sm:p-6">
+      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">{bookText(appLanguage, 'cast')}</p>
+      <h4 className="rw-display text-[1.55rem] leading-tight text-ivory">
+        {t('worlds.castRoles', { count: roles.length || 5 })}
+      </h4>
+      <ul className="grid grid-cols-2 gap-2">
+        {roles.map((role) => (
+          <li key={role.name} className="flex items-center gap-2.5 rounded-xl border border-line/60 bg-black/25 p-2">
+            <img
+              src={role.avatar}
+              alt=""
+              loading="lazy"
+              onError={(e) => { e.currentTarget.style.display = 'none'; }}
+              className="h-10 w-10 shrink-0 rounded-full bg-slate-800 object-cover ring-1 ring-white/15"
+            />
+            <span className="min-w-0">
+              <span className="block truncate text-[13px] font-semibold text-ivory">{role.name}</span>
+              <span className="block truncate text-[11px] text-slate-400">{role.role}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>,
+    <div key="before" className="flex h-full flex-col overflow-y-auto">
+      <div className="relative h-28 shrink-0 overflow-hidden">
+        <img
+          src={art}
+          alt=""
+          onError={(e) => { e.currentTarget.style.display = 'none'; }}
+          className="h-full w-full object-cover opacity-80"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#100b1c] via-[#100b1c]/40 to-transparent" />
+      </div>
+      <div className="flex flex-col gap-3 p-5 sm:p-6">
+        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">{bookText(appLanguage, 'before')}</p>
+        <ol className="space-y-2.5">
+          {['point1', 'point2', 'point3'].map((key, index) => (
+            <li key={key} className="flex items-start gap-2.5 text-[13px] leading-relaxed text-slate-200">
+              <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md bg-fuchsia-500/20 text-[10px] font-extrabold text-fuchsia-200">
+                {index + 1}
+              </span>
+              {bookText(appLanguage, key)}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>,
+    <div key="ready" className="relative flex h-full flex-col justify-end overflow-hidden p-6 text-center sm:p-8">
+      <img
+        src={art}
+        alt=""
+        onError={(e) => { e.currentTarget.style.display = 'none'; }}
+        className="absolute inset-0 h-full w-full object-cover"
+      />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#0f0b1a] via-[#0f0b1a]/50 to-transparent" />
+      <div className="relative z-10 space-y-3">
+        <h4 className="rw-display text-[1.9rem] leading-tight text-ivory">{bookText(appLanguage, 'ready')}</h4>
+        <p className="mx-auto max-w-sm text-[13px] leading-relaxed text-slate-200">{tagline}</p>
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); onOpen(theme.id); }}
+          className="rw-btn rw-btn-primary mx-auto min-h-12 w-full max-w-xs px-6 text-[14px]"
+        >
+          {t('worlds.exploreStory')}
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  ];
+
+  return (
+    <div className="rw-book relative overflow-hidden" style={{ background: theme.backdrop_gradient }}>
+      <div className="relative z-20 flex items-center justify-between gap-2 border-b border-white/10 bg-[#0c0814]/75 px-3 py-2.5 backdrop-blur">
+        <button
+          type="button"
+          onClick={onClose}
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/40 px-3 py-1.5 text-[11px] font-semibold text-slate-100 transition hover:bg-black/60"
+        >
+          ← {bookText(appLanguage, 'index')}
+        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            aria-label={t('worlds.prevAria')}
+            disabled={page === 0}
+            onClick={() => go(page - 1)}
+            className="rw-btn rw-btn-quiet h-8 w-8 p-0 disabled:opacity-30"
+          >
+            <ArrowRight className="h-3.5 w-3.5 rotate-180" aria-hidden="true" />
+          </button>
+          <span className="w-10 text-center text-[11px] font-semibold tabular-nums text-slate-300">{page + 1} / {total}</span>
+          <button
+            type="button"
+            aria-label={t('worlds.nextAria')}
+            disabled={page === total - 1}
+            onClick={() => go(page + 1)}
+            className="rw-btn rw-btn-quiet h-8 w-8 p-0 disabled:opacity-30"
+          >
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      <div className="rw-book-stage relative min-h-[360px] bg-[#100b1c] sm:min-h-[480px]">
+        <div
+          key={page}
+          role="button"
+          tabIndex={0}
+          aria-label={page < total - 1 ? bookText(appLanguage, 'turn') : t('worlds.exploreStory')}
+          onClick={advance}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); advance(); }
+            if (e.key === 'ArrowRight') { e.preventDefault(); go(page + 1); }
+            if (e.key === 'ArrowLeft') { e.preventDefault(); go(page - 1); }
+          }}
+          className={`rw-book-page ${dir === 'next' ? 'rw-book-page-next' : 'rw-book-page-prev'}`}
+        >
+          {pages[page]}
+        </div>
+      </div>
+
+    </div>
+  );
+}
+
 export function HomeView({
   onOpenRooms,
   rooms = [],
@@ -273,7 +480,7 @@ export function HomeView({
   onOpenLegal = () => {},
   onOpenHowItWorks
 }) {
-  const { t, formatDateTime } = useI18n();
+  const { t, appLanguage, formatDateTime } = useI18n();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
   const [duration, setDuration] = useState('any');
@@ -307,17 +514,24 @@ export function HomeView({
   const worldCategories = useMemo(() => {
     const seen = new Set();
     for (const theme of themes) {
-      seen.add(genreLabel(theme.genre || 'general'));
+      seen.add(genreLabel(theme.genre || 'general', appLanguage));
     }
     return ['All', ...seen];
-  }, [themes]);
+  }, [themes, appLanguage]);
   const worldLanguages = useMemo(() => availableLanguages(themes, (theme) => theme.language_code), [themes]);
 
-  const filteredThemes = useMemo(
-    () => filterWorlds(themes, { query: worldQuery, category: 'All', language: worldLanguage })
-      .filter((theme) => worldFilter === 'All' || genreLabel(theme.genre || 'general') === worldFilter),
-    [themes, worldFilter, worldQuery, worldLanguage]
-  );
+  const filteredThemes = useMemo(() => {
+    const query = worldQuery.trim().toLowerCase();
+    return filterWorlds(themes, { category: 'All', language: worldLanguage }).filter((theme) => {
+      if (worldFilter !== 'All' && genreLabel(theme.genre || 'general', appLanguage) !== worldFilter) return false;
+      if (!query) return true;
+      // Search matches the reader's language first, then the authored record.
+      const copy = storyCopy(theme.slug, appLanguage);
+      const localized = `${copy?.title || ''} ${copy?.tagline || ''}`.toLowerCase();
+      if (localized.includes(query)) return true;
+      return filterWorlds([theme], { query: worldQuery, category: 'All', language: worldLanguage }).length > 0;
+    });
+  }, [themes, worldFilter, worldQuery, worldLanguage, appLanguage]);
 
   useEffect(() => { if (storyPageIndex !== null && (storyPageIndex < 0 || storyPageIndex >= filteredThemes.length)) setStoryPageIndex(null); }, [filteredThemes, storyPageIndex]);
 
@@ -597,34 +811,34 @@ export function HomeView({
               </button>
             </div>
           ) : filteredRooms.length === 0 ? (
-            <div className="rw-glass flex flex-col items-center gap-3 rounded-3xl px-5 py-8 text-center">
-              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-fuchsia-500/25 to-indigo-600/25 ring-1 ring-white/15">
+            <div className="rw-glass flex flex-col gap-3 rounded-2xl px-4 py-4 sm:flex-row sm:items-center sm:gap-4">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-fuchsia-500/25 to-indigo-600/25 ring-1 ring-white/15">
                 {isFiltered
-                  ? <Theater className="h-6 w-6 text-fuchsia-200" aria-hidden="true" />
-                  : <Radio className="h-6 w-6 text-fuchsia-200" aria-hidden="true" />}
+                  ? <Theater className="h-5 w-5 text-fuchsia-200" aria-hidden="true" />
+                  : <Radio className="h-5 w-5 text-fuchsia-200" aria-hidden="true" />}
               </span>
-              <div>
-                <h3 className="rw-display text-[1.5rem] leading-tight text-ivory">
+              <div className="min-w-0 sm:flex-1">
+                <h3 className="rw-display text-[1.15rem] leading-tight text-ivory">
                   {isFiltered ? t('rooms.emptyFilteredTitle') : t('rooms.emptyTitle')}
                 </h3>
                 {isFiltered ? null : (
-                  <p className="mx-auto mt-1.5 max-w-xs text-[13px] leading-relaxed text-slate-300">
+                  <p className="mt-1 max-w-md text-[12.5px] leading-relaxed text-slate-300">
                     {t('rooms.emptyBody')}
                   </p>
                 )}
               </div>
               {isFiltered ? (
-                <button type="button" onClick={clearFilters} className="rw-btn rw-btn-primary min-h-11 w-full sm:w-auto sm:px-6">
+                <button type="button" onClick={clearFilters} className="rw-btn rw-btn-primary min-h-10 shrink-0 px-5 text-xs">
                   {t('rooms.clearFilters')}
                 </button>
               ) : (
-                <div className="mt-1 flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
-                  <button type="button" onClick={onExploreAll} className="rw-btn rw-btn-primary min-h-11 w-full sm:w-auto sm:px-6">
-                    <Compass className="h-4 w-4" aria-hidden="true" />
+                <div className="flex gap-2 sm:ml-auto sm:shrink-0">
+                  <button type="button" onClick={onExploreAll} className="rw-btn rw-btn-primary min-h-10 flex-1 px-4 text-xs sm:flex-none">
+                    <Compass className="h-3.5 w-3.5" aria-hidden="true" />
                     {t('rooms.browseWorlds')}
                   </button>
-                  <button type="button" onClick={onOpenStudio} className="rw-btn rw-btn-quiet min-h-11 w-full sm:w-auto sm:px-6">
-                    <Plus className="h-4 w-4" aria-hidden="true" />
+                  <button type="button" onClick={onOpenStudio} className="rw-btn rw-btn-quiet min-h-10 flex-1 px-4 text-xs sm:flex-none">
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                     {t('rooms.hostRoom')}
                   </button>
                 </div>
@@ -710,7 +924,7 @@ export function HomeView({
             <div className="rw-card-inset overflow-hidden">
               {storyPageIndex === null ? (
                 <div className="p-4 sm:p-6">
-                  <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">Index</p>
+                  <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">{bookText(appLanguage, 'index')}</p>
                   <ul className="space-y-0.5">
                     {filteredThemes.map((themeItem, idx) => (
                       <li key={themeItem.id}>
@@ -720,7 +934,9 @@ export function HomeView({
                           className="group flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left transition hover:bg-white/[0.04]"
                         >
                           <span className="w-6 shrink-0 text-[11px] tabular-nums text-slate-500">{String(idx + 1).padStart(2, '0')}</span>
-                          <span className="min-w-0 flex-1 truncate rw-display text-[15px] text-ivory group-hover:text-white">{themeItem.title}</span>
+                          <span className="min-w-0 flex-1 truncate rw-display text-[15px] text-ivory group-hover:text-white">
+                            {storyCopy(themeItem.slug, appLanguage)?.title || themeItem.title}
+                          </span>
                           <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-500 transition group-hover:translate-x-0.5 group-hover:text-fuchsia-300" aria-hidden="true" />
                         </button>
                       </li>
@@ -728,63 +944,12 @@ export function HomeView({
                   </ul>
                 </div>
               ) : (
-                <div
-                  key={storyPageIndex}
-                  className="rw-page-flip relative min-h-[460px] cursor-pointer overflow-hidden"
-                  style={{ background: filteredThemes[storyPageIndex]?.backdrop_gradient }}
-                  onClick={() => onOpenWorld(filteredThemes[storyPageIndex]?.id)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenWorld(filteredThemes[storyPageIndex]?.id); } }}
-                >
-                  <img
-                    src={filteredThemes[storyPageIndex]?.thumbnail_url || getWorldArtUrl(filteredThemes[storyPageIndex]?.slug)}
-                    alt=""
-                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                    className="absolute inset-0 h-full w-full object-cover opacity-70"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0f0b1a] via-[#0f0b1a]/55 to-transparent" />
-                  <div className="relative z-10 flex h-full min-h-[460px] flex-col justify-end gap-4 p-6 sm:p-8">
-                    <button
-                      type="button"
-                      onClick={(e) => { e.stopPropagation(); setStoryPageIndex(null); }}
-                      className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/50 px-3 py-1.5 text-[11px] font-semibold text-slate-100 backdrop-blur-md transition hover:bg-black/70"
-                    >
-                      ← Index
-                    </button>
-                    <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-white/20 bg-black/50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-fuchsia-100 backdrop-blur-md">
-                      <Sparkles className="h-3 w-3" aria-hidden="true" />
-                      {genreLabel(filteredThemes[storyPageIndex]?.genre || 'general')}
-                    </span>
-                    <h3 className="rw-display text-[2rem] leading-tight text-ivory">{filteredThemes[storyPageIndex]?.title}</h3>
-                    <p className="max-w-xl text-[14px] leading-relaxed text-slate-200">{filteredThemes[storyPageIndex]?.description}</p>
-                    <span className="inline-flex w-fit items-center gap-2 text-[12px] font-semibold text-fuchsia-100">
-                      Tap the page to step into the story
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </span>
-                    <div className="mt-1 flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
-                      <button
-                        type="button"
-                        disabled={storyPageIndex <= 0}
-                        onClick={() => setStoryPageIndex((i) => Math.max(0, (i ?? 0) - 1))}
-                        className="rw-btn rw-btn-quiet min-h-9 px-3 text-xs disabled:opacity-40"
-                      >
-                        Prev
-                      </button>
-                      <span className="text-[11px] text-slate-300">
-                        {storyPageIndex + 1} / {filteredThemes.length}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={storyPageIndex >= filteredThemes.length - 1}
-                        onClick={() => setStoryPageIndex((i) => Math.min(filteredThemes.length - 1, (i ?? 0) + 1))}
-                        className="rw-btn rw-btn-quiet min-h-9 px-3 text-xs disabled:opacity-40"
-                      >
-                        Next
-                      </button>
-                    </div>
-                  </div>
-                </div>
+                <StoryBook
+                  key={`${filteredThemes[storyPageIndex]?.slug}-${appLanguage}`}
+                  theme={filteredThemes[storyPageIndex]}
+                  onOpen={onOpenWorld}
+                  onClose={() => setStoryPageIndex(null)}
+                />
               )}
             </div>
           )}
@@ -808,18 +973,18 @@ export function HomeView({
           />
 
           {communities.length === 0 && myCommunities.length === 0 ? (
-            <div className="rw-glass flex flex-col items-center gap-3 rounded-3xl px-5 py-8 text-center">
-              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-fuchsia-500/25 to-indigo-600/25 ring-1 ring-white/15">
-                <Users className="h-6 w-6 text-fuchsia-200" aria-hidden="true" />
+            <div className="rw-glass flex flex-col gap-3 rounded-2xl px-4 py-4 sm:flex-row sm:items-center sm:gap-4">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-fuchsia-500/25 to-indigo-600/25 ring-1 ring-white/15">
+                <Users className="h-5 w-5 text-fuchsia-200" aria-hidden="true" />
               </span>
-              <div>
-                <h3 className="rw-display text-[1.5rem] leading-tight text-ivory">{t('home.communitiesEmptyTitle')}</h3>
-                <p className="mx-auto mt-1.5 max-w-sm text-[13px] leading-relaxed text-slate-300">
+              <div className="min-w-0 sm:flex-1">
+                <h3 className="rw-display text-[1.15rem] leading-tight text-ivory">{t('home.communitiesEmptyTitle')}</h3>
+                <p className="mt-1 max-w-lg text-[12.5px] leading-relaxed text-slate-300">
                   {t('home.communitiesEmptyBody')}
                 </p>
               </div>
-              <button type="button" onClick={onCreateCommunity} className="rw-btn rw-btn-primary min-h-11 w-full sm:w-auto sm:px-6">
-                <Plus className="h-4 w-4" aria-hidden="true" />
+              <button type="button" onClick={onCreateCommunity} className="rw-btn rw-btn-primary min-h-10 shrink-0 px-5 text-xs">
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 {t('home.createCommunity')}
               </button>
             </div>

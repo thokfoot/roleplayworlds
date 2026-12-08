@@ -6,7 +6,7 @@ import { languageLabel } from '../lib/discoveryFilters.js';
 import { EmptyState, PageHeader } from './ui';
 
 export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOpenStudio, onExploreThemes }) {
-  const { t } = useI18n();
+  const { t, appLanguage } = useI18n();
   const [query, setQuery] = useState('');
   const [genre, setGenre] = useState('All');
 
@@ -65,7 +65,7 @@ export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOp
         </button>
         {genres.map(([slug, count]) => (
           <button key={slug} type="button" aria-pressed={genre === slug} onClick={() => setGenre(slug)} className="rw-chip">
-            {genreLabel(slug)} <span className="ml-1 text-[10px] opacity-70">{count}</span>
+            {genreLabel(slug, appLanguage)} <span className="ml-1 text-[10px] opacity-70">{count}</span>
           </button>
         ))}
       </div>
@@ -115,7 +115,7 @@ export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOp
                     <Radio className="h-3 w-3" aria-hidden="true" /> {room.room_type === 'scheduled' && room.has_started === false ? 'Scheduled' : 'Live'}
                   </span>
                   <span className="absolute right-3 top-3 rounded-full border border-white/20 bg-black/50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-fuchsia-100 backdrop-blur-md">
-                    {genreLabel(room.theme?.genre || 'general')}
+                    {genreLabel(room.theme?.genre || 'general', appLanguage)}
                   </span>
                 </button>
 
