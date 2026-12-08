@@ -380,3 +380,43 @@ test('Capacity and schedule are enforced when joining a cast seat', async () => 
     await srv.close();
   }
 });
+
+test('A newly created theme gets its front-page cover without a second action', async () => {
+  const srv = await startTestServer();
+  const stub = await startProviderStub();
+  const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rw-generated-'));
+  const restoreEnv = withProviderEnv(stub, outputDir);
+  const previousAuto = process.env.THEME_AUTO_VISUALS;
+  process.env.THEME_AUTO_VISUALS = 'true';
+  try {
+    const master = makeUser(srv.db, '9300000111', 'master_auto', 'master');
+    const created = await createTheme(srv.baseUrl, master.token, { title: 'Harbour Lights', genre: 'romance' });
+    assert.equal(created.status, 201);
+    assert.equal(created.data.theme.visual_status, 'pending');
+    const themeId = created.data.theme.id;
+
+    // The response is sent before the artwork exists; the queue fills it in.
+    let row = srv.db.prepare('SELECT * FROM themes WHERE id = ?').get(themeId);
+    for (let i = 0; i < 100 && row.visual_status === 'pending'; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      row = srv.db.prepare('SELECT * FROM themes WHERE id = ?').get(themeId);
+    }
+    assert.equal(row.visual_status, 'generated');
+    assert.match(row.thumbnail_url, /^\/generated\/themes\//);
+    assert.match(row.background_url, /^\/generated\/themes\//);
+
+    const assets = srv.db.prepare('SELECT kind FROM theme_assets WHERE theme_id = ?').all(themeId);
+    assert.equal(assets.filter((asset) => asset.kind === 'thumbnail').length, 1);
+    assert.equal(assets.filter((asset) => asset.kind === 'background').length, 1);
+    // An automatic run only paints the cover, never the cast portraits.
+    assert.equal(assets.filter((asset) => asset.kind === 'portrait').length, 0);
+    assert.equal(stub.calls, 2);
+  } finally {
+    if (previousAuto === undefined) delete process.env.THEME_AUTO_VISUALS;
+    else process.env.THEME_AUTO_VISUALS = previousAuto;
+    restoreEnv();
+    fs.rmSync(outputDir, { recursive: true, force: true });
+    await stub.close();
+    await srv.close();
+  }
+});

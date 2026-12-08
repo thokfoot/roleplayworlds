@@ -368,13 +368,19 @@ async function generateImage({ prompt, width, height, seed, config }) {
   throw new VisualProviderNotConfiguredError(config.provider);
 }
 
-export async function generateThemeVisualAssets(theme, { db = null, env = process.env, regenerate = false, onProgress = null } = {}) {
+export async function generateThemeVisualAssets(theme, { db = null, env = process.env, regenerate = false, onProgress = null, coverOnly = false, timeoutMs = null } = {}) {
   const config = imageProviderConfig(env);
   if (!config.configured) throw new VisualProviderNotConfiguredError(config.provider);
+  // A background run may wait out a long free queue; the caller knows how long
+  // it can afford to wait, while an HTTP request keeps the shorter default.
+  if (timeoutMs) config.timeoutMs = Math.max(30_000, Number(timeoutMs));
 
   const roles = Array.isArray(theme.roles) ? theme.roles : [];
   const enriched = { ...theme, roles };
-  const plan = planThemeAssets(enriched);
+  // The cover is the theme's front page: a new theme only needs that pair, and
+  // skipping the portraits keeps one automatic run short.
+  const plan = planThemeAssets(enriched)
+    .filter((asset) => !coverOnly || asset.kind !== 'portrait');
   const themeDir = slugPart(theme.slug || theme.title);
   const outDir = path.join(config.outputDir, 'themes', themeDir);
   await fs.mkdir(outDir, { recursive: true });
@@ -478,7 +484,7 @@ export async function generateThemeVisualAssets(theme, { db = null, env = proces
     portraits: portraits.map((portrait) => ({ role: portrait.asset_key, url: portrait.url })),
     assets: results,
     failures,
-    partial: portraits.length < roles.length,
+    partial: !coverOnly && portraits.length < roles.length,
     anonymous: config.anonymous,
     generated_at: new Date().toISOString()
   };

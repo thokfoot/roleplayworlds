@@ -63,6 +63,77 @@ function persistThemeAssets(db, themeId, result) {
   }
 }
 
+// Writes one finished generation run onto its theme: the stored asset rows, the
+// cover pair and the portrait avatars of the cast.
+function applyGeneratedVisuals(db, theme, result) {
+  const roles = JSON.parse(theme.roles_json || '[]');
+  const portraitByRole = new Map(result.portraits.map((p) => [String(p.role).toLowerCase(), p.url]));
+  const updatedRoles = roles.map((role) => {
+    const key = String(role.name || role.role || '').toLowerCase();
+    const matched = portraitByRole.get(key);
+    return matched ? { ...role, avatar: matched } : role;
+  });
+
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    persistThemeAssets(db, theme.id, result);
+    db.prepare(`
+      UPDATE themes SET thumbnail_url = ?, background_url = ?, visual_status = ?,
+        visual_provider = ?, visual_prompt = ?, visual_seed = ?,
+        visual_generated_at = datetime('now'), roles_json = ?
+      WHERE id = ?
+    `).run(
+      result.thumbnail_url,
+      result.background_url,
+      result.partial ? 'partial' : 'generated',
+      result.provider,
+      result.assets.find((a) => a.kind === 'thumbnail')?.prompt || '',
+      result.seed,
+      JSON.stringify(updatedRoles),
+      theme.id
+    );
+    db.exec('COMMIT');
+  } catch (err) {
+    try { db.exec('ROLLBACK'); } catch { /* ignore */ }
+    throw err;
+  }
+}
+
+// A theme a Master creates should get its front page without a second button
+// press. Runs are queued one at a time because the keyless image queues reject
+// bursts, and every run is best-effort: a failure leaves the theme usable with
+// its gradient card and is recorded as `failed` so the client stops waiting.
+let visualQueue = Promise.resolve();
+
+function autoVisualsEnabled(env = process.env) {
+  const raw = String(env.THEME_AUTO_VISUALS ?? '').trim().toLowerCase();
+  return !['0', 'false', 'off', 'no'].includes(raw);
+}
+
+async function runCoverGeneration(db, themeId) {
+  const theme = db.prepare('SELECT * FROM themes WHERE id = ?').get(themeId);
+  if (!theme || theme.is_system) return null;
+  if (['generated', 'partial', 'failed'].includes(theme.visual_status)) return null;
+  try {
+    const result = await generateThemeVisualAssets({
+      ...theme,
+      roles: JSON.parse(theme.roles_json || '[]')
+    }, {
+      db,
+      coverOnly: true,
+      timeoutMs: Number(process.env.IMAGE_AUTO_TIMEOUT_MS || 1_800_000)
+    });
+    applyGeneratedVisuals(db, theme, result);
+    return result;
+  } catch {
+    // Best-effort: keep the theme, stop the client from waiting on it.
+    try {
+      db.prepare(`UPDATE themes SET visual_status = 'failed' WHERE id = ? AND visual_status = 'pending'`).run(themeId);
+    } catch { /* theme may have been removed mid-run */ }
+    return null;
+  }
+}
+
 export function serialiseTheme(theme) {
   const visuals = resolveThemeVisuals(theme);
   return {
@@ -87,6 +158,20 @@ export function createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }
   // it whenever a theme is created or its visuals are regenerated.
   let catalogueCache = null;
   const invalidateCatalogue = () => { catalogueCache = null; };
+
+  function queueCoverGeneration(themeId) {
+    if (!autoVisualsEnabled()) return;
+    visualQueue = visualQueue
+      .then(() => runCoverGeneration(db, themeId))
+      .then(() => invalidateCatalogue())
+      .catch(() => {});
+  }
+
+  // A restart in the middle of a run must not leave a theme pending forever.
+  if (autoVisualsEnabled() && imageProviderConfig().configured) {
+    const pending = db.prepare(`SELECT id FROM themes WHERE visual_status = 'pending' AND is_system = 0`).all();
+    for (const row of pending) queueCoverGeneration(row.id);
+  }
 
   router.get('/visual-provider', (req, res) => {
     const config = imageProviderConfig();
@@ -199,7 +284,15 @@ export function createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }
       subgenre
     );
 
+    // The cover is generated after the response: a shared free queue can take
+    // minutes, and the Studio must not sit on a spinner that long.
+    let autoQueued = false;
+    if (autoVisualsEnabled() && imageProviderConfig().configured) {
+      db.prepare(`UPDATE themes SET visual_status = 'pending' WHERE id = ?`).run(info.lastInsertRowid);
+      autoQueued = true;
+    }
     const created = db.prepare('SELECT * FROM themes WHERE id = ?').get(info.lastInsertRowid);
+    if (autoQueued) queueCoverGeneration(Number(info.lastInsertRowid));
     invalidateCatalogue();
     return res.status(201).json({ theme: serialiseTheme(created) });
   });
@@ -239,37 +332,7 @@ export function createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }
         ...theme,
         roles: JSON.parse(theme.roles_json || '[]')
       }, { db, regenerate });
-      const roles = JSON.parse(theme.roles_json || '[]');
-      const portraitByRole = new Map(result.portraits.map((p) => [p.role.toLowerCase(), p.url]));
-      const updatedRoles = roles.map((role) => {
-        const key = String(role.name || role.role || '').toLowerCase();
-        const matched = portraitByRole.get(key);
-        return matched ? { ...role, avatar: matched } : role;
-      });
-
-      db.exec('BEGIN IMMEDIATE');
-      try {
-        persistThemeAssets(db, theme.id, result);
-        db.prepare(`
-          UPDATE themes SET thumbnail_url = ?, background_url = ?, visual_status = ?,
-            visual_provider = ?, visual_prompt = ?, visual_seed = ?,
-            visual_generated_at = datetime('now'), roles_json = ?
-          WHERE id = ?
-        `).run(
-          result.thumbnail_url,
-          result.background_url,
-          result.partial ? 'partial' : 'generated',
-          result.provider,
-          result.assets.find((a) => a.kind === 'thumbnail')?.prompt || '',
-          result.seed,
-          JSON.stringify(updatedRoles),
-          theme.id
-        );
-        db.exec('COMMIT');
-      } catch (err) {
-        try { db.exec('ROLLBACK'); } catch { /* ignore */ }
-        throw err;
-      }
+      applyGeneratedVisuals(db, theme, result);
 
       invalidateCatalogue();
       const updated = db.prepare('SELECT * FROM themes WHERE id = ?').get(theme.id);

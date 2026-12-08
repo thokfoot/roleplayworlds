@@ -19,6 +19,9 @@ process.env.EMAIL_CODE_RESEND_COOLDOWN_SECONDS = '0';
 // and AI calls would make the suite slow, flaky and quota-hungry.
 process.env.AI_CHAT_PROVIDER = 'off';
 process.env.AI_CHAT_API_KEY = '';
+// A theme created through the API is auto-covered in production; tests must
+// never reach an image provider for it.
+process.env.THEME_AUTO_VISUALS = 'false';
 // Tests must not inherit deployment switches from .env.
 process.env.PAYMENT_MODE = 'disabled';
 process.env.MEDIA_UPLOADS_ENABLED = 'false';
