@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight, Clock, Compass, Flag, Languages, Play, Plus, Sparkles,
+  ArrowRight, Compass, Flag, Languages, Play, Plus, Sparkles,
   Shield, ShieldCheck
 } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
@@ -587,10 +587,6 @@ export function HomeView({
               <Play className="h-4 w-4" aria-hidden="true" />
               {t('hero.exploreLiveRooms')}
             </button>
-            <p className="mt-2.5 flex items-center justify-center gap-1.5 text-[11.5px] font-medium text-slate-300/85">
-              <Clock className="h-3.5 w-3.5 text-ember" aria-hidden="true" />
-              {t('hero.freePreview')}
-            </p>
             <button
               type="button"
               onClick={onExploreAll}
@@ -655,10 +651,6 @@ export function HomeView({
               </button>
             </div>
 
-            <p className="mt-4 flex items-center gap-2 text-[12px] font-medium text-slate-300/85">
-              <Clock className="h-3.5 w-3.5 text-ember" aria-hidden="true" />
-              {t('hero.freePreview')}
-            </p>
           </div>
 
           <div className="relative">
