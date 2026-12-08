@@ -71,7 +71,7 @@ export function NotificationPreferences({ onSave, onClose, asPage = false }) {
   ];
 
   return (
-    <div className={`${asPage ? 'max-w-2xl mx-auto' : ''} rounded-2xl border border-white/10 bg-[#0f0b1a] p-4 sm:p-5 space-y-4 text-xs`}>
+    <div className={`${asPage ? 'w-full' : ''} rounded-2xl border border-white/10 bg-[#0f0b1a] p-4 sm:p-5 space-y-4 text-xs`}>
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 font-bold text-white text-sm">
           <Bell className="h-4 w-4 text-fuchsia-400" /> {t('notif.title')}

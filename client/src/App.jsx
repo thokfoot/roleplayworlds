@@ -884,7 +884,7 @@ export default function App() {
                     </div>
                   )}
 
-                  <div className={`grid gap-3 sm:grid-cols-2 ${roomCategory === 'discussion' ? 'hidden' : ''}`}>
+                  <div className={`grid gap-4 ${roomCategory === 'discussion' ? 'hidden' : ''}`}>
                     <div>
                       <label className="rw-label" htmlFor="studio-genre">Genre</label>
                       <select
@@ -915,7 +915,7 @@ export default function App() {
                         {themes
                           .filter((th) => !roomGenre || (th.genre || 'general') === roomGenre)
                           .map((th) => (
-                            <option key={th.id} value={th.id}>{th.title} ({th.category})</option>
+                            <option key={th.id} value={th.id}>{th.title}</option>
                           ))}
                       </select>
                     </div>
@@ -1121,7 +1121,7 @@ export default function App() {
                   </button>
                 </form>
 
-                <div className="space-y-4">
+                <div className="space-y-4 lg:sticky lg:top-24">
                   {ledger ? (
                     <div className="rw-card space-y-4 p-5">
                       <div className="flex items-center justify-between gap-2">

@@ -47,13 +47,13 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
 
   const searchField = (
     <label className="relative block">
-      <span className="sr-only">{t('explore.searchPlaceholder')}</span>
+      <span className="sr-only">{t('worlds.search')}</span>
       <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
       <input
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder={t('explore.searchPlaceholder')}
-        className="rw-field min-h-12 rounded-full bg-black/30 pl-11 pr-4 text-[14px]"
+        placeholder={t('worlds.search')}
+        className="rw-field min-h-12 rounded-full bg-black/30 pl-11 pr-3 text-[13px]"
       />
     </label>
   );
@@ -255,7 +255,7 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
               )}
             />
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2">
               {filtered.map((theme) => {
                 const live = liveBySlug.get(theme.slug);
                 return (
@@ -294,24 +294,24 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
                         <span className="block text-[13px] leading-relaxed text-slate-300 line-clamp-2">{theme.description}</span>
                       ) : null}
 
-                      <span className="mt-auto flex items-center justify-between gap-2 pt-2">
-                        <span className="flex min-w-0 items-center gap-3 text-[11px] font-medium text-slate-300">
-                          <span className="inline-flex items-center gap-1">
-                            <Clock className="h-3.5 w-3.5 text-ember" aria-hidden="true" />
+                      <span className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-2">
+                        <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-slate-300">
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                            <Clock className="h-3.5 w-3.5 shrink-0 text-ember" aria-hidden="true" />
                             {t('hero.h0')}
                           </span>
-                          <span className="inline-flex items-center gap-1">
-                            <Users className="h-3.5 w-3.5 text-fuchsia-300" aria-hidden="true" />
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                            <Users className="h-3.5 w-3.5 shrink-0 text-fuchsia-300" aria-hidden="true" />
                             {t('worlds.castRoles', { count: (theme.roles || []).length || 5 })}
                           </span>
                           {theme.language_code ? (
-                            <span className="inline-flex items-center gap-1">
-                              <Languages className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
+                            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                              <Languages className="h-3.5 w-3.5 shrink-0 text-cyan-300" aria-hidden="true" />
                               {languageLabel(theme.language_code)}
                             </span>
                           ) : null}
                         </span>
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/20 bg-white/[0.07] px-3 py-1.5 text-[11px] font-semibold text-ivory transition group-hover:border-fuchsia-400/50 group-hover:bg-fuchsia-500/25">
+                        <span className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-white/20 bg-white/[0.07] px-3 py-1.5 text-[11px] font-semibold text-ivory transition group-hover:border-fuchsia-400/50 group-hover:bg-fuchsia-500/25">
                           {t('worlds.exploreStory')}
                           <ArrowRight className="h-3 w-3" aria-hidden="true" />
                         </span>
