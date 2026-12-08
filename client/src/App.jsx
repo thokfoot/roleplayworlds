@@ -34,7 +34,7 @@ import { AvatarStudioModal } from './components/AvatarStudioModal';
 import { getWorldArtUrl } from './lib/art';
 import { startVisitTracking } from './lib/visitTracking';
 import { GENRES, genreLabel } from './lib/genres.js';
-import { storyCopy } from './i18n/storyCopy.js';
+import { storyCopy, storyOpening } from './i18n/storyCopy.js';
 import { defaultRoleGender, roleGenderLabel } from './lib/roleGender.js';
 
 // Sentinel in the story-theme picker that opens the theme creator instead.
@@ -1369,7 +1369,7 @@ export default function App() {
                     {t('theme.openingScene')}
                   </p>
                   <p className="rw-display-italic mt-2 text-xl leading-snug text-ivory sm:text-2xl">
-                    &ldquo;{selectedThemeRoute.opening_prompt}&rdquo;
+                    &ldquo;{storyOpening(selectedThemeRoute.slug, appLanguage) || selectedThemeRoute.opening_prompt}&rdquo;
                   </p>
                 </div>
 

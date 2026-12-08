@@ -316,8 +316,64 @@ export const STORY_COPY = {
   ]
 };
 
+// The opening scene a curated story starts with. The catalogue is authored in
+// Hinglish, so the reader's language needs its own line here instead of the
+// authored text; anything missing falls back to English like the rest of the UI.
+export const STORY_OPENINGS = {
+  en: {
+    'midnight-train': 'It is 11:45 at night. Rain is hammering outside and the coupe light flickers without warning. A sealed envelope has turned up under Seat 4...',
+    'late-night-cab': 'The GPS signal has vanished. The driver has taken a shortcut, and an old romantic song is playing in the car...',
+    'office-overtime': 'The lift is locked. On the 14th floor only the coffee machine, a missing presentation file and the hotel night receptionist are left...',
+    'wedding-guest': 'The DJ is playing downstairs, but on the terrace the uninvited ex suddenly walks in holding an old photograph...',
+    'monsoon-cafe': 'The rain outside is so heavy that nobody can get home. The barista has put out free hot chocolate for everyone and started a game...',
+    'haunted-haveli': 'Kaka has forbidden anyone from going near Room 13. At midnight that room\u2019s door stands open and a gramophone is playing...',
+    'airport-encounter': 'Every flight is cancelled and the last bus has gone too. The terminal stays open until morning, and two strangers are sharing one charging point...',
+    'college-reunion': 'The reunion began with a toast and the group photo is passing from hand to hand. There is someone in that photo who never graduated...',
+    'cozy-homestay': 'At 9 PM the generator died. The guest register has one more name than the house has beds...',
+    'film-set-backstage': 'The vanity van is the only dry place left. The chemistry test is at 6 AM and the script is being rewritten right on the floor...',
+    'bookstore-crush': 'The shop closes next week. For two years now, notes have been turning up in the margins of that same book...',
+    'cruise-deck': 'Someone pushed, someone fell, and the ship will not dock for another forty hours...',
+    'emberfall': 'The old king\u2019s seal is missing. Whoever finds it before dawn will be the next ruler...',
+    'station-vega': 'There is fuel for ninety minutes, one escape pod, and a distress signal counting down in a language nobody programmed...',
+    'darbar-of-amber': 'The treaty is to be signed at dawn. Without the seal, that treaty is only paper...',
+    'whispering-peepal': 'Last night three people heard their own voices from the tree. One of them died a year ago...',
+    'lost-temple': 'The water will rise in forty hours, and one mistake on the map was left there on purpose...',
+    'vault-12': 'The alarm was already disarmed \u2014 which means someone on the crew did it hours ago...',
+    'hostel-207': 'The question paper has leaked, the warden is on rounds, and nobody knows who brought the photocopy...',
+    'last-raid': 'Fifteen minutes left, one point behind, and the coach\u2019s half-time talk did not work...'
+  },
+  hi: {
+    'midnight-train': 'रात के 11:45 बज रहे हैं। बाहर तेज़ बारिश है और कूपे की लाइट अचानक फ़्लिकर करती है। सीट 4 के नीचे एक सीलबंद लिफ़ाफ़ा मिला है...',
+    'late-night-cab': 'GPS सिग्नल ग़ायब हो गया है। ड्राइवर ने शॉर्टकट लिया है और कार में पुराना रोमांटिक गाना बज रहा है...',
+    'office-overtime': 'लिफ़्ट लॉक हो चुकी है। 14वीं मंज़िल पर सिर्फ़ कॉफ़ी मशीन, एक गुमशुदा प्रेज़ेंटेशन फ़ाइल और होटल का नाइट रिसेप्शनिस्ट बचा है...',
+    'wedding-guest': 'नीचे DJ चल रहा है, पर टेरेस पर अचानक अनइनवाइटेड एक्स एंट्री मारता है और हाथ में एक पुरानी फ़ोटो है...',
+    'monsoon-cafe': 'बाहर बारिश इतनी तेज़ है कि कोई घर नहीं जा सकता। बरिस्ता ने सबके लिए फ़्री हॉट चॉकलेट रखी है और एक गेम शुरू किया है...',
+    'haunted-haveli': 'काका ने रूम 13 के सामने जाना मना किया है। आधी रात को उस कमरे का दरवाज़ा खुला है और ग्रामोफ़ोन बज रहा है...',
+    'airport-encounter': 'सारी फ़्लाइट्स कैंसल हैं और लास्ट बस भी छूट चुकी है। टर्मिनल सुबह तक खुला है, और दो अजनबी एक चार्जिंग पॉइंट शेयर कर रहे हैं...',
+    'college-reunion': 'रीयूनियन टोस्ट के साथ शुरू हुआ और ग्रुप फ़ोटो हाथ से हाथ घूम रही है। उस फ़ोटो में एक इंसान है जो कभी ग्रेजुएट नहीं हुआ...',
+    'cozy-homestay': 'रात 9 बजे जनरेटर बंद हो गया। गेस्ट रजिस्टर में घर की कैपेसिटी से एक नाम ज़्यादा है...',
+    'film-set-backstage': 'वैनिटी वैन ही एकमात्र सूखी जगह है। सुबह 6 बजे केमिस्ट्री टेस्ट है और स्क्रिप्ट फ़्लोर पर ही रीराइट हो रही है...',
+    'bookstore-crush': 'दुकान अगले हफ़्ते बंद हो रही है। उसी किताब के मार्जिन में पिछले दो साल से नोट्स आ-जा रहे हैं...',
+    'cruise-deck': 'किसी ने धक्का दिया, कोई गिर गया, और जहाज़ अगले चालीस घंटे तक पोर्ट पर नहीं रुकेगा...',
+    'emberfall': 'पुराने राजा की सील ग़ायब है। जो भी सुबह होने से पहले उसे ढूँढ ले, अगला शासक वही होगा...',
+    'station-vega': 'फ़्यूल सिर्फ़ नब्बे मिनट का बचा है, एस्केप पॉड एक है, और डिस्ट्रेस सिग्नल उस भाषा में उलटी गिनती कर रहा है जो किसी ने प्रोग्राम नहीं की...',
+    'darbar-of-amber': 'संधि पर सुबह होने वाली है। मोहर के बिना वह संधि सिर्फ़ काग़ज़ है...',
+    'whispering-peepal': 'कल रात तीन लोगों ने पेड़ से अपनी ही आवाज़ सुनी। उनमें से एक साल पहले मर चुका था...',
+    'lost-temple': 'पानी चालीस घंटे में बढ़ जाएगा, और नक्शे में एक गलती जान-बूझकर छोड़ी गई है...',
+    'vault-12': 'अलार्म पहले से डिसार्म है \u2014 मतलब क्रू में से किसी ने घंटों पहले ही यह काम कर दिया...',
+    'hostel-207': 'क्वेश्चन पेपर लीक हो गया, वार्डन राउंड पर है, और किसी को नहीं पता फ़ोटोकॉपी कौन लाया...',
+    'last-raid': 'पंद्रह मिनट बचे हैं, एक पॉइंट पीछे, और कोच की हाफ़-टाइम टॉक काम नहीं आई...'
+  }
+};
+
 function pick(lang) {
   return STORY_COPY[lang] || STORY_COPY.en;
+}
+
+export function storyOpening(slug, lang = 'en') {
+  const key = String(slug || '');
+  const localised = STORY_OPENINGS[lang] || {};
+  return localised[key] || STORY_OPENINGS.en[key] || null;
 }
 
 export function storyCopy(slug, lang = 'en') {

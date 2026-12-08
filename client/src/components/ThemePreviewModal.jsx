@@ -1,10 +1,12 @@
 import { Crown, Headphones, MessageSquareText, Sparkles, Users, Vote, X } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
+import { storyCopy, storyOpening } from '../i18n/storyCopy.js';
 import { getWorldArtUrl } from '../lib/art';
 import { useDialogA11y } from '../hooks/useDialogA11y.js';
 
 export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme, onRequireAuth, onViewDetail }) {
-  const { t } = useI18n();
+  const { t, appLanguage } = useI18n();
+  const localized = theme ? storyCopy(theme.slug, appLanguage) : null;
   const dialogRef = useDialogA11y(Boolean(theme), onClose);
   if (!theme) return null;
 
@@ -53,10 +55,10 @@ export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme
           </div>
 
           <h3 id="theme-preview-title" className="relative mt-3 text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-            {theme.title}
+            {localized?.title || theme.title}
           </h3>
           <p className="relative mt-1.5 text-xs sm:text-sm text-white/85 max-w-xl leading-relaxed">
-            {theme.description}
+            {localized?.tagline || theme.description}
           </p>
         </div>
 
@@ -67,7 +69,7 @@ export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme
             <div className="flex items-center gap-1.5 font-semibold text-fuchsia-300">
               <MessageSquareText className="h-4 w-4" /> {t('theme.openingScene')}
             </div>
-            <p className="text-slate-200 leading-relaxed italic">"{theme.opening_prompt}"</p>
+            <p className="text-slate-200 leading-relaxed italic">"{storyOpening(theme.slug, appLanguage) || theme.opening_prompt}"</p>
           </div>
 
           {/* 5 Unique Roles */}
