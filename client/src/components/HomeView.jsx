@@ -596,7 +596,7 @@ export function HomeView({
             </span>
 
             <h1 className="rw-display mt-3 text-[2.6rem] font-semibold leading-[0.92] tracking-[-0.02em] text-ivory">
-              <span className="rw-display-italic block bg-gradient-to-r from-fuchsia-200 via-fuchsia-300 to-indigo-200 bg-clip-text text-transparent">
+              <span className="rw-display-italic block py-[0.16em] -my-[0.16em] bg-gradient-to-r from-fuchsia-200 via-fuchsia-300 to-indigo-200 bg-clip-text text-transparent">
                 {t('hero.title2')}
               </span>
             </h1>
@@ -657,7 +657,7 @@ export function HomeView({
             </span>
 
             <h1 className="rw-display mt-6 text-[clamp(3rem,4.4vw,4.3rem)] text-ivory">
-              <span className="rw-display-italic block bg-gradient-to-r from-fuchsia-200 via-fuchsia-300 to-indigo-200 bg-clip-text text-transparent">
+              <span className="rw-display-italic block py-[0.16em] -my-[0.16em] bg-gradient-to-r from-fuchsia-200 via-fuchsia-300 to-indigo-200 bg-clip-text text-transparent">
                 {t('hero.title2')}
               </span>
             </h1>
@@ -929,7 +929,7 @@ export function HomeView({
                         <button
                           type="button"
                           onClick={() => setStoryPageIndex(idx)}
-                          className="group flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left transition hover:bg-white/[0.04]"
+                          className="group flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-white/[0.04]"
                         >
                           <span className="w-6 shrink-0 text-[11px] tabular-nums text-slate-500">{String(idx + 1).padStart(2, '0')}</span>
                           <span className="min-w-0 flex-1 truncate rw-display text-[15px] text-ivory group-hover:text-white">

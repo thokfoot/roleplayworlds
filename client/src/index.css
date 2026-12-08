@@ -610,3 +610,19 @@
     }
   }
 }
+
+/* Devanagari, Bengali, Tamil, Arabic and Urdu glyphs carry marks above the cap
+   height, so the display font's Latin line box (~0.98em) shaves them off —
+   most visibly on the gradient hero text, where the background-clip is the
+   only paint. Give those scripts a taller line box. */
+:is(html[lang='hi'], html[lang='bn'], html[lang='ta'], html[lang='ar'], html[lang='ur']) .rw-display {
+  line-height: 1.16;
+}
+
+/* Clipped display text (truncation and line-clamp) cuts the tops of Indic and
+   Arabic marks, because overflow is cut at the padding box while the ink sits
+   above the line box. A little padding lifts the cut above the glyphs. */
+:is(html[lang='hi'], html[lang='bn'], html[lang='ta'], html[lang='ar'], html[lang='ur'])
+  :is(.rw-display.truncate, .rw-display[class*='line-clamp']) {
+  padding-block: 0.14em;
+}
