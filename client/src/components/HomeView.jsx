@@ -575,11 +575,11 @@ export function HomeView({
         </div>
       </section>
 
-      {/* ── 02 How it works ─────────────────────────────────── */}
+      {/* ── 01 How it works ─────────────────────────────────── */}
       <section id="how" className="scroll-mt-24 border-b border-line/60 py-9 lg:py-14">
         <div className="space-y-5">
           <SectionHeading
-            index="02"
+            index="01"
             eyebrow={t('section.how')}
             title={t('landing.howSubtitle')}
           />
@@ -623,37 +623,7 @@ export function HomeView({
         </div>
       </section>
 
-      {/* ── 03 Safety ───────────────────────────────────────── */}
-      <section className="border-b border-line/60 py-9 lg:py-12">
-        <div className="space-y-5">
-          <SectionHeading
-            index="03"
-            eyebrow={t('home.safetyEyebrow')}
-            title={t('home.safetyTitle')}
-            subtitle={t('home.safetyBody')}
-            action={(
-              <button type="button" onClick={onOpenSafety} className="rw-btn rw-btn-quiet min-h-10 px-4 text-xs">
-                <ShieldCheck className="h-4 w-4 text-emerald-300" aria-hidden="true" />
-                {t('home.readGuidelines')}
-              </button>
-            )}
-          />
-          <div className="grid gap-3 sm:grid-cols-3">
-            {[
-              { icon: Flag, text: t('home.safetyReports'), tone: 'text-ember' },
-              { icon: Shield, text: t('home.safetyAdults'), tone: 'text-cyan-300' },
-              { icon: ShieldCheck, text: t('home.safetyModerated'), tone: 'text-emerald-300' }
-            ].map((item) => (
-              <div key={item.text} className="rw-card flex items-start gap-3 p-4">
-                <item.icon className={`mt-0.5 h-5 w-5 shrink-0 ${item.tone}`} aria-hidden="true" />
-                <p className="text-[13px] leading-relaxed text-slate-200">{item.text}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── 04 Host CTA ─────────────────────────────────────── */}
+      {/* ── 02 Host CTA ─────────────────────────────────────── */}
       <section className="py-8 lg:py-12">
         <div className="rw-panel flex flex-col items-start justify-between gap-5 p-5 sm:flex-row sm:items-center sm:p-8">
           <div className="min-w-0">
