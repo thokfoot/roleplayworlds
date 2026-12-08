@@ -6,7 +6,7 @@ import {
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { storyCopy } from '../i18n/storyCopy.js';
 import { bookText } from '../i18n/catalogUi.js';
-import { getWorldArtUrl } from '../lib/art';
+import { getHeroArtUrl, getWorldArtUrl } from '../lib/art';
 import { genreLabel } from '../lib/genres.js';
 import { ALL_LANGUAGES, availableLanguages, filterWorlds, languageLabel } from '../lib/discoveryFilters';
 import { ChipRow, SectionHeading } from './ui';
@@ -67,8 +67,8 @@ function CategoryChips({ categories, active, onSelect, expanded, onToggle, allLa
 // the last spread, so its page also shows how often that story has run and how
 // many versions of it exist.
 const COVERS_PER_LEAF = 2;
-const STORY_FLIP_MS = 300;
-const STORY_TURN_MS = 1000;
+const STORY_FLIP_MS = 380;
+const STORY_TURN_MS = 1450;
 const STORY_SETTLE_MS = 60;
 const STORY_SOLO_MS = 900;
 const STORY_SOLO_OUT_MS = 520;
@@ -485,8 +485,8 @@ export function HomeView({
   const indexCardRef = useRef(null);
 
   const heroSlides = useMemo(() => {
-    const arts = themes.map((th) => th.slug).filter(Boolean).slice(0, 3).map(getWorldArtUrl);
-    return arts.length ? arts : [getWorldArtUrl(rooms[0]?.theme?.slug || 'midnight-train')];
+    const arts = themes.map((th) => th.slug).filter(Boolean).slice(0, 3).map(getHeroArtUrl);
+    return arts.length ? arts : [getHeroArtUrl(rooms[0]?.theme?.slug || 'midnight-train')];
   }, [themes, rooms]);
   // The hero art keeps moving on its own; picking a dot restarts the clock.
   useEffect(() => {
@@ -559,7 +559,7 @@ export function HomeView({
         <div className="relative overflow-hidden rounded-[1.6rem] border border-white/[0.1] shadow-[0_30px_80px_-52px_rgba(0,0,0,0.95)]">
           <HeroArt slides={heroSlides} index={heroIndex} />
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(192,38,211,0.35),_transparent_55%)]" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#08060d] via-[#08060d]/88 to-[#08060d]/25" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#08060d] via-[#08060d]/78 to-[#08060d]/8" />
 
           <div className="relative mx-auto w-full max-w-md px-5 pb-5 pt-24 sm:pt-28">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-300/45 bg-rose-600/25 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-rose-50 backdrop-blur-md">

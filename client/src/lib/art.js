@@ -12,3 +12,12 @@ export function getWorldArtUrl(slug) {
   if (!slug || !AI_WORLD_SLUGS.has(slug)) return '/worlds/fallback.svg';
   return `/worlds/${slug}.jpg?v=8`;
 }
+
+// The home hero is cropped to a tall card on phones, so the three opening
+// worlds ship a sharper, wider-frame scene of their own.
+const HERO_SLUGS = new Set(['midnight-train', 'late-night-cab', 'office-overtime']);
+
+export function getHeroArtUrl(slug) {
+  if (!slug || !HERO_SLUGS.has(slug)) return getWorldArtUrl(slug);
+  return `/worlds/hero/${slug}.jpg?v=2`;
+}
