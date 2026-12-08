@@ -45,6 +45,19 @@ export default function App() {
   // characters | studio | safety | admin | notifications | referrals | theme-detail
   const [nav, setNav] = useState(() => sessionStorage.getItem('rw_nav') || 'lobby');
   const [homeNonce, setHomeNonce] = useState(0);
+  const [selectedThemeIdRoute, setSelectedThemeIdRoute] = useState(() => {
+    const saved = sessionStorage.getItem('rw_themeRoute');
+    return saved ? saved : null;
+  });
+  const {
+    t, appLanguage, setAppLanguage, isComplete, registry, messages,
+    formatCurrency, formatNumber, formatDateTime
+  } = useI18n();
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [characters, setCharacters] = useState([]);
+  const [rooms, setRooms] = useState([]);
+  const [endedRooms, setEndedRooms] = useState([]);
 
   const involvedStories = useMemo(() => {
     if (!currentUser?.id) return [];
@@ -64,19 +77,6 @@ export default function App() {
     }
     return out;
   }, [rooms, currentUser]);
-  const [selectedThemeIdRoute, setSelectedThemeIdRoute] = useState(() => {
-    const saved = sessionStorage.getItem('rw_themeRoute');
-    return saved ? saved : null;
-  });
-  const {
-    t, appLanguage, setAppLanguage, isComplete, registry, messages,
-    formatCurrency, formatNumber, formatDateTime
-  } = useI18n();
-  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  const [currentUser, setCurrentUser] = useState(null);
-  const [characters, setCharacters] = useState([]);
-  const [rooms, setRooms] = useState([]);
-  const [endedRooms, setEndedRooms] = useState([]);
   const [themes, setThemes] = useState([]);
   // A master's own themes stay out of the public catalogue but must be hostable.
   const [myThemes, setMyThemes] = useState([]);
