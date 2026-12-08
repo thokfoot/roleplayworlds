@@ -301,6 +301,8 @@
   "studio.unlockedToast": "मास्टर स्टूडियो अनलॉक हो गया!",
   "studio.startRoomTitle": "लाइव एपिसोड रूम शुरू करें",
   "studio.addCustomThemeBtn": "+ कस्टम थीम",
+  "studio.newThemeOption": "+ नई कहानी थीम लिखें…",
+  "studio.newThemeHint": "नीचे थीम फ़ॉर्म भरें — बनते ही यहीं अपने आप चुन लिया जाएगा और उसका कास्ट लोड हो जाएगा।",
   "studio.oneRoomRule": "1 मास्टर = एक समय में केवल 1 लाइव रूम। अधिकतम 6 सक्रिय कास्ट (आप + 5 अनोखे किरदार)।",
   "studio.storyThemeLabel": "कहानी थीम",
   "studio.roomTitlePlaceholder": "कस्टम एपिसोड शीर्षक (वैकल्पिक)",

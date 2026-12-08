@@ -365,6 +365,8 @@
   "studio.unlockedToast": "Master Studio unlocked!",
   "studio.startRoomTitle": "Start a Live Episode Room",
   "studio.addCustomThemeBtn": "+ Custom Theme",
+  "studio.newThemeOption": "+ Write a new story theme…",
+  "studio.newThemeHint": "Fill the theme form below — the new theme is picked here and its cast loads automatically.",
   "studio.oneRoomRule": "1 Master = 1 Live Room at a time. Max 6 active cast (you + 5 unique roles).",
   "studio.storyThemeLabel": "Story Theme",
   "studio.roomTitlePlaceholder": "Custom Episode Title (optional)",

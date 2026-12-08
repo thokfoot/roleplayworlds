@@ -37,6 +37,9 @@ import { GENRES, genreLabel } from './lib/genres.js';
 import { storyCopy } from './i18n/storyCopy.js';
 import { defaultRoleGender, roleGenderLabel } from './lib/roleGender.js';
 
+// Sentinel in the story-theme picker that opens the theme creator instead.
+const NEW_THEME_OPTION = '__new_theme__';
+
 export default function App() {
   // lobby | flow | explore | communities | community | games | myspace | profile |
   // characters | studio | safety | admin | notifications | referrals | theme-detail
@@ -52,6 +55,8 @@ export default function App() {
   const [rooms, setRooms] = useState([]);
   const [endedRooms, setEndedRooms] = useState([]);
   const [themes, setThemes] = useState([]);
+  // A master's own themes stay out of the public catalogue but must be hostable.
+  const [myThemes, setMyThemes] = useState([]);
   const [communities, setCommunities] = useState([]);
   const [myCommunities, setMyCommunities] = useState([]);
   const [upcomingEvents, setUpcomingEvents] = useState([]);
@@ -183,6 +188,7 @@ export default function App() {
       setRooms(liveRes.rooms || []);
       setEndedRooms(endedRes.rooms || []);
       setThemes(themesRes.themes || []);
+      setMyThemes(themesRes.my_themes || []);
       setCommunities(communitiesRes.communities || []);
       setActivityTemplates(activitiesRes.templates || []);
       if (healthRes) setSystemStatus(healthRes);
@@ -269,9 +275,15 @@ export default function App() {
     [themes, selectedThemeIdRoute]
   );
 
+  // The Studio hosts with the catalogue plus the master's own unlisted themes.
+  const studioThemes = useMemo(() => {
+    const seen = new Set(themes.map((th) => String(th.id)));
+    return [...themes, ...myThemes.filter((th) => !seen.has(String(th.id)))];
+  }, [themes, myThemes]);
+
   const selectedThemeForCast = useMemo(
-    () => themes.find((th) => String(th.id) === String(selectedThemeId)) || null,
-    [themes, selectedThemeId]
+    () => studioThemes.find((th) => String(th.id) === String(selectedThemeId)) || null,
+    [studioThemes, selectedThemeId]
   );
 
   useEffect(() => {
@@ -355,6 +367,14 @@ export default function App() {
     }
   }
 
+  // The theme creator opens from the theme picker as well as the header button.
+  function openThemeCreator() {
+    setShowThemeCreator(true);
+    requestAnimationFrame(() => {
+      document.getElementById('studio-theme-creator')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+  }
+
   async function handleCreateCustomTheme(e) {
     e.preventDefault();
     try {
@@ -375,8 +395,15 @@ export default function App() {
       setCustomThemeDesc('');
       setCustomThemePrompt('');
       await loadPublic();
+      // The picker filters by genre, so only move the filter when it would
+      // hide the theme that was just written.
+      const createdGenre = res.theme?.genre || '';
+      setRoomGenre((current) => (current && current !== createdGenre ? '' : current));
       setSelectedThemeId(String(res.theme.id));
       flash(t('studio.themeAddedToast'));
+      requestAnimationFrame(() => {
+        document.getElementById('studio-theme')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      });
     } catch (err) {
       flash(err.message);
     }
@@ -784,7 +811,7 @@ export default function App() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => setShowThemeCreator((v) => !v)}
+                      onClick={() => (showThemeCreator ? setShowThemeCreator(false) : openThemeCreator())}
                       className="rw-btn rw-btn-ghost min-h-9 px-3 text-xs text-fuchsia-300"
                     >
                       {t('studio.addCustomThemeBtn')}
@@ -888,15 +915,26 @@ export default function App() {
                       <select
                         id="studio-theme"
                         value={selectedThemeId}
-                        onChange={(e) => setSelectedThemeId(e.target.value)}
+                        onChange={(e) => {
+                          // A master can write a new story theme without leaving the form.
+                          if (e.target.value === NEW_THEME_OPTION) {
+                            openThemeCreator();
+                            return;
+                          }
+                          setSelectedThemeId(e.target.value);
+                        }}
                         className="rw-field"
                       >
-                        {themes
+                        {studioThemes
                           .filter((th) => !roomGenre || (th.genre || 'general') === roomGenre)
                           .map((th) => (
                             <option key={th.id} value={th.id}>{th.title}</option>
                           ))}
+                        <option value={NEW_THEME_OPTION}>{t('studio.newThemeOption')}</option>
                       </select>
+                      {showThemeCreator ? (
+                        <p className="mt-1.5 text-[10px] leading-relaxed text-fuchsia-300">{t('studio.newThemeHint')}</p>
+                      ) : null}
                     </div>
                   </div>
 
@@ -1161,7 +1199,7 @@ export default function App() {
             )}
 
             {showThemeCreator && currentUser.role !== 'participant' ? (
-              <form onSubmit={handleCreateCustomTheme} className="rw-card mt-5 space-y-3 p-5">
+              <form id="studio-theme-creator" onSubmit={handleCreateCustomTheme} className="rw-card mt-5 space-y-3 scroll-mt-24 p-5">
                 <div>
                   <p className="rw-eyebrow">
                     <span className="rw-eyebrow-rule" aria-hidden="true" />
