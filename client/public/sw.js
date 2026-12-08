@@ -1,4 +1,4 @@
-const CACHE_NAME = 'roleplay-worlds-v53';
+const CACHE_NAME = 'roleplay-worlds-v54';
 const APP_SHELL = [
   '/',
   '/index.html',
