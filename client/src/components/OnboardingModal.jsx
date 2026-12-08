@@ -119,6 +119,11 @@ export function OnboardingModal({
     }
   }
 
+  function skip() {
+    remember('later');
+    onClose?.();
+  }
+
   async function saveMode(nextMode) {
     await apiFetch('/api/me/preferences', {
       method: 'PATCH',
@@ -178,7 +183,7 @@ export function OnboardingModal({
       >
         <button
           type="button"
-          onClick={onClose}
+          onClick={skip}
           aria-label="Skip"
           className="absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-black/40 text-slate-300 transition hover:text-white"
         >
@@ -308,7 +313,7 @@ export function OnboardingModal({
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
             <button
               type="button"
-              onClick={onClose}
+              onClick={skip}
               className="text-[11px] font-medium text-slate-400 transition hover:text-slate-200"
             >
               Decide later

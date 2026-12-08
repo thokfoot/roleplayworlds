@@ -722,7 +722,7 @@
   "nav.communities": "Communities",
   "nav.games": "Games",
   "nav.mySpace": "My space",
-  "home.communitiesEyebrow": "Find your people",
+  "home.communitiesEyebrow": "Communities",
   "home.communitiesTitle": "Explore communities",
   "home.communitiesSubtitle": "Groups for books, music, travel, games, stories and everyday conversation.",
   "home.discoverCommunities": "Discover communities",
@@ -811,7 +811,7 @@
   "communities.adultsOnly": "18+ only",
   "communities.leave": "Leave",
   "communitiesPage.eyebrow": "Communities",
-  "communitiesPage.title": "Find your people",
+  "communitiesPage.title": "Communities",
   "communitiesPage.subtitle": "Join groups around interests, languages and stories — or create your own.",
   "communitiesPage.createCta": "Create a community",
   "communitiesPage.searchPlaceholder": "Search communities",
@@ -1000,6 +1000,8 @@
   "nav.communityDiscover": "Discover Communities",
   "nav.myCommunities": "My Communities",
   "nav.storyWorlds": "Story Worlds",
+  "nav.genres": "Genres & Themes",
+  "nav.exploreRooms": "Explore Rooms",
   "nav.activities": "Live Activities",
   "menu.ownerDashboard": "Group Owner Dashboard",
   "communities.viewCommunity": "View community",
@@ -1192,5 +1194,6 @@
   "room.showOriginalBySender": "Show original language by sender",
   "room.aiNudge": "{name} is waiting for your reply — say something to keep the scene going.",
   "room.storyRun": "Run {number}",
-  "room.storyRunHint": "Story run {number}: every run plays this story fresh, so the run number traces this version."
+  "room.storyRunHint": "Story run {number}: every run plays this story fresh, so the run number traces this version.",
+  "nav.genresShort": "Genres"
 }

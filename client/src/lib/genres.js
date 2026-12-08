@@ -19,6 +19,8 @@ export const GENRES = [
   { slug: 'education', label: 'Education' },
   { slug: 'hobbies', label: 'Hobbies' },
   { slug: 'drama', label: 'Drama' },
+  { slug: 'crime', label: 'Crime' },
+  { slug: 'sports', label: 'Sports' },
   { slug: 'general', label: 'General Discussion' }
 ];
 

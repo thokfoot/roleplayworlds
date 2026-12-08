@@ -1447,8 +1447,8 @@ export default function App() {
             <div className="relative flex h-[72px] items-center justify-between overflow-visible rounded-[1.4rem] border border-white/10 bg-[#0c0916]/85 px-1.5 shadow-[0_-10px_40px_-14px_rgba(0,0,0,0.95)] backdrop-blur-xl">
               {[
                 { id: 'lobby', label: t('nav.home'), Icon: Home },
-                { id: 'genres', label: 'Genres', Icon: LayoutGrid },
-                { id: 'rooms', label: 'Rooms', Icon: Compass },
+                { id: 'genres', label: t('nav.genresShort'), Icon: LayoutGrid },
+                { id: 'rooms', label: t('nav.rooms'), Icon: Compass },
                 { id: 'explore', label: t('nav.storyWorlds'), Icon: Sparkles },
                 { id: 'myspace', label: t('nav.mySpace'), Icon: User, auth: true }
               ].map((item) => (

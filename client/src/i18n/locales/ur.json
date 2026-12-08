@@ -722,7 +722,7 @@
   "nav.communities": "کمیونٹیز",
   "nav.games": "گیمز",
   "nav.mySpace": "میری جگہ",
-  "home.communitiesEyebrow": "اپنے لوگوں کو تلاش کریں۔",
+  "home.communitiesEyebrow": "کمیونٹیز",
   "home.communitiesTitle": "کمیونٹیز کو دریافت کریں۔",
   "home.communitiesSubtitle": "کتابوں، موسیقی، سفر، گیمز، کہانیوں اور روزمرہ کی گفتگو کے لیے گروپس۔",
   "home.discoverCommunities": "کمیونٹیز دریافت کریں۔",
@@ -811,7 +811,7 @@
   "communities.adultsOnly": "صرف 18+",
   "communities.leave": "چھوڑو",
   "communitiesPage.eyebrow": "کمیونٹیز",
-  "communitiesPage.title": "اپنے لوگوں کو تلاش کریں۔",
+  "communitiesPage.title": "کمیونٹیز",
   "communitiesPage.subtitle": "دلچسپیوں، زبانوں اور کہانیوں کے ارد گرد گروپوں میں شامل ہوں — یا اپنی تخلیق کریں۔",
   "communitiesPage.createCta": "ایک کمیونٹی بنائیں",
   "communitiesPage.searchPlaceholder": "کمیونٹیز تلاش کریں۔",
@@ -1192,5 +1192,8 @@
   "room.showOriginalBySender": "بھیجنے والے کے ذریعہ اصل زبان دکھائیں۔",
   "room.aiNudge": "{name} آپ کے جواب کا انتظار کر رہا ہے — منظر کو جاری رکھنے کے لیے کچھ کہیں۔",
   "room.storyRun": "رن {number}",
-  "room.storyRunHint": "اسٹوری رن {number}: ہر رن میں یہ کہانی نئے سرے سے چلتی ہے، اسی لیے رن نمبر سے یہ ورژن پہچانا جاتا ہے۔"
+  "room.storyRunHint": "اسٹوری رن {number}: ہر رن میں یہ کہانی نئے سرے سے چلتی ہے، اسی لیے رن نمبر سے یہ ورژن پہچانا جاتا ہے۔",
+  "nav.genres": "اصناف اور تھیمز",
+  "nav.exploreRooms": "کمرے دیکھیں",
+  "nav.genresShort": "اصناف"
 }

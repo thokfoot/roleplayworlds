@@ -6,91 +6,104 @@ export const GENRE_COPY = {
     horror: 'Horror', adventure: 'Adventure', 'sci-fi': 'Science Fiction', comedy: 'Comedy',
     historical: 'Historical', supernatural: 'Supernatural', anime: 'Anime-inspired', gaming: 'Gaming',
     casual: 'Casual Conversations', friendship: 'Friendship', travel: 'Travel', education: 'Education',
-    hobbies: 'Hobbies', drama: 'Drama', general: 'General Discussion'
+    hobbies: 'Hobbies', drama: 'Drama', crime: 'Crime', sports: 'Sports',
+    general: 'General Discussion'
   },
   hi: {
     fantasy: 'फ़ैंटेसी', romance: 'रोमांस', mystery: 'रहस्य', thriller: 'थ्रिलर',
     horror: 'डरावनी', adventure: 'रोमांच', 'sci-fi': 'साइंस फ़िक्शन', comedy: 'कॉमेडी',
     historical: 'ऐतिहासिक', supernatural: 'अलौकिक', anime: 'एनीमे-प्रेरित', gaming: 'गेमिंग',
     casual: 'हल्की बातचीत', friendship: 'दोस्ती', travel: 'सफ़र', education: 'पढ़ाई',
-    hobbies: 'शौक़', drama: 'ड्रामा', general: 'सामान्य चर्चा'
+    hobbies: 'शौक़', drama: 'ड्रामा', crime: 'अपराध', sports: 'खेल',
+    general: 'सामान्य चर्चा'
   },
   es: {
     fantasy: 'Fantasía', romance: 'Romance', mystery: 'Misterio', thriller: 'Suspense',
     horror: 'Terror', adventure: 'Aventura', 'sci-fi': 'Ciencia ficción', comedy: 'Comedia',
     historical: 'Histórico', supernatural: 'Sobrenatural', anime: 'Inspirado en anime', gaming: 'Videojuegos',
     casual: 'Charlas casuales', friendship: 'Amistad', travel: 'Viajes', education: 'Educación',
-    hobbies: 'Aficiones', drama: 'Drama', general: 'Charla general'
+    hobbies: 'Aficiones', drama: 'Drama', crime: 'Crimen', sports: 'Deportes',
+    general: 'Charla general'
   },
   'pt-BR': {
     fantasy: 'Fantasia', romance: 'Romance', mystery: 'Mistério', thriller: 'Suspense',
     horror: 'Terror', adventure: 'Aventura', 'sci-fi': 'Ficção científica', comedy: 'Comédia',
     historical: 'Histórico', supernatural: 'Sobrenatural', anime: 'Inspirado em anime', gaming: 'Games',
     casual: 'Conversa casual', friendship: 'Amizade', travel: 'Viagem', education: 'Educação',
-    hobbies: 'Hobbies', drama: 'Drama', general: 'Conversa geral'
+    hobbies: 'Hobbies', drama: 'Drama', crime: 'Crime', sports: 'Esportes',
+    general: 'Conversa geral'
   },
   fr: {
     fantasy: 'Fantastique', romance: 'Romance', mystery: 'Mystère', thriller: 'Thriller',
     horror: 'Horreur', adventure: 'Aventure', 'sci-fi': 'Science-fiction', comedy: 'Comédie',
     historical: 'Historique', supernatural: 'Surnaturel', anime: 'Inspiré d’anime', gaming: 'Jeux vidéo',
     casual: 'Discussions décontractées', friendship: 'Amitié', travel: 'Voyage', education: 'Éducation',
-    hobbies: 'Loisirs', drama: 'Drame', general: 'Discussion générale'
+    hobbies: 'Loisirs', drama: 'Drame', crime: 'Crime', sports: 'Sport',
+    general: 'Discussion générale'
   },
   de: {
     fantasy: 'Fantasy', romance: 'Romance', mystery: 'Mystery', thriller: 'Thriller',
     horror: 'Horror', adventure: 'Abenteuer', 'sci-fi': 'Science-Fiction', comedy: 'Komödie',
     historical: 'Historisch', supernatural: 'Übernatürlich', anime: 'Anime-inspiriert', gaming: 'Gaming',
     casual: 'Lockere Gespräche', friendship: 'Freundschaft', travel: 'Reisen', education: 'Bildung',
-    hobbies: 'Hobbys', drama: 'Drama', general: 'Allgemeine Diskussion'
+    hobbies: 'Hobbys', drama: 'Drama', crime: 'Krimi', sports: 'Sport',
+    general: 'Allgemeine Diskussion'
   },
   ar: {
     fantasy: 'فانتازيا', romance: 'رومانسية', mystery: 'غموض', thriller: 'إثارة',
     horror: 'رعب', adventure: 'مغامرة', 'sci-fi': 'خيال علمي', comedy: 'كوميديا',
     historical: 'تاريخي', supernatural: 'خارق للطبيعة', anime: 'مستوحى من الأنمي', gaming: 'ألعاب',
     casual: 'حديث عفوي', friendship: 'صداقة', travel: 'سفر', education: 'تعليم',
-    hobbies: 'هوايات', drama: 'دراما', general: 'نقاش عام'
+    hobbies: 'هوايات', drama: 'دراما', crime: 'جريمة', sports: 'رياضة',
+    general: 'نقاش عام'
   },
   id: {
     fantasy: 'Fantasi', romance: 'Romansa', mystery: 'Misteri', thriller: 'Thriller',
     horror: 'Horor', adventure: 'Petualangan', 'sci-fi': 'Fiksi Ilmiah', comedy: 'Komedi',
     historical: 'Sejarah', supernatural: 'Supranatural', anime: 'Terinspirasi anime', gaming: 'Gaming',
     casual: 'Obrolan santai', friendship: 'Persahabatan', travel: 'Perjalanan', education: 'Edukasi',
-    hobbies: 'Hobi', drama: 'Drama', general: 'Diskusi umum'
+    hobbies: 'Hobi', drama: 'Drama', crime: 'Kejahatan', sports: 'Olahraga',
+    general: 'Diskusi umum'
   },
   ja: {
     fantasy: 'ファンタジー', romance: 'ロマンス', mystery: 'ミステリー', thriller: 'スリラー',
     horror: 'ホラー', adventure: 'アドベンチャー', 'sci-fi': 'SF', comedy: 'コメディ',
     historical: '歴史', supernatural: '超常現象', anime: 'アニメ風', gaming: 'ゲーム',
     casual: '気軽な雑談', friendship: '友情', travel: '旅行', education: '学び',
-    hobbies: '趣味', drama: 'ドラマ', general: '一般雑談'
+    hobbies: '趣味', drama: 'ドラマ', crime: '犯罪', sports: 'スポーツ',
+    general: '一般雑談'
   },
   ko: {
     fantasy: '판타지', romance: '로맨스', mystery: '미스터리', thriller: '스릴러',
     horror: '공포', adventure: '모험', 'sci-fi': 'SF', comedy: '코미디',
     historical: '역사', supernatural: '초자연', anime: '애니메이션풍', gaming: '게임',
     casual: '가벼운 대화', friendship: '우정', travel: '여행', education: '교육',
-    hobbies: '취미', drama: '드라마', general: '일반 토론'
+    hobbies: '취미', drama: '드라마', crime: '범죄', sports: '스포츠',
+    general: '일반 토론'
   },
   bn: {
     fantasy: 'ফ্যান্টাসি', romance: 'রোম্যান্স', mystery: 'রহস্য', thriller: 'থ্রিলার',
     horror: 'হরর', adventure: 'অ্যাডভেঞ্চার', 'sci-fi': 'সায়েন্স ফিকশন', comedy: 'কমেডি',
     historical: 'ঐতিহাসিক', supernatural: 'অতিপ্রাকৃত', anime: 'অ্যানিমে-অনুপ্রাণিত', gaming: 'গেমিং',
     casual: 'হালকা আড্ডা', friendship: 'বন্ধুত্ব', travel: 'ভ্রমণ', education: 'শিক্ষা',
-    hobbies: 'শখ', drama: 'ড্রামা', general: 'সাধারণ আলোচনা'
+    hobbies: 'শখ', drama: 'ড্রামা', crime: 'অপরাধ', sports: 'খেলাধুলা',
+    general: 'সাধারণ আলোচনা'
   },
   ta: {
     fantasy: 'கற்பனை', romance: 'காதல்', mystery: 'மர்மம்', thriller: 'த்ரில்லர்',
     horror: 'திகில்', adventure: 'சாகசம்', 'sci-fi': 'அறிவியல் புனைவு', comedy: 'நகைச்சுவை',
     historical: 'வரலாற்று', supernatural: 'இயற்கைக்கு அப்பாற்பட்டது', anime: 'அனிமே ஈடுபாடு', gaming: 'கேமிங்',
     casual: 'இலகுவான உரையாடல்', friendship: 'நட்பு', travel: 'பயணம்', education: 'கல்வி',
-    hobbies: 'பொழுதுபோக்கு', drama: 'நாடகம்', general: 'பொது உரையாடல்'
+    hobbies: 'பொழுதுபோக்கு', drama: 'நாடகம்', crime: 'குற்றம்', sports: 'விளையாட்டு',
+    general: 'பொது உரையாடல்'
   },
   ur: {
     fantasy: 'فینٹسی', romance: 'رومانس', mystery: 'اسرار', thriller: 'تھرلر',
     horror: 'ہارر', adventure: 'مہم جوئی', 'sci-fi': 'سائنس فکشن', comedy: 'کامیڈی',
     historical: 'تاریخی', supernatural: 'مافوق الفطرت', anime: 'اینیمے سے متاثر', gaming: 'گیمنگ',
     casual: 'ہلکی گفتگو', friendship: 'دوستی', travel: 'سفر', education: 'تعلیم',
-    hobbies: 'مشاغل', drama: 'ڈراما', general: 'عمومی گفتگو'
+    hobbies: 'مشاغل', drama: 'ڈراما', crime: 'جرم', sports: 'کھیل',
+    general: 'عمومی گفتگو'
   }
 };
 

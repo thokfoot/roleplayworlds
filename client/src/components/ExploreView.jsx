@@ -235,7 +235,7 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
         </aside>
 
         <div>
-          <div className="mb-4 flex items-center justify-between gap-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+          <div className="mb-4 flex items-center justify-between gap-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400 lg:hidden">
             <span>{t('explore.worldsCount', { count: filtered.length })}</span>
             {publicStatus === 'loading' ? <span>{t('common.loading')}</span> : null}
           </div>

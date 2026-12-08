@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Clock, Languages, Search, Sparkles, Users } from 'lucide-react';
 import { genreLabel, GENRES } from '../lib/genres.js';
+import { useI18n } from '../i18n/I18nProvider.jsx';
 import { ALL_LANGUAGES, availableLanguages, languageLabel } from '../lib/discoveryFilters';
 import { EmptyState } from './ui';
 
@@ -8,7 +9,7 @@ function themeArt(theme) {
   return theme?.thumbnail_url || '/worlds/fallback.svg';
 }
 
-function ThemeCard({ theme, live, onOpen }) {
+function ThemeCard({ theme, live, onOpen, lang }) {
   return (
     <button
       type="button"
@@ -26,7 +27,7 @@ function ThemeCard({ theme, live, onOpen }) {
         <span className="absolute inset-0 bg-gradient-to-t from-[#0f0b1a] via-transparent to-transparent" />
         <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/55 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-fuchsia-100 backdrop-blur-md">
           <Sparkles className="h-3 w-3" aria-hidden="true" />
-          {genreLabel(theme.genre || 'general')}
+          {genreLabel(theme.genre || 'general', lang)}
         </span>
         {theme.is_ai_generated ? (
           <span className="absolute right-3 top-3 rounded-full border border-cyan-300/40 bg-cyan-600/35 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white backdrop-blur-md">
@@ -69,6 +70,7 @@ function ThemeCard({ theme, live, onOpen }) {
 }
 
 export function GenresView({ themes = [], rooms = [], onOpenWorld, onOpenStudio, onOpenRoom }) {
+  const { appLanguage } = useI18n();
   const [activeGenre, setActiveGenre] = useState(null);
   const [query, setQuery] = useState('');
   const [language, setLanguage] = useState(ALL_LANGUAGES);
@@ -106,7 +108,7 @@ export function GenresView({ themes = [], rooms = [], onOpenWorld, onOpenStudio,
   }, [activeGenre, grouped, query, language]);
 
   if (activeGenre) {
-    const label = genreLabel(activeGenre);
+    const label = genreLabel(activeGenre, appLanguage);
     const allGenreThemes = grouped.get(activeGenre) || [];
     const heroTheme = allGenreThemes.find((theme) => theme.thumbnail_url) || allGenreThemes[0];
     const liveCount = allGenreThemes.filter((theme) => liveBySlug.has(theme.slug)).length;
@@ -208,6 +210,7 @@ export function GenresView({ themes = [], rooms = [], onOpenWorld, onOpenStudio,
                 theme={theme}
                 live={liveBySlug.has(theme.slug)}
                 onOpen={onOpenWorld}
+                lang={appLanguage}
               />
             ))}
           </div>
@@ -259,7 +262,7 @@ export function GenresView({ themes = [], rooms = [], onOpenWorld, onOpenStudio,
               <span className="absolute inset-0 bg-gradient-to-t from-[#0b0814] via-[#0b0814]/55 to-transparent" />
               <span className="relative flex h-full min-h-[9.5rem] flex-col justify-end gap-1 p-4">
                 <span className="flex items-center justify-between gap-2">
-                  <span className="rw-display text-[1.35rem] leading-tight text-ivory">{genre.label}</span>
+                  <span className="rw-display text-[1.35rem] leading-tight text-ivory">{genreLabel(genre.slug, appLanguage)}</span>
                   <ArrowRight className="h-4 w-4 shrink-0 text-fuchsia-200 transition group-hover:translate-x-0.5" aria-hidden="true" />
                 </span>
                 <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300">
