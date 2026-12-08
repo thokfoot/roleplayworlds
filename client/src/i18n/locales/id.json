@@ -1261,5 +1261,6 @@
   "safety.eyebrow": "Kepercayaan & Keamanan",
   "safety.subtitle": "Cara kerja laporan, moderasi, dan banding.",
   "notif.eyebrow": "Kotak masuk",
-  "ref.eyebrow": "Undangan"
+  "ref.eyebrow": "Undangan",
+  "room.isTyping": "sedang menulis"
 }

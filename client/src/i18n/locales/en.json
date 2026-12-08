@@ -1261,5 +1261,6 @@
   "safety.eyebrow": "Trust & Safety",
   "safety.subtitle": "How reporting, moderation and appeals work.",
   "notif.eyebrow": "Inbox",
-  "ref.eyebrow": "Invite"
+  "ref.eyebrow": "Invite",
+  "room.isTyping": "is typing"
 }

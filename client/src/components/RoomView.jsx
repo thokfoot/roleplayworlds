@@ -1364,7 +1364,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 )}
                 <div className="inline-flex items-center gap-2 rounded-2xl border border-cyan-400/30 bg-cyan-500/10 px-3.5 py-2 text-xs text-cyan-100">
                   <span className="font-semibold">{aiSpeakerLabel(aiTyping.role_name, aiTyping.character_name)}</span>
-                  <span className="text-cyan-200/80">is typing</span>
+                  <span className="text-cyan-200/80">{t('room.isTyping')}</span>
                   <span className="inline-flex items-center gap-0.5">
                     <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 animate-bounce [animation-delay:0ms]" />
                     <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 animate-bounce [animation-delay:150ms]" />

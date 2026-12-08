@@ -1261,5 +1261,6 @@
   "safety.eyebrow": "Confiance et sécurité",
   "safety.subtitle": "Comment fonctionnent les signalements, la modération et les recours.",
   "notif.eyebrow": "Boîte de réception",
-  "ref.eyebrow": "Invitation"
+  "ref.eyebrow": "Invitation",
+  "room.isTyping": "est en train d’écrire"
 }

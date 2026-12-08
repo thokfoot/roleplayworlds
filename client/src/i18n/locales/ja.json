@@ -1261,5 +1261,6 @@
   "safety.eyebrow": "信頼と安全",
   "safety.subtitle": "通報・モデレーション・異議申し立ての仕組み。",
   "notif.eyebrow": "受信箱",
-  "ref.eyebrow": "招待"
+  "ref.eyebrow": "招待",
+  "room.isTyping": "入力中"
 }

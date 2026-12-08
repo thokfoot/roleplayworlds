@@ -1261,5 +1261,6 @@
   "safety.eyebrow": "신뢰와 안전",
   "safety.subtitle": "신고, 모더레이션, 이의 제기 절차 안내.",
   "notif.eyebrow": "받은편지함",
-  "ref.eyebrow": "초대"
+  "ref.eyebrow": "초대",
+  "room.isTyping": "입력 중"
 }

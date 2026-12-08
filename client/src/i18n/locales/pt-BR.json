@@ -1261,5 +1261,6 @@
   "safety.eyebrow": "Confiança e segurança",
   "safety.subtitle": "Como funcionam as denúncias, a moderação e os recursos.",
   "notif.eyebrow": "Caixa de entrada",
-  "ref.eyebrow": "Convite"
+  "ref.eyebrow": "Convite",
+  "room.isTyping": "está digitando"
 }

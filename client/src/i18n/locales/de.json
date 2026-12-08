@@ -1261,5 +1261,6 @@
   "safety.eyebrow": "Vertrauen & Sicherheit",
   "safety.subtitle": "Wie Meldungen, Moderation und Einsprüche funktionieren.",
   "notif.eyebrow": "Posteingang",
-  "ref.eyebrow": "Einladung"
+  "ref.eyebrow": "Einladung",
+  "room.isTyping": "schreibt …"
 }
