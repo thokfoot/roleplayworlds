@@ -10,6 +10,7 @@ import {
   VisualProviderNotConfiguredError
 } from '../imageGeneration.js';
 import { resolveThemeVisuals } from '../themeVisuals.js';
+import { publicStoryOptions } from '../storyVariants.js';
 import { existingGeneratedAsset } from '../publicAssets.js';
 
 // Shipped role portraits used whenever a catalogue character's generated
@@ -145,6 +146,8 @@ export function serialiseTheme(theme) {
     is_listed: theme.is_listed == null ? 1 : Number(theme.is_listed),
     roles: withExistingRoleAvatars(JSON.parse(theme.roles_json || '[]')),
     polls: JSON.parse(theme.polls_json || '[]'),
+    // The book shows how many versions of a title exist, main story included.
+    story_versions: publicStoryOptions(theme).length,
     ...visuals
   };
 }
@@ -197,6 +200,13 @@ export function createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }
       catalogueCache = { themes: rows.map(serialiseTheme) };
     }
     const themes = catalogueCache.themes;
+    // How many times each story has already been run. Room rows change with
+    // every episode, so this is attached per request instead of being cached.
+    const runCounts = new Map(
+      db.prepare('SELECT theme_id, COUNT(*) AS count FROM rooms GROUP BY theme_id').all()
+        .map((row) => [row.theme_id, Number(row.count)])
+    );
+    const withRuns = (theme) => ({ ...theme, run_count: runCounts.get(theme.id) || 0 });
     let myThemes = [];
     if (req.user) {
       myThemes = db.prepare(`
@@ -206,8 +216,8 @@ export function createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }
       `).all(req.user.id).map(serialiseTheme);
     }
     return res.json({
-      themes,
-      my_themes: myThemes,
+      themes: themes.map(withRuns),
+      my_themes: myThemes.map(withRuns),
       primary_genres: PRIMARY_GENRES,
       subgenres: SUBGENRES,
       roleplay_theme_limit: ROLEPLAY_THEME_LIMIT

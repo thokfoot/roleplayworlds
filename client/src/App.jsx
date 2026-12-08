@@ -100,6 +100,12 @@ export default function App() {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [nav]);
 
+  // A hard refresh always lands at the top of the page.
+  useEffect(() => {
+    if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, []);
+
   // Apply saved accessibility and language preferences for signed-in users.
   // Text scaling is rem-based, and the locale provider owns text direction.
   useEffect(() => {

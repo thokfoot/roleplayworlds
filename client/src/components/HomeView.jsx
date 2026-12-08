@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, Clock, Compass, Flag, Languages, Play, Plus, Search, Sparkles,
   Shield, ShieldCheck
@@ -45,55 +45,96 @@ function CategoryChips({ categories, active, onSelect, expanded, onToggle, allLa
   );
 }
 
-// A five-page story book: cover, setting, cast, before-you-enter and ready.
-// Picking a story riffles through the five pages quickly, stops on the story
-// page, and one more tap starts the chat room.
-const STORY_PAGES = 5;
-const STORY_FLIP_MS = 220;
+// The index opens a book of front pages: every story up to the chosen one gets a
+// leaf, two front pages per leaf, and the leaves fold over from right to left.
+// The chosen story settles on the last leaf, so its page also shows how often
+// that story has already run and how many versions of it exist.
+const COVERS_PER_LEAF = 2;
+const STORY_FLIP_MS = 190;
+const STORY_TURN_MS = 460;
+const STORY_SETTLE_MS = 40;
 
-function StoryBook({ theme, liveRoom, onOpen, onOpenRoom, onClose }) {
-  const { t, appLanguage } = useI18n();
+function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose }) {
+  const { t, appLanguage, formatNumber } = useI18n();
   const copy = storyCopy(theme.slug, appLanguage);
   const title = copy?.title || theme.title;
-  const tagline = copy?.tagline || theme.description;
-  const art = theme.thumbnail_url || getWorldArtUrl(theme.slug);
-  const roles = (theme.roles || []).slice(0, 5);
-  const total = STORY_PAGES;
-  const [page, setPage] = useState(0);
-  const [dir, setDir] = useState('next');
-  const [flipping, setFlipping] = useState(true);
 
-  useEffect(() => {
-    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
-      setPage(STORY_PAGES - 1);
-      setFlipping(false);
-      return undefined;
+  const leaves = useMemo(() => {
+    const stack = covers.length ? covers : [theme];
+    const rows = [];
+    for (let index = 0; index < stack.length; index += COVERS_PER_LEAF) {
+      rows.push(stack.slice(index, index + COVERS_PER_LEAF));
     }
-    let current = 0;
-    const timer = setInterval(() => {
-      current += 1;
-      setDir('next');
-      setPage(current);
-      if (current >= STORY_PAGES - 1) {
-        clearInterval(timer);
-        setFlipping(false);
-      }
-    }, STORY_FLIP_MS);
-    return () => clearInterval(timer);
-  }, []);
+    return rows;
+  }, [covers, theme]);
 
-  const finishFlip = () => {
-    setFlipping(false);
-    setDir('next');
-    setPage(STORY_PAGES - 1);
+  const total = leaves.length;
+  const [page, setPage] = useState(0);
+  const [turn, setTurn] = useState(null);
+  const timers = useRef([]);
+  const riffleRef = useRef(total > 1);
+
+  const clearTimers = () => {
+    timers.current.forEach((timer) => clearTimeout(timer));
+    timers.current = [];
+  };
+  const later = (fn, ms) => {
+    const timer = setTimeout(fn, ms);
+    timers.current.push(timer);
+    return timer;
   };
 
+  useEffect(() => () => {
+    timers.current.forEach((timer) => clearTimeout(timer));
+    timers.current = [];
+  }, []);
+
+  // Opening the book riffles through every leaf up to the chosen story.
+  useEffect(() => {
+    if (total <= 1) {
+      riffleRef.current = false;
+      return undefined;
+    }
+    const reduced = typeof window !== 'undefined'
+      && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      riffleRef.current = false;
+      setPage(total - 1);
+      return undefined;
+    }
+    let stopped = false;
+    const step = (from) => {
+      if (stopped) return;
+      const to = from + 1;
+      setTurn({ dir: 'next', from, to, ms: STORY_FLIP_MS });
+      later(() => {
+        if (stopped) return;
+        setPage(to);
+        setTurn(null);
+        if (to >= total - 1) {
+          riffleRef.current = false;
+          return;
+        }
+        later(() => step(to), STORY_SETTLE_MS);
+      }, STORY_FLIP_MS);
+    };
+    later(() => step(0), STORY_FLIP_MS);
+    return () => {
+      stopped = true;
+      timers.current.forEach((timer) => clearTimeout(timer));
+      timers.current = [];
+    };
+  }, [total]);
+
   const go = (next) => {
-    setFlipping(false);
-    if (next < 0 || next > total - 1 || next === page) return;
-    setDir(next > page ? 'next' : 'prev');
-    setPage(next);
+    if (turn || next < 0 || next >= total || next === page) return;
+    riffleRef.current = false;
+    clearTimers();
+    setTurn({ dir: next > page ? 'next' : 'prev', from: page, to: next, ms: STORY_TURN_MS });
+    later(() => {
+      setPage(next);
+      setTurn(null);
+    }, STORY_TURN_MS);
   };
 
   // A live story enters its room; otherwise the story page opens the world
@@ -103,130 +144,110 @@ function StoryBook({ theme, liveRoom, onOpen, onOpenRoom, onClose }) {
     else onOpen(theme.id);
   };
 
+  const finishRiffle = () => {
+    clearTimers();
+    riffleRef.current = false;
+    setTurn(null);
+    setPage(total - 1);
+  };
+
   const advance = () => {
-    if (flipping) finishFlip();
-    else if (page < total - 1) go(page + 1);
+    if (riffleRef.current) {
+      finishRiffle();
+      return;
+    }
+    if (turn) return;
+    if (page < total - 1) go(page + 1);
     else enter();
   };
 
-  const genreBadge = (
-    <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-white/20 bg-black/50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-fuchsia-100 backdrop-blur-md">
-      <Sparkles className="h-3 w-3" aria-hidden="true" />
-      {genreLabel(theme.genre || theme.subgenre || 'general', appLanguage)}
-    </span>
-  );
+  const renderLeaf = (leafIndex, open) => {
+    const items = leaves[leafIndex] || [];
+    const isLastLeaf = leafIndex === total - 1;
+    return (
+      <div className="flex h-full flex-col">
+        <div className={`grid min-h-0 flex-1 gap-2 p-2.5 sm:gap-3 sm:p-3 ${items.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          {items.map((item, itemIndex) => {
+            const itemCopy = storyCopy(item.slug, appLanguage);
+            const chosen = item.id === theme.id;
+            const isLive = Boolean(liveRoom) && item.slug === theme.slug;
+            return (
+              <div
+                key={item.id}
+                className={`relative overflow-hidden rounded-xl bg-[#0d0917] ${
+                  chosen
+                    ? 'ring-2 ring-fuchsia-300/70 shadow-[0_18px_40px_-24px_rgba(217,70,239,0.8)]'
+                    : 'ring-1 ring-white/15'
+                }`}
+              >
+                <img
+                  src={item.thumbnail_url || getWorldArtUrl(item.slug)}
+                  alt=""
+                  loading="lazy"
+                  onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#08050f] via-[#08050f]/30 to-transparent" />
+                <span className="absolute left-2 top-2 rounded-md border border-white/15 bg-black/55 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-slate-100 backdrop-blur">
+                  {String(leafIndex * COVERS_PER_LEAF + itemIndex + 1).padStart(2, '0')}
+                </span>
+                {isLive ? (
+                  <span className="absolute right-2 top-2 flex h-2 w-2" title={t('events.live')}>
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" aria-hidden="true" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
+                  </span>
+                ) : null}
+                <div className="absolute inset-x-0 bottom-0 p-2.5">
+                  <p className="line-clamp-2 text-[12.5px] font-semibold leading-tight text-ivory">
+                    {itemCopy?.title || item.title}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        {isLastLeaf && open ? (
+          <div className="rw-book-reveal shrink-0 border-t border-white/10 bg-[#0b0714]/90 px-3 py-2.5">
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="min-w-0">
+                <p className="truncate text-[12px] font-semibold text-ivory">{title}</p>
+                <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-400">
+                  <span className="inline-flex items-center gap-1">
+                    <Play className="h-3 w-3 text-fuchsia-300" aria-hidden="true" />
+                    {bookText(appLanguage, 'runs')}
+                    <b className="font-semibold tabular-nums text-slate-100">{formatNumber(Number(theme.run_count) || 0)}</b>
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Languages className="h-3 w-3 text-indigo-300" aria-hidden="true" />
+                    {bookText(appLanguage, 'versions')}
+                    <b className="font-semibold tabular-nums text-slate-100">{formatNumber(Number(theme.story_versions) || 1)}</b>
+                  </span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={(event) => { event.stopPropagation(); enter(); }}
+                className="rw-btn rw-btn-primary min-h-10 shrink-0 px-3.5 text-[12px]"
+              >
+                {liveRoom ? t('rooms.previewBtn') : t('worlds.exploreStory')}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <p className="shrink-0 pb-2 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+            {bookText(appLanguage, 'turn')}
+          </p>
+        )}
+      </div>
+    );
+  };
 
-  const pages = [
-    <div key="cover" className="relative flex h-full flex-col justify-end overflow-hidden p-6 sm:p-8">
-      <img
-        src={art}
-        alt=""
-        onError={(e) => { e.currentTarget.style.display = 'none'; }}
-        className="absolute inset-0 h-full w-full object-cover"
-      />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#0f0b1a] via-[#0f0b1a]/45 to-transparent" />
-      <div className="relative z-10 space-y-3">
-        {genreBadge}
-        <h3 className="rw-display text-[clamp(1.8rem,5vw,2.4rem)] leading-[1.02] text-ivory">{title}</h3>
-        <p className="max-w-lg text-[13.5px] leading-relaxed text-slate-200">{tagline}</p>
-      </div>
-    </div>,
-    <div key="setting" className="flex h-full flex-col overflow-y-auto">
-      <div className="relative h-36 shrink-0 overflow-hidden sm:h-44">
-        <img
-          src={art}
-          alt=""
-          onError={(e) => { e.currentTarget.style.display = 'none'; }}
-          className="h-full w-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#100b1c] via-[#100b1c]/30 to-transparent" />
-      </div>
-      <div className="flex flex-col gap-3 p-5 sm:p-6">
-        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">{bookText(appLanguage, 'setting')}</p>
-        <h4 className="rw-display text-[1.55rem] leading-tight text-ivory">{title}</h4>
-        <p className="text-[13.5px] leading-relaxed text-slate-200">{tagline}</p>
-        {genreBadge}
-      </div>
-    </div>,
-    <div key="cast" className="flex h-full flex-col gap-4 overflow-y-auto p-5 sm:p-6">
-      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">{bookText(appLanguage, 'cast')}</p>
-      <h4 className="rw-display text-[1.55rem] leading-tight text-ivory">
-        {t('worlds.castRoles', { count: roles.length || 5 })}
-      </h4>
-      <ul className="grid grid-cols-2 gap-2">
-        {roles.map((role) => (
-          <li key={role.name} className="flex items-center gap-2.5 rounded-xl border border-line/60 bg-black/25 p-2">
-            <img
-              src={role.avatar}
-              alt=""
-              loading="lazy"
-              onError={(e) => { e.currentTarget.style.display = 'none'; }}
-              className="h-10 w-10 shrink-0 rounded-full bg-slate-800 object-cover ring-1 ring-white/15"
-            />
-            <span className="min-w-0">
-              <span className="block truncate text-[13px] font-semibold text-ivory">{role.name}</span>
-              <span className="block truncate text-[11px] text-slate-400">{role.role}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>,
-    <div key="before" className="flex h-full flex-col overflow-y-auto">
-      <div className="relative h-28 shrink-0 overflow-hidden">
-        <img
-          src={art}
-          alt=""
-          onError={(e) => { e.currentTarget.style.display = 'none'; }}
-          className="h-full w-full object-cover opacity-80"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#100b1c] via-[#100b1c]/40 to-transparent" />
-      </div>
-      <div className="flex flex-col gap-3 p-5 sm:p-6">
-        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">{bookText(appLanguage, 'before')}</p>
-        <ol className="space-y-2.5">
-          {['point1', 'point2', 'point3'].map((key, index) => (
-            <li key={key} className="flex items-start gap-2.5 text-[13px] leading-relaxed text-slate-200">
-              <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md bg-fuchsia-500/20 text-[10px] font-extrabold text-fuchsia-200">
-                {index + 1}
-              </span>
-              {bookText(appLanguage, key)}
-            </li>
-          ))}
-        </ol>
-      </div>
-    </div>,
-    <div key="ready" className="relative flex h-full flex-col justify-end overflow-hidden p-6 text-center sm:p-8">
-      <img
-        src={art}
-        alt=""
-        onError={(e) => { e.currentTarget.style.display = 'none'; }}
-        className="absolute inset-0 h-full w-full object-cover"
-      />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#0f0b1a] via-[#0f0b1a]/50 to-transparent" />
-      <div className="relative z-10 space-y-3">
-        {liveRoom ? (
-          <span className="mx-auto inline-flex w-fit items-center gap-1.5 rounded-full border border-emerald-300/40 bg-emerald-600/30 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-50 backdrop-blur-md">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" aria-hidden="true" />
-            {t('events.live')}
-          </span>
-        ) : null}
-        <h4 className="rw-display text-[1.9rem] leading-tight text-ivory">{bookText(appLanguage, 'ready')}</h4>
-        <p className="mx-auto max-w-sm text-[13px] leading-relaxed text-slate-200">{tagline}</p>
-        <button
-          type="button"
-          onClick={(e) => { e.stopPropagation(); enter(); }}
-          className="rw-btn rw-btn-primary mx-auto min-h-12 w-full max-w-xs px-6 text-[14px]"
-        >
-          {liveRoom ? t('rooms.previewBtn') : t('worlds.exploreStory')}
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </div>
-    </div>
-  ];
+  const baseIndex = turn ? (turn.dir === 'next' ? turn.to : turn.from) : page;
 
   return (
     <div className="rw-book relative overflow-hidden" style={{ background: theme.backdrop_gradient }}>
-      <div className="relative z-20 flex items-center justify-between gap-2 border-b border-white/10 bg-[#0c0814]/75 px-3 py-2.5 backdrop-blur">
+      <div className="relative z-30 flex items-center justify-between gap-2 border-b border-white/10 bg-[#0c0814]/75 px-3 py-2.5 backdrop-blur">
         <button
           type="button"
           onClick={onClose}
@@ -238,7 +259,7 @@ function StoryBook({ theme, liveRoom, onOpen, onOpenRoom, onClose }) {
           <button
             type="button"
             aria-label={t('worlds.prevAria')}
-            disabled={page === 0}
+            disabled={page === 0 || Boolean(turn)}
             onClick={() => go(page - 1)}
             className="rw-btn rw-btn-quiet h-8 w-8 p-0 disabled:opacity-30"
           >
@@ -248,7 +269,7 @@ function StoryBook({ theme, liveRoom, onOpen, onOpenRoom, onClose }) {
           <button
             type="button"
             aria-label={t('worlds.nextAria')}
-            disabled={page === total - 1}
+            disabled={page === total - 1 || Boolean(turn)}
             onClick={() => go(page + 1)}
             className="rw-btn rw-btn-quiet h-8 w-8 p-0 disabled:opacity-30"
           >
@@ -257,9 +278,18 @@ function StoryBook({ theme, liveRoom, onOpen, onOpenRoom, onClose }) {
         </div>
       </div>
 
-      <div className="rw-book-stage relative min-h-[360px] bg-[#100b1c] sm:min-h-[480px]">
+      <div className="rw-book-stage relative min-h-[420px] bg-[#100b1c] sm:min-h-[520px]">
+        <span
+          aria-hidden="true"
+          className="rw-book-edge-left"
+          style={{ width: `${6 + Math.min(page, 5) * 2}px` }}
+        />
+        <span
+          aria-hidden="true"
+          className="rw-book-edge-right"
+          style={{ width: `${6 + Math.max(0, Math.min(total - 1 - page, 5)) * 2}px` }}
+        />
         <div
-          key={page}
           role="button"
           tabIndex={0}
           aria-label={page < total - 1 ? bookText(appLanguage, 'turn') : (liveRoom ? t('rooms.previewBtn') : t('worlds.exploreStory'))}
@@ -269,13 +299,32 @@ function StoryBook({ theme, liveRoom, onOpen, onOpenRoom, onClose }) {
             if (e.key === 'ArrowRight') { e.preventDefault(); go(page + 1); }
             if (e.key === 'ArrowLeft') { e.preventDefault(); go(page - 1); }
           }}
-          className={`rw-book-page ${dir === 'next' ? 'rw-book-page-next' : 'rw-book-page-prev'}`}
-          style={flipping ? { animationDuration: '0.24s' } : undefined}
+          className="rw-book-page"
         >
-          {pages[page]}
+          {renderLeaf(baseIndex, !turn)}
         </div>
-      </div>
 
+        {turn && turn.dir === 'next' ? (
+          <div
+            aria-hidden="true"
+            className="rw-book-leaf rw-book-leaf-next"
+            style={{ animationDuration: `${turn.ms}ms` }}
+          >
+            {renderLeaf(turn.from, false)}
+            <span className="rw-book-leaf-shade" style={{ animationDuration: `${turn.ms}ms` }} />
+          </div>
+        ) : null}
+
+        {turn && turn.dir === 'prev' ? (
+          <div
+            aria-hidden="true"
+            className="rw-book-leaf rw-book-leaf-prev"
+            style={{ animationDuration: `${turn.ms}ms` }}
+          >
+            {renderLeaf(turn.to, false)}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -568,6 +617,7 @@ export function HomeView({
                 <StoryBook
                   key={`${filteredThemes[storyPageIndex]?.slug}-${appLanguage}`}
                   theme={filteredThemes[storyPageIndex]}
+                  covers={filteredThemes.slice(0, storyPageIndex + 1)}
                   liveRoom={liveRoomForPage}
                   onOpen={onOpenWorld}
                   onOpenRoom={onOpenRoom}

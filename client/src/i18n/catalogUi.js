@@ -116,12 +116,14 @@ export const BOOK_COPY = {
   en: {
     index: 'Index', turn: 'Tap the page to turn', setting: 'The setting', cast: 'The cast',
     before: 'Before you step in', ready: 'Ready when you are',
+    runs: 'Runs', versions: 'Versions',
     point1: 'Choose who you want to be.', point2: 'The story moves in real time — write, react, steer.',
     point3: 'Every episode runs about 15 minutes. The first 5 are free.'
   },
   hi: {
     index: 'इंडेक्स', turn: 'पन्ना पलटने के लिए टैप करें', setting: 'सेटिंग', cast: 'किरदार',
     before: 'अंदर कदम रखने से पहले', ready: 'जब आप तैयार हों',
+    runs: 'रन', versions: 'वर्ज़न',
     point1: 'चुनें कि आप कौन बनना चाहते हैं।', point2: 'कहानी रियल टाइम में चलती है — लिखें, रिएक्ट करें, मोड़ दें।',
     point3: 'हर एपिसोड लगभग 15 मिनट का है। पहले 5 मुफ़्त।'
   },
