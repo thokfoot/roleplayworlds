@@ -125,7 +125,10 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     setSummaryStatus('loading');
     setSummaryError('');
     try {
-      const res = await apiFetch(`/api/rooms/${roomId}/story-summary`, { method: 'POST' });
+      const res = await apiFetch(`/api/rooms/${roomId}/story-summary`, {
+        method: 'POST',
+        body: JSON.stringify({ language_code: targetLanguage })
+      });
       setSummaryPayload(res);
       setSummaryStatus('ready');
     } catch (err) {
@@ -136,7 +139,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
   function openStorySummary() {
     setShowSummary(true);
-    if (!summaryPayload && summaryStatus !== 'loading') loadStorySummary();
+    if ((!summaryPayload || summaryPayload.language !== targetLanguage) && summaryStatus !== 'loading') loadStorySummary();
   }
   const [sceneMood, setSceneMood] = useState('');
   const [uploadStatus, setUploadStatus] = useState('');

@@ -9,6 +9,7 @@
  */
 
 import { config } from './config.js';
+import { languageWriteRule } from './language.js';
 
 const PLATFORM_RULES = [
   'This is an adults-only (18+) collaborative text roleplay on Roleplay Worlds. Keep everything non-explicit: no sexual content, no nudity, no minors, no real-world meetups.',
@@ -117,7 +118,7 @@ function cleanSummary(value) {
  * Prompt for the "story so far" recap a new viewer reads before jumping in.
  * It only re-tells what the transcript already shows — no invented beats.
  */
-export function buildStorySummaryPrompt({ room = {}, theme = {}, storyPremise = '', history = [] } = {}) {
+export function buildStorySummaryPrompt({ room = {}, theme = {}, storyPremise = '', history = [], languageCode = '' } = {}) {
   const transcript = Array.isArray(history) && history.length
     ? history.map((message) => {
         const who = message.character_name_snapshot || 'Narrator';
@@ -134,7 +135,9 @@ export function buildStorySummaryPrompt({ room = {}, theme = {}, storyPremise = 
     premise ? `Story premise: ${premise}` : '',
     'A new viewer just walked in and needs the story so far before joining.',
     'Use only what the transcript actually shows. Never invent events, secrets, feelings or endings.',
-    'Write exactly 4 or 5 lines, one short sentence per line (max 22 words each), third person, present tense, in the same language the cast is using (Hinglish, Hindi or English).',
+    'Write exactly 4 or 5 lines, one short sentence per line (max 22 words each), third person, present tense.',
+    languageWriteRule(languageCode) || 'Write in the same language the cast is using (Hinglish, Hindi or English).',
+    'The transcript may be written in another language or in Roman script: translate its meaning, never copy its spelling.',
     'Cover who is in the scene, the tension between them, and the biggest turn so far.',
     'No heading, no bullets, no numbering, no questions to the reader, no spoilers about what happens next.',
     PLATFORM_RULES

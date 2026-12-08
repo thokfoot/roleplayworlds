@@ -16,6 +16,15 @@ import { generateStoryIdea, generateStoryOpening, generateStorySummary } from '.
 import { existingGeneratedAsset } from '../publicAssets.js';
 import { castPriceForUser, verifiedGirlCastPrice } from '../verifiedGirls.js';
 
+// The recap follows the reader's interface language, not the transcript: a
+// Hindi reader gets Devanagari even when the cast is typing Roman Hindi.
+function summaryTargetLanguage(value) {
+  const code = normalizeLanguageCode(value);
+  if (!code) return '';
+  const base = code.split('-')[0].toLowerCase();
+  return TRANSLATABLE_LANGUAGES.includes(base) ? base : '';
+}
+
 export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, broadcastToRoom, broadcastToUsers = () => {} }) {
   const router = express.Router();
 
@@ -80,6 +89,34 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       .map((m) => `${m.character_name_snapshot || 'Cast'}: ${String(m.masked_content || '').replace(/\s+/g, ' ').trim().slice(0, 140)}`)
       .join('\n')
       .slice(0, 900);
+  }
+
+  // When the AI recap is unavailable the route shows the latest lines instead.
+  // Those lines are in the cast's language, so the reader's language is applied
+  // here the same way the chat translator does it — otherwise a Hindi reader
+  // reads a Hinglish recap.
+  async function translateSummaryText(text, language) {
+    const trimmed = String(text || '').trim();
+    if (!trimmed || !language) return '';
+    try {
+      const [translated] = await requestGoogleTranslations([trimmed], language, config.googleTranslateApiKey);
+      if (translated && translated !== trimmed) return translated;
+      // Roman Hindi is detected as Hindi and handed back unchanged, so ask again
+      // with an English source to get Devanagari.
+      if (language === 'hi') {
+        const [forced] = await requestGoogleTranslations(
+          [trimmed],
+          'hi',
+          config.googleTranslateApiKey,
+          globalThis.fetch,
+          { source: 'en' }
+        );
+        if (forced) return forced;
+      }
+      return translated || '';
+    } catch {
+      return '';
+    }
   }
 
   function getLiveRoomOrRespond(roomId, res) {
@@ -1323,8 +1360,10 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       return res.json({ summary: '', message_count: 0, ai: false });
     }
 
+    const summaryLanguage = summaryTargetLanguage(req.body?.language_code) || summaryTargetLanguage(room.language_code);
+    const cacheKey = `${roomId}:${summaryLanguage || 'auto'}`;
     const lastId = history[history.length - 1].id;
-    const cached = storySummaryCache.get(roomId);
+    const cached = storySummaryCache.get(cacheKey);
     if (cached && cached.lastId === lastId) {
       return res.json({ ...cached.payload, cached: true });
     }
@@ -1337,21 +1376,29 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         theme,
         storyPremise: room.story_premise,
         history,
-        chatMode: room.chat_mode
+        chatMode: room.chat_mode,
+        languageCode: summaryLanguage
       });
     } catch {
       aiSummary = '';
     }
-    const summary = aiSummary || transcriptFallbackSummary(history);
+    let summary = aiSummary;
+    if (!summary) {
+      const fallback = transcriptFallbackSummary(history);
+      summary = (fallback && summaryLanguage && await translateSummaryText(fallback, summaryLanguage)) || fallback;
+    }
 
     const payload = {
       summary,
       message_count: history.length,
       ai: Boolean(aiSummary),
+      language: summaryLanguage,
       generated_at: new Date().toISOString()
     };
     if (storySummaryCache.size > 200) storySummaryCache.clear();
-    storySummaryCache.set(roomId, { lastId, payload });
+    // A transcript fallback is not a real recap: keep it out of the cache so the
+    // next open tries the AI again instead of serving the fallback all episode.
+    if (aiSummary) storySummaryCache.set(cacheKey, { lastId, payload });
     return res.json(payload);
   });
 
