@@ -278,14 +278,6 @@ export default function App() {
     [selectedThemeForCast, roleGenders]
   );
 
-  function scrollToSection(sectionId) {
-    setActiveRoomId(null);
-    setNav('lobby');
-    setTimeout(() => {
-      document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 60);
-  }
-
   function openRoom(roomId) {
     roomReturnScrollYRef.current = window.scrollY;
     roomReturnPendingRef.current = false;
@@ -441,7 +433,7 @@ export default function App() {
       <DesktopTopNav
         nav={nav}
         onNavigate={(id) => { setActiveRoomId(null); setNav(id); }}
-        onGoLive={() => scrollToSection('live-rooms')}
+        onGoLive={() => { setActiveRoomId(null); setNav('rooms'); }}
         currentUser={currentUser}
         rooms={rooms}
         onOpenAuth={() => setAuthOpen(true)}
@@ -485,33 +477,15 @@ export default function App() {
             currentUser={currentUser}
             onRequireAuth={() => setAuthOpen(true)}
             onOpenStudio={() => { setActiveRoomId(null); setNav('studio'); }}
-            onBackHome={() => { setActiveRoomId(null); setNav('lobby'); scrollToSection('live-rooms'); }}
+            onBackHome={() => { setActiveRoomId(null); setNav('lobby'); }}
             onOpenRooms={() => { setActiveRoomId(null); setNav('rooms'); }}
           />
         ) : nav === 'lobby' ? (
           <HomeView
             rooms={rooms}
-            endedRooms={endedRooms}
             themes={themes}
-            communities={communities}
-            myCommunities={myCommunities}
-            upcomingEvents={upcomingEvents}
-            activities={activityTemplates}
-            publicStatus={publicStatus}
-            currentUser={currentUser}
-            onRefresh={loadPublic}
-            onOpenCommunities={() => { setActiveRoomId(null); setNav('communities'); }}
-            onOpenMyCommunities={() => { setActiveRoomId(null); setNav('my-communities'); }}
-            onOpenCommunity={(id) => { setActiveRoomId(null); setSelectedCommunityId(id); setNav('community'); }}
-            onOpenGames={() => { setActiveRoomId(null); setNav('games'); }}
-            onCreateCommunity={() => {
-              if (!currentUser) { setAuthOpen(true); return; }
-              setActiveRoomId(null);
-              setCommunitiesCreateOpen(true);
-              setNav('communities');
-            }}
+            onOpenRooms={() => { setActiveRoomId(null); setNav('rooms'); }}
             onOpenRoom={openRoom}
-            onRequireAuth={() => setAuthOpen(true)}
             onOpenStudio={() => {
               if (!currentUser) { setAuthOpen(true); return; }
               setActiveRoomId(null);
