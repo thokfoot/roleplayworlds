@@ -3,7 +3,7 @@ import { ArrowRight, Clock, Languages, Plus, Radio, Search, Users } from 'lucide
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { genreLabel } from '../lib/genres.js';
 import { languageLabel } from '../lib/discoveryFilters.js';
-import { EmptyState, PageHeader } from './ui';
+import { ChipRow, EmptyState, PageHeader } from './ui';
 
 export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOpenStudio, onExploreThemes }) {
   const { t, appLanguage } = useI18n();
@@ -59,7 +59,7 @@ export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOp
         </span>
       </div>
 
-      <div className="no-scrollbar -mr-4 mb-6 flex items-center gap-2 overflow-x-auto pb-1 pr-4">
+      <ChipRow className="mb-6">
         <button type="button" aria-pressed={genre === 'All'} onClick={() => setGenre('All')} className="rw-chip">
           {t('common.allGenres')}
         </button>
@@ -68,7 +68,7 @@ export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOp
             {genreLabel(slug, appLanguage)} <span className="ml-1 text-[10px] opacity-70">{count}</span>
           </button>
         ))}
-      </div>
+      </ChipRow>
 
       {publicStatus === 'loading' ? (
         <p className="text-sm text-slate-300">{t('common.loading')}</p>

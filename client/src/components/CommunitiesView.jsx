@@ -229,7 +229,7 @@ export function CommunitiesView({
             className="rw-field min-h-12 w-full rounded-full pl-11 pr-4 text-[14px]"
           />
         </label>
-        <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+        <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-[11px] text-slate-300">
             <Compass className="h-3.5 w-3.5 text-fuchsia-300" aria-hidden="true" />
             <select

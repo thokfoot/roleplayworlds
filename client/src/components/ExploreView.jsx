@@ -5,7 +5,7 @@ import { genreLabel } from '../lib/genres.js';
 import {
   ALL_LANGUAGES, availableLanguages, filterWorlds, languageLabel
 } from '../lib/discoveryFilters';
-import { EmptyState, PageHeader } from './ui';
+import { ChipRow, EmptyState, PageHeader } from './ui';
 
 export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', onOpenWorld, onOpenRoom, onOpenStudio }) {
   const { t, appLanguage } = useI18n();
@@ -162,7 +162,7 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
       {/* Phone controls */}
       <div className="mb-5 space-y-3 lg:hidden">
         {searchField}
-        <div className="no-scrollbar -mr-4 flex items-center gap-2 overflow-x-auto pb-1 pr-4">
+        <ChipRow>
           <button type="button" aria-pressed={category === 'All'} onClick={() => setCategory('All')} className="rw-chip">
             {t('rooms.filterAll')}
           </button>
@@ -180,9 +180,9 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
             {t('explore.liveTag')}
           </button>
-        </div>
+        </ChipRow>
         {languages.length > 0 ? (
-          <div className="no-scrollbar -mr-4 flex items-center gap-2 overflow-x-auto pb-1 pr-4">
+          <ChipRow>
             <span className="shrink-0 text-[9px] font-bold uppercase tracking-[0.2em] text-slate-400">
               {t('worlds.languageFilter')}
             </span>
@@ -205,7 +205,7 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
                 {languageLabel(code)}
               </button>
             ))}
-          </div>
+          </ChipRow>
         ) : null}
       </div>
 

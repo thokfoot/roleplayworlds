@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowRight, ChevronRight, Clock, Compass, Flag, Languages, Play, Plus, Search, Sparkles,
+  ArrowRight, Clock, Compass, Flag, Languages, Play, Plus, Search, Sparkles,
   Shield, ShieldCheck
 } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
@@ -9,7 +9,7 @@ import { bookText } from '../i18n/catalogUi.js';
 import { getWorldArtUrl } from '../lib/art';
 import { genreLabel } from '../lib/genres.js';
 import { ALL_LANGUAGES, availableLanguages, filterWorlds, languageLabel } from '../lib/discoveryFilters';
-import { SectionHeading } from './ui';
+import { ChipRow, SectionHeading } from './ui';
 
 const STEPS = [
   { src: '/steps/step-1-role.jpg?v=6', n: '01', titleKey: 'landing.how1Title', descKey: 'landing.how1Desc' },
@@ -42,52 +42,6 @@ function CategoryChips({ categories, active, onSelect, expanded, onToggle, allLa
         </button>
       ) : null}
     </>
-  );
-}
-
-// A horizontally scrolling chip strip that shows a right-arrow when more
-// chips are still off-screen, and nudges the strip along when tapped.
-function ChipRow({ children }) {
-  const { t } = useI18n();
-  const ref = useRef(null);
-  const [canScrollRight, setCanScrollRight] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return undefined;
-    const sync = () => setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
-    sync();
-    el.addEventListener('scroll', sync, { passive: true });
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(sync);
-    observer?.observe(el);
-    window.addEventListener('resize', sync);
-    return () => {
-      el.removeEventListener('scroll', sync);
-      observer?.disconnect();
-      window.removeEventListener('resize', sync);
-    };
-  });
-
-  return (
-    <div className="relative">
-      <div ref={ref} className="rw-mask-fade no-scrollbar -mr-4 flex items-center gap-2 overflow-x-auto pb-1 pr-4">
-        {children}
-      </div>
-      {canScrollRight ? (
-        <button
-          type="button"
-          aria-label={t('nav.more')}
-          onClick={() => {
-            const el = ref.current;
-            if (!el) return;
-            el.scrollBy({ left: Math.round(el.clientWidth * 0.8), behavior: 'smooth' });
-          }}
-          className="absolute right-0 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-line/70 bg-[#120d1c]/90 text-fuchsia-100 shadow-[0_8px_22px_-8px_rgba(0,0,0,0.95)] backdrop-blur transition hover:text-white active:scale-95"
-        >
-          <ChevronRight className="h-4 w-4" aria-hidden="true" />
-        </button>
-      ) : null}
-    </div>
   );
 }
 
@@ -420,7 +374,7 @@ export function HomeView({
               {t('landing.liveTag')}
             </span>
 
-            <h1 className="rw-display mt-3 text-[2.6rem] font-semibold leading-[0.92] tracking-[-0.02em] text-ivory">
+            <h1 className="rw-display mt-3 text-balance text-[2.6rem] font-semibold leading-[0.92] tracking-[-0.02em] text-ivory">
               <span className="rw-display-italic block py-[0.16em] -my-[0.16em] bg-gradient-to-r from-fuchsia-200 via-fuchsia-300 to-indigo-200 bg-clip-text text-transparent">
                 {t('hero.title2')}
               </span>
@@ -461,10 +415,14 @@ export function HomeView({
                     aria-label={t('hero.showSlide', { n: index + 1 })}
                     aria-current={index === heroIndex ? 'true' : undefined}
                     onClick={() => setHeroIndex(index)}
-                    className={`h-1.5 rounded-full transition-all ${
-                      index === heroIndex ? 'w-5 bg-fuchsia-300' : 'w-1.5 bg-white/30'
-                    }`}
-                  />
+                    className="flex h-6 items-center px-0.5"
+                  >
+                    <span
+                      className={`h-1.5 rounded-full transition-all ${
+                        index === heroIndex ? 'w-5 bg-fuchsia-300' : 'w-1.5 bg-white/30'
+                      }`}
+                    />
+                  </button>
                 ))}
               </div>
             ) : null}
@@ -481,7 +439,7 @@ export function HomeView({
               {t('landing.liveTag')}
             </span>
 
-            <h1 className="rw-display mt-6 text-[clamp(3rem,4.4vw,4.3rem)] text-ivory">
+            <h1 className="rw-display mt-6 text-balance text-[clamp(3rem,4.4vw,4.3rem)] text-ivory">
               <span className="rw-display-italic block py-[0.16em] -my-[0.16em] bg-gradient-to-r from-fuchsia-200 via-fuchsia-300 to-indigo-200 bg-clip-text text-transparent">
                 {t('hero.title2')}
               </span>
