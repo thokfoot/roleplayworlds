@@ -21,14 +21,14 @@ const POPULAR_GENRES = 4;
 const HERO_SLIDE_MS = 6000;
 
 // Every hero slide stays mounted so the change is a cross-fade, not a swap.
-function HeroArt({ slides, index }) {
+function HeroArt({ slides, index, imgClassName = '' }) {
   return slides.map((art, slideIndex) => (
     <img
       key={art}
       src={art}
       alt=""
       onError={(e) => { e.currentTarget.style.display = 'none'; }}
-      className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${
+      className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${imgClassName} ${
         slideIndex === index ? 'opacity-100' : 'opacity-0'
       }`}
     />
@@ -557,11 +557,13 @@ export function HomeView({
       {/* ── Hero · phone ─────────────────────────────────────── */}
       <section className="lg:hidden">
         <div className="relative overflow-hidden rounded-[1.6rem] border border-white/[0.1] shadow-[0_30px_80px_-52px_rgba(0,0,0,0.95)]">
-          <HeroArt slides={heroSlides} index={heroIndex} />
+          {/* Phones get the same art zoomed from the bottom, so the empty ceiling
+              of the frame never sits above the headline as a blank band. */}
+          <HeroArt slides={heroSlides} index={heroIndex} imgClassName="origin-bottom scale-[1.28]" />
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(192,38,211,0.35),_transparent_55%)]" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#08060d] via-[#08060d]/78 to-[#08060d]/8" />
 
-          <div className="relative mx-auto w-full max-w-md px-5 pb-5 pt-12 sm:pt-14">
+          <div className="relative mx-auto w-full max-w-md px-5 pb-5 pt-4">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-300/45 bg-rose-600/25 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-rose-50 backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full bg-rose-300" aria-hidden="true" />
               {t('landing.liveTag')}
