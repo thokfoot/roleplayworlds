@@ -296,6 +296,23 @@
     }
   }
 
+  .rw-page-flip {
+    animation: rw-page-flip 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    transform-origin: left center;
+    backface-visibility: hidden;
+  }
+
+  @keyframes rw-page-flip {
+    0% {
+      transform: perspective(1600px) rotateY(-88deg);
+      opacity: 0.35;
+    }
+    100% {
+      transform: perspective(1600px) rotateY(0deg);
+      opacity: 1;
+    }
+  }
+
   /* ---------- Buttons ---------- */
   .rw-btn {
     display: inline-flex;
