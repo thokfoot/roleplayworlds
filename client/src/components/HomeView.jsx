@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight, Clock, Compass, Flag, Languages, Play, Plus, Search, Sparkles,
+  ArrowRight, Clock, Compass, Flag, Languages, Play, Plus, Sparkles,
   Shield, ShieldCheck
 } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
@@ -476,7 +476,7 @@ export function HomeView({
   onOpenHowItWorks
 }) {
   const { t, appLanguage } = useI18n();
-  const [worldQuery, setWorldQuery] = useState('');
+  const [worldQuery] = useState('');
   const [worldFilter, setWorldFilter] = useState('All');
   const [worldLanguage, setWorldLanguage] = useState(ALL_LANGUAGES);
   const [heroIndex, setHeroIndex] = useState(0);
@@ -561,7 +561,7 @@ export function HomeView({
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(192,38,211,0.35),_transparent_55%)]" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#08060d] via-[#08060d]/78 to-[#08060d]/8" />
 
-          <div className="relative mx-auto w-full max-w-md px-5 pb-5 pt-24 sm:pt-28">
+          <div className="relative mx-auto w-full max-w-md px-5 pb-5 pt-12 sm:pt-14">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-300/45 bg-rose-600/25 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-rose-50 backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full bg-rose-300" aria-hidden="true" />
               {t('landing.liveTag')}
@@ -670,17 +670,6 @@ export function HomeView({
       {/* ── 01 Worlds ────────────────────────────────────────── */}
       <section id="story-worlds" className="scroll-mt-24 border-b border-line/60 py-9 lg:py-14">
         <div className="space-y-5">
-
-          <label className="relative block">
-            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-            <input
-              aria-label={t('worlds.searchPlaceholder')}
-              value={worldQuery}
-              onChange={(e) => setWorldQuery(e.target.value)}
-              placeholder={t('worlds.searchPlaceholder')}
-              className="rw-field min-h-12 w-full rounded-full pl-11 pr-4 text-[14px]"
-            />
-          </label>
 
           <ChipRow>
             <CategoryChips
