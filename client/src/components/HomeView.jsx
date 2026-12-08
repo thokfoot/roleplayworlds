@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, Clock, Compass, Flag, Languages, Play, Plus, Search, Sparkles,
   Shield, ShieldCheck
@@ -45,25 +45,40 @@ function CategoryChips({ categories, active, onSelect, expanded, onToggle, allLa
   );
 }
 
-// The index opens a book of front pages: every story up to the chosen one gets a
-// leaf, two front pages per leaf, and the leaves fold over from right to left.
-// The chosen story settles on the last leaf, so its page also shows how often
-// that story has already run and how many versions of it exist.
+// The index opens a book of front pages: every story up to the chosen one fills
+// the spreads, two front pages per spread. The right page folds over the spine
+// from right to left and stacks on the turned side. The chosen story settles on
+// the last spread, so its page also shows how often that story has run and how
+// many versions of it exist.
 const COVERS_PER_LEAF = 2;
-const STORY_FLIP_MS = 190;
-const STORY_TURN_MS = 460;
-const STORY_SETTLE_MS = 40;
+const STORY_FLIP_MS = 220;
+const STORY_TURN_MS = 640;
+const STORY_SETTLE_MS = 60;
+
+// The book opens under the sticky header instead of somewhere off screen.
+function scrollPastChrome(element) {
+  if (!element || typeof window === 'undefined') return;
+  // The app ships a desktop and a mobile header; only one of them is visible.
+  const header = Array.from(document.querySelectorAll('header'))
+    .find((node) => node.getBoundingClientRect().height > 0);
+  const offset = (header ? header.getBoundingClientRect().height : 0) + 10;
+  const top = element.getBoundingClientRect().top + window.scrollY - offset;
+  window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
+}
 
 function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose }) {
   const { t, appLanguage, formatNumber } = useI18n();
   const copy = storyCopy(theme.slug, appLanguage);
   const title = copy?.title || theme.title;
+  const bookRef = useRef(null);
 
   const leaves = useMemo(() => {
     const stack = covers.length ? covers : [theme];
     const rows = [];
     for (let index = 0; index < stack.length; index += COVERS_PER_LEAF) {
-      rows.push(stack.slice(index, index + COVERS_PER_LEAF));
+      rows.push(stack
+        .slice(index, index + COVERS_PER_LEAF)
+        .map((item, offset) => ({ item, folio: index + offset + 1 })));
     }
     return rows;
   }, [covers, theme]);
@@ -74,22 +89,36 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose }
   const timers = useRef([]);
   const riffleRef = useRef(total > 1);
 
-  const clearTimers = () => {
-    timers.current.forEach((timer) => clearTimeout(timer));
-    timers.current = [];
-  };
   const later = (fn, ms) => {
     const timer = setTimeout(fn, ms);
     timers.current.push(timer);
     return timer;
   };
+  const clearTimers = () => {
+    timers.current.forEach((timer) => clearTimeout(timer));
+    timers.current = [];
+  };
+
+  useLayoutEffect(() => {
+    scrollPastChrome(bookRef.current);
+  }, []);
 
   useEffect(() => () => {
     timers.current.forEach((timer) => clearTimeout(timer));
     timers.current = [];
   }, []);
 
-  // Opening the book riffles through every leaf up to the chosen story.
+  // Warm the next spreads so the back of a turning page is never blank.
+  useEffect(() => {
+    [page + 1, page + 2].forEach((index) => {
+      (leaves[index] || []).forEach(({ item }) => {
+        const src = item.thumbnail_url || getWorldArtUrl(item.slug);
+        if (src) new Image().src = src;
+      });
+    });
+  }, [page, leaves]);
+
+  // Opening the book riffles through every spread up to the chosen story.
   useEffect(() => {
     if (total <= 1) {
       riffleRef.current = false;
@@ -161,100 +190,72 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose }
     else enter();
   };
 
-  const renderLeaf = (leafIndex, open) => {
-    const items = leaves[leafIndex] || [];
-    const isLastLeaf = leafIndex === total - 1;
-    return (
-      <div className="flex h-full flex-col">
-        <div className={`grid min-h-0 flex-1 gap-2 p-2.5 sm:gap-3 sm:p-3 ${items.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
-          {items.map((item, itemIndex) => {
-            const itemCopy = storyCopy(item.slug, appLanguage);
-            const chosen = item.id === theme.id;
-            const isLive = Boolean(liveRoom) && item.slug === theme.slug;
-            return (
-              <div
-                key={item.id}
-                className={`relative overflow-hidden rounded-xl bg-[#0d0917] ${
-                  chosen
-                    ? 'ring-2 ring-fuchsia-300/70 shadow-[0_18px_40px_-24px_rgba(217,70,239,0.8)]'
-                    : 'ring-1 ring-white/15'
-                }`}
-              >
-                <img
-                  src={item.thumbnail_url || getWorldArtUrl(item.slug)}
-                  alt=""
-                  loading="lazy"
-                  onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
-                  className="absolute inset-0 h-full w-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#08050f] via-[#08050f]/30 to-transparent" />
-                <span className="absolute left-2 top-2 rounded-md border border-white/15 bg-black/55 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-slate-100 backdrop-blur">
-                  {String(leafIndex * COVERS_PER_LEAF + itemIndex + 1).padStart(2, '0')}
-                </span>
-                {isLive ? (
-                  <span className="absolute right-2 top-2 flex h-2 w-2" title={t('events.live')}>
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" aria-hidden="true" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
-                  </span>
-                ) : null}
-                <div className="absolute inset-x-0 bottom-0 p-2.5">
-                  <p className="line-clamp-2 text-[12.5px] font-semibold leading-tight text-ivory">
-                    {itemCopy?.title || item.title}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
+  // A spread is the left page (the back of the previous leaf) and the right
+  // page (the front of this leaf). A last leaf with a single story keeps its
+  // front page on the right and leaves the left page blank, like a verso.
+  const spreadAt = (index) => {
+    const items = leaves[index] || [];
+    const pair = items.length > 1;
+    return { left: pair ? items[0] : null, right: pair ? items[1] : items[0] };
+  };
+
+  const renderPage = (entry, side) => {
+    if (!entry) {
+      return (
+        <div className={`rw-book-page rw-book-page-${side} rw-book-page-blank`} aria-hidden="true">
+          <span className="rw-book-page-frame" />
         </div>
-        {isLastLeaf && open ? (
-          <div className="rw-book-reveal shrink-0 border-t border-white/10 bg-[#0b0714]/90 px-3 py-2.5">
-            <div className="flex items-center justify-between gap-2.5">
-              <div className="min-w-0">
-                <p className="truncate text-[12px] font-semibold text-ivory">{title}</p>
-                <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-400">
-                  <span className="inline-flex items-center gap-1">
-                    <Play className="h-3 w-3 text-fuchsia-300" aria-hidden="true" />
-                    {bookText(appLanguage, 'runs')}
-                    <b className="font-semibold tabular-nums text-slate-100">{formatNumber(Number(theme.run_count) || 0)}</b>
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Languages className="h-3 w-3 text-indigo-300" aria-hidden="true" />
-                    {bookText(appLanguage, 'versions')}
-                    <b className="font-semibold tabular-nums text-slate-100">{formatNumber(Number(theme.story_versions) || 1)}</b>
-                  </span>
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={(event) => { event.stopPropagation(); enter(); }}
-                className="rw-btn rw-btn-primary min-h-10 shrink-0 px-3.5 text-[12px]"
-              >
-                {liveRoom ? t('rooms.previewBtn') : t('worlds.exploreStory')}
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        ) : (
-          <p className="shrink-0 pb-2 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
-            {bookText(appLanguage, 'turn')}
-          </p>
-        )}
+      );
+    }
+    const { item, folio } = entry;
+    const itemCopy = storyCopy(item.slug, appLanguage);
+    const chosen = item.id === theme.id;
+    const isLive = Boolean(liveRoom) && item.slug === theme.slug;
+    return (
+      <div className={`rw-book-page rw-book-page-${side}${chosen ? ' rw-book-page-chosen' : ''}`}>
+        <img
+          src={item.thumbnail_url || getWorldArtUrl(item.slug)}
+          alt=""
+          loading="lazy"
+          onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
+          className="rw-book-page-art"
+        />
+        <span className="rw-book-page-wash" aria-hidden="true" />
+        <span className="rw-book-page-frame" aria-hidden="true" />
+        {isLive ? (
+          <span className="rw-book-live" title={t('events.live')}>
+            <span className="rw-book-live-ping" aria-hidden="true" />
+            <span className="rw-book-live-dot" aria-hidden="true" />
+          </span>
+        ) : null}
+        {chosen ? <span className="rw-book-ribbon" aria-hidden="true" /> : null}
+        <p className="rw-book-page-title">{itemCopy?.title || item.title}</p>
+        <span className="rw-book-folio">{String(folio).padStart(2, '0')}</span>
       </div>
     );
   };
 
-  const baseIndex = turn ? (turn.dir === 'next' ? turn.to : turn.from) : page;
+  // Under the turning page: the turned page keeps its old left page while the
+  // new right page is already revealed, so the fold never pops.
+  const basePair = turn
+    ? (turn.dir === 'next'
+      ? { left: spreadAt(turn.from).left, right: spreadAt(turn.to).right }
+      : spreadAt(turn.to))
+    : spreadAt(page);
+  const turningFront = turn
+    ? (turn.dir === 'next' ? spreadAt(turn.from).right : spreadAt(turn.to).right)
+    : null;
+  const turningBack = turn
+    ? (turn.dir === 'next' ? spreadAt(turn.to).left : spreadAt(turn.from).left)
+    : null;
 
   return (
-    <div className="rw-book relative overflow-hidden" style={{ background: theme.backdrop_gradient }}>
-      <div className="relative z-30 flex items-center justify-between gap-2 border-b border-white/10 bg-[#0c0814]/75 px-3 py-2.5 backdrop-blur">
-        <button
-          type="button"
-          onClick={onClose}
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/40 px-3 py-1.5 text-[11px] font-semibold text-slate-100 transition hover:bg-black/60"
-        >
+    <div className="rw-book" ref={bookRef}>
+      <div className="rw-book-bar">
+        <button type="button" onClick={onClose} className="rw-book-index">
           ← {bookText(appLanguage, 'index')}
         </button>
+        <span className="rw-book-counter">{page + 1} / {total}</span>
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -265,7 +266,6 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose }
           >
             <ArrowRight className="h-3.5 w-3.5 rotate-180" aria-hidden="true" />
           </button>
-          <span className="w-10 text-center text-[11px] font-semibold tabular-nums text-slate-300">{page + 1} / {total}</span>
           <button
             type="button"
             aria-label={t('worlds.nextAria')}
@@ -278,53 +278,84 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose }
         </div>
       </div>
 
-      <div className="rw-book-stage relative min-h-[420px] bg-[#100b1c] sm:min-h-[520px]">
+      <div className="rw-book-deck">
         <span
           aria-hidden="true"
-          className="rw-book-edge-left"
-          style={{ width: `${6 + Math.min(page, 5) * 2}px` }}
+          className="rw-book-stack rw-book-stack-left"
+          style={{ width: `${4 + Math.min(page, 6) * 1.6}px` }}
         />
         <span
           aria-hidden="true"
-          className="rw-book-edge-right"
-          style={{ width: `${6 + Math.max(0, Math.min(total - 1 - page, 5)) * 2}px` }}
+          className="rw-book-stack rw-book-stack-right"
+          style={{ width: `${4 + Math.max(0, Math.min(total - 1 - page, 6)) * 1.6}px` }}
         />
-        <div
-          role="button"
-          tabIndex={0}
-          aria-label={page < total - 1 ? bookText(appLanguage, 'turn') : (liveRoom ? t('rooms.previewBtn') : t('worlds.exploreStory'))}
-          onClick={advance}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); advance(); }
-            if (e.key === 'ArrowRight') { e.preventDefault(); go(page + 1); }
-            if (e.key === 'ArrowLeft') { e.preventDefault(); go(page - 1); }
-          }}
-          className="rw-book-page"
-        >
-          {renderLeaf(baseIndex, !turn)}
+        <div className="rw-book-pages">
+          <div
+            role="button"
+            tabIndex={0}
+            aria-label={page < total - 1 ? bookText(appLanguage, 'turn') : (liveRoom ? t('rooms.previewBtn') : t('worlds.exploreStory'))}
+            onClick={advance}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); advance(); }
+              if (e.key === 'ArrowRight') { e.preventDefault(); go(page + 1); }
+              if (e.key === 'ArrowLeft') { e.preventDefault(); go(page - 1); }
+            }}
+            className="rw-book-spread"
+          >
+            {renderPage(basePair.left, 'left')}
+            {renderPage(basePair.right, 'right')}
+          </div>
+
+          {turn ? (
+            <div
+              aria-hidden="true"
+              className={`rw-book-leaf rw-book-leaf-${turn.dir}`}
+              style={{ animationDuration: `${turn.ms}ms` }}
+            >
+              <div className="rw-book-leaf-face rw-book-leaf-front">
+                {renderPage(turningFront, 'right')}
+                <span className="rw-book-leaf-shade" style={{ animationDuration: `${turn.ms}ms` }} />
+              </div>
+              <div className="rw-book-leaf-face rw-book-leaf-back">
+                {turningBack ? renderPage(turningBack, 'left') : null}
+                <span className="rw-book-leaf-shade" style={{ animationDuration: `${turn.ms}ms` }} />
+              </div>
+            </div>
+          ) : null}
+
+          <span className="rw-book-gutter" aria-hidden="true" />
         </div>
-
-        {turn && turn.dir === 'next' ? (
-          <div
-            aria-hidden="true"
-            className="rw-book-leaf rw-book-leaf-next"
-            style={{ animationDuration: `${turn.ms}ms` }}
-          >
-            {renderLeaf(turn.from, false)}
-            <span className="rw-book-leaf-shade" style={{ animationDuration: `${turn.ms}ms` }} />
-          </div>
-        ) : null}
-
-        {turn && turn.dir === 'prev' ? (
-          <div
-            aria-hidden="true"
-            className="rw-book-leaf rw-book-leaf-prev"
-            style={{ animationDuration: `${turn.ms}ms` }}
-          >
-            {renderLeaf(turn.to, false)}
-          </div>
-        ) : null}
       </div>
+
+      {page === total - 1 && !turn ? (
+        <div className="rw-book-reveal">
+          <div className="min-w-0">
+            <p className="truncate text-[12px] font-semibold text-ivory">{title}</p>
+            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-400">
+              <span className="inline-flex items-center gap-1">
+                <Play className="h-3 w-3 text-fuchsia-300" aria-hidden="true" />
+                {bookText(appLanguage, 'runs')}
+                <b className="font-semibold tabular-nums text-slate-100">{formatNumber(Number(theme.run_count) || 0)}</b>
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <Languages className="h-3 w-3 text-indigo-300" aria-hidden="true" />
+                {bookText(appLanguage, 'versions')}
+                <b className="font-semibold tabular-nums text-slate-100">{formatNumber(Number(theme.story_versions) || 1)}</b>
+              </span>
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={(event) => { event.stopPropagation(); enter(); }}
+            className="rw-btn rw-btn-primary min-h-10 shrink-0 px-3.5 text-[12px]"
+          >
+            {liveRoom ? t('rooms.previewBtn') : t('worlds.exploreStory')}
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      ) : (
+        <p className="rw-book-hint">{bookText(appLanguage, 'turn')}</p>
+      )}
     </div>
   );
 }
@@ -348,6 +379,7 @@ export function HomeView({
   const [heroIndex, setHeroIndex] = useState(0);
   const [allWorldGenres, setAllWorldGenres] = useState(false);
   const [storyPageIndex, setStoryPageIndex] = useState(null);
+  const indexCardRef = useRef(null);
 
   const heroSlides = useMemo(() => {
     const arts = themes.map((th) => th.slug).filter(Boolean).slice(0, 3).map(getWorldArtUrl);
@@ -401,6 +433,12 @@ export function HomeView({
     setWorldQuery('');
     setWorldFilter('All');
     setWorldLanguage(ALL_LANGUAGES);
+  };
+
+  // Closing the book puts the reader back on the index they came from.
+  const closeBook = () => {
+    setStoryPageIndex(null);
+    window.requestAnimationFrame(() => scrollPastChrome(indexCardRef.current));
   };
 
   return (
@@ -584,7 +622,7 @@ export function HomeView({
               ) : null}
             </div>
           ) : (
-            <div className="rw-card-inset overflow-hidden">
+            <div className="rw-card-inset overflow-hidden" ref={indexCardRef}>
               {storyPageIndex === null ? (
                 <div className="p-4 sm:p-6">
                   <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">{bookText(appLanguage, 'index')}</p>
@@ -621,7 +659,7 @@ export function HomeView({
                   liveRoom={liveRoomForPage}
                   onOpen={onOpenWorld}
                   onOpenRoom={onOpenRoom}
-                  onClose={() => setStoryPageIndex(null)}
+                  onClose={closeBook}
                 />
               )}
             </div>
