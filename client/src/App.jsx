@@ -539,6 +539,7 @@ export default function App() {
           />
         ) : nav === 'lobby' ? (
           <HomeView
+            currentUser={currentUser}
             rooms={rooms}
             themes={themes}
             onOpenRooms={() => { setActiveRoomId(null); setNav('rooms'); }}
