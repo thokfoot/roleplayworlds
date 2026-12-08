@@ -669,6 +669,7 @@
   "worlds.search": "物語の世界を検索",
   "worlds.searchPlaceholder": "ストーリー、雰囲気、キャラクターを検索...",
   "worlds.languageFilter": "物語の言語",
+  "worlds.storyTagline": "TAKE THE STORIES WHEREVER YOU WANT — AI WILL HELP YOU IF YOU ARE STUCK.",
   "worlds.noMatch": "その検索に一致するワールドはありません。",
   "studio.roomLanguageLabel": "エピソード言語",
   "studio.roomLanguageThemeDefault": "物語の言語を使用する",

@@ -669,6 +669,7 @@
   "worlds.search": "Rechercher des mondes d'histoire",
   "worlds.searchPlaceholder": "Recherchez des histoires, des ambiances ou des personnages...",
   "worlds.languageFilter": "Langue de l'histoire",
+  "worlds.storyTagline": "TAKE THE STORIES WHEREVER YOU WANT — AI WILL HELP YOU IF YOU ARE STUCK.",
   "worlds.noMatch": "Aucun monde ne correspond à cette recherche.",
   "studio.roomLanguageLabel": "Langue de l'épisode",
   "studio.roomLanguageThemeDefault": "Utiliser le langage de l'histoire",

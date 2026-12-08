@@ -665,6 +665,10 @@ export function HomeView({
       <section id="story-worlds" className="scroll-mt-24 border-b border-line/60 py-9 lg:py-14">
         <div className="space-y-5">
 
+          <p className="text-sm font-semibold tracking-wide text-slate-200 sm:text-base">
+            {t('worlds.storyTagline')}
+          </p>
+
           <ChipRow>
             <CategoryChips
               categories={worldCategories}

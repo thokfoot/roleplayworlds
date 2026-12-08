@@ -646,6 +646,7 @@
   "worlds.search": "Search story worlds",
   "worlds.searchPlaceholder": "Search stories, moods or characters...",
   "worlds.languageFilter": "Story language",
+  "worlds.storyTagline": "TAKE THE STORIES WHEREVER YOU WANT — AI WILL HELP YOU IF YOU ARE STUCK.",
   "worlds.noMatch": "No worlds match that search.",
   "studio.roomLanguageLabel": "Episode language",
   "studio.roomLanguageThemeDefault": "Use the story's language",
