@@ -43,8 +43,11 @@ const NEW_THEME_OPTION = '__new_theme__';
 export default function App() {
   // lobby | flow | explore | communities | community | games | myspace | profile |
   // characters | studio | safety | admin | notifications | referrals | theme-detail
-  const [nav, setNav] = useState('lobby');
-  const [selectedThemeIdRoute, setSelectedThemeIdRoute] = useState(null);
+  const [nav, setNav] = useState(() => sessionStorage.getItem('rw_nav') || 'lobby');
+  const [selectedThemeIdRoute, setSelectedThemeIdRoute] = useState(() => {
+    const saved = sessionStorage.getItem('rw_themeRoute');
+    return saved ? saved : null;
+  });
   const {
     t, appLanguage, setAppLanguage, isComplete, registry, messages,
     formatCurrency, formatNumber, formatDateTime
@@ -84,6 +87,14 @@ export default function App() {
   const [toast, setToast] = useState('');
 
   useEffect(() => startVisitTracking(), []);
+
+  // Keep the current page across a hard refresh so a reload on a story detail
+  // page does not bounce the user back to the home page.
+  useEffect(() => { sessionStorage.setItem('rw_nav', nav); }, [nav]);
+  useEffect(() => {
+    if (selectedThemeIdRoute != null) sessionStorage.setItem('rw_themeRoute', String(selectedThemeIdRoute));
+    else sessionStorage.removeItem('rw_themeRoute');
+  }, [selectedThemeIdRoute]);
 
   useEffect(() => {
     if (activeRoomId && !previousRoomIdRef.current) {
@@ -274,6 +285,18 @@ export default function App() {
     () => themes.find((th) => String(th.id) === String(selectedThemeIdRoute)) || null,
     [themes, selectedThemeIdRoute]
   );
+
+  // If a persisted theme-detail page can no longer be resolved (e.g. the
+  // theme was removed), fall back to home instead of hanging on the loader.
+  useEffect(() => {
+    if (nav === 'theme-detail' && publicStatus === 'ready' && !selectedThemeRoute) {
+      setNav('lobby');
+      setSelectedThemeIdRoute(null);
+      sessionStorage.removeItem('rw_nav');
+      sessionStorage.removeItem('rw_themeRoute');
+    }
+  }, [nav, publicStatus, selectedThemeRoute]);
+
 
   // The Studio hosts with the catalogue plus the master's own unlisted themes.
   const studioThemes = useMemo(() => {
@@ -1322,6 +1345,10 @@ export default function App() {
               onBack={() => setNav('safety')}
             />
             <ReferralAffiliate asPage user={currentUser} />
+          </div>
+        ) : nav === 'theme-detail' && !selectedThemeRoute ? (
+          <div className="mx-auto max-w-5xl py-20 text-center text-sm text-slate-300">
+            {t('room.entering')}
           </div>
         ) : nav === 'theme-detail' && selectedThemeRoute ? (
           <div className="mx-auto max-w-5xl">
