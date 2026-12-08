@@ -303,7 +303,7 @@ export function CommunityChat({ communityId, currentUser, canManage, onToast, on
         </div>
       </div>
 
-      <div className="flex gap-1 overflow-x-auto border-b border-line/60 px-2 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label={t('communityChat.channels')}>
+      <div className="rw-mask-fade flex gap-1 overflow-x-auto border-b border-line/60 px-2 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label={t('communityChat.channels')}>
         {channels.map((channel) => (
           <button
             key={channel.id}

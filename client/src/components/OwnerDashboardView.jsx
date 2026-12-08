@@ -172,7 +172,7 @@ export function OwnerDashboardView({
                   </div>
                 </div>
 
-                <div className="flex gap-1 overflow-x-auto border-b border-line/60" role="tablist">
+                <div className="no-scrollbar rw-mask-fade flex gap-1 overflow-x-auto border-b border-line/60" role="tablist">
                   {TABS.map((item) => {
                     if (!isOwner && ['channels', 'settings'].includes(item)) return null;
                     return (

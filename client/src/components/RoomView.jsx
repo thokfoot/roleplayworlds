@@ -869,8 +869,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                   <div className={`min-w-0 flex-1 ${isMaster && isAi ? 'pr-5' : ''}`}>
                     <div
                       className={showCastGrid
-                        ? 'line-clamp-2 break-words text-[11px] font-bold leading-snug text-white'
-                        : 'truncate text-[10px] font-bold leading-tight text-white'}
+                        ? 'line-clamp-2 break-words py-[0.12em] text-[11px] font-bold leading-snug text-white'
+                        : 'truncate py-[0.12em] text-[10px] font-bold leading-tight text-white'}
                       title={seatLabel}
                     >
                       {seatLabel}

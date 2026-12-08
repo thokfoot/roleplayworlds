@@ -626,3 +626,33 @@
   :is(.rw-display.truncate, .rw-display[class*='line-clamp']) {
   padding-block: 0.14em;
 }
+
+/* Windows renders a light grey native scrollbar, which reads as a bright bar
+   inside dark cards and chat panels. Keep scrollers theme-coloured and thin. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.32) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.32);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.5);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
