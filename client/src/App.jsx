@@ -45,6 +45,25 @@ export default function App() {
   // characters | studio | safety | admin | notifications | referrals | theme-detail
   const [nav, setNav] = useState(() => sessionStorage.getItem('rw_nav') || 'lobby');
   const [homeNonce, setHomeNonce] = useState(0);
+
+  const involvedStories = useMemo(() => {
+    if (!currentUser?.id) return [];
+    const uid = Number(currentUser.id);
+    const seen = new Set();
+    const out = [];
+    for (const room of rooms || []) {
+      if (room.status && room.status !== 'live') continue;
+      const isMaster = Number(room.master_user_id ?? room.master?.id) === uid;
+      const isParticipant = Array.isArray(room.seats) && room.seats.some((s) => Number(s.user_id) === uid);
+      if (!isMaster && !isParticipant) continue;
+      if (seen.has(room.id)) continue;
+      seen.add(room.id);
+      const name = String(room.story_title || room.title || room.theme?.title || '').trim();
+      if (!name) continue;
+      out.push({ id: room.id, name });
+    }
+    return out;
+  }, [rooms, currentUser]);
   const [selectedThemeIdRoute, setSelectedThemeIdRoute] = useState(() => {
     const saved = sessionStorage.getItem('rw_themeRoute');
     return saved ? saved : null;
@@ -491,6 +510,8 @@ export default function App() {
         nav={nav}
         onNavigate={(id) => { setActiveRoomId(null); setNav(id); if (id === 'lobby') setHomeNonce((n) => n + 1); }}
         onGoLive={() => { setActiveRoomId(null); setNav('rooms'); }}
+        involvedStories={involvedStories}
+        onOpenRoom={openRoom}
         currentUser={currentUser}
         rooms={rooms}
         onOpenAuth={() => setAuthOpen(true)}
@@ -504,6 +525,8 @@ export default function App() {
           currentUser={currentUser}
           onNavigate={(id) => { setActiveRoomId(null); setNav(id); if (id === 'lobby') setHomeNonce((n) => n + 1); }}
           onOpenAuth={() => setAuthOpen(true)}
+          involvedStories={involvedStories}
+          onOpenRoom={openRoom}
         />
 
 

@@ -608,21 +608,6 @@ export function HomeView({
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-6xl">
-      {involvedStories.length > 0 ? (
-        <div className="mb-3 flex flex-wrap items-center gap-2 px-1">
-          {involvedStories.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => onOpenRoom?.(s.id)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/20"
-            >
-              <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]" />
-              {s.name}
-            </button>
-          ))}
-        </div>
-      ) : null}
       {/* ── Hero · phone ─────────────────────────────────────── */}
       <section className="lg:hidden">
         <div className="relative overflow-hidden rounded-[1.6rem] border border-white/[0.1] shadow-[0_30px_80px_-52px_rgba(0,0,0,0.95)]">

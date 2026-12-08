@@ -292,7 +292,7 @@ export function DesktopSidebar({ nav, onNavigate, currentUser, rooms = [], onOpe
   );
 }
 
-export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = [], onOpenAuth, onLogout, onSwitchMode, primaryMode = 'audience' }) {
+export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = [], involvedStories = [], onOpenRoom, onOpenAuth, onLogout, onSwitchMode, primaryMode = 'audience' }) {
   const { t, appLanguage, setAppLanguage, registry, messages } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -331,6 +331,21 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
+          {involvedStories.length > 0 ? (
+            <div className="flex items-center gap-1.5">
+              {involvedStories.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => onOpenRoom?.(s.id)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 transition hover:bg-emerald-500/20"
+                >
+                  <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]" />
+                  {s.name}
+                </button>
+              ))}
+            </div>
+          ) : null}
           {currentUser ? (
             <button
               type="button"
@@ -460,9 +475,10 @@ export function DesktopTopBar({ nav, rooms = [], onNavigate }) {
   );
 }
 
-export function MobileTopBar({ currentUser, onNavigate, onOpenAuth }) {
+export function MobileTopBar({ currentUser, onNavigate, onOpenAuth, involvedStories = [], onOpenRoom }) {
   const { t, appLanguage, setAppLanguage, registry, messages } = useI18n();
   return (
+    <>
     <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#08060d]/65 backdrop-blur-xl lg:hidden">
       <div className="flex items-center justify-between gap-2 px-4 py-2.5">
         <Brand onClick={() => onNavigate('lobby')} compact />
@@ -488,6 +504,22 @@ export function MobileTopBar({ currentUser, onNavigate, onOpenAuth }) {
           {t('lang.incomplete')}
         </div>
       ) : null}
+      {involvedStories.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-white/[0.06] px-4 py-1.5">
+          {involvedStories.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => onOpenRoom?.(s.id)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-200"
+            >
+              <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]" />
+              {s.name}
+            </button>
+          ))}
+        </div>
+      ) : null}
     </header>
+    </>
   );
 }
