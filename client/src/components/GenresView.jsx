@@ -10,6 +10,7 @@ function themeArt(theme) {
 }
 
 function ThemeCard({ theme, live, onOpen, lang }) {
+  const { t } = useI18n();
   return (
     <button
       type="button"
@@ -31,13 +32,13 @@ function ThemeCard({ theme, live, onOpen, lang }) {
         </span>
         {theme.is_ai_generated ? (
           <span className="absolute right-3 top-3 rounded-full border border-cyan-300/40 bg-cyan-600/35 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white backdrop-blur-md">
-            AI world
+            {t('genresPage.aiWorld')}
           </span>
         ) : null}
         {live ? (
           <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-300/45 bg-emerald-600/40 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white backdrop-blur-md">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-200" aria-hidden="true" />
-            Live now
+            {t('genresPage.liveNow')}
           </span>
         ) : null}
       </span>
@@ -47,11 +48,11 @@ function ThemeCard({ theme, live, onOpen, lang }) {
         <span className="mt-auto flex flex-wrap items-center gap-3 pt-2 text-[11px] font-medium text-slate-300">
           <span className="inline-flex items-center gap-1">
             <Clock className="h-3.5 w-3.5 text-ember" aria-hidden="true" />
-            20 min
+            {t('genresPage.duration')}
           </span>
           <span className="inline-flex items-center gap-1">
             <Users className="h-3.5 w-3.5 text-fuchsia-300" aria-hidden="true" />
-            {(theme.roles || []).length || 5} roles
+            {t('worlds.castRoles', { count: (theme.roles || []).length || 5 })}
           </span>
           {theme.language_code ? (
             <span className="inline-flex items-center gap-1">
@@ -60,7 +61,7 @@ function ThemeCard({ theme, live, onOpen, lang }) {
             </span>
           ) : null}
           <span className="ml-auto inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/[0.07] px-3 py-1.5 font-semibold text-ivory transition group-hover:border-fuchsia-400/50 group-hover:bg-fuchsia-500/25">
-            View theme
+            {t('genresPage.viewTheme')}
             <ArrowRight className="h-3 w-3" aria-hidden="true" />
           </span>
         </span>
@@ -70,7 +71,7 @@ function ThemeCard({ theme, live, onOpen, lang }) {
 }
 
 export function GenresView({ themes = [], rooms = [], onOpenWorld, onOpenStudio, onOpenRoom }) {
-  const { appLanguage } = useI18n();
+  const { t, appLanguage } = useI18n();
   const [activeGenre, setActiveGenre] = useState(null);
   const [query, setQuery] = useState('');
   const [language, setLanguage] = useState(ALL_LANGUAGES);
@@ -121,7 +122,7 @@ export function GenresView({ themes = [], rooms = [], onOpenWorld, onOpenStudio,
           className="mb-4 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3.5 text-[12px] font-semibold text-slate-200"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          All genres
+          {t('common.allGenres')}
         </button>
 
         <section className="relative mb-6 overflow-hidden rounded-[1.75rem] border border-white/10">
@@ -133,16 +134,16 @@ export function GenresView({ themes = [], rooms = [], onOpenWorld, onOpenStudio,
           <div className="relative p-6 sm:p-9">
             <p className="rw-eyebrow">
               <span className="rw-eyebrow-rule" aria-hidden="true" />
-              Genre
+              {t('genresPage.singleEyebrow')}
             </p>
             <h1 className="rw-display mt-2 text-[clamp(2.2rem,5vw,3.4rem)] leading-[0.95] text-ivory">{label}</h1>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-200">
-              {allGenreThemes.length} {allGenreThemes.length === 1 ? 'theme' : 'themes'} in this genre
-              {liveCount > 0 ? ` · ${liveCount} live right now` : ''}. Open a theme to meet its cast before you join or host.
+              {t('genresPage.countInGenre', { count: allGenreThemes.length })}
+              {liveCount > 0 ? t('genresPage.liveRightNow', { count: liveCount }) : ''}. {t('genresPage.themeHint')}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" onClick={onOpenStudio} className="rw-btn rw-btn-primary min-h-10 px-4 text-xs">
-                Host a room in this genre
+                {t('genresPage.hostInGenre')}
               </button>
               {liveCount > 0 ? (
                 <button
@@ -153,7 +154,7 @@ export function GenresView({ themes = [], rooms = [], onOpenWorld, onOpenStudio,
                   }}
                   className="rw-btn rw-btn-quiet min-h-10 px-4 text-xs"
                 >
-                  Jump into a live room
+                  {t('genresPage.jumpLive')}
                 </button>
               ) : null}
             </div>
@@ -162,12 +163,12 @@ export function GenresView({ themes = [], rooms = [], onOpenWorld, onOpenStudio,
 
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
           <label className="relative block flex-1">
-            <span className="sr-only">Search themes in {label}</span>
+            <span className="sr-only">{t('genresPage.searchPlaceholder', { label })}</span>
             <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={`Search ${label} themes`}
+              placeholder={t('genresPage.searchPlaceholder', { label })}
               className="rw-field min-h-12 w-full rounded-full pl-11 pr-4 text-[14px]"
             />
           </label>
@@ -179,7 +180,7 @@ export function GenresView({ themes = [], rooms = [], onOpenWorld, onOpenStudio,
                 onChange={(event) => setLanguage(event.target.value)}
                 className="rw-field h-11 rounded-full px-3 text-[13px] font-semibold normal-case tracking-normal text-ivory"
               >
-                <option value={ALL_LANGUAGES}>All languages</option>
+                <option value={ALL_LANGUAGES}>{t('rooms.languageAll')}</option>
                 {languages.map((code) => (
                   <option key={code} value={code}>{languageLabel(code)}</option>
                 ))}
@@ -190,15 +191,15 @@ export function GenresView({ themes = [], rooms = [], onOpenWorld, onOpenStudio,
 
         {activeThemes.length === 0 ? (
           <EmptyState
-            title="No themes match yet"
-            description="Try another search or language, or create a theme in this genre."
+            title={t('worlds.noMatch')}
+            description={t('genresPage.emptyBody')}
             action={(
               <button
                 type="button"
                 onClick={() => { setQuery(''); setLanguage(ALL_LANGUAGES); }}
                 className="rw-btn rw-btn-quiet min-h-11 px-5 text-xs"
               >
-                Clear filters
+                {t('rooms.clearFilters')}
               </button>
             )}
           />
@@ -225,15 +226,15 @@ export function GenresView({ themes = [], rooms = [], onOpenWorld, onOpenStudio,
         <div>
           <p className="rw-eyebrow">
             <span className="rw-eyebrow-rule" aria-hidden="true" />
-            Catalogue
+            {t('genresPage.eyebrow')}
           </p>
-          <h1 className="rw-display mt-2 text-[clamp(2.3rem,5vw,3.5rem)] leading-[0.95] text-ivory">Genres &amp; themes</h1>
+          <h1 className="rw-display mt-2 text-[clamp(2.3rem,5vw,3.5rem)] leading-[0.95] text-ivory">{t('genresPage.title')}</h1>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-300">
-            Every genre is a different visual world. Pick a genre, open a theme, then join or host a temporary chat room.
+            {t('genresPage.subtitle')}
           </p>
         </div>
         <button type="button" onClick={onOpenStudio} className="rw-btn rw-btn-primary min-h-11 px-5 text-xs">
-          Create a Room
+          {t('rooms.hostRoom')}
         </button>
       </div>
 
@@ -266,8 +267,8 @@ export function GenresView({ themes = [], rooms = [], onOpenWorld, onOpenStudio,
                   <ArrowRight className="h-4 w-4 shrink-0 text-fuchsia-200 transition group-hover:translate-x-0.5" aria-hidden="true" />
                 </span>
                 <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300">
-                  {genreThemes.length} {genreThemes.length === 1 ? 'theme' : 'themes'}
-                  {liveCount > 0 ? ` · ${liveCount} live` : ''}
+                  {t('genresPage.themeCount', { count: genreThemes.length })}
+                  {liveCount > 0 ? t('genresPage.liveSuffix', { count: liveCount }) : ''}
                 </span>
               </span>
             </button>

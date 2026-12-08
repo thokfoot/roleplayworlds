@@ -31,37 +31,37 @@ export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOp
   return (
     <div className="mx-auto w-full max-w-6xl">
       <PageHeader
-        eyebrow="Live chat rooms"
-        title="Explore rooms"
-        subtitle="Topic-based rooms that open, run for a while, and close. Pick a theme you like and join the conversation."
+        eyebrow={t('nav.liveRooms')}
+        title={t('nav.exploreRooms')}
+        subtitle={t('roomsPage.subtitle')}
         action={(
           <button type="button" onClick={onOpenStudio} className="rw-btn rw-btn-primary min-h-11 px-5 text-xs">
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Create a Room
+            {t('rooms.hostRoom')}
           </button>
         )}
       />
 
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
         <label className="relative block flex-1">
-          <span className="sr-only">Search rooms</span>
+          <span className="sr-only">{t('roomsPage.searchAria')}</span>
           <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search rooms, themes or hosts"
+            placeholder={t('rooms.searchPlaceholder')}
             className="rw-field min-h-12 w-full rounded-full pl-11 pr-4 text-[14px]"
           />
         </label>
         <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-200">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-          {rooms.length} live
+          {t('roomsPage.liveCount', { count: rooms.length })}
         </span>
       </div>
 
       <div className="no-scrollbar -mr-4 mb-6 flex items-center gap-2 overflow-x-auto pb-1 pr-4">
         <button type="button" aria-pressed={genre === 'All'} onClick={() => setGenre('All')} className="rw-chip">
-          All genres
+          {t('common.allGenres')}
         </button>
         {genres.map(([slug, count]) => (
           <button key={slug} type="button" aria-pressed={genre === slug} onClick={() => setGenre(slug)} className="rw-chip">
@@ -74,15 +74,15 @@ export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOp
         <p className="text-sm text-slate-300">{t('common.loading')}</p>
       ) : filtered.length === 0 ? (
         <EmptyState
-          title={rooms.length === 0 ? 'No live rooms right now' : 'No rooms match those filters'}
-          description="Rooms are temporary. Explore a theme, then host the next one — the same theme can open a new room later."
+          title={rooms.length === 0 ? t('rooms.emptyTitle') : t('rooms.emptyFilteredTitle')}
+          description={rooms.length === 0 ? t('rooms.emptyBody') : t('rooms.emptyFilteredBody')}
           action={(
             <div className="flex flex-col gap-2 sm:flex-row">
               <button type="button" onClick={onExploreThemes} className="rw-btn rw-btn-primary min-h-11 px-5 text-xs">
-                Explore themes
+                {t('roomsPage.exploreThemes')}
               </button>
               <button type="button" onClick={onOpenStudio} className="rw-btn rw-btn-quiet min-h-11 px-5 text-xs">
-                Host a room
+                {t('roomsPage.hostRoom')}
               </button>
             </div>
           )}
@@ -99,7 +99,7 @@ export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOp
                   onClick={() => onOpenRoom(room.id)}
                   className="relative block aspect-[16/10] w-full overflow-hidden text-left"
                   style={{ background: room.theme?.backdrop_gradient || '#151022' }}
-                  aria-label={`Preview ${room.title}`}
+                  aria-label={t('roomsPage.previewAria', { title: room.title })}
                 >
                   {room.theme?.thumbnail_url ? (
                     <img
@@ -112,7 +112,7 @@ export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOp
                   ) : null}
                   <span className="absolute inset-0 bg-gradient-to-t from-[#0f0b1a] via-transparent to-transparent" />
                   <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-300/40 bg-emerald-600/35 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white backdrop-blur-md">
-                    <Radio className="h-3 w-3" aria-hidden="true" /> {room.room_type === 'scheduled' && room.has_started === false ? 'Scheduled' : 'Live'}
+                    <Radio className="h-3 w-3" aria-hidden="true" /> {room.room_type === 'scheduled' && room.has_started === false ? t('roomsPage.scheduled') : t('common.live')}
                   </span>
                   <span className="absolute right-3 top-3 rounded-full border border-white/20 bg-black/50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-fuchsia-100 backdrop-blur-md">
                     {genreLabel(room.theme?.genre || 'general', appLanguage)}
@@ -125,18 +125,18 @@ export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOp
                   <div className="mt-auto flex flex-wrap items-center gap-3 pt-2 text-[11px] text-slate-300">
                     <span className="inline-flex items-center gap-1">
                       <Clock className="h-3.5 w-3.5 text-ember" aria-hidden="true" />
-                      {room.duration_minutes} min
+                      {t('rooms.durationShort', { mins: room.duration_minutes })}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <Users className="h-3.5 w-3.5 text-fuchsia-300" aria-hidden="true" />
-                      {occupied}/{room.cast_capacity || 5} cast seats
+                      {t('roomsPage.castSeats', { occupied, capacity: room.cast_capacity || 5 })}
                     </span>
                     {room.room_type === 'scheduled' && room.has_started === false ? (
                       <span className="inline-flex items-center gap-1 text-amber-200">
-                        Opens {new Date(room.scheduled_start_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {t('roomsPage.opensAt', { time: new Date(room.scheduled_start_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })}
                       </span>
                     ) : null}
-                    {spectators > 0 ? <span>{spectators} watching</span> : null}
+                    {spectators > 0 ? <span>{t('room.watchingCount', { count: spectators })}</span> : null}
                     {room.language_code ? (
                       <span className="inline-flex items-center gap-1">
                         <Languages className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
@@ -146,14 +146,14 @@ export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOp
                   </div>
                   <div className="flex items-center justify-between gap-2 pt-1">
                     <span className="truncate text-[11px] text-slate-400">
-                      Host: {room.master?.display_name || room.master?.username || 'Story Master'}
+                      {t('roomsPage.host', { name: room.master?.display_name || room.master?.username || t('rooms.storyMasterPill') })}
                     </span>
                     <button
                       type="button"
                       onClick={() => onOpenRoom(room.id)}
                       className="rw-btn rw-btn-quiet min-h-9 shrink-0 px-3 text-[11px]"
                     >
-                      Preview Room
+                      {t('rooms.previewBtn')}
                       <ArrowRight className="h-3 w-3" aria-hidden="true" />
                     </button>
                   </div>

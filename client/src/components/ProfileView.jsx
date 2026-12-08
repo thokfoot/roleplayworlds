@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, CheckCircle2, Clock, Lock, ShieldCheck, Upload, XCircle } from 'lucide-react';
 import { apiFetch, resolveMediaUrl } from '../api';
+import { useI18n } from '../i18n/I18nProvider.jsx';
 import { PageHeader } from './ui';
 import { SecuritySettings } from './SecuritySettings';
 
 export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
+  const { t } = useI18n();
   const [displayName, setDisplayName] = useState(currentUser?.display_name || '');
   const [bio, setBio] = useState(currentUser?.bio || '');
   const [gender, setGender] = useState(currentUser?.gender || '');
@@ -46,11 +48,11 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-      setError('Only PNG, JPEG, or WebP images are allowed.');
+      setError(t('profilePage.errType'));
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
-      setError('Image must be 2 MB or smaller.');
+      setError(t('profilePage.errSize'));
       return;
     }
     if (localPreview) URL.revokeObjectURL(localPreview);
@@ -61,7 +63,7 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
   async function handleUploadSubmit(e) {
     e.preventDefault();
     if (!selectedFile) {
-      setError('Please select an image first.');
+      setError(t('profilePage.errSelect'));
       return;
     }
     setUploading(true);
@@ -80,7 +82,7 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
         setLocalPreview('');
       }
       if (fileInputRef.current) fileInputRef.current.value = '';
-      onToast?.(res.message || 'Submitted for Admin approval.');
+      onToast?.(res.message || t('profilePage.submittedToast'));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -98,7 +100,7 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
         body: JSON.stringify({ display_name: displayName, bio, gender })
       });
       onUserUpdated?.(res.user);
-      onToast?.('Profile details saved.');
+      onToast?.(t('profilePage.savedToast'));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -109,18 +111,18 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
   if (!currentUser) return null;
 
   const statusChip = latestRequest ? {
-    pending: { icon: Clock, label: 'Pending Admin Approval', className: 'border-amber-400/30 bg-amber-500/10 text-amber-200' },
-    approved: { icon: CheckCircle2, label: 'Approved', className: 'border-emerald-400/30 bg-emerald-500/10 text-emerald-200' },
-    rejected: { icon: XCircle, label: 'Rejected', className: 'border-rose-400/30 bg-rose-500/10 text-rose-200' }
+    pending: { icon: Clock, label: t('profilePage.pendingApproval'), className: 'border-amber-400/30 bg-amber-500/10 text-amber-200' },
+    approved: { icon: CheckCircle2, label: t('common.approved'), className: 'border-emerald-400/30 bg-emerald-500/10 text-emerald-200' },
+    rejected: { icon: XCircle, label: t('common.rejected'), className: 'border-rose-400/30 bg-rose-500/10 text-rose-200' }
   }[latestRequest.status] : null;
 
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader
-        eyebrow="Account"
-        title="Profile & Photo"
-        subtitle="Your public face in the lobby, and the private details that stay yours."
-        backLabel="Back"
+        eyebrow={t('profilePage.eyebrow')}
+        title={t('profilePage.title')}
+        subtitle={t('profilePage.subtitle')}
+        backLabel={t('common.back')}
         onBack={onBack}
       />
 
@@ -151,7 +153,7 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
             </span>
             <span className="rw-badge border border-white/10 bg-white/[0.04] text-slate-300">
               <ShieldCheck className="h-2.5 w-2.5" aria-hidden="true" />
-              {currentUser.verified_girl ? 'Verified Girl · half cast entry' : 'Verified account'}
+              {currentUser.verified_girl ? t('profilePage.verifiedGirl') : t('profilePage.verifiedAccount')}
             </span>
           </div>
           {bio ? <p className="mt-3 max-w-lg text-xs leading-relaxed text-slate-300">{bio}</p> : null}
@@ -161,9 +163,9 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
       <div className="mb-5 flex items-start gap-3 rounded-2xl border border-cyan-500/25 bg-cyan-500/[0.08] p-4">
         <Lock className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
         <div>
-          <div className="text-xs font-bold text-white">Photo privacy</div>
+          <div className="text-xs font-bold text-white">{t('profilePage.photoPrivacyTitle')}</div>
           <p className="mt-0.5 text-[11px] leading-relaxed text-cyan-100/85">
-            New photos need admin approval. Your profile photo stays private in rooms; only your character portrait appears in seats and chat.
+            {t('profilePage.photoPrivacyBody')}
           </p>
         </div>
       </div>
@@ -174,13 +176,13 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
           <div>
             <p className="rw-eyebrow">
               <span className="rw-eyebrow-rule" aria-hidden="true" />
-              Portrait
+              {t('profilePage.portraitEyebrow')}
             </p>
-            <h3 className="rw-display mt-1.5 text-2xl text-ivory">Change your photo</h3>
+            <h3 className="rw-display mt-1.5 text-2xl text-ivory">{t('profilePage.changePhoto')}</h3>
           </div>
 
           <label className="block cursor-pointer">
-            <span className="rw-label">Profile image (PNG, JPG, WebP · max 2 MB)</span>
+            <span className="rw-label">{t('profilePage.imageLabel')}</span>
             <input
               ref={fileInputRef}
               type="file"
@@ -196,13 +198,13 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
             className="rw-btn rw-btn-primary w-full text-xs"
           >
             <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-            {uploading ? 'Uploading…' : 'Submit for approval'}
+            {uploading ? t('profilePage.uploading') : t('profilePage.submitApproval')}
           </button>
 
           {latestRequest ? (
             <div className="rw-card-inset space-y-1.5 p-3.5 text-[11px]">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold text-slate-300">Latest upload</span>
+                <span className="font-semibold text-slate-300">{t('profilePage.latestUpload')}</span>
                 {statusChip ? (
                   <span className={`rw-badge border ${statusChip.className}`}>
                     <statusChip.icon className="h-2.5 w-2.5" aria-hidden="true" />
@@ -223,13 +225,13 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
           <div>
             <p className="rw-eyebrow">
               <span className="rw-eyebrow-rule" aria-hidden="true" />
-              Details
+              {t('profilePage.detailsEyebrow')}
             </p>
-            <h3 className="rw-display mt-1.5 text-2xl text-ivory">About you</h3>
+            <h3 className="rw-display mt-1.5 text-2xl text-ivory">{t('myspace.identityTitle')}</h3>
           </div>
 
           <div>
-            <label className="rw-label" htmlFor="profile-display-name">Display name</label>
+            <label className="rw-label" htmlFor="profile-display-name">{t('myspace.displayNameLabel')}</label>
             <input
               id="profile-display-name"
               value={displayName}
@@ -241,31 +243,31 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
           </div>
 
           <div>
-            <label className="rw-label" htmlFor="profile-gender">Gender for roleplay casting</label>
+            <label className="rw-label" htmlFor="profile-gender">{t('profilePage.genderLabel')}</label>
             <select
               id="profile-gender"
               value={gender}
               onChange={(e) => setGender(e.target.value)}
               className="rw-field"
             >
-              <option value="">Select your gender</option>
-              <option value="female">Female</option>
-              <option value="male">Male</option>
+              <option value="">{t('profilePage.genderPlaceholder')}</option>
+              <option value="female">{t('profilePage.genderFemale')}</option>
+              <option value="male">{t('profilePage.genderMale')}</option>
             </select>
             <p className="mt-1 text-[10px] text-slate-400">
-              You can only take a cast role that matches this selection.
+              {t('profilePage.genderNote')}
             </p>
           </div>
 
           <div>
-            <label className="rw-label" htmlFor="profile-bio">Bio</label>
+            <label className="rw-label" htmlFor="profile-bio">{t('myspace.bioLabel')}</label>
             <textarea
               id="profile-bio"
               rows={5}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               maxLength={220}
-              placeholder="Tell others what kind of Roleplay Worlds you enjoy..."
+              placeholder={t('profilePage.bioPlaceholder')}
               className="rw-field resize-none"
             />
             <p className="mt-1.5 text-right text-[10px] text-slate-500">{bio.length}/220</p>
@@ -276,7 +278,7 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
             disabled={savingProfile}
             className="rw-btn rw-btn-quiet mt-auto w-full text-xs"
           >
-            {savingProfile ? 'Saving…' : 'Save profile details'}
+            {savingProfile ? t('profilePage.saving') : t('myspace.saveDetails')}
           </button>
         </form>
       </div>
