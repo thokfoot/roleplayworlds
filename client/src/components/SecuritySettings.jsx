@@ -255,7 +255,7 @@ export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
               <button
                 type="button"
                 onClick={() => { setLinkStage('email'); setError(''); setNotice(''); }}
-                className="rounded-lg border border-white/15 px-2.5 py-1 text-[10px] font-semibold text-slate-200 hover:border-cyan-300/50 hover:text-white"
+                className="min-h-8 rounded-lg border border-white/15 px-2.5 py-1 text-[10px] font-semibold text-slate-200 hover:border-cyan-300/50 hover:text-white"
               >
                 Add an email
               </button>

@@ -921,7 +921,7 @@ export default function App() {
                                       next[index] = gender;
                                       return next;
                                     })}
-                                    className={`px-2 py-1 text-[9px] font-semibold transition ${
+                                    className={`min-h-8 px-2.5 py-1 text-[10px] font-semibold transition ${
                                       selectedGender === gender
                                         ? 'bg-fuchsia-600 text-white'
                                         : 'bg-white/[0.04] text-slate-300 hover:bg-white/10'

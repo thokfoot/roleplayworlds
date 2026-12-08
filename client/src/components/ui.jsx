@@ -128,18 +128,36 @@ export function ChipRow({ children, className = '' }) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return undefined;
-    const sync = () => setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+    // The strip can grow after mount (chips arrive with data, webfonts widen
+    // them), and the strip's own box does not change then, so watch the chips
+    // themselves as well as the strip.
+    const sync = () => {
+      const remaining = el.scrollWidth - el.clientWidth - Math.abs(el.scrollLeft);
+      setCanScrollRight(remaining > 8);
+    };
     sync();
+    const frame = requestAnimationFrame(sync);
+    document.fonts?.ready.then(sync).catch(() => {});
     el.addEventListener('scroll', sync, { passive: true });
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(sync);
     observer?.observe(el);
+    [...el.children].forEach((child) => observer?.observe(child));
     window.addEventListener('resize', sync);
     return () => {
+      cancelAnimationFrame(frame);
       el.removeEventListener('scroll', sync);
       observer?.disconnect();
       window.removeEventListener('resize', sync);
     };
   });
+
+  const nudge = () => {
+    const el = ref.current;
+    if (!el) return;
+    // In RTL the hidden chips sit towards the left, so scroll the other way.
+    const rtl = getComputedStyle(el).direction === 'rtl';
+    el.scrollBy({ left: (rtl ? -1 : 1) * Math.round(el.clientWidth * 0.8), behavior: 'smooth' });
+  };
 
   return (
     <div className="relative">
@@ -153,14 +171,10 @@ export function ChipRow({ children, className = '' }) {
         <button
           type="button"
           aria-label={t('nav.more')}
-          onClick={() => {
-            const el = ref.current;
-            if (!el) return;
-            el.scrollBy({ left: Math.round(el.clientWidth * 0.8), behavior: 'smooth' });
-          }}
-          className="absolute right-0 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-line/70 bg-[#120d1c]/90 text-fuchsia-100 shadow-[0_8px_22px_-8px_rgba(0,0,0,0.95)] backdrop-blur transition hover:text-white active:scale-95"
+          onClick={nudge}
+          className="absolute end-0 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-line/70 bg-[#120d1c]/90 text-fuchsia-100 shadow-[0_8px_22px_-8px_rgba(0,0,0,0.95)] backdrop-blur transition hover:text-white active:scale-95"
         >
-          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          <ChevronRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
         </button>
       ) : null}
     </div>

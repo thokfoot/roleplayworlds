@@ -903,7 +903,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                       onClick={() => apiFetch(`/api/rooms/${roomId}/moderation/mute`, { method: 'POST', body: JSON.stringify({ user_id: seat.user_id }) }).then(fetchRoom)}
                       title={seat.is_muted ? t('room.unmute') : t('safety.mute')}
                       aria-label={seat.is_muted ? t('room.unmute') : t('safety.mute')}
-                      className="rounded-md bg-white/10 p-1 text-amber-200 hover:bg-amber-500/30"
+                      className="rounded-md bg-white/10 p-1.5 text-amber-200 hover:bg-amber-500/30"
                     >
                       <MicOff className="h-3 w-3" />
                     </button>
@@ -911,7 +911,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                       onClick={() => apiFetch(`/api/rooms/${roomId}/moderation/kick`, { method: 'POST', body: JSON.stringify({ user_id: seat.user_id }) }).then(fetchRoom)}
                       title={t('room.kick')}
                       aria-label={t('room.kick')}
-                      className="rounded-md bg-rose-500/20 p-1 text-rose-200 hover:bg-rose-500/40"
+                      className="rounded-md bg-rose-500/20 p-1.5 text-rose-200 hover:bg-rose-500/40"
                     >
                       <ShieldBan className="h-3 w-3" />
                     </button>
@@ -927,7 +927,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                     }}
                     title={t('room.sideChatWith', { name: seat.character_name_snapshot || seat.role_name })}
                     aria-label={t('room.sideChatWith', { name: seat.character_name_snapshot || seat.role_name })}
-                    className="shrink-0 rounded-md border border-fuchsia-400/30 bg-fuchsia-500/15 p-1 text-fuchsia-200 hover:bg-fuchsia-500/30"
+                    className="shrink-0 rounded-md border border-fuchsia-400/30 bg-fuchsia-500/15 p-1.5 text-fuchsia-200 hover:bg-fuchsia-500/30"
                   >
                     <MessagesSquare className="h-3 w-3" />
                   </button>
@@ -942,7 +942,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                     }}
                     title={t('room.removeAiBtn')}
                     aria-label={t('room.removeAiBtn')}
-                    className="shrink-0 rounded-md border border-cyan-400/30 bg-[#090612]/80 px-1 py-0.5 text-[10px] font-semibold leading-none text-cyan-200 hover:bg-cyan-950"
+                    className="grid h-6 w-6 shrink-0 place-items-center rounded-md border border-cyan-400/30 bg-[#090612]/80 text-[12px] font-semibold leading-none text-cyan-200 hover:bg-cyan-950"
                   >
                     ×
                   </button>
@@ -1009,7 +1009,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                           body: JSON.stringify({ mode })
                         }).then(fetchRoom).catch((err) => setError(err.message))
                       }
-                      className={`px-2 py-1 text-[10px] font-semibold ${
+                      className={`min-h-8 px-2.5 py-1 text-[10px] font-semibold ${
                         room.chat_mode === mode
                           ? 'bg-fuchsia-600 text-white'
                           : 'bg-white/[0.04] text-slate-300 hover:bg-white/10'

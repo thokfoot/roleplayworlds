@@ -415,7 +415,7 @@ export function HomeView({
                     aria-label={t('hero.showSlide', { n: index + 1 })}
                     aria-current={index === heroIndex ? 'true' : undefined}
                     onClick={() => setHeroIndex(index)}
-                    className="flex h-6 items-center px-0.5"
+                    className="flex h-6 min-w-6 items-center justify-center px-0.5"
                   >
                     <span
                       className={`h-1.5 rounded-full transition-all ${
