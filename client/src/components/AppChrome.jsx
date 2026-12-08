@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  Bell, ChevronDown, Compass, Crown, Globe, Home, LogIn, Search, Shield,
+  Bell, Check, ChevronDown, Compass, Crown, Globe, Home, LogIn, Search, Shield,
   ShieldCheck, Sparkles, Theater, Trophy, User, Users
 } from 'lucide-react';
 import { resolveMediaUrl } from '../api';
@@ -53,6 +53,78 @@ function RailItem({ icon: Icon, label, active, onClick, tone = 'default' }) {
       <span className="min-w-0 flex-1 truncate text-left">{label}</span>
       {active ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-fuchsia-400" /> : null}
     </button>
+  );
+}
+
+function LanguageMenu({ compact = false }) {
+  const { t, appLanguage, setAppLanguage, registry, messages } = useI18n();
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const closeOutside = (event) => {
+      if (!rootRef.current?.contains(event.target)) setOpen(false);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [open]);
+
+  const current = registry.find((entry) => entry.code === appLanguage) || registry[0];
+
+  return (
+    <div className="relative shrink-0" ref={rootRef}>
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`${t('nav.language')}: ${current.label}`}
+        title={current.label}
+        className={`flex min-h-9 items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 font-bold text-slate-300 transition hover:bg-white/[0.07] hover:text-white ${compact ? 'text-[10px]' : 'text-[10px] uppercase'}`}
+      >
+        <Globe className="h-3 w-3 text-fuchsia-300" aria-hidden="true" />
+        <span>{current.code.split('-')[0].toUpperCase()}</span>
+        <ChevronDown className={`h-3 w-3 text-slate-400 transition ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+
+      {open ? (
+        <div
+          role="listbox"
+          aria-label={t('nav.language')}
+          className="rw-glass absolute right-0 top-full z-50 mt-2 max-h-[60vh] w-60 overflow-y-auto rounded-2xl p-1.5 text-xs shadow-2xl"
+        >
+          {registry.map((entry) => {
+            const complete = Boolean(messages[entry.code]?._meta?.complete);
+            const selected = entry.code === appLanguage;
+            return (
+              <button
+                key={entry.code}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                disabled={!complete}
+                onClick={() => {
+                  setAppLanguage(entry.code);
+                  setOpen(false);
+                }}
+                className={`flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left transition ${selected ? 'bg-fuchsia-500/15 font-semibold text-fuchsia-100' : 'text-slate-200 hover:bg-white/[0.06]'} ${complete ? '' : 'cursor-not-allowed opacity-40'}`}
+              >
+                <span className="min-w-0 truncate">{entry.label}</span>
+                {selected ? <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -269,24 +341,7 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
               <Bell className="h-4 w-4" aria-hidden="true" />
             </button>
           ) : null}
-          <label className="flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5">
-            <Globe className="h-3 w-3 text-fuchsia-300" aria-hidden="true" />
-            <select
-              aria-label={t('nav.language')}
-              value={appLanguage}
-              onChange={(e) => setAppLanguage(e.target.value)}
-              className="max-w-[4.5rem] bg-transparent text-[10px] font-bold uppercase text-slate-300 outline-none"
-            >
-              {registry.map((l) => {
-                const complete = Boolean(messages[l.code]?._meta?.complete);
-                return (
-                  <option key={l.code} value={l.code} disabled={!complete} className="bg-slate-900 text-slate-200">
-                    {l.code.split('-')[0].toUpperCase()}
-                  </option>
-                );
-              })}
-            </select>
-          </label>
+          <LanguageMenu />
 
           {currentUser ? (
             <div className="relative">
@@ -412,24 +467,7 @@ export function MobileTopBar({ currentUser, onNavigate, onOpenAuth }) {
       <div className="flex items-center justify-between gap-2 px-4 py-2.5">
         <Brand onClick={() => onNavigate('lobby')} compact />
         <div className="flex items-center gap-1.5">
-                        <label className="flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-[10px] font-bold text-slate-300">
-            <Globe className="h-3 w-3 text-fuchsia-300" aria-hidden="true" />
-            <select
-              aria-label={t('nav.language')}
-              value={appLanguage}
-              onChange={(e) => setAppLanguage(e.target.value)}
-              className="max-w-[4.5rem] bg-transparent text-[10px] font-bold text-slate-200 outline-none"
-            >
-              {registry.map((l) => {
-                const complete = Boolean(messages[l.code]?._meta?.complete);
-                return (
-                  <option key={l.code} value={l.code} disabled={!complete} className="bg-slate-900 text-slate-200">
-                    {l.code.split('-')[0].toUpperCase()}
-                  </option>
-                );
-              })}
-            </select>
-          </label>
+                        <LanguageMenu compact />
           {currentUser ? (
             <button onClick={() => onNavigate('profile')} className="rounded-full p-0.5 ring-1 ring-white/15">
               <img

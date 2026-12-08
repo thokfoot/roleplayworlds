@@ -91,11 +91,10 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       .slice(0, 900);
   }
 
-  // When the AI recap is unavailable the route shows the latest lines instead.
-  // Those lines are in the cast's language, so the reader's language is applied
-  // here the same way the chat translator does it — otherwise a Hindi reader
-  // reads a Hinglish recap.
-  async function translateSummaryText(text, language) {
+  // Storefront copy the app already translates for its own UI (chat lines, room
+  // recap) is rewritten here too, so every line a reader sees follows the
+  // language they picked instead of the language the cast happens to type in.
+  async function translateToLanguage(text, language) {
     const trimmed = String(text || '').trim();
     if (!trimmed || !language) return '';
     try {
@@ -389,6 +388,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
           roles: resolvedRoles,
           runNumber,
           previousStories,
+          languageCode: roomLanguageCode,
           chatMode
         }).catch(() => null);
         if (idea) {
@@ -413,11 +413,30 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
           roles: resolvedRoles,
           runNumber,
           previousOpenings,
+          languageCode: roomLanguageCode,
           chatMode
         }).catch(() => '');
         if (generatedOpening) openingAiMs = Date.now() - openingStartedAt;
         openingText = generatedOpening || freshOpeningLine(openingText, runNumber);
       }
+    }
+
+    // The room's language is the episode's language: authored Hinglish copy is
+    // rewritten before it is stored, so the opening beat, story title and
+    // premise read in the language the room runs in even when the AI is off.
+    if (roomLanguageCode && story) {
+      const authored = (value) => /[A-Za-z]/.test(String(value || ''));
+      const [localizedTitle, localizedPremise, localizedOpening] = await Promise.all([
+        authored(story.title) ? translateToLanguage(story.title, roomLanguageCode) : '',
+        authored(story.premise) ? translateToLanguage(story.premise, roomLanguageCode) : '',
+        authored(openingText) ? translateToLanguage(openingText, roomLanguageCode) : ''
+      ]);
+      story = {
+        ...story,
+        title: localizedTitle || story.title,
+        premise: localizedPremise || story.premise
+      };
+      openingText = localizedOpening || openingText;
     }
 
     const masterChar = db.prepare('SELECT * FROM characters WHERE user_id = ? ORDER BY id ASC LIMIT 1').get(req.user.id);
@@ -1385,7 +1404,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     let summary = aiSummary;
     if (!summary) {
       const fallback = transcriptFallbackSummary(history);
-      summary = (fallback && summaryLanguage && await translateSummaryText(fallback, summaryLanguage)) || fallback;
+      summary = (fallback && summaryLanguage && await translateToLanguage(fallback, summaryLanguage)) || fallback;
     }
 
     const payload = {
