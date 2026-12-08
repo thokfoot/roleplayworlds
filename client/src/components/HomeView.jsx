@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight, Clock, Compass, Flag, Languages, Play, Plus, Search, Sparkles,
+  ArrowRight, ChevronRight, Clock, Compass, Flag, Languages, Play, Plus, Search, Sparkles,
   Shield, ShieldCheck
 } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
@@ -42,6 +42,52 @@ function CategoryChips({ categories, active, onSelect, expanded, onToggle, allLa
         </button>
       ) : null}
     </>
+  );
+}
+
+// A horizontally scrolling chip strip that shows a right-arrow when more
+// chips are still off-screen, and nudges the strip along when tapped.
+function ChipRow({ children }) {
+  const { t } = useI18n();
+  const ref = useRef(null);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const sync = () => setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+    sync();
+    el.addEventListener('scroll', sync, { passive: true });
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(sync);
+    observer?.observe(el);
+    window.addEventListener('resize', sync);
+    return () => {
+      el.removeEventListener('scroll', sync);
+      observer?.disconnect();
+      window.removeEventListener('resize', sync);
+    };
+  });
+
+  return (
+    <div className="relative">
+      <div ref={ref} className="rw-mask-fade no-scrollbar -mr-4 flex items-center gap-2 overflow-x-auto pb-1 pr-4">
+        {children}
+      </div>
+      {canScrollRight ? (
+        <button
+          type="button"
+          aria-label={t('nav.more')}
+          onClick={() => {
+            const el = ref.current;
+            if (!el) return;
+            el.scrollBy({ left: Math.round(el.clientWidth * 0.8), behavior: 'smooth' });
+          }}
+          className="absolute right-0 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-line/70 bg-[#120d1c]/90 text-fuchsia-100 shadow-[0_8px_22px_-8px_rgba(0,0,0,0.95)] backdrop-blur transition hover:text-white active:scale-95"
+        >
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        </button>
+      ) : null}
+    </div>
   );
 }
 
@@ -490,7 +536,7 @@ export function HomeView({
             />
           </label>
 
-          <div className="rw-mask-fade no-scrollbar -mr-4 flex items-center gap-2 overflow-x-auto pb-1 pr-4">
+          <ChipRow>
             <CategoryChips
               categories={worldCategories}
               active={worldFilter}
@@ -498,7 +544,7 @@ export function HomeView({
               expanded={allWorldGenres}
               onToggle={() => setAllWorldGenres((value) => !value)}
             />
-          </div>
+          </ChipRow>
 
           {worldLanguages.length > 0 ? (
             <label className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
