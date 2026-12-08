@@ -18,6 +18,22 @@ const STEPS = [
 ];
 
 const POPULAR_GENRES = 4;
+const HERO_SLIDE_MS = 6000;
+
+// Every hero slide stays mounted so the change is a cross-fade, not a swap.
+function HeroArt({ slides, index }) {
+  return slides.map((art, slideIndex) => (
+    <img
+      key={art}
+      src={art}
+      alt=""
+      onError={(e) => { e.currentTarget.style.display = 'none'; }}
+      className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${
+        slideIndex === index ? 'opacity-100' : 'opacity-0'
+      }`}
+    />
+  ));
+}
 
 function CategoryChips({ categories, active, onSelect, expanded, onToggle, allLabel }) {
   const { t } = useI18n();
@@ -472,7 +488,15 @@ export function HomeView({
     const arts = themes.map((th) => th.slug).filter(Boolean).slice(0, 3).map(getWorldArtUrl);
     return arts.length ? arts : [getWorldArtUrl(rooms[0]?.theme?.slug || 'midnight-train')];
   }, [themes, rooms]);
-  const heroArt = heroSlides[Math.min(heroIndex, heroSlides.length - 1)] || heroSlides[0];
+  // The hero art keeps moving on its own; picking a dot restarts the clock.
+  useEffect(() => {
+    if (heroSlides.length < 2) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const id = window.setTimeout(() => {
+      setHeroIndex((current) => (current + 1) % heroSlides.length);
+    }, HERO_SLIDE_MS);
+    return () => window.clearTimeout(id);
+  }, [heroIndex, heroSlides.length]);
 
   const goLive = () => (onOpenRooms || onExploreAll)();
 
@@ -533,12 +557,7 @@ export function HomeView({
       {/* ── Hero · phone ─────────────────────────────────────── */}
       <section className="lg:hidden">
         <div className="relative overflow-hidden rounded-[1.6rem] border border-white/[0.1] shadow-[0_30px_80px_-52px_rgba(0,0,0,0.95)]">
-          <img
-            src={heroArt}
-            alt=""
-            onError={(e) => { e.currentTarget.style.display = 'none'; }}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
+          <HeroArt slides={heroSlides} index={heroIndex} />
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(192,38,211,0.35),_transparent_55%)]" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#08060d] via-[#08060d]/88 to-[#08060d]/25" />
 
@@ -641,12 +660,7 @@ export function HomeView({
           </div>
 
           <div className="relative">
-            <img
-              src={heroArt}
-              alt=""
-              onError={(e) => { e.currentTarget.style.display = 'none'; }}
-              className="absolute inset-0 h-full w-full object-cover"
-            />
+            <HeroArt slides={heroSlides} index={heroIndex} />
             <div className="absolute inset-0 bg-gradient-to-r from-[#0b0814] via-[#0b0814]/45 to-transparent" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0b0814]/70 via-transparent to-transparent" />
           </div>
