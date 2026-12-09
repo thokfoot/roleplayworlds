@@ -67,9 +67,10 @@ function CategoryChips({ categories, active, onSelect, expanded, onToggle, allLa
 // the last spread, so its page also shows how often that story has run and how
 // many versions of it exist.
 const COVERS_PER_LEAF = 2;
-const STORY_FLIP_MS = 380;
-const STORY_TURN_MS = 1450;
+const STORY_FLIP_MS = 650;
+const STORY_TURN_MS = 2200;
 const STORY_SETTLE_MS = 60;
+const INDEX_FLIP_MS = 650;
 const STORY_SOLO_MS = 900;
 const STORY_SOLO_OUT_MS = 520;
 const SWIPE_MIN_PX = 42;
@@ -482,6 +483,7 @@ export function HomeView({
   const [heroIndex, setHeroIndex] = useState(0);
   const [allWorldGenres, setAllWorldGenres] = useState(false);
   const [storyPageIndex, setStoryPageIndex] = useState(null);
+  const [indexFlip, setIndexFlip] = useState(null);
   const [pendingStorySlug, setPendingStorySlug] = useState(() => sessionStorage.getItem('rw_storySlug'));
   const prevHomeNonceRef = useRef(homeNonce);
 
@@ -594,6 +596,27 @@ export function HomeView({
     setWorldQuery('');
     setWorldFilter('All');
     setWorldLanguage(ALL_LANGUAGES);
+  };
+
+  // A story clicked in the index folds the index page away like any other page
+  // turn, then the book opens on that story.
+  const openStory = (idx) => {
+    if (indexFlip !== null) return;
+    const slug = filteredThemes[idx]?.slug || filteredThemes[idx]?.id;
+    if (slug != null) sessionStorage.setItem('rw_storySlug', String(slug));
+    const reduced = typeof window !== 'undefined'
+      && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      setStoryPageIndex(idx);
+      window.requestAnimationFrame(() => scrollPastChrome(indexCardRef.current));
+      return;
+    }
+    setIndexFlip(idx);
+    window.setTimeout(() => {
+      setStoryPageIndex(idx);
+      setIndexFlip(null);
+      window.requestAnimationFrame(() => scrollPastChrome(indexCardRef.current));
+    }, INDEX_FLIP_MS);
   };
 
   // Closing the book puts the reader back on the index they came from.
@@ -746,7 +769,7 @@ export function HomeView({
               ) : null}
             </div>
           ) : (
-            <div className="rw-card-inset overflow-hidden" ref={indexCardRef}>
+            <div className={`rw-card-inset overflow-hidden${indexFlip !== null ? ' rw-index-folding' : ''}`} ref={indexCardRef}>
               {storyPageIndex === null ? (
                 <div className="p-4 sm:p-6">
                   <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">{bookText(appLanguage, 'index')}</p>
@@ -755,12 +778,7 @@ export function HomeView({
                       <li key={themeItem.id}>
                         <button
                           type="button"
-                          onClick={() => {
-                            setStoryPageIndex(idx);
-                            const slug = filteredThemes[idx]?.slug || filteredThemes[idx]?.id;
-                            if (slug != null) sessionStorage.setItem('rw_storySlug', String(slug));
-                            window.requestAnimationFrame(() => scrollPastChrome(indexCardRef.current));
-                          }}
+                          onClick={() => openStory(idx)}
                           className="group flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-white/[0.04]"
                         >
                           <span className="w-6 shrink-0 text-[11px] tabular-nums text-slate-500">{String(idx + 1).padStart(2, '0')}</span>
