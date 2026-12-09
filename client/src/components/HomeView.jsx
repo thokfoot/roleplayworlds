@@ -955,7 +955,7 @@ export function HomeView({
       </section>
 
       {/* ── 01 Worlds ────────────────────────────────────────── */}
-      <section id="story-worlds" className="scroll-mt-24 border-b border-line/60 pb-9 pt-3 lg:py-14">
+      <section id="story-worlds" className="scroll-mt-24 border-b border-line/60 pb-5 pt-3 lg:py-14">
         <div className="space-y-5">
 
           <p className="text-sm font-semibold tracking-wide text-slate-200 sm:text-base">
@@ -1015,7 +1015,7 @@ export function HomeView({
       </section>
 
       {/* ── 01 How it works ─────────────────────────────────── */}
-      <section id="how" className="scroll-mt-24 border-b border-line/60 py-9 lg:py-14">
+      <section id="how" className="scroll-mt-24 border-b border-line/60 pb-5 pt-5 lg:py-14">
         <div className="space-y-5">
           <SectionHeading
             index="01"
@@ -1044,7 +1044,7 @@ export function HomeView({
       </section>
 
       {/* ── 02 Host CTA ─────────────────────────────────────── */}
-      <section className="py-8 lg:py-12">
+      <section className="pb-8 pt-5 lg:py-12">
         <div className="rw-panel flex flex-col items-start justify-between gap-5 p-5 sm:flex-row sm:items-center sm:p-8">
           <div className="min-w-0">
             <p className="rw-eyebrow">
