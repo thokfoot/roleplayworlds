@@ -79,6 +79,9 @@ const STORY_FLIP_MS = 650;
 // The opening riffle never runs more than this many page turns, however deep
 // the chosen story sits in the index.
 const STORY_RIFFLE_MAX = 5;
+// The first flip starts almost at once, so the book does not sit still after
+// the index page has folded away.
+const STORY_RIFFLE_START_MS = 120;
 const STORY_TURN_MS = 2200;
 const STORY_SETTLE_MS = 60;
 const INDEX_FLIP_MS = 650;
@@ -360,7 +363,7 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
         later(() => step(to), STORY_SETTLE_MS);
       }, STORY_FLIP_MS);
     };
-    later(() => step(from), STORY_FLIP_MS);
+    later(() => step(from), STORY_RIFFLE_START_MS);
     return () => {
       stopped = true;
       timers.current.forEach((timer) => clearTimeout(timer));
