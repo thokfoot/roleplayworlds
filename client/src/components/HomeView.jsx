@@ -706,7 +706,7 @@ export function HomeView({
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(192,38,211,0.35),_transparent_55%)]" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#08060d] via-[#08060d]/78 to-[#08060d]/8" />
 
-          <div className="relative mx-auto w-full max-w-md px-5 pb-3 pt-4">
+          <div className="relative mx-auto w-full max-w-md px-5 pb-1.5 pt-4">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-300/45 bg-rose-600/25 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-rose-50 backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full bg-rose-300" aria-hidden="true" />
               {t('landing.liveTag')}
@@ -766,7 +766,7 @@ export function HomeView({
       </section>
 
       {/* ── 01 Worlds ────────────────────────────────────────── */}
-      <section id="story-worlds" className="scroll-mt-24 border-b border-line/60 py-9 lg:py-14">
+      <section id="story-worlds" className="scroll-mt-24 border-b border-line/60 pb-9 pt-3 lg:py-14">
         <div className="space-y-5">
 
           <p className="text-sm font-semibold tracking-wide text-slate-200 sm:text-base">
