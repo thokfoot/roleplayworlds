@@ -473,6 +473,7 @@
     position: relative;
     z-index: 2;
     display: grid;
+    width: 100%;
     grid-template-columns: 1fr 1fr;
     aspect-ratio: 1.4;
     max-height: 560px;
@@ -792,6 +793,124 @@
     letter-spacing: 0.18em;
     text-transform: uppercase;
     color: rgba(244, 236, 255, 0.42);
+  }
+
+  /* ---------- Index book: the index sits on book pages of the same size ---------- */
+  .rw-index-page {
+    position: relative;
+    z-index: 4;
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    padding: 2px 2px 4px;
+    animation: rw-index-page-in 340ms ease-out;
+  }
+
+  .rw-index-page-prev {
+    animation-name: rw-index-page-in-prev;
+  }
+
+  @keyframes rw-index-page-in {
+    from { opacity: 0; transform: translateX(10px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes rw-index-page-in-prev {
+    from { opacity: 0; transform: translateX(-10px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rw-index-page { animation: none; }
+  }
+
+  .rw-index-heading {
+    margin: 0 0 6px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: rgba(244, 236, 255, 0.45);
+  }
+
+  .rw-index-rows {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+    gap: 2px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .rw-index-row {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 6px;
+    border-radius: 6px;
+    padding: 5px 6px;
+    text-align: left;
+    transition: background 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  .rw-index-row:hover { background: rgba(255, 255, 255, 0.05); }
+
+  /* The picked story is marked before its pages turn. */
+  .rw-index-row-chosen {
+    background: rgba(217, 70, 239, 0.18);
+    box-shadow: inset 0 0 0 1px rgba(240, 171, 252, 0.6), 0 8px 18px -12px rgba(217, 70, 239, 0.95);
+  }
+
+  .rw-index-row-no {
+    width: 18px;
+    flex: none;
+    font-size: 9.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: rgba(244, 236, 255, 0.4);
+  }
+
+  .rw-index-live {
+    width: 6px;
+    height: 6px;
+    flex: none;
+    border-radius: 999px;
+    background: #34d399;
+    box-shadow: 0 0 10px 2px rgba(52, 211, 153, 0.55);
+  }
+
+  .rw-index-row-title {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: #f6f0ff;
+  }
+
+  .rw-index-row-chosen .rw-index-row-title {
+    font-weight: 600;
+    color: #ffffff;
+  }
+
+  .rw-index-row-go {
+    width: 12px;
+    height: 12px;
+    flex: none;
+    color: rgba(244, 236, 255, 0.35);
+  }
+
+  .rw-index-row-chosen .rw-index-row-go { color: #f5d0fe; }
+
+  @media (min-width: 640px) {
+    .rw-index-heading { font-size: 10px; }
+    .rw-index-row { padding: 9px 8px; }
+    .rw-index-row-title { font-size: 13px; }
+    .rw-index-row-no { font-size: 10px; }
   }
   /* ---------- Buttons ---------- */
   .rw-btn {

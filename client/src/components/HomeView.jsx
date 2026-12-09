@@ -87,6 +87,177 @@ function scrollPastChrome(element) {
   window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
 }
 
+// The index is a book of the same page size as a story spread. Each page holds
+// a few rows, so a long story list becomes several pages that swipe and tap
+// through. A picked row is marked first, then the index folds away.
+const INDEX_ROWS_PER_PAGE = { base: 7, sm: 9, lg: 12 };
+
+function indexRowsPerPage(width) {
+  if (width >= 1024) return INDEX_ROWS_PER_PAGE.lg;
+  if (width >= 640) return INDEX_ROWS_PER_PAGE.sm;
+  return INDEX_ROWS_PER_PAGE.base;
+}
+
+function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
+  const { t } = useI18n();
+  const [perPage, setPerPage] = useState(() => (
+    typeof window === 'undefined' ? INDEX_ROWS_PER_PAGE.base : indexRowsPerPage(window.innerWidth)
+  ));
+  const [spread, setSpread] = useState(0);
+  const [turnDir, setTurnDir] = useState('next');
+  const gesture = useRef(null);
+
+  useEffect(() => {
+    const update = () => setPerPage(indexRowsPerPage(window.innerWidth));
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+
+  const spreads = useMemo(() => {
+    const pages = [];
+    for (let start = 0; start < themes.length; start += perPage) {
+      pages.push(themes
+        .slice(start, start + perPage)
+        .map((item, offset) => ({ item, idx: start + offset })));
+    }
+    const rows = [];
+    for (let start = 0; start < pages.length; start += 2) {
+      rows.push([pages[start] || null, pages[start + 1] || null]);
+    }
+    return rows.length ? rows : [[null, null]];
+  }, [themes, perPage]);
+
+  const current = Math.min(spread, spreads.length - 1);
+
+  const turnTo = (next) => {
+    if (next < 0 || next >= spreads.length || next === current) return;
+    setTurnDir(next > current ? 'next' : 'prev');
+    setSpread(next);
+  };
+
+  const gestureProps = {
+    onPointerDown: (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      gesture.current = { x: event.clientX, y: event.clientY, at: Date.now() };
+      try {
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+      } catch {
+        // Synthetic pointers have no active capture target.
+      }
+    },
+    onPointerUp: (event) => {
+      const start = gesture.current;
+      gesture.current = null;
+      if (!start) return;
+      const dx = event.clientX - start.x;
+      const dy = event.clientY - start.y;
+      if (Math.abs(dx) >= SWIPE_MIN_PX && Math.abs(dx) > Math.abs(dy)) {
+        turnTo(dx < 0 ? current + 1 : current - 1);
+        return;
+      }
+      // A tap on a row picks that story; a tap on the paper turns the page.
+      if (event.target.closest?.('[data-index-row]')) return;
+      if (Math.abs(dx) < 14 && Math.abs(dy) < 14 && Date.now() - start.at < 800) turnTo(current + 1);
+    },
+    onPointerCancel: () => { gesture.current = null; }
+  };
+
+  const renderPage = (entries, side) => {
+    if (!entries) {
+      return (
+        <div className={`rw-book-page rw-book-page-${side} rw-book-page-blank`} aria-hidden="true">
+          <span className="rw-book-page-frame" />
+        </div>
+      );
+    }
+    return (
+      <div key={`${current}-${side}`} className={`rw-book-page rw-book-page-${side}`}>
+        <span className="rw-book-page-frame" aria-hidden="true" />
+        <div className={`rw-index-page rw-index-page-${side} rw-index-page-${turnDir}`}>
+          <p className="rw-index-heading">{bookText(appLanguage, 'index')}</p>
+          <ul className="rw-index-rows">
+            {entries.map(({ item, idx }) => {
+              const chosen = idx === selected;
+              return (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    data-index-row="true"
+                    onClick={(event) => { event.stopPropagation(); onPick(idx); }}
+                    className={`rw-index-row${chosen ? ' rw-index-row-chosen' : ''}`}
+                  >
+                    <span className="rw-index-row-no">{String(idx + 1).padStart(2, '0')}</span>
+                    {liveSlugs.has(item.slug) ? (
+                      <span className="rw-index-live" title={t('events.live')} aria-hidden="true" />
+                    ) : null}
+                    <span className="rw-index-row-title">
+                      {storyCopy(item.slug, appLanguage)?.title || item.title}
+                    </span>
+                    <ArrowRight className="rw-index-row-go" aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="rw-book">
+      <div className="rw-book-bar">
+        <span className="rw-book-counter">{current + 1} / {spreads.length}</span>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            aria-label={t('worlds.prevAria')}
+            disabled={current === 0}
+            onClick={() => turnTo(current - 1)}
+            className="rw-btn rw-btn-quiet h-9 w-9 min-h-0 p-0 disabled:opacity-30"
+          >
+            <ArrowRight className="h-3.5 w-3.5 rotate-180" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            aria-label={t('worlds.nextAria')}
+            disabled={current === spreads.length - 1}
+            onClick={() => turnTo(current + 1)}
+            className="rw-btn rw-btn-quiet h-9 w-9 min-h-0 p-0 disabled:opacity-30"
+          >
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      <div className="rw-book-deck">
+        <div className="rw-book-pages">
+          <div
+            role="button"
+            tabIndex={0}
+            aria-label={bookText(appLanguage, 'swipe')}
+            {...gestureProps}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                turnTo(current + 1);
+              }
+              if (e.key === 'ArrowLeft') { e.preventDefault(); turnTo(current - 1); }
+            }}
+            className="rw-book-spread"
+          >
+            {renderPage(spreads[current][0], 'left')}
+            {renderPage(spreads[current][1], 'right')}
+          </div>
+          <span className="rw-book-gutter" aria-hidden="true" />
+        </div>
+      </div>
+
+      {spreads.length > 1 ? <p className="rw-book-hint">{bookText(appLanguage, 'swipe')}</p> : null}
+    </div>
+  );
+}
+
 function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, skipIntro = false, closing = false }) {
   const { t, appLanguage, formatNumber } = useI18n();
   const copy = storyCopy(theme.slug, appLanguage);
@@ -506,6 +677,8 @@ export function HomeView({
   const [allWorldGenres, setAllWorldGenres] = useState(false);
   const [storyPageIndex, setStoryPageIndex] = useState(null);
   const [indexFlip, setIndexFlip] = useState(null);
+  // The row picked in the index stays marked until its pages have turned.
+  const [indexSelected, setIndexSelected] = useState(null);
   const [pendingStorySlug, setPendingStorySlug] = useState(() => sessionStorage.getItem('rw_storySlug'));
   // A book restored after a refresh opens already turned, with no page riffle.
   const [restoredBook, setRestoredBook] = useState(false);
@@ -577,6 +750,7 @@ export function HomeView({
   useEffect(() => {
     if (storyPageIndex !== null && (storyPageIndex < 0 || storyPageIndex >= filteredThemes.length)) {
       setStoryPageIndex(null);
+      setIndexSelected(null);
       sessionStorage.removeItem('rw_storySlug');
       setPendingStorySlug(null);
     }
@@ -601,6 +775,7 @@ export function HomeView({
     if (homeNonce === prevHomeNonceRef.current) return;
     prevHomeNonceRef.current = homeNonce;
     setStoryPageIndex(null);
+    setIndexSelected(null);
     setPendingStorySlug(null);
     sessionStorage.removeItem('rw_storySlug');
   }, [homeNonce]);
@@ -629,6 +804,14 @@ export function HomeView({
 
   // A story clicked in the index folds the index page away like any other page
   // turn, then the book opens on that story.
+  // A story picked in the index is marked first; a short beat later the index
+  // folds away and the book opens, so the tap reads as one page turn.
+  const pickStory = (idx) => {
+    if (indexFlip !== null) return;
+    setIndexSelected(idx);
+    window.setTimeout(() => openStory(idx), 240);
+  };
+
   const openStory = (idx) => {
     if (indexFlip !== null) return;
     setRestoredBook(false);
@@ -653,6 +836,7 @@ export function HomeView({
   const finishClose = () => {
     setRestoredBook(false);
     setStoryPageIndex(null);
+    setIndexSelected(null);
     sessionStorage.removeItem('rw_storySlug');
     setPendingStorySlug(null);
     setIndexOpening(true);
@@ -795,35 +979,15 @@ export function HomeView({
               ) : null}
             </div>
           ) : (
-            <div className={`rw-card-inset overflow-hidden${indexFlip !== null ? ' rw-index-folding' : ''}${indexOpening ? ' rw-index-opening' : ''}`} ref={indexCardRef}>
+            <div className={`overflow-hidden${indexFlip !== null ? ' rw-index-folding' : ''}${indexOpening ? ' rw-index-opening' : ''}`} ref={indexCardRef}>
               {storyPageIndex === null ? (
-                <div className="p-4 sm:p-6">
-                  <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">{bookText(appLanguage, 'index')}</p>
-                  <ul className="grid gap-x-6 gap-y-0.5 lg:grid-cols-2">
-                    {filteredThemes.map((themeItem, idx) => (
-                      <li key={themeItem.id}>
-                        <button
-                          type="button"
-                          onClick={() => openStory(idx)}
-                          className="group flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-white/[0.04]"
-                        >
-                          <span className="w-6 shrink-0 text-[11px] tabular-nums text-slate-500">{String(idx + 1).padStart(2, '0')}</span>
-                          {liveSlugs.has(themeItem.slug) ? (
-                            <span className="relative flex h-3.5 w-3.5 shrink-0" title={t('events.live')}>
-                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" aria-hidden="true" />
-                              <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-emerald-400 shadow-[0_0_12px_3px_rgba(52,211,153,0.55)]" aria-hidden="true" />
-                              <span className="sr-only">{t('events.live')}</span>
-                            </span>
-                          ) : null}
-                          <span className="min-w-0 flex-1 truncate rw-display text-[15px] text-ivory group-hover:text-white">
-                            {storyCopy(themeItem.slug, appLanguage)?.title || themeItem.title}
-                          </span>
-                          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-500 transition group-hover:translate-x-0.5 group-hover:text-fuchsia-300" aria-hidden="true" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <IndexBook
+                  themes={filteredThemes}
+                  liveSlugs={liveSlugs}
+                  appLanguage={appLanguage}
+                  selected={indexSelected}
+                  onPick={pickStory}
+                />
               ) : (
                 <StoryBook
                   key={`${filteredThemes[storyPageIndex]?.slug}-${appLanguage}`}
