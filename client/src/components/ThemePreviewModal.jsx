@@ -29,7 +29,7 @@ export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme
             <>
               <img
                 src={theme.thumbnail_url || getWorldArtUrl(theme.slug)}
-                alt={theme.title}
+                alt=""
                 onError={(e) => { e.currentTarget.style.display = 'none'; }}
                 className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55"
               />
@@ -80,15 +80,15 @@ export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme
               </div>
               <span className="text-[11px] text-slate-300">{t('theme.oneRoleOneChar')}</span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <div className="flex flex-wrap justify-center gap-2">
               {(theme.roles || []).map((r, idx) => (
                 <div
                   key={idx}
-                  className="flex flex-col items-center rounded-xl border border-white/10 bg-white/[0.03] p-2.5 text-center"
+                  className="flex w-[calc(33.333%-6px)] min-w-[80px] flex-col items-center rounded-xl border border-white/10 bg-white/[0.03] p-2.5 text-center sm:w-auto sm:flex-1"
                 >
                   <img
                     src={r.avatar}
-                    alt={r.role}
+                    alt=""
                     className="h-11 w-11 rounded-full bg-slate-800 border border-white/15"
                   />
                   <span className="mt-1.5 font-medium text-white text-[11px] leading-tight">

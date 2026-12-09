@@ -49,6 +49,8 @@ export default function App() {
     const saved = sessionStorage.getItem('rw_themeRoute');
     return saved ? saved : null;
   });
+  // The page a story detail was opened from, so its back link returns there.
+  const [themeBackTo, setThemeBackTo] = useState(() => sessionStorage.getItem('rw_themeBack') || 'explore');
   const {
     t, appLanguage, setAppLanguage, isComplete, registry, messages,
     formatCurrency, formatNumber, formatDateTime
@@ -115,6 +117,7 @@ export default function App() {
     if (selectedThemeIdRoute != null) sessionStorage.setItem('rw_themeRoute', String(selectedThemeIdRoute));
     else sessionStorage.removeItem('rw_themeRoute');
   }, [selectedThemeIdRoute]);
+  useEffect(() => { sessionStorage.setItem('rw_themeBack', themeBackTo); }, [themeBackTo]);
 
   useEffect(() => {
     if (activeRoomId && !previousRoomIdRef.current) {
@@ -579,7 +582,7 @@ export default function App() {
               setNav('studio');
             }}
             onExploreAll={() => { setActiveRoomId(null); setNav('explore'); }}
-            onOpenWorld={(id) => { setActiveRoomId(null); setSelectedThemeIdRoute(id); setNav('theme-detail'); }}
+            onOpenWorld={(id) => { setActiveRoomId(null); setThemeBackTo('lobby'); setSelectedThemeIdRoute(id); setNav('theme-detail'); }}
             onOpenLegal={setLegalDoc}
             onOpenSafety={() => {
               if (!currentUser) { setAuthOpen(true); return; }
@@ -593,7 +596,7 @@ export default function App() {
           <GenresView
             themes={themes}
             rooms={rooms}
-            onOpenWorld={(id) => { setActiveRoomId(null); setSelectedThemeIdRoute(id); setNav('theme-detail'); }}
+            onOpenWorld={(id) => { setActiveRoomId(null); setThemeBackTo('genres'); setSelectedThemeIdRoute(id); setNav('theme-detail'); }}
             onOpenRoom={openRoom}
             onOpenStudio={() => {
               if (!currentUser) { setAuthOpen(true); return; }
@@ -619,7 +622,7 @@ export default function App() {
             themes={themes}
             publicStatus={publicStatus}
             onOpenRoom={openRoom}
-            onOpenWorld={(id) => { setActiveRoomId(null); setSelectedThemeIdRoute(id); setNav('theme-detail'); }}
+            onOpenWorld={(id) => { setActiveRoomId(null); setThemeBackTo('explore'); setSelectedThemeIdRoute(id); setNav('theme-detail'); }}
             onOpenStudio={() => {
               if (!currentUser) { setAuthOpen(true); return; }
               setActiveRoomId(null);
@@ -1448,8 +1451,10 @@ export default function App() {
               eyebrow={genreLabel(selectedThemeRoute.genre || selectedThemeRoute.subgenre || 'general', appLanguage)}
               title={storyCopy(selectedThemeRoute.slug, appLanguage)?.title || selectedThemeRoute.title}
               subtitle={storyCopy(selectedThemeRoute.slug, appLanguage)?.tagline || selectedThemeRoute.description}
-              backLabel={t('theme.backToWorlds')}
-              onBack={() => setNav('explore')}
+              backLabel={themeBackTo === 'lobby'
+                ? t('theme.backToHome')
+                : (themeBackTo === 'genres' ? t('nav.genresShort') : t('theme.backToWorlds'))}
+              onBack={() => setNav(themeBackTo === 'lobby' ? 'lobby' : (themeBackTo === 'genres' ? 'genres' : 'explore'))}
             />
 
             <div className="rw-card overflow-hidden">
@@ -1461,7 +1466,7 @@ export default function App() {
                   <>
                     <img
                       src={selectedThemeRoute.thumbnail_url || getWorldArtUrl(selectedThemeRoute.slug)}
-                      alt={selectedThemeRoute.title}
+                      alt=""
                       onError={(e) => { e.currentTarget.style.display = 'none'; }}
                       className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55"
                     />
@@ -1497,10 +1502,10 @@ export default function App() {
                     <h2 className="text-[13px] font-bold uppercase tracking-[0.14em] text-slate-300">{t('theme.rolesTitle')}</h2>
                     <span className="text-[12px] text-slate-400">{t('theme.oneRoleOneChar')}</span>
                   </div>
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+                  <div className="flex flex-wrap justify-center gap-2.5">
                     {(selectedThemeRoute.roles || []).map((r, i) => (
-                      <div key={`${r.role}-${i}`} className="rw-card-inset flex flex-col items-center p-3 text-center">
-                        <img src={r.avatar} alt={r.role} loading="lazy" className="h-11 w-11 rounded-full bg-slate-800 object-cover ring-2 ring-fuchsia-400/25" />
+                      <div key={`${r.role}-${i}`} className="rw-card-inset flex w-[calc(33.333%-7px)] min-w-[88px] flex-col items-center p-3 text-center sm:w-auto sm:flex-1">
+                        <img src={r.avatar} alt="" loading="lazy" className="h-11 w-11 rounded-full bg-slate-800 object-cover ring-2 ring-fuchsia-400/25" />
                         <span className="mt-2 text-[12px] font-semibold text-ivory">{r.role}</span>
                       </div>
                     ))}
@@ -1651,7 +1656,13 @@ export default function App() {
         currentUser={currentUser}
         onClose={() => setPreviewTheme(null)}
         onRequireAuth={() => setAuthOpen(true)}
-        onViewDetail={(th) => { setPreviewTheme(null); setSelectedThemeIdRoute(th.id); setNav('theme-detail'); setActiveRoomId(null); }}
+        onViewDetail={(th) => {
+          setPreviewTheme(null);
+          setThemeBackTo(nav === 'lobby' ? 'lobby' : (nav === 'genres' ? 'genres' : 'explore'));
+          setSelectedThemeIdRoute(th.id);
+          setNav('theme-detail');
+          setActiveRoomId(null);
+        }}
         onHostWithTheme={(th) => {
           setPreviewTheme(null);
           setSelectedThemeId(String(th.id));
