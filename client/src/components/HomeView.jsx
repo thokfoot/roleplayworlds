@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, Compass, Flag, Languages, Play, Plus, Sparkles,
   Shield, ShieldCheck
@@ -124,9 +124,7 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose }
     timers.current = [];
   };
 
-  useLayoutEffect(() => {
-    scrollPastChrome(bookRef.current);
-  }, []);
+
 
   useEffect(() => () => {
     timers.current.forEach((timer) => clearTimeout(timer));
@@ -761,6 +759,7 @@ export function HomeView({
                             setStoryPageIndex(idx);
                             const slug = filteredThemes[idx]?.slug || filteredThemes[idx]?.id;
                             if (slug != null) sessionStorage.setItem('rw_storySlug', String(slug));
+                            window.requestAnimationFrame(() => scrollPastChrome(indexCardRef.current));
                           }}
                           className="group flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-white/[0.04]"
                         >
