@@ -162,6 +162,9 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   // way back to the original lines.
   const [autoTranslate, setAutoTranslate] = useState(() => localStorage.getItem('rw_chat_translate') !== '0');
   const [translationStatus, setTranslationStatus] = useState('');
+  // A preview spectator sees the poll but cannot vote. Say why instead of
+  // leaving the tap without an answer.
+  const [pollError, setPollError] = useState('');
   // Translation runs through a paid provider. When the server has none, the
   // room keeps the original text and stops asking for translations.
   const [translationUnavailable, setTranslationUnavailable] = useState(false);
@@ -577,6 +580,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
   async function handleVote(pollId, optionIndex) {
     if (!currentUser) return onRequireAuth();
+    setPollError('');
     try {
       await apiFetch(`/api/rooms/${roomId}/polls/${pollId}/vote`, {
         method: 'POST',
@@ -584,7 +588,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       });
       fetchRoom();
     } catch (err) {
-      setError(err.message);
+      setPollError(err.status === 403 ? t('room.voteNeedsAccess') : err.message);
     }
   }
 
@@ -1197,6 +1201,9 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                   );
                 })}
               </div>
+              {pollError ? (
+                <p role="alert" className="text-[11px] text-rose-300">{pollError}</p>
+              ) : null}
             </div>
           </div>
         );
@@ -1307,7 +1314,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               if (isSystem) {
                 return (
                   <div key={m.id} className="text-center text-[11px] text-fuchsia-300/80 italic py-1">
-                    — {showOriginal ? m.content : translation?.text || m.content} —
+                    — {localizeServerMessage(showOriginal ? m.content : translation?.text || m.content, appLanguage)} —
                   </div>
                 );
               }

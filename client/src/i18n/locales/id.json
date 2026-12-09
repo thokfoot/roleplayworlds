@@ -936,6 +936,7 @@
   "home.liveRooms": "{count, plural, other {# ruang live}}",
   "explore.worldsCount": "{count, plural, other {# dunia}}",
   "room.votesCount": "{count, plural, other {# suara}}",
+  "room.voteNeedsAccess": "Ambil kursi pemain atau buka episode untuk memilih.",
   "worlds.castRoles": "{count, plural, other {# peran}}",
   "auth.appealLink": "Akun dibatasi? Ajukan banding",
   "auth.appealTitle": "Banding akun",

@@ -936,6 +936,7 @@
   "home.liveRooms": "{count, plural, one {# Live-Raum} other {# Live-Räume}}",
   "explore.worldsCount": "{count, plural, one {# Welt} other {# Welten}}",
   "room.votesCount": "{count, plural, one {# Stimme} other {# Stimmen}}",
+  "room.voteNeedsAccess": "Nimm einen Cast-Sitz oder schalte die Folge frei, um abzustimmen.",
   "worlds.castRoles": "{count, plural, one {# Rolle} other {# Rollen}}",
   "auth.appealLink": "Eingeschränktes Konto? Reichen Sie einen Einspruch ein",
   "auth.appealTitle": "Kontoeinspruch",

@@ -255,6 +255,7 @@
   "room.vipPassShort": "Join Free (VIP)",
   "room.storyDecisionEyebrow": "Story Decision",
   "room.votesCount": "{count, plural, one {# vote} other {# votes}}",
+  "room.voteNeedsAccess": "Join a cast seat or unlock the episode to vote.",
   "room.translateTo": "Translate chat to {language}",
   "room.translationOn": "Chat translated to {language}",
   "room.translationEnable": "Translate",

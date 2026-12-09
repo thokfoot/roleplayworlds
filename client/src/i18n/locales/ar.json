@@ -936,6 +936,7 @@
   "home.liveRooms": "{count, plural, one {# غرفة مباشرة} other {# غرف مباشرة}}",
   "explore.worldsCount": "{count, plural, one {# عالم} other {# عوالم}}",
   "room.votesCount": "{count, plural, one {# صوت} other {# أصوات}}",
+  "room.voteNeedsAccess": "انضم إلى مقعد في الكاست أو افتح الحلقة للتصويت.",
   "worlds.castRoles": "{count, plural, one {# دور} other {# أدوار}}",
   "auth.appealLink": "حساب مقيد؟ تقديم الاستئناف",
   "auth.appealTitle": "الاستئناف على الحساب",

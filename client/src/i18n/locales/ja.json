@@ -936,6 +936,7 @@
   "home.liveRooms": "{count, plural, other {#件のライブルーム}}",
   "explore.worldsCount": "{count, plural, other {#件の世界}}",
   "room.votesCount": "{count, plural, other {#票}}",
+  "room.voteNeedsAccess": "キャスト席に参加するかエピソードを解除すると投票できます。",
   "worlds.castRoles": "{count, plural, other {#件のキャスト}}",
   "auth.appealLink": "制限付きアカウント?異議申し立てを送信する",
   "auth.appealTitle": "アカウントの異議申し立て",

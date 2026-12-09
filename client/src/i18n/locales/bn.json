@@ -936,6 +936,7 @@
   "home.liveRooms": "{count, plural, one {#টি লাইভ রুম} other {#টি লাইভ রুম}}",
   "explore.worldsCount": "{count, plural, one {#টি জগৎ} other {#টি জগৎ}}",
   "room.votesCount": "{count, plural, one {#টি ভোট} other {#টি ভোট}}",
+  "room.voteNeedsAccess": "ভোট দিতে কাস্ট সিট নিন বা এপিসোড আনলক করুন।",
   "worlds.castRoles": "{count, plural, one {#টি চরিত্র} other {#টি চরিত্র}}",
   "auth.appealLink": "সীমাবদ্ধ অ্যাকাউন্ট? একটি আপিল জমা দিন",
   "auth.appealTitle": "অ্যাকাউন্ট আপিল",

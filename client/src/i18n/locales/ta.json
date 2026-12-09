@@ -936,6 +936,7 @@
   "home.liveRooms": "{count, plural, one {# நேரலை அறை} other {# நேரலை அறைகள்}}",
   "explore.worldsCount": "{count, plural, one {# உலகம்} other {# உலகங்கள்}}",
   "room.votesCount": "{count, plural, one {# வாக்கு} other {# வாக்குகள்}}",
+  "room.voteNeedsAccess": "வாக்களிக்க காஸ்ட் இருக்கையில் சேருங்கள் அல்லது அத்தியாயத்தைத் திறக்கவும்.",
   "worlds.castRoles": "{count, plural, one {# கதாபாத்திரம்} other {# கதாபாத்திரங்கள்}}",
   "auth.appealLink": "கட்டுப்படுத்தப்பட்ட கணக்கா? மேல்முறையீட்டைச் சமர்ப்பிக்கவும்",
   "auth.appealTitle": "கணக்கு மேல்முறையீடு",

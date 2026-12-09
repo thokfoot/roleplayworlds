@@ -255,6 +255,7 @@
   "room.vipPassShort": "مفت میں شامل ہوں (VIP)",
   "room.storyDecisionEyebrow": "کہانی کا فیصلہ",
   "room.votesCount": "{count, plural, one {# ووٹ} other {# ووٹ}}",
+  "room.voteNeedsAccess": "ووٹ دینے کے لیے کاسٹ سیٹ لیں یا ایپیسوڈ کھولیں۔",
   "room.translateTo": "چیٹ کا ترجمہ {language} میں کریں",
   "room.translationOn": "چیٹ کا ترجمہ {language} میں کیا گیا",
   "room.translationEnable": "ترجمہ کریں۔",

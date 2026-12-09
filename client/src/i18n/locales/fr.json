@@ -936,6 +936,7 @@
   "home.liveRooms": "{count, plural, one {# salon en direct} other {# salons en direct}}",
   "explore.worldsCount": "{count, plural, one {# monde} other {# mondes}}",
   "room.votesCount": "{count, plural, one {# vote} other {# votes}}",
+  "room.voteNeedsAccess": "Prenez un siège du casting ou débloquez l'épisode pour voter.",
   "worlds.castRoles": "{count, plural, one {# rôle} other {# rôles}}",
   "auth.appealLink": "Compte restreint ? Faire appel",
   "auth.appealTitle": "Appel de compte",

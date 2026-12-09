@@ -191,6 +191,7 @@
   "room.vipPassShort": "मुफ़्त जुड़ें (VIP)",
   "room.storyDecisionEyebrow": "कहानी का फैसला",
   "room.votesCount": "{count, plural, one {# वोट} other {# वोट}}",
+  "room.voteNeedsAccess": "वोट करने के लिए कास्ट सीट लें या एपिसोड अनलॉक करें।",
   "room.translateTo": "चैट का अनुवाद {language} में करें",
   "room.translationOn": "चैट का अनुवाद {language} में हो रहा है",
   "room.translationEnable": "अनुवाद करें",

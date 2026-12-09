@@ -936,6 +936,7 @@
   "home.liveRooms": "{count, plural, one {# sala ao vivo} other {# salas ao vivo}}",
   "explore.worldsCount": "{count, plural, one {# mundo} other {# mundos}}",
   "room.votesCount": "{count, plural, one {# voto} other {# votos}}",
+  "room.voteNeedsAccess": "Entre em uma cadeira do elenco ou desbloqueie o episódio para votar.",
   "worlds.castRoles": "{count, plural, one {# papel do elenco} other {# papéis do elenco}}",
   "auth.appealLink": "Conta restrita? Enviar um recurso",
   "auth.appealTitle": "Apelação da conta",

@@ -5,6 +5,10 @@
 import exact from './serverErrors.hi.json';
 
 const PATTERNS = [
+  [/^(.+) stepped into the story as (.+)\.$/, '{1} ने {2} के रूप में कहानी में कदम रखा।'],
+  [/^Story set: (.+)$/, 'कहानी सेट हुई: {1}'],
+  [/^Chat mode: normal story chat\.$/, 'चैट मोड: सामान्य कहानी चैट।'],
+  [/^Chat mode: intimate.*$/, 'चैट मोड: इंटिमेट — कास्ट रोमांटिक और शालीन रहती है, कभी स्पष्ट नहीं।'],
   [/^Account is (.+)\. Contact support for appeal\.$/, 'खाता {1} है। अपील के लिए सहायता से संपर्क करें।'],
   [/^Account is (.+)\.$/, 'खाता {1} है।'],
   [/^Account is currently (.+)\. Contact support for appeal\.$/, 'खाता अभी {1} है। अपील के लिए सहायता से संपर्क करें।'],
