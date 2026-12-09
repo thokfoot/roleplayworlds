@@ -706,7 +706,7 @@ export function HomeView({
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(192,38,211,0.35),_transparent_55%)]" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#08060d] via-[#08060d]/78 to-[#08060d]/8" />
 
-          <div className="relative mx-auto w-full max-w-md px-5 pb-3.5 pt-4">
+          <div className="relative mx-auto w-full max-w-md px-5 pb-3 pt-4">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-300/45 bg-rose-600/25 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-rose-50 backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full bg-rose-300" aria-hidden="true" />
               {t('landing.liveTag')}
@@ -721,27 +721,6 @@ export function HomeView({
             <p className="mt-2.5 max-w-[19rem] text-[14.5px] font-medium leading-snug text-slate-100">
               {t('hero.desc')}
             </p>
-
-            {heroSlides.length > 1 ? (
-              <div className="mt-3 flex items-center justify-center gap-1.5">
-                {heroSlides.map((art, index) => (
-                  <button
-                    key={art}
-                    type="button"
-                    aria-label={t('hero.showSlide', { n: index + 1 })}
-                    aria-current={index === heroIndex ? 'true' : undefined}
-                    onClick={() => setHeroIndex(index)}
-                    className="flex h-6 min-w-6 items-center justify-center px-0.5"
-                  >
-                    <span
-                      className={`h-1.5 rounded-full transition-all ${
-                        index === heroIndex ? 'w-5 bg-fuchsia-300' : 'w-1.5 bg-white/30'
-                      }`}
-                    />
-                  </button>
-                ))}
-              </div>
-            ) : null}
           </div>
         </div>
       </section>
