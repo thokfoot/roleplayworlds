@@ -795,37 +795,19 @@
     color: rgba(244, 236, 255, 0.42);
   }
 
-  /* ---------- Index book: the index sits on book pages of the same size ---------- */
-  .rw-index-page {
+  /* ---------- Index: one page that lists every story on the book paper ---------- */
+  .rw-index-single {
+    padding: 14px 14px 16px;
+  }
+
+  .rw-index-single .rw-index-heading,
+  .rw-index-single .rw-index-list {
     position: relative;
     z-index: 4;
-    display: flex;
-    height: 100%;
-    flex-direction: column;
-    padding: 2px 2px 4px;
-    animation: rw-index-page-in 340ms ease-out;
-  }
-
-  .rw-index-page-prev {
-    animation-name: rw-index-page-in-prev;
-  }
-
-  @keyframes rw-index-page-in {
-    from { opacity: 0; transform: translateX(10px); }
-    to { opacity: 1; transform: none; }
-  }
-
-  @keyframes rw-index-page-in-prev {
-    from { opacity: 0; transform: translateX(-10px); }
-    to { opacity: 1; transform: none; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .rw-index-page { animation: none; }
   }
 
   .rw-index-heading {
-    margin: 0 0 6px;
+    margin: 0 0 8px;
     font-size: 9px;
     font-weight: 700;
     letter-spacing: 0.22em;
@@ -833,21 +815,15 @@
     color: rgba(244, 236, 255, 0.45);
   }
 
-  .rw-index-rows {
-    display: flex;
-    flex: 1;
-    min-height: 0;
-    flex-direction: column;
-    gap: 2px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
+  .rw-index-list {
+    display: grid;
+    gap: 1px;
   }
 
   .rw-index-row {
     display: flex;
     width: 100%;
-    align-items: center;
+    align-items: flex-start;
     gap: 6px;
     border-radius: 6px;
     padding: 5px 6px;
@@ -866,6 +842,7 @@
   .rw-index-row-no {
     width: 18px;
     flex: none;
+    padding-top: 2px;
     font-size: 9.5px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
@@ -876,20 +853,21 @@
     width: 6px;
     height: 6px;
     flex: none;
+    margin-top: 6px;
     border-radius: 999px;
     background: #34d399;
     box-shadow: 0 0 10px 2px rgba(52, 211, 153, 0.55);
   }
 
+  /* A heading is never cut: the row grows to fit the whole title. */
   .rw-index-row-title {
     min-width: 0;
     flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     font-size: 11.5px;
+    line-height: 1.35;
     font-weight: 500;
     color: #f6f0ff;
+    overflow-wrap: anywhere;
   }
 
   .rw-index-row-chosen .rw-index-row-title {
@@ -901,6 +879,7 @@
     width: 12px;
     height: 12px;
     flex: none;
+    margin-top: 3px;
     color: rgba(244, 236, 255, 0.35);
   }
 
@@ -908,7 +887,8 @@
 
   @media (min-width: 640px) {
     .rw-index-heading { font-size: 10px; }
-    .rw-index-row { padding: 9px 8px; }
+    .rw-index-list { grid-template-columns: 1fr 1fr; gap: 2px 20px; }
+    .rw-index-row { padding: 6px 8px; }
     .rw-index-row-title { font-size: 13px; }
     .rw-index-row-no { font-size: 10px; }
   }
