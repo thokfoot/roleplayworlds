@@ -94,32 +94,36 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
   return (
     <div className="rw-book">
       <div className="rw-book-deck">
-        <div className="rw-book-page rw-index-single">
-          <span className="rw-book-page-frame" aria-hidden="true" />
-          <p className="rw-index-heading">{bookText(appLanguage, 'index')}</p>
-          <ul className="rw-index-list">
-            {themes.map((item, idx) => {
-              const chosen = idx === selected;
-              return (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onClick={() => onPick(idx)}
-                    className={`rw-index-row${chosen ? ' rw-index-row-chosen' : ''}`}
-                  >
-                    <span className="rw-index-row-no">{String(idx + 1).padStart(2, '0')}</span>
-                    {liveSlugs.has(item.slug) ? (
-                      <span className="rw-index-live" title={t('events.live')} aria-hidden="true" />
-                    ) : null}
-                    <span className="rw-index-row-title">
-                      {storyCopy(item.slug, appLanguage)?.title || item.title}
-                    </span>
-                    <ArrowRight className="rw-index-row-go" aria-hidden="true" />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+        <div className="rw-book-pages">
+          <div className="rw-book-spread rw-book-spread-single">
+            <div className="rw-book-page rw-index-single">
+              <span className="rw-book-page-frame" aria-hidden="true" />
+              <p className="rw-index-heading">{bookText(appLanguage, 'index')}</p>
+              <ul className="rw-index-list">
+                {themes.map((item, idx) => {
+                  const chosen = idx === selected;
+                  return (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        onClick={() => onPick(idx)}
+                        className={`rw-index-row${chosen ? ' rw-index-row-chosen' : ''}`}
+                      >
+                        <span className="rw-index-row-no">{String(idx + 1).padStart(2, '0')}</span>
+                        {liveSlugs.has(item.slug) ? (
+                          <span className="rw-index-live" title={t('events.live')} aria-hidden="true" />
+                        ) : null}
+                        <span className="rw-index-row-title">
+                          {storyCopy(item.slug, appLanguage)?.title || item.title}
+                        </span>
+                        <ArrowRight className="rw-index-row-go" aria-hidden="true" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </div>
         </div>
       </div>
     </div>

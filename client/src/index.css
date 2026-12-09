@@ -795,9 +795,18 @@
     color: rgba(244, 236, 255, 0.42);
   }
 
-  /* ---------- Index: one page that lists every story on the book paper ---------- */
+  /* ---------- Index: one page of the same size as a story page ---------- */
+  .rw-book-spread-single {
+    grid-template-columns: 1fr;
+    cursor: default;
+  }
+
+  /* The list fills the page and never shows a bar; long titles wrap. */
   .rw-index-single {
-    padding: 14px 14px 16px;
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    padding: 7px 10px 5px;
   }
 
   .rw-index-single .rw-index-heading,
@@ -807,8 +816,9 @@
   }
 
   .rw-index-heading {
-    margin: 0 0 8px;
-    font-size: 9px;
+    margin: 0 0 2px;
+    padding: 0 4px;
+    font-size: 8px;
     font-weight: 700;
     letter-spacing: 0.22em;
     text-transform: uppercase;
@@ -817,16 +827,25 @@
 
   .rw-index-list {
     display: grid;
-    gap: 1px;
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: 1fr 1fr;
+    align-content: start;
+    gap: 0 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
   }
+
+  .rw-index-list::-webkit-scrollbar { display: none; }
 
   .rw-index-row {
     display: flex;
     width: 100%;
     align-items: flex-start;
-    gap: 6px;
-    border-radius: 6px;
-    padding: 5px 6px;
+    gap: 4px;
+    border-radius: 4px;
+    padding: 0 4px;
     text-align: left;
     transition: background 0.16s ease, box-shadow 0.16s ease;
   }
@@ -840,20 +859,20 @@
   }
 
   .rw-index-row-no {
-    width: 18px;
+    width: 15px;
     flex: none;
-    padding-top: 2px;
-    font-size: 9.5px;
+    padding-top: 1px;
+    font-size: 8.5px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: rgba(244, 236, 255, 0.4);
   }
 
   .rw-index-live {
-    width: 6px;
-    height: 6px;
+    width: 5px;
+    height: 5px;
     flex: none;
-    margin-top: 6px;
+    margin-top: 4px;
     border-radius: 999px;
     background: #34d399;
     box-shadow: 0 0 10px 2px rgba(52, 211, 153, 0.55);
@@ -863,8 +882,8 @@
   .rw-index-row-title {
     min-width: 0;
     flex: 1;
-    font-size: 11.5px;
-    line-height: 1.35;
+    font-size: clamp(8.5px, 2.3vw, 12px);
+    line-height: 1.15;
     font-weight: 500;
     color: #f6f0ff;
     overflow-wrap: anywhere;
@@ -875,7 +894,9 @@
     color: #ffffff;
   }
 
+  /* The page is narrow on a phone, so the arrow shows only on wider screens. */
   .rw-index-row-go {
+    display: none;
     width: 12px;
     height: 12px;
     flex: none;
@@ -886,11 +907,13 @@
   .rw-index-row-chosen .rw-index-row-go { color: #f5d0fe; }
 
   @media (min-width: 640px) {
-    .rw-index-heading { font-size: 10px; }
-    .rw-index-list { grid-template-columns: 1fr 1fr; gap: 2px 20px; }
-    .rw-index-row { padding: 6px 8px; }
-    .rw-index-row-title { font-size: 13px; }
-    .rw-index-row-no { font-size: 10px; }
+    .rw-index-heading { margin-bottom: 10px; padding: 0 6px; font-size: 10px; }
+    .rw-index-list { gap: 2px 20px; }
+    .rw-index-row { gap: 6px; padding: 6px; }
+    .rw-index-row-title { font-size: 14px; line-height: 1.3; }
+    .rw-index-row-no { width: 18px; font-size: 10px; }
+    .rw-index-live { width: 6px; height: 6px; margin-top: 6px; }
+    .rw-index-row-go { display: block; }
   }
   /* ---------- Buttons ---------- */
   .rw-btn {
