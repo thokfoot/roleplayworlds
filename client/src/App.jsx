@@ -1031,7 +1031,7 @@ export default function App() {
                       >
                         <option value="">{t('studio.allGenres')}</option>
                         {GENRES.map((genre) => (
-                          <option key={genre.slug} value={genre.slug}>{genre.label}</option>
+                          <option key={genre.slug} value={genre.slug}>{genreLabel(genre.slug, appLanguage)}</option>
                         ))}
                       </select>
                     </div>
@@ -1053,7 +1053,7 @@ export default function App() {
                         {studioThemes
                           .filter((th) => !roomGenre || (th.genre || 'general') === roomGenre)
                           .map((th) => (
-                            <option key={th.id} value={th.id}>{th.title}</option>
+                            <option key={th.id} value={th.id}>{storyCopy(th.slug, appLanguage)?.title || th.title}</option>
                           ))}
                         <option value={NEW_THEME_OPTION}>{t('studio.newThemeOption')}</option>
                       </select>
@@ -1096,7 +1096,7 @@ export default function App() {
                                         : 'bg-white/[0.04] text-slate-300 hover:bg-white/10'
                                     }`}
                                   >
-                                    {roleGenderLabel(gender)}
+                                    {t(`studio.gender_${gender}`)}
                                   </button>
                                 ))}
                               </div>
@@ -1271,7 +1271,9 @@ export default function App() {
                           <Wallet className="h-4 w-4 text-emerald-400" aria-hidden="true" /> {t('studio.ledgerTitle')}
                         </h3>
                         <span className="rw-badge border border-cyan-400/25 bg-cyan-500/10 text-cyan-200">
-                          {t('studio.kycBadge', { status: ledger.payout_kyc_status })}
+                          {t('studio.kycBadge', {
+                            status: t(`admin.kycStatus.${ledger.payout_kyc_status || 'not_started'}`)
+                          })}
                         </span>
                       </div>
                       <div className="grid grid-cols-3 gap-2">

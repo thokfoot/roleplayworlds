@@ -1136,8 +1136,8 @@ export function HomeView({
             <p className="rw-label">{t('footer.safetyHelp')}</p>
             <ul className="mt-2 space-y-1.5 text-[14px] text-slate-300">
               <li><button type="button" onClick={onOpenSafety} className="inline-flex min-h-9 items-center text-left transition hover:text-white">{t('footer.safetyGuidelines')}</button></li>
-              <li><button type="button" onClick={() => onOpenLegal('privacy')} className="inline-flex min-h-9 items-center text-left transition hover:text-white">Privacy Policy</button></li>
-              <li><button type="button" onClick={() => onOpenLegal('terms')} className="inline-flex min-h-9 items-center text-left transition hover:text-white">Terms of Service</button></li>
+              <li><button type="button" onClick={() => onOpenLegal('privacy')} className="inline-flex min-h-9 items-center text-left transition hover:text-white">{t('footer.privacy')}</button></li>
+              <li><button type="button" onClick={() => onOpenLegal('terms')} className="inline-flex min-h-9 items-center text-left transition hover:text-white">{t('footer.terms')}</button></li>
               <li className="flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
                 {t('trust.nonExplicit')}

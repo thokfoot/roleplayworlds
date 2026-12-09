@@ -11,6 +11,11 @@ import { SideChatDrawer } from './SideChatDrawer';
 import { CheckoutModal } from './CheckoutModal';
 import { useDialogA11y } from '../hooks/useDialogA11y.js';
 
+// Rooms ended before the recap was localised stored the server's English
+// placeholder. Show the reader's language for those too.
+const LEGACY_DEFAULT_RECAP = 'An intense episode full of twists, secret looks, and unforgettable dialogue!';
+const LEGACY_DEFAULT_CLIFFHANGER = 'Just as the truth was about to come out, a stranger knocked on the door... Part 2 coming soon!';
+
 function formatCountdown(targetIso) {
   if (!targetIso) return '00:00';
   const diff = Math.max(0, Math.floor((new Date(targetIso).getTime() - Date.now()) / 1000));
@@ -157,6 +162,9 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   // way back to the original lines.
   const [autoTranslate, setAutoTranslate] = useState(() => localStorage.getItem('rw_chat_translate') !== '0');
   const [translationStatus, setTranslationStatus] = useState('');
+  // Translation runs through a paid provider. When the server has none, the
+  // room keeps the original text and stops asking for translations.
+  const [translationUnavailable, setTranslationUnavailable] = useState(false);
   const [translationBusy, setTranslationBusy] = useState(false);
   const [translatedMessages, setTranslatedMessages] = useState({});
   const [originalMessageIds, setOriginalMessageIds] = useState(() => new Set());
@@ -275,7 +283,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   }, [data?.messages?.length, aiTyping]);
 
   useEffect(() => {
-    if (!autoTranslate || !currentUser || !data?.messages?.length) {
+    if (!autoTranslate || !currentUser || translationUnavailable || !data?.messages?.length) {
       setTranslationBusy(false);
       return undefined;
     }
@@ -339,7 +347,12 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             : translationError.status === 502
               ? t('room.translationFailed')
               : translationError.message || t('room.translationFailed');
-          setTranslationStatus(message);
+          if (translationError.status === 502 || translationError.status === 503) {
+            setTranslationUnavailable(true);
+            setTranslationStatus('');
+          } else {
+            setTranslationStatus(message);
+          }
           setTranslationBusy(false);
         }
       });
@@ -348,7 +361,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       cancelled = true;
       if (runId === translationRunRef.current) translationRunRef.current += 1;
     };
-  }, [autoTranslate, currentUser?.id, data?.messages, locale.label, roomId, t, targetLanguage]);
+  }, [autoTranslate, currentUser?.id, data?.messages, locale.label, roomId, t, targetLanguage, translationUnavailable]);
 
   // Role titles and the scene label live in the database in English, so the room
   // page would read half-translated. Translate those short labels into the same
@@ -356,7 +369,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const labelCacheRef = useRef({});
   const [labelTranslations, setLabelTranslations] = useState({});
   const roomLabels = useMemo(() => {
-    if (!data?.room || !autoTranslate) return [];
+    if (!data?.room || !autoTranslate || translationUnavailable) return [];
     const labels = new Set();
     if (data.room.active_scene_mood) labels.add(data.room.active_scene_mood);
     if (data.room.theme?.category) labels.add(data.room.theme.category);
@@ -367,7 +380,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   }, [autoTranslate, data?.room]);
 
   useEffect(() => {
-    if (!autoTranslate || !currentUser || !roomLabels.length) return undefined;
+    if (!autoTranslate || !currentUser || translationUnavailable || !roomLabels.length) return undefined;
     const pending = roomLabels.filter((label) => !labelCacheRef.current[`${targetLanguage}:${label}`]);
     if (!pending.length) return undefined;
     let cancelled = false;
@@ -387,7 +400,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, [autoTranslate, currentUser?.id, roomId, roomLabels, targetLanguage]);
+  }, [autoTranslate, currentUser?.id, roomId, roomLabels, targetLanguage, translationUnavailable]);
 
   // Original text when translation is off or the label only holds a name.
   const tx = useCallback((text) => {
@@ -1196,9 +1209,15 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             <div className="flex items-center gap-2 text-fuchsia-300 font-semibold text-sm">
               <Sparkles className="h-4 w-4" /> {t('room.episodeRecapTitle')}
             </div>
-            <p className="text-xs text-slate-200">{room.recap_summary}</p>
+            <p className="text-xs text-slate-200">
+              {!room.recap_summary || room.recap_summary === LEGACY_DEFAULT_RECAP
+                ? t('room.defaultRecap')
+                : room.recap_summary}
+            </p>
             <p className="rounded-xl bg-black/40 p-2.5 text-xs italic text-amber-200">
-              {t('room.cliffhangerLabel')}: {room.cliffhanger_text}
+              {t('room.cliffhangerLabel')}: {!room.cliffhanger_text || room.cliffhanger_text === LEGACY_DEFAULT_CLIFFHANGER
+                ? t('room.defaultCliffhanger')
+                : room.cliffhanger_text}
             </p>
             {currentUser && !isMaster && (
               <button onClick={handleToggleFollow} className="rounded-xl bg-fuchsia-600 px-4 py-2 text-xs font-semibold text-white">
@@ -1208,7 +1227,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
           </div>
         )}
 
-        {room.status === 'live' && !previewExpired && autoTranslate && (
+        {currentUser && room.status === 'live' && !previewExpired && autoTranslate && !translationUnavailable && (
           <div className="mb-2 flex items-center justify-between gap-2 text-[10px] text-slate-400">
             <span className="flex items-center gap-1.5 text-fuchsia-200">
               <Languages className="h-3 w-3" />
@@ -1257,7 +1276,21 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             )}
           </div>
         ) : messages.length === 0 ? (
-          <div className="py-12 text-center text-xs text-slate-300">{t('room.noMessages')}</div>
+          !currentUser ? (
+            <div className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
+              <Lock className="h-8 w-8 text-fuchsia-400" aria-hidden="true" />
+              <p className="max-w-sm text-xs text-slate-300">{t('room.loginToWatch')}</p>
+              <button
+                type="button"
+                onClick={onRequireAuth}
+                className="rw-btn rw-btn-primary min-h-10 px-5 text-xs"
+              >
+                {t('room.loginToWatchCta')}
+              </button>
+            </div>
+          ) : (
+            <div className="py-12 text-center text-xs text-slate-300">{t('room.noMessages')}</div>
+          )
         ) : (
           <div className="space-y-3">
             {messages.map((m) => {
@@ -1496,7 +1529,10 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               onClick={() =>
                 apiFetch(`/api/rooms/${roomId}/end`, {
                   method: 'POST',
-                  body: JSON.stringify({ recap_summary: endRecap, cliffhanger_text: endCliffhanger })
+                  body: JSON.stringify({
+                    recap_summary: endRecap.trim() || t('room.defaultRecap'),
+                    cliffhanger_text: endCliffhanger.trim() || t('room.defaultCliffhanger')
+                  })
                 }).then(fetchRoom)
               }
               className="rounded-lg bg-rose-600 px-3 py-1.5 font-semibold text-white"
