@@ -72,6 +72,7 @@ export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOp
       {publicStatus === 'loading' ? (
         <p className="text-sm text-slate-300">{t('common.loading')}</p>
       ) : filtered.length === 0 ? (
+        <div className="mx-auto max-w-xl">
         <EmptyState
           title={rooms.length === 0 ? t('rooms.emptyTitle') : t('rooms.emptyFilteredTitle')}
           description={rooms.length === 0 ? t('rooms.emptyBody') : t('rooms.emptyFilteredBody')}
@@ -81,6 +82,7 @@ export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOp
             </button>
           )}
         />
+        </div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((room) => {

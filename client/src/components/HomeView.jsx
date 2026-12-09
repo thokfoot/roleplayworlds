@@ -916,7 +916,7 @@ export function HomeView({
           <div className="absolute inset-x-0 bottom-0 mx-auto w-full max-w-md px-5 pb-4">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-300/45 bg-rose-600/25 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-rose-50 backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full bg-rose-300" aria-hidden="true" />
-              {t('hero.badge')}
+              {t('hero.h3')}
             </span>
 
             <h1 className="rw-display mt-3 text-balance text-[2.6rem] font-semibold leading-[0.92] tracking-[-0.02em] text-ivory">

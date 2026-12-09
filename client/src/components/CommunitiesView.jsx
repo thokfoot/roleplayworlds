@@ -307,7 +307,7 @@ export function CommunitiesView({
           </button>
         </div>
       ) : communities.length === 0 ? (
-        <div className="rw-glass flex flex-col items-center gap-3 rounded-3xl px-5 py-10 text-center">
+        <div className="rw-glass mx-auto flex max-w-xl flex-col items-center gap-3 rounded-3xl px-5 py-10 text-center">
           <span className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-fuchsia-500/25 to-indigo-600/25 ring-1 ring-white/15">
             <Users className="h-6 w-6 text-fuchsia-200" aria-hidden="true" />
           </span>
