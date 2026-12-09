@@ -160,10 +160,10 @@ export function ChipRow({ children, className = '' }) {
   };
 
   return (
-    <div className="relative">
+    <div className="flex items-center gap-1.5">
       <div
         ref={ref}
-        className={`rw-mask-fade no-scrollbar -mr-4 flex items-center gap-2 overflow-x-auto pb-1 pr-4 sm:-mr-6 sm:pr-6 lg:-mr-8 lg:pr-8 ${className}`}
+        className={`rw-mask-fade no-scrollbar flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-1 pr-4 ${className}`}
       >
         {children}
       </div>
@@ -172,7 +172,7 @@ export function ChipRow({ children, className = '' }) {
           type="button"
           aria-label={t('nav.more')}
           onClick={nudge}
-          className="absolute end-0 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-line/70 bg-[#120d1c]/90 text-fuchsia-100 shadow-[0_8px_22px_-8px_rgba(0,0,0,0.95)] backdrop-blur transition hover:text-white active:scale-95"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line/70 bg-[#120d1c]/90 text-fuchsia-100 shadow-[0_8px_22px_-8px_rgba(0,0,0,0.95)] backdrop-blur transition hover:text-white active:scale-95"
         >
           <ChevronRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
         </button>

@@ -146,15 +146,12 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
     setPage(next);
   };
 
+  // No pointer capture here: capturing on pointerdown retargets the click to the
+  // paper, so a real tap on a story row never reaches the row's own button.
   const gestureProps = {
     onPointerDown: (event) => {
       if (event.pointerType === 'mouse' && event.button !== 0) return;
       gesture.current = { x: event.clientX, y: event.clientY, at: Date.now() };
-      try {
-        event.currentTarget.setPointerCapture?.(event.pointerId);
-      } catch {
-        // Synthetic pointers have no active capture target.
-      }
     },
     onPointerUp: (event) => {
       const start = gesture.current;
@@ -167,7 +164,13 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
         return;
       }
       // A tap on a row picks that story; a tap on the paper turns the page.
-      if (event.target.closest?.('[data-index-row]')) return;
+      // The row is also opened from here, because a pointer that was captured
+      // by the paper never delivers its own click to the row button.
+      const row = event.target.closest?.('[data-index-row]');
+      if (row) {
+        if (Math.abs(dx) < 14 && Math.abs(dy) < 14) row.click();
+        return;
+      }
       if (Math.abs(dx) < 14 && Math.abs(dy) < 14 && Date.now() - start.at < 800) turnTo(current + 1);
     },
     onPointerCancel: () => { gesture.current = null; }
@@ -395,6 +398,9 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
   // A live story enters its room; otherwise the story page opens the world
   // detail where the chat starts.
   const enter = () => {
+    // The story page is left behind here, so coming back to Home shows the
+    // index again instead of restoring this book.
+    sessionStorage.removeItem('rw_storySlug');
     if (liveRoom) onOpenRoom(liveRoom.id);
     else onOpen(theme.id);
   };
