@@ -299,6 +299,11 @@
   /* ---------- Story book ---------- */
   .rw-book {
     position: relative;
+    /* The cover hugs the paper. Without this the cover stretches to the page
+       width and leaves a wide empty band on both sides of a narrower page. */
+    width: 100%;
+    max-width: 920px;
+    margin-inline: auto;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 1.15rem;
     padding: 10px;
