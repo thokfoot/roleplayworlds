@@ -90,7 +90,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
       // The account is valid but the pass was refused: say so instead of
       // pretending the role was granted.
       setSignedInUser(data.user);
-      setNotice(`Signed in, but the pass was not applied: ${data.pass.message}`);
+      setNotice(t('authm.passNotApplied', { message: data.pass.message }));
       onSuccess?.(data.user);
       return;
     }
@@ -269,27 +269,27 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
         onClick={() => setShowSignupFields((value) => !value)}
         className="flex w-full items-center justify-between text-[11px] font-semibold text-slate-200"
       >
-        <span>New here? Create your account</span>
+        <span>{t('authm.signupToggle')}</span>
         <span className="text-slate-400">{showSignupFields ? '−' : '+'}</span>
       </button>
       {showSignupFields ? (
         <div className="space-y-2 pt-1">
           <input
-            aria-label="Username"
+            aria-label={t('authm.usernameAria')}
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            placeholder="Username (letters, numbers, _)"
+            placeholder={t('authm.usernamePlaceholder')}
             className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 text-white"
           />
           <input
-            aria-label="Display name"
+            aria-label={t('authm.displayNameAria')}
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
-            placeholder="Display name"
+            placeholder={t('authm.displayNamePlaceholder')}
             className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 text-white"
           />
           <div>
-            <label htmlFor="auth-dob" className="text-[10px] text-slate-300">Date of birth (18+)</label>
+            <label htmlFor="auth-dob" className="text-[10px] text-slate-300">{t('authm.dobLabel')}</label>
             <input
               id="auth-dob"
               type="date"
@@ -305,7 +305,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
               onChange={(e) => setGuidelines(e.target.checked)}
               className="mt-0.5 accent-fuchsia-500"
             />
-            <span>I accept the Community Guidelines (18+ non-explicit rules).</span>
+            <span>{t('authm.guidelinesAccept')}</span>
           </label>
         </div>
       ) : null}
@@ -315,7 +315,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
   const passCodeField = (
     <div>
       <label htmlFor="auth-pass-code" className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold text-amber-200">
-        <Ticket className="h-3 w-3" /> Special Access Pass (optional)
+        <Ticket className="h-3 w-3" /> {t('authm.passLabel')}
       </label>
       <input
         id="auth-pass-code"
@@ -326,7 +326,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
         className="w-full rounded-xl border border-amber-400/30 bg-[#090612] px-3 py-2.5 font-mono text-xs text-white"
       />
       <p className="mt-1 text-[10px] leading-relaxed text-slate-400">
-        A Master Pass unlocks Story Master Studio. An Admin Pass grants only the permissions assigned to it.
+        {t('authm.passHint')}
       </p>
     </div>
   );
@@ -344,10 +344,10 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
         <div className="flex items-start justify-between">
           <div>
             <h3 id="auth-modal-title" className="text-sm font-bold text-white">
-              Sign in to Roleplay Worlds
+              {t('authm.title')}
             </h3>
             <p className="mt-0.5 text-[11px] text-slate-400">
-              No phone number needed. Use email, a passkey or Google.
+              {t('authm.subtitle')}
             </p>
           </div>
           <button
@@ -370,7 +370,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
               onClick={onClose}
               className="w-full rounded-xl bg-fuchsia-600 py-2.5 font-semibold text-white hover:bg-fuchsia-500"
             >
-              Continue
+              {t('authm.continue')}
             </button>
           </div>
         ) : (
@@ -378,13 +378,13 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
             {!inviteOnly && (
               <div className="flex gap-1.5 rounded-2xl border border-white/10 bg-[#090612] p-1.5">
                 <button type="button" onClick={() => { setMode('email'); setError(''); }} className={tabClass('email')}>
-                  <Mail className="mx-auto mb-0.5 h-3.5 w-3.5" /> Email
+                  <Mail className="mx-auto mb-0.5 h-3.5 w-3.5" /> {t('authm.tabEmail')}
                 </button>
                 <button type="button" onClick={() => { setMode('passkey'); setError(''); }} className={tabClass('passkey')}>
-                  <Fingerprint className="mx-auto mb-0.5 h-3.5 w-3.5" /> Passkey
+                  <Fingerprint className="mx-auto mb-0.5 h-3.5 w-3.5" /> {t('authm.tabPasskey')}
                 </button>
                 <button type="button" onClick={() => { setMode('google'); setError(''); }} className={tabClass('google')}>
-                  <ShieldCheck className="mx-auto mb-0.5 h-3.5 w-3.5" /> Google
+                  <ShieldCheck className="mx-auto mb-0.5 h-3.5 w-3.5" /> {t('authm.tabGoogle')}
                 </button>
               </div>
             )}
@@ -393,7 +393,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
               <form onSubmit={requestEmailCode} className="space-y-3 text-xs">
                 <div>
                   <label htmlFor="auth-email" className="mb-1 block text-[10px] font-semibold text-slate-300">
-                    Email address
+                    {t('authm.emailLabel')}
                   </label>
                   <input
                     id="auth-email"
@@ -410,7 +410,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                 {passCodeField}
                 {providers.email_delivery === 'unconfigured' && (
                   <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-100">
-                    Email delivery is not configured on this deployment. Use a passkey or Google instead.
+                    {t('authm.emailNotConfigured')}
                   </p>
                 )}
                 {error && <div role="alert" className="text-rose-400">{error}</div>}
@@ -419,7 +419,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                   disabled={loading || providers.email_delivery === 'unconfigured'}
                   className="w-full rounded-xl bg-fuchsia-600 py-2.5 font-semibold text-white hover:bg-fuchsia-500 disabled:opacity-50"
                 >
-                  {loading ? 'Sending code…' : 'Email me a sign-in code'}
+                  {loading ? t('authm.sendingCode') : t('authm.sendCode')}
                 </button>
               </form>
             )}
@@ -427,15 +427,15 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
             {mode === 'email' && emailStep === 'verify' && (
               <form onSubmit={verifyEmailCode} className="space-y-3 text-xs">
                 <div className="text-[11px] text-slate-300">
-                  Code sent to <strong className="text-white">{email}</strong>
+                  {t('authm.codeSentTo')} <strong className="text-white">{email}</strong>
                 </div>
                 {devCode && (
                   <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-3 py-2 text-emerald-200">
-                    Development code: <strong className="font-mono">{devCode}</strong>
+                    {t('authm.devCode')} <strong className="font-mono">{devCode}</strong>
                   </div>
                 )}
                 <input
-                  aria-label="6-digit code"
+                  aria-label={t('authm.codeAria')}
                   inputMode="numeric"
                   required
                   value={code}
@@ -451,14 +451,14 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                   disabled={loading}
                   className="w-full rounded-xl bg-fuchsia-600 py-2.5 font-semibold text-white hover:bg-fuchsia-500"
                 >
-                  {loading ? 'Verifying…' : 'Verify & continue'}
+                  {loading ? t('authm.verifying') : t('authm.verifyContinue')}
                 </button>
                 <button
                   type="button"
                   onClick={() => { setEmailStep('request'); setCode(''); setError(''); }}
                   className="flex w-full items-center justify-center gap-1.5 pt-1 text-[11px] text-slate-300 hover:text-white"
                 >
-                  <ArrowLeft className="h-3 w-3" /> Use a different email
+                  <ArrowLeft className="h-3 w-3" /> {t('authm.differentEmail')}
                 </button>
               </form>
             )}
@@ -466,19 +466,18 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
             {mode === 'passkey' && (
               <div className="space-y-3 text-xs">
                 <p className="text-[11px] leading-relaxed text-slate-300">
-                  Your passkey is created and kept on your own device. Roleplay Worlds only stores its public key —
-                  never a fingerprint, face or any biometric data.
+                  {t('authm.passkeyBody')}
                 </p>
                 <input
-                  aria-label="Email for passkey"
+                  aria-label={t('authm.passkeyEmailAria')}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Email (optional if your device offers a passkey)"
+                  placeholder={t('authm.passkeyEmailPlaceholder')}
                   className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 text-white"
                 />
                 {!passkeysSupported() && (
                   <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-100">
-                    This browser does not support passkeys. Use email or Google instead.
+                    {t('authm.passkeyUnsupported')}
                   </p>
                 )}
                 {error && <div role="alert" className="text-rose-400">{error}</div>}
@@ -489,10 +488,10 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-600 py-3 font-semibold text-white hover:bg-cyan-500 disabled:opacity-50"
                 >
                   <Fingerprint className="h-4 w-4" />
-                  {loading ? 'Waiting for your device…' : 'Continue with a passkey'}
+                  {loading ? t('authm.passkeyWaiting') : t('authm.passkeyContinue')}
                 </button>
                 <p className="text-center text-[10px] text-slate-400">
-                  Add a passkey after signing in from Account → Sign-in &amp; security.
+                  {t('authm.passkeyAddHint')}
                 </p>
               </div>
             )}
@@ -502,7 +501,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                 {providers.google_configured ? (
                   <>
                     <p className="text-[11px] leading-relaxed text-slate-300">
-                      Google sign-in is free and links to one Roleplay Worlds account by your verified email.
+                      {t('authm.googleBody')}
                     </p>
                     {signupFields}
                     {passCodeField}
@@ -510,8 +509,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                   </>
                 ) : (
                   <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-100">
-                    Google sign-in is not configured on this deployment. Add GOOGLE_CLIENT_ID to enable it,
-                    or use email/passkey.
+                    {t('authm.googleNotConfigured')}
                   </p>
                 )}
                 {error && <div role="alert" className="text-rose-400">{error}</div>}
@@ -521,7 +519,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
             {mode === 'code' && (
               <form onSubmit={submitAccessCode} className="space-y-3 text-xs">
                 <label htmlFor="auth-access-code" className="block text-[10px] font-semibold text-slate-300">
-                  Admin / invite access code
+                  {t('authm.accessCodeLabel')}
                 </label>
                 <input
                   id="auth-access-code"
@@ -532,7 +530,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                   className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 font-mono text-white"
                 />
                 <p className="text-[10px] leading-relaxed text-slate-400">
-                  Issued by a Root Admin from the Admin console. Codes are single-use and expire.
+                  {t('authm.accessCodeHint')}
                 </p>
                 {error && <div role="alert" className="text-rose-400">{error}</div>}
                 <button
@@ -540,7 +538,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                   disabled={loading}
                   className="w-full rounded-xl bg-cyan-600 py-2.5 font-semibold text-white hover:bg-cyan-500"
                 >
-                  {loading ? 'Signing in…' : 'Sign in with access code'}
+                  {loading ? t('authm.signingIn') : t('authm.signInWithCode')}
                 </button>
               </form>
             )}
@@ -550,53 +548,52 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                 {appealDone ? (
                   <div className="space-y-3">
                     <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/15 p-3 text-emerald-100">
-                      Appeal #{appealDone.id} submitted for review. You will be notified when it is decided.
+                      {t('authm.appealSubmitted', { id: appealDone.id })}
                     </div>
                     <button
                       type="button"
                       onClick={() => { setMode('email'); setAppealDone(null); }}
                       className="w-full rounded-xl bg-fuchsia-600 py-2.5 font-semibold text-white"
                     >
-                      Back to sign in
+                      {t('authm.backToSignIn')}
                     </button>
                   </div>
                 ) : (
                   <form onSubmit={appealCodeSent ? submitAppeal : requestAppealCode} className="space-y-3">
                     <p className="text-[11px] leading-relaxed text-slate-300">
-                      For an existing account that was restricted. This legacy path uses the phone number already on
-                      that account; it is never collected from new members.
+                      {t('authm.appealBody')}
                     </p>
                     <input
-                      aria-label="Account phone number"
+                      aria-label={t('authm.appealPhoneAria')}
                       inputMode="numeric"
                       required
                       value={appealPhone}
                       onChange={(e) => setAppealPhone(e.target.value)}
-                      placeholder="10-digit number on the account"
+                      placeholder={t('authm.appealPhonePlaceholder')}
                       className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 text-white"
                     />
                     {appealCodeSent && (
                       <>
                         {devCode && (
                           <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-3 py-2 text-emerald-200">
-                            Development code: <strong className="font-mono">{devCode}</strong>
+                            {t('authm.devCode')} <strong className="font-mono">{devCode}</strong>
                           </div>
                         )}
                         <input
-                          aria-label="OTP code"
+                          aria-label={t('authm.otpAria')}
                           required
                           value={appealCode}
                           onChange={(e) => setAppealCode(e.target.value)}
-                          placeholder="OTP code"
+                          placeholder={t('authm.otpPlaceholder')}
                           className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 text-white"
                         />
                         <textarea
-                          aria-label="Appeal message"
+                          aria-label={t('authm.appealMessageAria')}
                           required
                           rows={4}
                           value={appealMessage}
                           onChange={(e) => setAppealMessage(e.target.value)}
-                          placeholder="Explain the situation (at least 20 characters)"
+                          placeholder={t('authm.appealMessagePlaceholder')}
                           className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 text-white"
                         />
                       </>
@@ -607,14 +604,14 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                       disabled={loading}
                       className="w-full rounded-xl bg-cyan-600 py-2.5 font-semibold text-white hover:bg-cyan-500"
                     >
-                      {loading ? 'Working…' : (appealCodeSent ? 'Submit appeal' : 'Send code')}
+                      {loading ? t('authm.working') : (appealCodeSent ? t('authm.submitAppeal') : t('authm.sendCodeShort'))}
                     </button>
                     <button
                       type="button"
                       onClick={() => { setMode('email'); setError(''); }}
                       className="flex w-full items-center justify-center gap-1.5 text-[11px] text-slate-300 hover:text-white"
                     >
-                      <ArrowLeft className="h-3 w-3" /> Back to sign in
+                      <ArrowLeft className="h-3 w-3" /> {t('authm.backToSignIn')}
                     </button>
                   </form>
                 )}
@@ -628,21 +625,21 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                   onClick={() => { setMode('code'); setError(''); }}
                   className="inline-flex items-center gap-1.5 text-cyan-300 hover:text-cyan-200"
                 >
-                  <KeyRound className="h-3 w-3" /> Have an access code?
+                  <KeyRound className="h-3 w-3" /> {t('authm.haveCode')}
                 </button>
                 <button
                   type="button"
                   onClick={() => { setMode('appeal'); setError(''); }}
                   className="inline-flex items-center gap-1.5 text-slate-400 hover:text-white"
                 >
-                  <ShieldCheck className="h-3 w-3" /> Restricted account appeal
+                  <ShieldCheck className="h-3 w-3" /> {t('authm.appealLink')}
                 </button>
               </div>
             )}
 
             {inviteOnly && mode === 'code' && (
               <div className="flex items-center gap-1.5 text-[10px] text-slate-400">
-                <CheckCircle2 className="h-3 w-3" /> Closed beta: an Admin-issued access code is required.
+                <CheckCircle2 className="h-3 w-3" /> {t('authm.closedBeta')}
               </div>
             )}
           </>

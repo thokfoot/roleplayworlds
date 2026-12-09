@@ -83,7 +83,7 @@ export function RoomsManagementView({ adminRooms, showEnded = false, onReload, o
                       <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
                         rm.status === 'live' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-800 text-slate-300'
                       }`}>
-                        {rm.status}
+                        {rm.status === 'live' ? tStatic('admin.roomStatus.live') : tStatic('admin.roomStatus.ended')}
                       </span>
                     </td>
                     <td className="py-2.5 pr-3 tabular-nums text-slate-200">{rm.occupied_seats}/5</td>
@@ -121,7 +121,7 @@ export function RoomsManagementView({ adminRooms, showEnded = false, onReload, o
                 <div className="font-mono text-xs text-fuchsia-300">{selectedRoom.code}</div>
                 <h3 id="admin-room-drawer-title" className="text-base font-bold text-white">{selectedRoom.title}</h3>
                 <div className="text-[11px] text-slate-300">
-                  Master @{selectedRoom.master_username} • Status: {selectedRoom.status}
+                  Master @{selectedRoom.master_username} • {tStatic('admin.roo.status')}: {selectedRoom.status === 'live' ? tStatic('admin.roomStatus.live') : tStatic('admin.roomStatus.ended')}
                 </div>
               </div>
               <button type="button" data-dialog-initial-focus onClick={() => setSelectedRoomId(null)} aria-label={tStatic('admin.roo.close-room-details')} className="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white">

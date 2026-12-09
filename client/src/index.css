@@ -994,6 +994,12 @@
     .rw-index-row-go { display: block; }
   }
 
+  /* A wide page holds ten rows a side. Taller rows fill the sheet instead of
+     leaving the lower half blank. (After the 640px block, or it would win.) */
+  @media (min-width: 1024px) {
+    .rw-index-row { padding: 12px 8px; }
+  }
+
   /* ---------- Buttons ---------- */
   .rw-btn {
     display: inline-flex;

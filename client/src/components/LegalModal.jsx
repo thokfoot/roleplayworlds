@@ -38,7 +38,7 @@ const DOCS = {
 };
 
 export function LegalModal({ doc, onClose }) {
-  const { t } = useI18n();
+  const { t, appLanguage } = useI18n();
   const content = DOCS[doc] || null;
   const dialogRef = useDialogA11y(Boolean(content), onClose);
 
@@ -50,14 +50,14 @@ export function LegalModal({ doc, onClose }) {
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label={content.title}
+        aria-label={t(`footer.${doc}`)}
         tabIndex={-1}
         className="my-6 w-full max-w-2xl rounded-3xl border border-white/10 bg-[#0f0b1a] p-5 shadow-2xl sm:p-7"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-ivory">{content.title}</h2>
-            <p className="mt-1 text-[11px] text-slate-400">{content.updated}</p>
+            <h2 className="text-lg font-bold text-ivory">{t(`footer.${doc}`)}</h2>
+            <p className="mt-1 text-[11px] text-slate-400">{t('legal.updated')}</p>
           </div>
           <button
             type="button"
@@ -68,6 +68,12 @@ export function LegalModal({ doc, onClose }) {
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
+
+        {appLanguage !== 'en' ? (
+          <p className="mt-3 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-100">
+            {t('legal.englishOnly')}
+          </p>
+        ) : null}
 
         <div className="mt-4 max-h-[65vh] space-y-4 overflow-y-auto pr-1">
           {content.sections.map(([heading, body]) => (

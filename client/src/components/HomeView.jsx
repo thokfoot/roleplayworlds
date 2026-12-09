@@ -931,6 +931,12 @@ export function HomeView({
               </span>
             </h1>
 
+            {/* A phone reader gets the one-line explanation too; without it the
+                screen opens on two buttons and a title. */}
+            <p className="mt-2.5 max-w-sm text-[12.5px] leading-snug text-slate-200/95">
+              {t('hero.desc')}
+            </p>
+
           </div>
         </div>
       </section>
