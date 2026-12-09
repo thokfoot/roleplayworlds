@@ -642,7 +642,7 @@ export function HomeView({
             <button
               type="button"
               onClick={onExploreAll}
-              className="mx-auto mt-2 flex h-9 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-fuchsia-100/80 transition hover:text-white active:text-white"
+              className="rw-btn rw-btn-quiet mt-2 h-[48px] w-full text-[14px] shadow-[0_16px_34px_-20px_rgba(0,0,0,0.95)]"
             >
               <Compass className="h-4 w-4 text-fuchsia-300/80" aria-hidden="true" />
               {t('hero.exploreWorlds')}
@@ -697,7 +697,7 @@ export function HomeView({
                 <Play className="h-4 w-4" aria-hidden="true" />
                 {t('hero.exploreLiveRooms')}
               </button>
-              <button type="button" onClick={onExploreAll} className="rw-btn rw-btn-quiet h-12 px-5 text-[14px]">
+              <button type="button" onClick={onExploreAll} className="rw-btn rw-btn-quiet h-12 px-5 text-[14px] shadow-[0_16px_34px_-22px_rgba(0,0,0,0.95)]">
                 <Compass className="h-4 w-4 text-fuchsia-300" aria-hidden="true" />
                 {t('hero.exploreWorlds')}
               </button>
