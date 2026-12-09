@@ -980,9 +980,9 @@
   @media (min-width: 640px) {
     .rw-index-single { padding: 16px 20px 12px; }
     .rw-index-heading { margin-bottom: 12px; font-size: 10px; }
-    /* A wide page holds the whole index; the rows sit as one block in the
-       middle of the paper instead of stretching apart. */
-    .rw-index-list { grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, auto); align-content: center; gap: 2px 24px; }
+    /* A wide page holds the whole index; the rows keep their own height and
+       start under the heading instead of stretching apart. */
+    .rw-index-list { grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, auto); align-content: start; gap: 2px 24px; }
     .rw-index-row { gap: 9px; padding: 6px 8px; }
     .rw-index-row-title { font-size: 15px; }
     .rw-index-row-no { width: 20px; font-size: 10px; }
