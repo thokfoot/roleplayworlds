@@ -86,7 +86,7 @@ function scrollPastChrome(element) {
   window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
 }
 
-function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose }) {
+function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, skipIntro = false }) {
   const { t, appLanguage, formatNumber } = useI18n();
   const copy = storyCopy(theme.slug, appLanguage);
   const title = copy?.title || theme.title;
@@ -104,11 +104,11 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose }
   }, [covers, theme]);
 
   const total = leaves.length;
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useState(() => (skipIntro ? Math.max(0, total - 1) : 0));
   const [turn, setTurn] = useState(null);
   // The chosen page opens out of its half of the spread to the whole book, and
   // a swipe folds it back into the two-page spread.
-  const [solo, setSolo] = useState(false);
+  const [solo, setSolo] = useState(skipIntro);
   const [soloClosing, setSoloClosing] = useState(false);
   const [soloDismissed, setSoloDismissed] = useState(false);
   const timers = useRef([]);
@@ -144,7 +144,7 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose }
 
   // Opening the book riffles through every spread up to the chosen story.
   useEffect(() => {
-    if (total <= 1) {
+    if (skipIntro || total <= 1) {
       riffleRef.current = false;
       return undefined;
     }
@@ -485,6 +485,8 @@ export function HomeView({
   const [storyPageIndex, setStoryPageIndex] = useState(null);
   const [indexFlip, setIndexFlip] = useState(null);
   const [pendingStorySlug, setPendingStorySlug] = useState(() => sessionStorage.getItem('rw_storySlug'));
+  // A book restored after a refresh opens already turned, with no page riffle.
+  const [restoredBook, setRestoredBook] = useState(false);
   const prevHomeNonceRef = useRef(homeNonce);
 
   const indexCardRef = useRef(null);
@@ -560,7 +562,10 @@ export function HomeView({
   useEffect(() => {
     if (pendingStorySlug && storyPageIndex === null && filteredThemes.length > 0) {
       const idx = filteredThemes.findIndex((t) => String(t.slug || t.id) === String(pendingStorySlug));
-      if (idx >= 0) setStoryPageIndex(idx);
+      if (idx >= 0) {
+        setRestoredBook(true);
+        setStoryPageIndex(idx);
+      }
       else { sessionStorage.removeItem('rw_storySlug'); }
       setPendingStorySlug(null);
     }
@@ -602,6 +607,7 @@ export function HomeView({
   // turn, then the book opens on that story.
   const openStory = (idx) => {
     if (indexFlip !== null) return;
+    setRestoredBook(false);
     const slug = filteredThemes[idx]?.slug || filteredThemes[idx]?.id;
     if (slug != null) sessionStorage.setItem('rw_storySlug', String(slug));
     const reduced = typeof window !== 'undefined'
@@ -621,6 +627,7 @@ export function HomeView({
 
   // Closing the book puts the reader back on the index they came from.
   const closeBook = () => {
+    setRestoredBook(false);
     setStoryPageIndex(null);
     sessionStorage.removeItem('rw_storySlug');
     setPendingStorySlug(null);
@@ -807,6 +814,7 @@ export function HomeView({
                   onOpen={onOpenWorld}
                   onOpenRoom={onOpenRoom}
                   onClose={closeBook}
+                  skipIntro={restoredBook}
                 />
               )}
             </div>
