@@ -55,12 +55,6 @@ function ThemeCard({ theme, live, onOpen, lang }) {
             <Users className="h-3.5 w-3.5 text-fuchsia-300" aria-hidden="true" />
             {t('worlds.castRoles', { count: (theme.roles || []).length || 5 })}
           </span>
-          {theme.language_code ? (
-            <span className="inline-flex items-center gap-1">
-              <Languages className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
-              {languageLabel(theme.language_code)}
-            </span>
-          ) : null}
           <span className="ml-auto inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/[0.07] px-3 py-1.5 font-semibold text-ivory transition group-hover:border-fuchsia-400/50 group-hover:bg-fuchsia-500/25">
             {t('genresPage.viewTheme')}
             <ArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -173,7 +167,7 @@ export function GenresView({ themes = [], rooms = [], onOpenWorld, onOpenStudio,
               className="rw-field min-h-12 w-full rounded-full pl-11 pr-4 text-[14px]"
             />
           </label>
-          {languages.length > 0 ? (
+          {languages.length > 1 ? (
             <label className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
               <Languages className="h-3.5 w-3.5" aria-hidden="true" />
               <select

@@ -182,7 +182,7 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
             {t('explore.liveTag')}
           </button>
         </ChipRow>
-        {languages.length > 0 ? (
+        {languages.length > 1 ? (
           <ChipRow>
             <span className="shrink-0 text-[9px] font-bold uppercase tracking-[0.2em] text-slate-400">
               {t('worlds.languageFilter')}
@@ -222,12 +222,18 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
             {liveToggle}
             <div className="rw-divider" />
             {categoryList}
-            <div className="rw-divider" />
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">
-              <Languages className="h-3.5 w-3.5" aria-hidden="true" />
-              {t('worlds.languageFilter')}
-            </div>
-            {languageList}
+            {/* Every world reads in the reader's language, so a language filter
+                only earns its space when the library really holds more than one. */}
+            {languages.length > 1 ? (
+              <>
+                <div className="rw-divider" />
+                <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">
+                  <Languages className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t('worlds.languageFilter')}
+                </div>
+                {languageList}
+              </>
+            ) : null}
             <div className="rw-divider" />
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
               {t('explore.worldsCount', { count: filtered.length })}
@@ -301,12 +307,6 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
                             <Users className="h-3.5 w-3.5 shrink-0 text-fuchsia-300" aria-hidden="true" />
                             {t('worlds.castRoles', { count: (theme.roles || []).length || 5 })}
                           </span>
-                          {theme.language_code ? (
-                            <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                              <Languages className="h-3.5 w-3.5 shrink-0 text-cyan-300" aria-hidden="true" />
-                              {languageLabel(theme.language_code)}
-                            </span>
-                          ) : null}
                         </span>
                         <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-fuchsia-300 transition group-hover:translate-x-0.5" aria-hidden="true" />
                       </span>
