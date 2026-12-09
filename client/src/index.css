@@ -918,8 +918,11 @@
     flex: 1;
     align-items: center;
     gap: 7px;
+    /* A 22px row is hard to hit with a thumb. Seven rows still fit the phone
+       page at this height. */
+    min-height: 28px;
     border-radius: 5px;
-    padding: 3px 5px;
+    padding: 4px 5px;
     text-align: left;
     transition: background 0.16s ease, box-shadow 0.16s ease;
   }

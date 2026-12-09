@@ -3,6 +3,7 @@ import { ArrowRight, Clock, Languages, Plus, Radio, Search, Users } from 'lucide
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { genreLabel } from '../lib/genres.js';
 import { languageLabel } from '../lib/discoveryFilters.js';
+import { roomDisplayTitle } from '../lib/roomTitle.js';
 import { ChipRow, EmptyState, PageHeader } from './ui';
 
 export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOpenStudio, onExploreThemes, resetNonce = 0 }) {
@@ -31,10 +32,13 @@ export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOp
     const term = query.trim().toLowerCase();
     return rooms.filter((room) => {
       const matchesGenre = genre === 'All' || (room.theme?.genre || 'general') === genre;
-      const haystack = `${room.title} ${room.theme?.title || ''} ${room.description} ${room.master?.display_name || ''}`.toLowerCase();
+      // The card shows the localized story title, so a search for that title
+      // must find the room too.
+      const shownTitle = roomDisplayTitle(room, appLanguage);
+      const haystack = `${shownTitle} ${room.title} ${room.theme?.title || ''} ${room.description} ${room.master?.display_name || ''}`.toLowerCase();
       return matchesGenre && (!term || haystack.includes(term));
     });
-  }, [rooms, genre, query]);
+  }, [rooms, genre, query, appLanguage]);
 
   return (
     <div className="mx-auto w-full max-w-6xl">
@@ -96,6 +100,7 @@ export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOp
           {filtered.map((room) => {
             const occupied = Number(room.occupied_participant_seats || 0);
             const spectators = Number(room.spectator_count || 0);
+            const shownTitle = roomDisplayTitle(room, appLanguage);
             return (
               <article key={room.id} className="rw-card rw-card-lift group flex flex-col overflow-hidden">
                 <button
@@ -103,7 +108,7 @@ export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOp
                   onClick={() => onOpenRoom(room.id)}
                   className="relative block aspect-[16/10] w-full overflow-hidden text-left"
                   style={{ background: room.theme?.backdrop_gradient || '#151022' }}
-                  aria-label={t('roomsPage.previewAria', { title: room.title })}
+                  aria-label={t('roomsPage.previewAria', { title: shownTitle })}
                 >
                   {room.theme?.thumbnail_url ? (
                     <img
@@ -124,7 +129,7 @@ export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOp
                 </button>
 
                 <div className="flex flex-1 flex-col gap-2 p-4">
-                  <h3 className="rw-display line-clamp-2 text-[1.25rem] leading-tight text-ivory">{room.title}</h3>
+                  <h3 className="rw-display line-clamp-2 text-[1.25rem] leading-tight text-ivory">{shownTitle}</h3>
                   <p className="line-clamp-2 text-[13px] leading-relaxed text-slate-300">{room.description}</p>
                   <div className="mt-auto flex flex-wrap items-center gap-3 pt-2 text-[11px] text-slate-300">
                     <span className="inline-flex items-center gap-1">

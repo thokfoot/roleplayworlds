@@ -257,7 +257,7 @@ export function DesktopSidebar({ nav, onNavigate, currentUser, rooms = [], onOpe
 
             {menuOpen ? (
               <div className="absolute bottom-full left-0 z-50 mb-2 w-full overflow-hidden rounded-2xl border border-white/10 bg-[#0f0b1a] p-1.5 text-xs shadow-2xl">
-                <button onClick={() => { setMenuOpen(false); onNavigate('profile'); }} className="min-h-10 w-full rounded-lg px-3 py-2 text-left font-semibold text-fuchsia-200 hover:bg-fuchsia-500/10">My Profile &amp; Photo</button>
+                <button onClick={() => { setMenuOpen(false); onNavigate('profile'); }} className="min-h-10 w-full rounded-lg px-3 py-2 text-left font-semibold text-fuchsia-200 hover:bg-fuchsia-500/10">{t('nav.profile')}</button>
                 <button onClick={() => { setMenuOpen(false); onNavigate('characters'); }} className="min-h-10 w-full rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-white/[0.06]">{t('menu.characters')}</button>
                 <button onClick={() => { setMenuOpen(false); onNavigate('studio'); }} className="min-h-10 w-full rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-white/[0.06]">{t('menu.masterStudio')}</button>
                 <div className="my-1 rw-divider" />

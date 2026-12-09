@@ -3,6 +3,7 @@ import {
   ArrowLeft, CheckCircle2, Fingerprint, KeyRound, Mail, ShieldCheck, Ticket, X
 } from 'lucide-react';
 import { apiFetch, setStoredToken } from '../api';
+import { useI18n } from '../i18n/I18nProvider.jsx';
 import { useDialogA11y } from '../hooks/useDialogA11y';
 import { describePasskeyError, getPasskey, passkeysSupported } from '../lib/webauthn';
 
@@ -25,6 +26,7 @@ function loadGoogleScript() {
 }
 
 export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
+  const { t } = useI18n();
   const dialogRef = useDialogA11y(open, onClose);
   const [mode, setMode] = useState('email'); // email | passkey | google | code | appeal
   const [emailStep, setEmailStep] = useState('request'); // request | verify
@@ -351,7 +353,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
           <button
             data-dialog-initial-focus
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('common.close')}
             className="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white"
           >
             <X className="h-5 w-5" />

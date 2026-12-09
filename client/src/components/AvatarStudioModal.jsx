@@ -5,7 +5,7 @@ import { genreLabel } from '../lib/genres.js';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 
 export function AvatarStudioModal({ character, themes = [], onClose, onApplied }) {
-  const { appLanguage } = useI18n();
+  const { t, appLanguage } = useI18n();
   const [themeId, setThemeId] = useState('');
   const [status, setStatus] = useState('idle');
   const [options, setOptions] = useState([]);
@@ -88,7 +88,7 @@ export function AvatarStudioModal({ character, themes = [], onClose, onApplied }
               Pick a ready-made portrait, or generate AI options. Your real profile photo is never replaced.
             </p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[0.05] text-slate-300 hover:bg-white/10">
+          <button type="button" onClick={onClose} aria-label={t('common.close')} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[0.05] text-slate-300 hover:bg-white/10">
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>

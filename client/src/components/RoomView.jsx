@@ -10,6 +10,7 @@ import { WatermarkedMedia } from './WatermarkedMedia';
 import { SideChatDrawer } from './SideChatDrawer';
 import { CheckoutModal } from './CheckoutModal';
 import { useDialogA11y } from '../hooks/useDialogA11y.js';
+import { roomDisplayTitle } from '../lib/roomTitle.js';
 
 // Rooms ended before the recap was localised stored the server's English
 // placeholder. Show the reader's language for those too.
@@ -105,6 +106,9 @@ function CastAvatar({ src, label, className = 'h-8 w-8', ring = '' }) {
 export function RoomView({ roomId, currentUser, characters, paymentsEnabled = false, mediaUploadsEnabled = false, onBack, onOpenReport, onRequireAuth }) {
   const { t, formatCurrency, formatNumber, appLanguage, locale } = useI18n();
   const [data, setData] = useState(null);
+  // The room row and the world card show the localized story title; the room
+  // header must show the same name.
+  const shownTitle = data?.room ? roomDisplayTitle(data.room, appLanguage) : '';
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [messageText, setMessageText] = useState('');
@@ -723,7 +727,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 entityId: room.id,
                 roomId: room.id,
                 userId: room.master_user_id,
-                label: `${t('room.reportTargetPrefix')}: ${room.title}`
+                label: `${t('room.reportTargetPrefix')}: ${shownTitle}`
               })}
               aria-label={t('room.reportRoom')}
               title={t('room.reportRoom')}
@@ -758,8 +762,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             <ArrowLeft className="h-4 w-4" />
           </button>
           <div className="order-3 min-w-0 w-full sm:order-2 sm:flex-1">
-              <h2 className="line-clamp-2 break-words text-base font-bold leading-snug text-white sm:line-clamp-1" title={room.title}>
-                {room.title}
+              <h2 className="line-clamp-2 break-words text-base font-bold leading-snug text-white sm:line-clamp-1" title={shownTitle}>
+                {shownTitle}
                 {room.story_run ? (
                   <span
                     className="ml-2 inline-block shrink-0 align-middle rounded-full bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-200/90"

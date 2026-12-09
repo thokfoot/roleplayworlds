@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { useDialogA11y } from '../hooks/useDialogA11y.js';
+import { useI18n } from '../i18n/I18nProvider.jsx';
 
 // Legal copy is maintained in English. Have it reviewed by qualified counsel before launch.
 const DOCS = {
@@ -37,6 +38,7 @@ const DOCS = {
 };
 
 export function LegalModal({ doc, onClose }) {
+  const { t } = useI18n();
   const content = DOCS[doc] || null;
   const dialogRef = useDialogA11y(Boolean(content), onClose);
 
@@ -60,7 +62,7 @@ export function LegalModal({ doc, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('common.close')}
             className="rounded-full border border-white/10 bg-white/5 p-2 text-slate-300 transition hover:text-white"
           >
             <X className="h-4 w-4" aria-hidden="true" />

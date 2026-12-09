@@ -36,6 +36,7 @@ import { startVisitTracking } from './lib/visitTracking';
 import { GENRES, genreLabel } from './lib/genres.js';
 import { storyCopy, storyOpening } from './i18n/storyCopy.js';
 import { defaultRoleGender, roleGenderLabel } from './lib/roleGender.js';
+import { roomDisplayTitle } from './lib/roomTitle.js';
 
 // Sentinel in the story-theme picker that opens the theme creator instead.
 const NEW_THEME_OPTION = '__new_theme__';
@@ -74,12 +75,12 @@ export default function App() {
       if (!isMaster && !isParticipant) continue;
       if (seen.has(room.id)) continue;
       seen.add(room.id);
-      const name = String(room.story_title || room.title || room.theme?.title || '').trim();
+      const name = roomDisplayTitle(room, appLanguage);
       if (!name) continue;
       out.push({ id: room.id, name });
     }
     return out;
-  }, [rooms, currentUser]);
+  }, [rooms, currentUser, appLanguage]);
   const [themes, setThemes] = useState([]);
   // A master's own themes stay out of the public catalogue but must be hostable.
   const [myThemes, setMyThemes] = useState([]);
