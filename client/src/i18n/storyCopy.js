@@ -51,7 +51,7 @@ export const STORY_COPY = {
     ["The Last Raid: Kabaddi Final", "A district final, a captain with a bad ankle, and a rival team that knows the playbook."]
   ],
   hi: [
-    ["आधी रात की ट्रेन: सेकंड एसी कूपे", "बारिश से लेट रात की ट्रेन, एक सीलबंद लिफ़ाफ़ा और पाँच मुसाफ़िर जो कहते हैं कि सो रहे थे।"],
+    ["आधी रात की ट्रेन: सेकंड एसी डिब्बा", "बारिश से लेट रात की ट्रेन, एक सीलबंद लिफ़ाफ़ा और पाँच मुसाफ़िर जो कहते हैं कि सो रहे थे।"],
     ["देर रात की टैक्सी: हाईवे शॉर्टकट", "शहर के बाहर GPS बंद, ड्राइवर ने शॉर्टकट लिया, और किसी को याद नहीं कि कहाँ जाना था।"],
     ["ऑफिस के बाद: चौदहवीं मंज़िल", "रात 11 बजे लिफ़्ट लॉक, और चाबी सिर्फ़ रात की रिसेप्शनिस्ट के पास है।"],
     ["बड़ी शादी: टेरेस आफ़्टरपार्टी", "नीचे बारात, ऊपर आफ़्टरपार्टी, और बिन बुलाया एक्स पुरानी फोटो लेकर आ पहुँचा।"],
@@ -64,7 +64,7 @@ export const STORY_COPY = {
     ["पुरानी किताबों की दुकान: छुपे नोट्स", "सेकंड-हैंड बुकशॉप, हाशिये में हाथ से लिखा नोट, और उसी किताब में छोड़ा गया जवाब।"],
     ["गोवा क्रूज़: आधी रात का डेक", "समुद्र में तीन दिन, गेस्ट लिस्ट से न मिलता मैनिफ़ेस्ट, और आधी रात में खाली होता डेक।"],
     ["एम्बरफ़ॉल: एशेन कोर्ट", "बिना वारिस का राज्य, नापसंद ताज पहने रीजेंट, और ऐसा दरबार जहाँ हर एहसान की क़ीमत है।"],
-    ["स्टेशन वेगा: ऑर्बिट डेके", "ऊँचाई खोता माइनिंग स्टेशन, पाँच का क्रू, और हल के अंदर से आया डिस्ट्रेस सिग्नल।"],
+    ["स्टेशन वेगा: ऑर्बिट क्षय", "ऊँचाई खोता माइनिंग स्टेशन, पाँच का क्रू, और हल के अंदर से आया डिस्ट्रेस सिग्नल।"],
     ["दरबार-ए-अंबर: चोरी हुई मोहर", "आज़ादी के आख़िरी साल का शाही दरबार, गुम मोहर, और पाँच लोग जिनकी वफ़ादारी की क़ीमत अलग है।"],
     ["फुसफुसाता पीपल", "एक गाँव जहाँ चौराहे का पीपल अंधेरे के बाद जो सुनता है, दोहरा देता है।"],
     ["खोया मंदिर अभियान", "डूबती घाटी, साल में छह हफ़्ते दिखने वाला मंदिर, और एक नक्शा जिसके लिए तीन लोगों ने पैसे दिए।"],
@@ -73,7 +73,7 @@ export const STORY_COPY = {
     ["आख़िरी रेड: कबड्डी फ़ाइनल", "ज़िला फ़ाइनल, मोच वाला कैप्टन, और विरोधी टीम जिसे पूरा प्लेबुक याद है।"]
   ],
   es: [
-    ["Tren de medianoche: Coupé de 2.ª clase", "Un tren nocturno retrasado por la lluvia, un sobre sellado y cinco pasajeros que dicen haber dormido."],
+    ["Tren de medianoche: Compartimento de 2.ª clase", "Un tren nocturno retrasado por la lluvia, un sobre sellado y cinco pasajeros que dicen haber dormido."],
     ["Taxi nocturno: Atajo por la autopista", "El GPS muere fuera de la ciudad, el conductor toma un atajo y nadie coincide en el destino."],
     ["Fuera de horario: Piso 14", "El ascensor se bloquea a las 23:00 y solo la recepcionista nocturna tiene la tarjeta."],
     ["Boda por todo lo alto: Fiesta en la terraza", "El baraat abajo, la fiesta arriba y la ex no invitada llega con una fotografía."],
@@ -86,7 +86,7 @@ export const STORY_COPY = {
     ["Librería antigua: Notas secretas", "Una librería de segunda mano, una nota manuscrita al margen y una respuesta en el mismo libro."],
     ["Crucero de Goa: Cubierta de medianoche", "Tres días en el mar, un manifiesto que no coincide y una cubierta que se vacía a medianoche."],
     ["Emberfall: La corte de ceniza", "Un reino sin heredero, un regente con corona ajena y una corte donde cada favor tiene precio."],
-    ["Estación Vega: Órbita en decadencia", "Una estación minera perdiendo altura, cinco tripulantes y una señal desde el casco."],
+    ["Estación Vega: Órbita en descenso", "Una estación minera perdiendo altura, cinco tripulantes y una señal desde el casco."],
     ["Darbar de Ámbar: El sello robado", "Una corte real en su último año libre, un sello perdido y cinco lealtades con precios distintos."],
     ["Peepal que susurra", "Un pueblo donde el peepal del cruce repite lo que oye después de oscurecer."],
     ["Expedición al templo perdido", "Un valle inundado, un templo visible seis semanas al año y un mapa que tres pagaron."],
@@ -95,7 +95,7 @@ export const STORY_COPY = {
     ["La última incursión: Final de kabaddi", "Una final de distrito, un capitán con el tobillo malo y un rival que conoce el libro de jugadas."]
   ],
   'pt-BR': [
-    ["Trem da meia-noite: Cabine de 2ª classe", "Um trem noturno atrasado pela chuva, um envelope lacrado e cinco passageiros que dizem ter dormido."],
+    ["Trem da meia-noite: Compartimento de 2ª classe", "Um trem noturno atrasado pela chuva, um envelope lacrado e cinco passageiros que dizem ter dormido."],
     ["Táxi da madrugada: Atalho na rodovia", "O GPS morre fora da cidade, o motorista pega um atalho e ninguém concorda com o destino."],
     ["Fora do horário: 14º andar", "O elevador trava às 23h e só a recepcionista da noite tem o cartão."],
     ["Casamento grandioso: Festa no terraço", "O baraat lá embaixo, a festa no terraço e a ex não convidada chega com uma foto."],
@@ -117,7 +117,7 @@ export const STORY_COPY = {
     ["A última investida: Final de kabaddi", "Uma final distrital, um capitão com o tornozelo ruim e um rival que conhece o livro de jogadas."]
   ],
   fr: [
-    ["Train de minuit : Coupé 2e classe", "Un train de nuit retardé par la pluie, une enveloppe scellée et cinq passagers qui disent avoir dormi."],
+    ["Train de minuit : Compartiment 2e classe", "Un train de nuit retardé par la pluie, une enveloppe scellée et cinq passagers qui disent avoir dormi."],
     ["Taxi de nuit : Raccourci par l’autoroute", "Le GPS meurt hors de la ville, le chauffeur prend un raccourci et personne n’est d’accord sur la destination."],
     ["Après les heures : 14e étage", "L’ascenseur se bloque à 23 h et seule la réceptionniste de nuit a la carte."],
     ["Grand mariage : Fête sur la terrasse", "Le baraat en bas, la fête en haut et l’ex non invitée arrive avec une photo."],
@@ -249,7 +249,7 @@ export const STORY_COPY = {
     ["마지막 습격: 카바디 결승", "지역 결승, 발목이 좋지 않은 주장, 전술서를 아는 상대 팀."]
   ],
   bn: [
-    ["মধ্যরাতের ট্রেন: সেকেন্ড এসি কুপে", "বৃষ্টিতে দেরি হওয়া রাতের ট্রেন, একটি সিলমোহর করা খাম আর পাঁচ যাত্রী যারা বলে তারা ঘুমিয়ে ছিল।"],
+    ["মধ্যরাতের ট্রেন: সেকেন্ড এসি কামরা", "বৃষ্টিতে দেরি হওয়া রাতের ট্রেন, একটি সিলমোহর করা খাম আর পাঁচ যাত্রী যারা বলে তারা ঘুমিয়ে ছিল।"],
     ["রাতের ট্যাক্সি: হাইওয়ে শর্টকাট", "শহরের বাইরে জিপিএস বন্ধ, চালক শর্টকাট নিলেন, আর গন্তব্য নিয়ে কারও মিল নেই।"],
     ["অফিস শেষে: চৌদ্দ তলা", "রাত ১১টায় লিফট বন্ধ, আর কেবল নাইট রিসেপশনিস্টের কাছে কার্ড আছে।"],
     ["বড় বিয়ে: ছাদের পার্টি", "নিচে বরযাত্রী, উপরে পার্টি, আর না-ডাকা প্রাক্তনী একটি ছবি নিয়ে হাজির।"],
@@ -293,7 +293,7 @@ export const STORY_COPY = {
     ["கடைசி தாக்குதல்: கபடி இறுதி", "மாவட்ட இறுதி, காயமடைந்த கணுக்கால் கொண்ட கேப்டன், விளையாட்டு திட்டத்தை அறிந்த எதிரணி."]
   ],
   ur: [
-    ["آدھی رات کی ٹرین: سیکنڈ اے سی کوپ", "بارش سے لیٹ رات کی ٹرین، ایک سیل بند لفافہ، اور پانچ مسافر جو کہتے ہیں کہ سو رہے تھے۔"],
+    ["آدھی رات کی ٹرین: سیکنڈ اے سی ڈبہ", "بارش سے لیٹ رات کی ٹرین، ایک سیل بند لفافہ، اور پانچ مسافر جو کہتے ہیں کہ سو رہے تھے۔"],
     ["رات کی ٹیکسی: ہائی وے شارٹ کٹ", "شہر سے باہر جی پی ایس بند، ڈرائیور نے شارٹ کٹ لیا، اور کسی کو منزل یاد نہیں۔"],
     ["دفتری اوقات کے بعد: چودھویں منزل", "رات گیارہ بجے لفٹ بند، اور چابی صرف نائٹ ریسپشنسٹ کے پاس ہے۔"],
     ["بڑی شادی: چھت پر آفٹر پارٹی", "نیچے بارات، اوپر پارٹی، اور بلا بلاؤ سابقہ محبوبہ ایک تصویر لے کر آ پہنچی۔"],
@@ -343,7 +343,7 @@ export const STORY_OPENINGS = {
     'last-raid': 'Fifteen minutes left, one point behind, and the coach\u2019s half-time talk did not work...'
   },
   hi: {
-    'midnight-train': 'रात के 11:45 बज रहे हैं। बाहर तेज़ बारिश है और कूपे की लाइट अचानक फ़्लिकर करती है। सीट 4 के नीचे एक सीलबंद लिफ़ाफ़ा मिला है...',
+    'midnight-train': 'रात के 11:45 बज रहे हैं। बाहर तेज़ बारिश है और डिब्बे की लाइट अचानक फ़्लिकर करती है। सीट 4 के नीचे एक सीलबंद लिफ़ाफ़ा मिला है...',
     'late-night-cab': 'GPS सिग्नल ग़ायब हो गया है। ड्राइवर ने शॉर्टकट लिया है और कार में पुराना रोमांटिक गाना बज रहा है...',
     'office-overtime': 'लिफ़्ट लॉक हो चुकी है। 14वीं मंज़िल पर सिर्फ़ कॉफ़ी मशीन, एक गुमशुदा प्रेज़ेंटेशन फ़ाइल और होटल का नाइट रिसेप्शनिस्ट बचा है...',
     'wedding-guest': 'नीचे DJ चल रहा है, पर टेरेस पर अचानक अनइनवाइटेड एक्स एंट्री मारता है और हाथ में एक पुरानी फ़ोटो है...',
