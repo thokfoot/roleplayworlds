@@ -160,7 +160,7 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
   };
 
   return (
-    <div className="rw-book">
+    <div className="rw-book rw-index-book">
       <div className="rw-book-bar">
         <span className="rw-book-counter">{current + 1} / {pages.length}</span>
         <div className="flex items-center gap-1">
@@ -229,6 +229,7 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
                     );
                   })}
                 </ul>
+                <span className="rw-index-folio">{current + 1}</span>
               </div>
             </div>
           </div>

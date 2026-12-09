@@ -796,15 +796,68 @@
   }
 
   /* ---------- Index: book pages of the same size as a story page ---------- */
+  /* A bound cover in deep plum with a warm gilt rim, cream paper inside. */
+  .rw-index-book {
+    background:
+      radial-gradient(120% 90% at 50% -10%, rgba(255, 208, 158, 0.16), transparent 62%),
+      linear-gradient(180deg, #251730 0%, #120c19 58%, #1b1022 100%);
+    border-color: rgba(226, 181, 118, 0.24);
+    box-shadow:
+      0 30px 70px -40px rgba(0, 0, 0, 0.95),
+      inset 0 1px 0 rgba(255, 232, 190, 0.14),
+      inset 0 0 0 1px rgba(0, 0, 0, 0.45),
+      inset 0 -18px 30px -26px rgba(226, 181, 118, 0.35);
+  }
+
+  .rw-index-book .rw-book-counter {
+    color: rgba(246, 226, 190, 0.7);
+  }
+
+  /* The thread that holds the sheet to the spine. */
+  .rw-index-book .rw-book-spread {
+    box-shadow:
+      0 18px 30px -24px rgba(0, 0, 0, 0.95),
+      inset 0 0 0 1px rgba(60, 42, 22, 0.35);
+  }
+
   .rw-book-spread-single {
     grid-template-columns: 1fr;
   }
 
+  /* The index page is paper: warm cream sheet, dark ink, dark spine line. */
   .rw-index-single {
     display: flex;
     height: 100%;
     flex-direction: column;
     padding: 11px 13px 9px;
+    background:
+      radial-gradient(130% 100% at 50% -10%, rgba(255, 255, 255, 0.5), transparent 58%),
+      linear-gradient(165deg, #f6efe1 0%, #ecdfcd 62%, #e2d3ba 100%);
+    box-shadow:
+      inset 16px 0 26px -20px rgba(86, 61, 33, 0.6),
+      inset -10px 0 22px -20px rgba(86, 61, 33, 0.45),
+      inset 0 0 0 1px rgba(120, 91, 54, 0.22),
+      /* Two thin lines under the sheet read as the pages beneath it. */
+      inset 0 -6px 0 -5px rgba(186, 161, 124, 0.8),
+      inset 0 -10px 0 -9px rgba(186, 161, 124, 0.45);
+  }
+
+  /* A printed page carries its number in the corner. */
+  .rw-index-folio {
+    position: absolute;
+    right: 0;
+    bottom: -2px;
+    z-index: 4;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    font-variant-numeric: tabular-nums;
+    color: rgba(92, 67, 40, 0.5);
+  }
+
+  .rw-index-single .rw-book-page-frame {
+    border-color: rgba(124, 92, 52, 0.3);
+    box-shadow: none;
   }
 
   .rw-index-single .rw-index-page {
@@ -844,7 +897,7 @@
     font-weight: 700;
     letter-spacing: 0.22em;
     text-transform: uppercase;
-    color: rgba(244, 236, 255, 0.45);
+    color: rgba(92, 67, 40, 0.62);
   }
 
   .rw-index-list {
@@ -872,12 +925,12 @@
     transition: background 0.16s ease, box-shadow 0.16s ease;
   }
 
-  .rw-index-row:hover { background: rgba(255, 255, 255, 0.05); }
+  .rw-index-row:hover { background: rgba(96, 70, 40, 0.09); }
 
   /* The picked story is marked before its pages turn. */
   .rw-index-row-chosen {
-    background: rgba(217, 70, 239, 0.18);
-    box-shadow: inset 0 0 0 1px rgba(240, 171, 252, 0.6), 0 8px 18px -12px rgba(217, 70, 239, 0.95);
+    background: rgba(196, 141, 43, 0.22);
+    box-shadow: inset 0 0 0 1px rgba(150, 105, 30, 0.55), 0 8px 16px -14px rgba(60, 40, 15, 0.9);
   }
 
   .rw-index-row-no {
@@ -886,7 +939,7 @@
     font-size: 9px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    color: rgba(244, 236, 255, 0.4);
+    color: rgba(92, 67, 40, 0.7);
   }
 
   .rw-index-live {
@@ -894,8 +947,8 @@
     height: 5px;
     flex: none;
     border-radius: 999px;
-    background: #34d399;
-    box-shadow: 0 0 10px 2px rgba(52, 211, 153, 0.55);
+    background: #15803d;
+    box-shadow: 0 0 7px 1px rgba(21, 128, 61, 0.45);
   }
 
   /* A title is never cut: the row grows to fit the whole heading. */
@@ -905,25 +958,25 @@
     font-size: 12px;
     line-height: 1.3;
     font-weight: 500;
-    color: #f6f0ff;
+    color: #33261a;
     overflow-wrap: anywhere;
   }
 
   .rw-index-row-chosen .rw-index-row-title {
-    font-weight: 600;
-    color: #ffffff;
+    font-weight: 700;
+    color: #241a10;
   }
 
   /* The page is narrow on a phone, so the arrow shows only on wider screens. */
   .rw-index-row-go {
     display: none;
-    width: 12px;
-    height: 12px;
+    width: 14px;
+    height: 14px;
     flex: none;
-    color: rgba(244, 236, 255, 0.35);
+    color: rgba(92, 67, 40, 0.5);
   }
 
-  .rw-index-row-chosen .rw-index-row-go { color: #f5d0fe; }
+  .rw-index-row-chosen .rw-index-row-go { color: rgba(120, 78, 18, 0.9); }
 
   @media (min-width: 640px) {
     .rw-index-single { padding: 16px 20px 12px; }
@@ -933,6 +986,7 @@
     .rw-index-row { gap: 9px; padding: 6px 8px; }
     .rw-index-row-title { font-size: 15px; }
     .rw-index-row-no { width: 20px; font-size: 10px; }
+    .rw-index-folio { font-size: 9px; bottom: 0; }
     .rw-index-live { width: 6px; height: 6px; }
     .rw-index-row-go { display: block; }
   }
