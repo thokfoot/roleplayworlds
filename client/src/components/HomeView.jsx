@@ -338,7 +338,7 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose }
     <div className="rw-book" ref={bookRef}>
       <div className="rw-book-bar">
         <button type="button" onClick={onClose} className="rw-book-index">
-          ← {bookText(appLanguage, 'index')}
+          ← {bookText(appLanguage, 'back')}
         </button>
         <span className="rw-book-counter">{page + 1} / {total}</span>
         <div className="flex items-center gap-1">
