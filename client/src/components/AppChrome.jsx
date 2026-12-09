@@ -99,7 +99,7 @@ function LanguageMenu({ compact = false }) {
         <div
           role="listbox"
           aria-label={t('nav.language')}
-          className="rw-glass absolute right-0 top-full z-50 mt-2 max-h-[60vh] w-60 overflow-y-auto rounded-2xl p-1.5 text-xs shadow-2xl"
+          className="absolute right-0 top-full z-50 mt-2 max-h-[60vh] w-60 overflow-y-auto rounded-2xl border border-white/15 bg-[#0f0b18]/95 p-1.5 text-xs shadow-2xl backdrop-blur-md"
         >
           {registry.map((entry) => {
             const complete = Boolean(messages[entry.code]?._meta?.complete);
