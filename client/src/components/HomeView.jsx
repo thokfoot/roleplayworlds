@@ -76,6 +76,9 @@ function CategoryChips({ categories, active, onSelect, expanded, onToggle, allLa
 // many versions of it exist.
 const COVERS_PER_LEAF = 2;
 const STORY_FLIP_MS = 650;
+// The opening riffle never runs more than this many page turns, however deep
+// the chosen story sits in the index.
+const STORY_RIFFLE_MAX = 5;
 const STORY_TURN_MS = 2200;
 const STORY_SETTLE_MS = 60;
 const INDEX_FLIP_MS = 650;
@@ -271,7 +274,10 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
   }, [covers, theme]);
 
   const total = leaves.length;
-  const [page, setPage] = useState(() => (skipIntro ? Math.max(0, total - 1) : 0));
+  // The riffle starts a few spreads before the chosen story, so a story far
+  // down the index opens after at most STORY_RIFFLE_MAX flips.
+  const riffleFrom = Math.max(0, total - 1 - STORY_RIFFLE_MAX);
+  const [page, setPage] = useState(() => (skipIntro ? Math.max(0, total - 1) : riffleFrom));
   const [turn, setTurn] = useState(null);
   // The chosen page opens out of its half of the spread to the whole book, and
   // a swipe folds it back into the two-page spread.
@@ -322,12 +328,14 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
     });
   }, [page, leaves]);
 
-  // Opening the book riffles through every spread up to the chosen story.
+  // Opening the book riffles through the last few spreads up to the chosen
+  // story. The number of flips stays the same for any story in the index.
   useEffect(() => {
     if (skipIntro || total <= 1) {
       riffleRef.current = false;
       return undefined;
     }
+    const from = Math.max(0, total - 1 - STORY_RIFFLE_MAX);
     const reduced = typeof window !== 'undefined'
       && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (reduced) {
@@ -336,10 +344,11 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
       return undefined;
     }
     let stopped = false;
-    const step = (from) => {
+    setPage(from);
+    const step = (current) => {
       if (stopped) return;
-      const to = from + 1;
-      setTurn({ dir: 'next', from, to, ms: STORY_FLIP_MS });
+      const to = current + 1;
+      setTurn({ dir: 'next', from: current, to, ms: STORY_FLIP_MS });
       later(() => {
         if (stopped) return;
         setPage(to);
@@ -351,7 +360,7 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
         later(() => step(to), STORY_SETTLE_MS);
       }, STORY_FLIP_MS);
     };
-    later(() => step(0), STORY_FLIP_MS);
+    later(() => step(from), STORY_FLIP_MS);
     return () => {
       stopped = true;
       timers.current.forEach((timer) => clearTimeout(timer));
