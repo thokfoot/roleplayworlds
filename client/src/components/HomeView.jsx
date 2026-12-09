@@ -92,6 +92,9 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
   const copy = storyCopy(theme.slug, appLanguage);
   const title = copy?.title || theme.title;
   const bookRef = useRef(null);
+  const backRef = useRef(null);
+  // The way back pulses only while it is on screen.
+  const [backVisible, setBackVisible] = useState(false);
 
   const leaves = useMemo(() => {
     const stack = covers.length ? covers : [theme];
@@ -127,6 +130,19 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
   };
 
 
+
+  useEffect(() => {
+    const node = backRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setBackVisible(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      setBackVisible(Boolean(entries[0]?.isIntersecting));
+    }, { threshold: 0.5 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => () => {
     timers.current.forEach((timer) => clearTimeout(timer));
@@ -338,7 +354,12 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
   return (
     <div className={`rw-book${closing ? ' rw-book-closing' : ''}`} ref={bookRef}>
       <div className="rw-book-bar">
-        <button type="button" onClick={onClose} className="rw-book-index">
+        <button
+          type="button"
+          onClick={onClose}
+          ref={backRef}
+          className={`rw-book-index${backVisible ? ' rw-book-index-attn' : ''}`}
+        >
           ← {bookText(appLanguage, 'back')}
         </button>
         <span className="rw-book-counter">{page + 1} / {total}</span>

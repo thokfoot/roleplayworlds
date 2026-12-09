@@ -337,6 +337,26 @@
     transition: background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
   }
 
+  /* A slow pulse tells the reader this button is the way out of the book. */
+  .rw-book-index-attn {
+    animation: rw-book-attn 1900ms ease-in-out infinite;
+  }
+
+  @keyframes rw-book-attn {
+    0%, 100% {
+      transform: scale(1);
+      box-shadow: 0 6px 18px -6px rgba(192, 38, 211, 0.85), 0 0 0 3px rgba(232, 121, 249, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+    50% {
+      transform: scale(1.07);
+      box-shadow: 0 10px 26px -4px rgba(217, 70, 239, 0.95), 0 0 0 7px rgba(232, 121, 249, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rw-book-index-attn { animation: none; }
+  }
+
   .rw-book-index:hover {
     background: linear-gradient(135deg, #f052d0 0%, #d02ee5 55%, #a855f7 100%);
     box-shadow: 0 8px 22px -6px rgba(217, 70, 239, 0.95), 0 0 0 4px rgba(232, 121, 249, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.32);
