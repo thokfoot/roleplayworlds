@@ -1347,7 +1347,7 @@ export default function App() {
               </form>
             ) : null}
           </div>
-        ) : nav === 'safety' && currentUser ? (
+        ) : nav === 'safety' ? (
           <div className="mx-auto max-w-4xl">
             <PageHeader
               eyebrow={t('safety.eyebrow')}
@@ -1361,7 +1361,13 @@ export default function App() {
                 <h2 className="flex items-center gap-2 text-sm font-bold text-ivory">
                   <Flag className="h-4 w-4 text-rose-400" aria-hidden="true" /> {t('safety.myReportsTitle')}
                 </h2>
-                {myReports.length === 0 ? (
+                {!currentUser ? (
+                  <div className="rw-card-inset space-y-3 p-6 text-center">
+                    <button type="button" onClick={() => setAuthOpen(true)} className="rw-btn rw-btn-quiet min-h-10 px-4 text-xs">
+                      {t('nav.loginJoin')}
+                    </button>
+                  </div>
+                ) : myReports.length === 0 ? (
                   <p className="rw-card-inset p-6 text-center text-xs text-slate-300">{t('safety.noReports')}</p>
                 ) : (
                   <div className="space-y-2">
@@ -1383,13 +1389,15 @@ export default function App() {
                   <h2 className="text-sm font-bold text-ivory">{t('safety.guidelinesAppealsTitle')}</h2>
                   <p className="text-xs leading-relaxed text-slate-300">{t('safety.guidelinesAppealsBody')}</p>
                 </section>
-                <button
-                  onClick={() => setNav('notifications')}
-                  className="rw-card rw-card-lift flex w-full items-center justify-between gap-3 p-5 text-left"
-                >
-                  <span className="text-sm font-semibold text-ivory">{t('menu.notifications')}</span>
-                  <ArrowRight className="h-4 w-4 text-fuchsia-300" aria-hidden="true" />
-                </button>
+                {currentUser ? (
+                  <button
+                    onClick={() => setNav('notifications')}
+                    className="rw-card rw-card-lift flex w-full items-center justify-between gap-3 p-5 text-left"
+                  >
+                    <span className="text-sm font-semibold text-ivory">{t('menu.notifications')}</span>
+                    <ArrowRight className="h-4 w-4 text-fuchsia-300" aria-hidden="true" />
+                  </button>
+                ) : null}
               </div>
             </div>
           </div>
@@ -1498,9 +1506,9 @@ export default function App() {
                 </div>
 
                 <div>
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <h2 className="text-[13px] font-bold uppercase tracking-[0.14em] text-slate-300">{t('theme.rolesTitle')}</h2>
-                    <span className="text-[12px] text-slate-400">{t('theme.oneRoleOneChar')}</span>
+                  <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                    <h2 className="text-[12px] font-bold uppercase tracking-[0.1em] text-slate-300">{t('theme.rolesTitle')}</h2>
+                    <span className="whitespace-nowrap text-[11px] text-slate-400">{t('theme.oneRoleOneChar')}</span>
                   </div>
                   <div className="flex flex-wrap justify-center gap-2.5">
                     {(selectedThemeRoute.roles || []).map((r, i) => (
@@ -1514,8 +1522,8 @@ export default function App() {
 
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-slate-300">
                   <span>{t('theme.durationNote')}</span>
-                  <span className="text-slate-500">·</span>
-                  <span className="inline-flex items-center gap-1 font-semibold text-ember">
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold text-ember">
+                    <span className="text-slate-500" aria-hidden="true">·</span>
                     <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                     {t('hero.freePreview')}
                   </span>

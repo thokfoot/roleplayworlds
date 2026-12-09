@@ -906,17 +906,17 @@ export function HomeView({
           </button>
         </div>
 
-        <div className="relative overflow-hidden rounded-[1.4rem] border border-white/[0.1] shadow-[0_30px_80px_-52px_rgba(0,0,0,0.95)]">
+        <div className="relative aspect-[16/11] overflow-hidden rounded-[1.4rem] border border-white/[0.1] shadow-[0_30px_80px_-52px_rgba(0,0,0,0.95)]">
           {/* Phones get the same art zoomed from the bottom, so the empty ceiling
               of the frame never sits above the headline as a blank band. */}
           <HeroArt slides={heroSlides} index={heroIndex} imgClassName="origin-bottom scale-[1.22]" />
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(192,38,211,0.35),_transparent_55%)]" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#08060d] via-[#08060d]/78 to-[#08060d]/8" />
 
-          <div className="relative mx-auto w-full max-w-md px-5 pb-2.5 pt-4">
+          <div className="absolute inset-x-0 bottom-0 mx-auto w-full max-w-md px-5 pb-4">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-300/45 bg-rose-600/25 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-rose-50 backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full bg-rose-300" aria-hidden="true" />
-              {t('landing.liveTag')}
+              {t('hero.badge')}
             </span>
 
             <h1 className="rw-display mt-3 text-balance text-[2.6rem] font-semibold leading-[0.92] tracking-[-0.02em] text-ivory">
@@ -935,7 +935,7 @@ export function HomeView({
           <div className="relative z-10 flex flex-col justify-center p-10 xl:p-14">
             <span className="inline-flex w-fit items-center gap-2 rounded-full border border-rose-300/40 bg-rose-600/20 px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-rose-50 backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full bg-rose-300" aria-hidden="true" />
-              {t('landing.liveTag')}
+              {t('hero.badge')}
             </span>
 
             <h1 className="rw-display mt-6 text-balance text-[clamp(3rem,4.4vw,4.3rem)] text-ivory">
@@ -1007,12 +1007,8 @@ export function HomeView({
       ) : null}
 
       {/* ── 01 Worlds ────────────────────────────────────────── */}
-      <section id="story-worlds" className="scroll-mt-24 border-b border-line/60 pb-5 pt-3 lg:py-14">
+      <section id="story-worlds" className="scroll-mt-24 border-b border-line/60 pb-5 pt-5 lg:py-14">
         <div className="space-y-5">
-
-          <p className="text-sm font-semibold tracking-wide text-slate-200 sm:text-base">
-            {t('worlds.storyTagline')}
-          </p>
 
           <ChipRow>
             <CategoryChips
@@ -1070,7 +1066,7 @@ export function HomeView({
       <section id="how" className="scroll-mt-24 border-b border-line/60 pb-5 pt-5 lg:py-14">
         <div className="space-y-5">
           <SectionHeading
-            index="01"
+            index="02"
             eyebrow={t('section.how')}
             title={t('landing.howSubtitle')}
           />
@@ -1124,7 +1120,7 @@ export function HomeView({
           <div>
             <p className="rw-label">{t('footer.product')}</p>
             <ul className="mt-2 space-y-1 text-[14px] text-slate-300">
-              <li><button type="button" onClick={onExploreAll} className="inline-flex min-h-9 items-center text-left transition hover:text-white">{t('worlds.title')}</button></li>
+              <li><button type="button" onClick={onExploreAll} className="inline-flex min-h-9 items-center text-left transition hover:text-white">{t('nav.storyWorlds')}</button></li>
               <li><button type="button" onClick={goLive} className="inline-flex min-h-9 items-center text-left transition hover:text-white">{t('nav.liveRooms')}</button></li>
               <li><a href="#how" className="inline-flex min-h-9 items-center transition hover:text-white">{t('nav.howItWorks')}</a></li>
             </ul>

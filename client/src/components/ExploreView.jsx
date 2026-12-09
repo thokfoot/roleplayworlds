@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Clock, Languages, Plus, Search, SlidersHorizontal, Sparkles, Users } from 'lucide-react';
+import { ArrowRight, Clock, Languages, Search, SlidersHorizontal, Sparkles, Users } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
+import { storyCopy } from '../i18n/storyCopy.js';
+import { getWorldArtUrl } from '../lib/art';
 import { genreLabel } from '../lib/genres.js';
 import {
   ALL_LANGUAGES, availableLanguages, filterWorlds, languageLabel
 } from '../lib/discoveryFilters';
 import { ChipRow, EmptyState, PageHeader } from './ui';
 
-export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', onOpenWorld, onOpenRoom, onOpenStudio }) {
+export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', onOpenWorld, onOpenRoom }) {
   const { t, appLanguage } = useI18n();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
@@ -151,13 +153,12 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
         eyebrow={t('explore.eyebrow')}
         title={t('explore.title')}
         subtitle={t('explore.subtitle')}
-        action={(
-          <button type="button" onClick={onOpenStudio} className="rw-btn rw-btn-primary min-h-11 px-5 text-xs">
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            {t('home.createRoom')}
-          </button>
-        )}
       />
+
+      <div className="mb-4 flex items-center justify-between gap-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400 lg:hidden">
+        <span>{t('explore.worldsCount', { count: filtered.length })}</span>
+        {publicStatus === 'loading' ? <span>{t('common.loading')}</span> : null}
+      </div>
 
       {/* Phone controls */}
       <div className="mb-5 space-y-3 lg:hidden">
@@ -235,11 +236,6 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
         </aside>
 
         <div>
-          <div className="mb-4 flex items-center justify-between gap-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400 lg:hidden">
-            <span>{t('explore.worldsCount', { count: filtered.length })}</span>
-            {publicStatus === 'loading' ? <span>{t('common.loading')}</span> : null}
-          </div>
-
           {filtered.length === 0 ? (
             <EmptyState
               title={t('explore.noMatch')}
@@ -258,6 +254,7 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
             <div className="grid gap-4 sm:grid-cols-2">
               {filtered.map((theme) => {
                 const live = liveBySlug.get(theme.slug);
+                const copy = storyCopy(theme.slug, appLanguage);
                 return (
                   <button
                     key={theme.id}
@@ -268,7 +265,7 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
                     <span className="rw-sheen relative block aspect-[16/10] w-full overflow-hidden" style={{ background: theme.backdrop_gradient }}>
                       {theme.slug ? (
                         <img
-                          src={theme.thumbnail_url || '/worlds/fallback.svg'}
+                          src={theme.thumbnail_url || getWorldArtUrl(theme.slug)}
                           alt=""
                           loading="lazy"
                           onError={(e) => { e.currentTarget.style.display = 'none'; }}
@@ -289,9 +286,9 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
                     </span>
 
                     <span className="flex flex-1 flex-col gap-2 p-4">
-                      <span className="rw-display block text-[1.3rem] leading-tight text-ivory line-clamp-2">{theme.title}</span>
-                      {theme.description ? (
-                        <span className="block text-[13px] leading-relaxed text-slate-300 line-clamp-2">{theme.description}</span>
+                      <span className="rw-display block text-[1.3rem] leading-tight text-ivory line-clamp-2">{copy?.title || theme.title}</span>
+                      {copy?.tagline || theme.description ? (
+                        <span className="block text-[13px] leading-relaxed text-slate-300 line-clamp-2">{copy?.tagline || theme.description}</span>
                       ) : null}
 
                       <span className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-2">
@@ -311,10 +308,7 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
                             </span>
                           ) : null}
                         </span>
-                        <span className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-white/20 bg-white/[0.07] px-3 py-1.5 text-[11px] font-semibold text-ivory transition group-hover:border-fuchsia-400/50 group-hover:bg-fuchsia-500/25">
-                          {t('worlds.exploreStory')}
-                          <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                        </span>
+                        <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-fuchsia-300 transition group-hover:translate-x-0.5" aria-hidden="true" />
                       </span>
                     </span>
                   </button>

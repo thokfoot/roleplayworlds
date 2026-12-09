@@ -784,6 +784,11 @@
     color: rgba(244, 236, 255, 0.42);
   }
 
+  /* A mouse has the arrow buttons, so the swipe line is for touch screens only. */
+  @media (min-width: 1024px) {
+    .rw-book-hint { display: none; }
+  }
+
   /* ---------- Index: book pages of the same size as a story page ---------- */
   /* A bound cover in deep plum with a warm gilt rim, cream paper inside. */
   .rw-index-book {
@@ -970,8 +975,9 @@
   @media (min-width: 640px) {
     .rw-index-single { padding: 16px 20px 12px; }
     .rw-index-heading { margin-bottom: 12px; font-size: 10px; }
-    /* A wide page holds the whole index, so the rows share its height. */
-    .rw-index-list { grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; align-content: stretch; gap: 2px 24px; }
+    /* A wide page holds the whole index; the rows sit as one block in the
+       middle of the paper instead of stretching apart. */
+    .rw-index-list { grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, auto); align-content: center; gap: 2px 24px; }
     .rw-index-row { gap: 9px; padding: 6px 8px; }
     .rw-index-row-title { font-size: 15px; }
     .rw-index-row-no { width: 20px; font-size: 10px; }

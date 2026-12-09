@@ -3,10 +3,11 @@ import { ArrowLeft, ArrowRight, Clock, Languages, Search, Sparkles, Users } from
 import { genreLabel, GENRES } from '../lib/genres.js';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { ALL_LANGUAGES, availableLanguages, languageLabel } from '../lib/discoveryFilters';
+import { getWorldArtUrl } from '../lib/art';
 import { EmptyState } from './ui';
 
 function themeArt(theme) {
-  return theme?.thumbnail_url || '/worlds/fallback.svg';
+  return theme?.thumbnail_url || getWorldArtUrl(theme?.slug);
 }
 
 function ThemeCard({ theme, live, onOpen, lang }) {
@@ -239,7 +240,7 @@ export function GenresView({ themes = [], rooms = [], onOpenWorld, onOpenStudio,
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {GENRES.map((genre) => {
+        {GENRES.filter((genre) => (grouped.get(genre.slug) || []).length > 0).map((genre) => {
           const genreThemes = grouped.get(genre.slug) || [];
           const hero = genreThemes.find((theme) => theme.thumbnail_url) || genreThemes[0];
           const liveCount = genreThemes.filter((theme) => liveBySlug.has(theme.slug)).length;

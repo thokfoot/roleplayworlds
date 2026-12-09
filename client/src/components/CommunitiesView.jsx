@@ -207,7 +207,6 @@ export function CommunitiesView({
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
-        eyebrow={t('communitiesPage.eyebrow')}
         title={t('communitiesPage.title')}
         subtitle={t('communitiesPage.subtitle')}
         action={(
@@ -266,7 +265,7 @@ export function CommunitiesView({
               onChange={(e) => setAgeGroup(e.target.value)}
               className="max-w-[9rem] bg-transparent text-[11px] font-semibold text-slate-300 outline-none"
             >
-              <option value="all">{t('communitiesPage.allAges')}</option>
+              <option value="all">{t('common.all')}</option>
               {AGE_BAND_OPTIONS.map((band) => (
                 <option key={band.key} value={band.key}>{t(band.labelKey)}</option>
               ))}
@@ -316,9 +315,6 @@ export function CommunitiesView({
             <h3 className="rw-display text-[1.5rem] text-ivory">{t('communitiesPage.emptyTitle')}</h3>
             <p className="mx-auto mt-1.5 max-w-sm text-[13px] leading-relaxed text-slate-300">{t('communitiesPage.emptyBody')}</p>
           </div>
-          <button type="button" onClick={openWizard} className="rw-btn rw-btn-primary min-h-11 px-5 text-xs">
-            {t('communitiesPage.createCta')}
-          </button>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

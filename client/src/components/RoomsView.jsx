@@ -31,7 +31,6 @@ export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOp
   return (
     <div className="mx-auto w-full max-w-6xl">
       <PageHeader
-        eyebrow={t('nav.liveRooms')}
         title={t('nav.exploreRooms')}
         subtitle={t('roomsPage.subtitle')}
         action={(
@@ -77,14 +76,9 @@ export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOp
           title={rooms.length === 0 ? t('rooms.emptyTitle') : t('rooms.emptyFilteredTitle')}
           description={rooms.length === 0 ? t('rooms.emptyBody') : t('rooms.emptyFilteredBody')}
           action={(
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-              <button type="button" onClick={onExploreThemes} className="rw-btn rw-btn-primary min-h-11 w-full px-5 text-xs sm:w-auto">
-                {t('roomsPage.exploreThemes')}
-              </button>
-              <button type="button" onClick={onOpenStudio} className="rw-btn rw-btn-quiet min-h-11 w-full px-5 text-xs sm:w-auto">
-                {t('roomsPage.hostRoom')}
-              </button>
-            </div>
+            <button type="button" onClick={onExploreThemes} className="rw-btn rw-btn-primary min-h-11 px-5 text-xs">
+              {t('roomsPage.exploreThemes')}
+            </button>
           )}
         />
       ) : (

@@ -300,7 +300,7 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
     { id: 'lobby', label: t('nav.home'), action: () => onNavigate('lobby') },
     { id: 'genres', label: t('nav.genres'), action: () => onNavigate('genres') },
     { id: 'rooms', label: t('nav.exploreRooms'), action: () => onNavigate('rooms') },
-    { id: 'live', label: t('nav.liveRooms'), action: () => onGoLive() },
+    { id: 'live', label: t('explore.liveTag'), action: () => onGoLive() },
     { id: 'explore', label: t('nav.storyWorlds'), action: () => onNavigate('explore') },
     { id: 'flow', label: t('nav.howItWorks'), action: () => onNavigate('flow') }
   ];
