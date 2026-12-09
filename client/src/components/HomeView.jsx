@@ -793,6 +793,28 @@ export function HomeView({
     ? null
     : rooms.find((room) => room.theme?.slug === filteredThemes[storyPageIndex]?.slug) || null;
 
+  // Every story that is on air right now, one entry per story, so the live
+  // strip shows all of them at the same time.
+  const liveStories = useMemo(() => {
+    const seen = new Set();
+    const out = [];
+    for (const room of rooms) {
+      const slug = room.theme?.slug;
+      if (!slug || seen.has(slug)) continue;
+      seen.add(slug);
+      const idx = filteredThemes.findIndex((item) => item.slug === slug);
+      out.push({
+        id: room.id,
+        roomId: room.id,
+        slug,
+        index: idx,
+        title: storyCopy(slug, appLanguage)?.title || filteredThemes[idx]?.title || room.theme?.title || room.title,
+        master: room.master?.display_name || room.master?.name || ''
+      });
+    }
+    return out;
+  }, [rooms, filteredThemes, appLanguage]);
+
   const howPaths = useMemo(
     () => HOW_PATHS.map((path) => ({
       id: path.id,
@@ -818,6 +840,13 @@ export function HomeView({
     if (indexFlip !== null) return;
     setIndexSelected(idx);
     window.setTimeout(() => openStory(idx), 240);
+  };
+
+  // A live card opens the same story book; a story outside the current index
+  // list goes straight to its live room.
+  const openLive = (entry) => {
+    if (entry.index >= 0) pickStory(entry.index);
+    else onOpenRoom(entry.roomId);
   };
 
   const openStory = (idx) => {
@@ -953,6 +982,43 @@ export function HomeView({
           </div>
         </div>
       </section>
+
+      {/* ── Live now ─ all stories on air at this moment ─────── */}
+      {liveStories.length ? (
+        <section className="pt-4 lg:pt-6">
+          <div className="mb-2.5 flex items-center gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-rose-400" aria-hidden="true" />
+            <p className="rw-eyebrow">{t('explore.liveTag')}</p>
+            <span className="text-[11px] font-semibold tabular-nums text-slate-400">{liveStories.length}</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+            {liveStories.map((entry) => (
+              <button
+                key={entry.id}
+                type="button"
+                onClick={() => openLive(entry)}
+                className="rw-card flex min-h-[58px] items-center gap-2.5 p-2.5 text-left transition hover:border-fuchsia-300/40"
+              >
+                <img
+                  src={getWorldArtUrl(entry.slug)}
+                  alt=""
+                  className="h-10 w-10 shrink-0 rounded-lg object-cover"
+                  onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                />
+                <span className="min-w-0">
+                  <span className="block truncate text-[12.5px] font-semibold text-ivory">{entry.title}</span>
+                  {entry.master ? (
+                    <span className="mt-0.5 flex items-center gap-1 text-[10.5px] text-slate-400">
+                      <Play className="h-2.5 w-2.5 shrink-0 text-rose-300" aria-hidden="true" />
+                      <span className="truncate">{entry.master}</span>
+                    </span>
+                  ) : null}
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {/* ── 01 Worlds ────────────────────────────────────────── */}
       <section id="story-worlds" className="scroll-mt-24 border-b border-line/60 pb-5 pt-3 lg:py-14">
