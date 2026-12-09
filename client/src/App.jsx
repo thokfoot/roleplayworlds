@@ -171,6 +171,10 @@ export default function App() {
   // AI cast is included by default; the Master can switch it off here or from
   // inside the room while the episode runs.
   const [includeAiCast, setIncludeAiCast] = useState(true);
+  // Cast seats (2–6) the Master wants an AI character to play. Seat 2 is the
+  // first role, so the list starts with one AI, like before, and the Master can
+  // add every other role or clear the list.
+  const [aiSeatNumbers, setAiSeatNumbers] = useState([2]);
   const [spectatorPrice, setSpectatorPrice] = useState(19);
   const [spectatorAccess, setSpectatorAccess] = useState('open_preview');
   const [roomGenre, setRoomGenre] = useState('');
@@ -332,6 +336,7 @@ export default function App() {
   useEffect(() => {
     const roles = selectedThemeForCast?.roles || [];
     setRoleGenders(roles.map((role, index) => defaultRoleGender(role, index)));
+    setAiSeatNumbers(roles.length ? [2] : []);
   }, [selectedThemeForCast?.id]);
 
   const effectiveRoleGenders = useMemo(
@@ -377,6 +382,7 @@ export default function App() {
           duration_minutes: Number(roomDuration),
           cast_price_inr: Number(castPrice),
           ai_cast_enabled: roomCategory === 'roleplay' ? includeAiCast : false,
+          ai_seat_numbers: roomCategory === 'roleplay' && includeAiCast ? aiSeatNumbers : undefined,
           spectator_price_inr: Number(spectatorPrice),
           spectator_access: spectatorAccess,
           room_type: roomType,
@@ -906,6 +912,66 @@ export default function App() {
                           <span className="block text-[10px] leading-relaxed text-slate-400">{t('studio.includeAiHint')}</span>
                         </span>
                       </label>
+
+                      {includeAiCast && selectedThemeForCast?.roles?.length ? (
+                        <div className="mt-3 border-t border-cyan-400/15 pt-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-[11px] font-bold text-cyan-100">
+                              {t('studio.aiRolesLabel') || 'Which roles play by AI?'}
+                            </p>
+                            <div className="flex shrink-0 gap-1">
+                              <button
+                                type="button"
+                                onClick={() => setAiSeatNumbers(selectedThemeForCast.roles.map((_, index) => index + 2))}
+                                className="rounded-full border border-cyan-400/40 bg-cyan-500/15 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-cyan-100 hover:bg-cyan-500/25"
+                              >
+                                {t('studio.aiRolesAll') || 'All AI'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setAiSeatNumbers([])}
+                                className="rounded-full border border-white/15 bg-white/[0.04] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-slate-300 hover:bg-white/10"
+                              >
+                                {t('studio.aiRolesNone') || 'No AI'}
+                              </button>
+                            </div>
+                          </div>
+                          <p className="mt-1 text-[10px] leading-relaxed text-slate-400">
+                            {t('studio.aiRolesHint') || 'Tick any role. Tick all to play the whole cast with AI.'}
+                          </p>
+                          <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+                            {selectedThemeForCast.roles.map((role, index) => {
+                              const seatNumber = index + 2;
+                              const checked = aiSeatNumbers.includes(seatNumber);
+                              return (
+                                <label
+                                  key={`ai-${role.role || role.name}-${index}`}
+                                  className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2 py-1.5 text-[11px] transition ${
+                                    checked
+                                      ? 'border-cyan-400/50 bg-cyan-500/15 text-white'
+                                      : 'border-white/10 bg-black/30 text-slate-300 hover:bg-white/[0.06]'
+                                  }`}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={() => setAiSeatNumbers((previous) => (
+                                      previous.includes(seatNumber)
+                                        ? previous.filter((value) => value !== seatNumber)
+                                        : [...previous, seatNumber].sort((a, b) => a - b)
+                                    ))}
+                                    className="h-3.5 w-3.5 shrink-0 accent-cyan-400"
+                                  />
+                                  <span className="min-w-0 flex-1 truncate font-medium">{role.role || role.name}</span>
+                                  <span className={`shrink-0 text-[9px] font-bold ${checked ? 'text-cyan-200' : 'text-slate-500'}`}>
+                                    AI
+                                  </span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ) : null}
                     </div>
                   )}
 

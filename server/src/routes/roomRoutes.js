@@ -286,6 +286,16 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     // One host + up to five cast seats: capacity counts the whole room, so 2 is
     // a private duet and 6 is the full six-seat stage.
     const capacity = Math.max(2, Math.min(6, Number(req.body.capacity) || 6));
+    // The Master picks which cast seats an AI character plays before launch.
+    // `undefined` keeps the old behaviour (one AI joins on the first beat); an
+    // empty list means the cast starts with no AI seat at all.
+    const requestedAiSeats = Array.isArray(req.body.ai_seat_numbers)
+      ? new Set(
+        req.body.ai_seat_numbers
+          .map(Number)
+          .filter((seat) => Number.isInteger(seat) && seat >= 2 && seat <= capacity)
+      )
+      : null;
 
     let scheduledStartAt = null;
     if (roomType === 'scheduled') {
@@ -528,7 +538,22 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
           const roleAvatar = (rawAvatar && !rawAvatar.includes('api.dicebear.com'))
             ? rawAvatar
             : roleFallbackPool[idx % roleFallbackPool.length];
-          insertSeat.run(roomId, idx + 2, roleName, roleTitle, roleAvatar, roleGender, 'empty', null, null, '', '', null);
+          const seatNumber = idx + 2;
+          const aiPlays = Boolean(aiCastEnabled && requestedAiSeats?.has(seatNumber));
+          insertSeat.run(
+            roomId,
+            seatNumber,
+            roleName,
+            roleTitle,
+            roleAvatar,
+            roleGender,
+            aiPlays ? 'ai_npc' : 'empty',
+            null,
+            null,
+            aiPlays ? getDefaultAiPersonaName(roleName, seatNumber) : '',
+            aiPlays ? roleAvatar : '',
+            aiPlays ? new Date().toISOString() : null
+          );
         });
       }
 
@@ -590,7 +615,9 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     // The AI cast answers the opening premise straight away, so a solo Story
     // Master sees the scene start instead of an empty room that only reacts
     // after their first typed line.
-    if (primaryGenre === 'roleplay' && aiCastEnabled) {
+    // A chosen AI cast opens the scene itself. An explicit empty choice starts
+    // with no AI seat, so the Master is not overruled by the auto-join seat.
+    if (primaryGenre === 'roleplay' && aiCastEnabled && (!requestedAiSeats || requestedAiSeats.size > 0)) {
       scheduleAiNpcReply({ db, broadcastToRoom, roomId, mode: 'intro', cfg: config });
     }
     return res.status(201).json({ room: getRoomSummary(room) });
