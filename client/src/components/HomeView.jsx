@@ -678,14 +678,35 @@ export function HomeView({
     <div className="mx-auto w-full min-w-0 max-w-6xl">
       {/* ── Hero · phone ─────────────────────────────────────── */}
       <section className="lg:hidden">
-        <div className="relative overflow-hidden rounded-[1.6rem] border border-white/[0.1] shadow-[0_30px_80px_-52px_rgba(0,0,0,0.95)]">
+        {/* Both calls to action sit above the art, side by side, so the picture
+            stays a picture instead of a button stack. */}
+        <div className="mb-3 grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={goLive}
+            className="rw-btn rw-btn-primary h-[50px] gap-1.5 px-3 text-[13px] leading-tight"
+          >
+            <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="text-left">{t('hero.exploreLiveRooms')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={onExploreAll}
+            className="rw-btn rw-btn-quiet h-[50px] gap-1.5 px-3 text-[13px] leading-tight shadow-[0_16px_34px_-20px_rgba(0,0,0,0.95)]"
+          >
+            <Compass className="h-4 w-4 shrink-0 text-fuchsia-300/80" aria-hidden="true" />
+            <span className="text-left">{t('hero.exploreWorlds')}</span>
+          </button>
+        </div>
+
+        <div className="relative overflow-hidden rounded-[1.4rem] border border-white/[0.1] shadow-[0_30px_80px_-52px_rgba(0,0,0,0.95)]">
           {/* Phones get the same art zoomed from the bottom, so the empty ceiling
               of the frame never sits above the headline as a blank band. */}
-          <HeroArt slides={heroSlides} index={heroIndex} imgClassName="origin-bottom scale-[1.28]" />
+          <HeroArt slides={heroSlides} index={heroIndex} imgClassName="origin-bottom scale-[1.22]" />
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(192,38,211,0.35),_transparent_55%)]" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#08060d] via-[#08060d]/78 to-[#08060d]/8" />
 
-          <div className="relative mx-auto w-full max-w-md px-5 pb-5 pt-4">
+          <div className="relative mx-auto w-full max-w-md px-5 pb-3.5 pt-4">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-300/45 bg-rose-600/25 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-rose-50 backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full bg-rose-300" aria-hidden="true" />
               {t('landing.liveTag')}
@@ -697,30 +718,12 @@ export function HomeView({
               </span>
             </h1>
 
-            <p className="mt-3 max-w-[19rem] text-[15px] font-medium leading-snug text-slate-100">
+            <p className="mt-2.5 max-w-[19rem] text-[14.5px] font-medium leading-snug text-slate-100">
               {t('hero.desc')}
             </p>
 
-            <button
-              type="button"
-              onClick={goLive}
-              className="rw-btn rw-btn-primary mt-5 h-[52px] w-full text-[15px]"
-            >
-              <Play className="h-4 w-4" aria-hidden="true" />
-              {t('hero.exploreLiveRooms')}
-            </button>
-            <button
-              type="button"
-              onClick={onExploreAll}
-              className="rw-btn rw-btn-quiet mt-2 h-[48px] w-full text-[14px] shadow-[0_16px_34px_-20px_rgba(0,0,0,0.95)]"
-            >
-              <Compass className="h-4 w-4 text-fuchsia-300/80" aria-hidden="true" />
-              {t('hero.exploreWorlds')}
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-
             {heroSlides.length > 1 ? (
-              <div className="mt-4 flex items-center justify-center gap-1.5">
+              <div className="mt-3 flex items-center justify-center gap-1.5">
                 {heroSlides.map((art, index) => (
                   <button
                     key={art}
