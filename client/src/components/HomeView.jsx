@@ -11,10 +11,18 @@ import { genreLabel } from '../lib/genres.js';
 import { ALL_LANGUAGES, availableLanguages, filterWorlds, languageLabel } from '../lib/discoveryFilters';
 import { ChipRow, SectionHeading } from './ui';
 
-const STEPS = [
-  { src: '/steps/step-1-role.jpg?v=6', n: '01', titleKey: 'landing.how1Title', descKey: 'landing.how1Desc' },
-  { src: '/steps/step-2-watch.jpg?v=6', n: '02', titleKey: 'landing.how2Title', descKey: null },
-  { src: '/steps/step-3-story.jpg?v=3', n: '03', titleKey: 'landing.how3Title', descKey: 'landing.how3Desc' }
+// Two ways into the same story: host it as the master, or join a running one.
+const HOW_PATHS = [
+  {
+    id: 'host',
+    titleKey: 'landing.howHostTitle',
+    stepKeys: ['landing.howHost1', 'landing.howHost2', 'landing.howHost3']
+  },
+  {
+    id: 'join',
+    titleKey: 'landing.howJoinTitle',
+    stepKeys: ['landing.howJoin1', 'landing.howJoin2', 'landing.howJoin3']
+  }
 ];
 
 const POPULAR_GENRES = 4;
@@ -773,8 +781,12 @@ export function HomeView({
     ? null
     : rooms.find((room) => room.theme?.slug === filteredThemes[storyPageIndex]?.slug) || null;
 
-  const steps = useMemo(
-    () => STEPS.map((step) => ({ ...step, title: t(step.titleKey), desc: step.descKey ? t(step.descKey) : '' })),
+  const howPaths = useMemo(
+    () => HOW_PATHS.map((path) => ({
+      id: path.id,
+      title: t(path.titleKey),
+      steps: path.stepKeys.map((key) => t(key))
+    })),
     [t]
   );
 
@@ -999,39 +1011,20 @@ export function HomeView({
             title={t('landing.howSubtitle')}
           />
 
-          <ol className="space-y-3 md:hidden">
-            {steps.map((step) => (
-              <li key={step.n} className="rw-card flex items-start gap-3 p-3.5">
-                <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl ring-1 ring-white/15">
-                  <img src={step.src} alt="" loading="lazy" className="h-full w-full object-cover" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-fuchsia-500/20 text-[10px] font-extrabold text-fuchsia-200">
-                      {step.n}
-                    </span>
-                    <h3 className="text-[15px] font-bold leading-5 text-ivory">{step.title}</h3>
-                  </div>
-                  {step.desc ? <p className="mt-1 text-[13.5px] leading-[1.45] text-slate-300">{step.desc}</p> : null}
-                </div>
-              </li>
-            ))}
-          </ol>
-
-          <div className="hidden gap-5 md:grid md:grid-cols-3">
-            {steps.map((step) => (
-              <article key={step.n} className="rw-card rw-card-lift flex flex-col gap-4 p-5">
-                <div className="flex items-start justify-between gap-4">
-                  <img
-                    src={step.src}
-                    alt=""
-                    loading="lazy"
-                    className="h-20 w-20 rounded-2xl object-cover ring-1 ring-white/15"
-                  />
-                  <span className="rw-numeral text-4xl lg:text-5xl">{step.n}</span>
-                </div>
-                <h3 className="text-[15px] font-bold text-ivory">{step.title}</h3>
-                {step.desc ? <p className="text-[14px] leading-relaxed text-slate-300">{step.desc}</p> : null}
+          <div className="grid gap-3 md:grid-cols-2 md:gap-5">
+            {howPaths.map((path) => (
+              <article key={path.id} className="rw-card p-4 md:p-5">
+                <h3 className="text-[15px] font-bold text-ivory">{path.title}</h3>
+                <ol className="mt-3 space-y-2.5">
+                  {path.steps.map((step, stepIndex) => (
+                    <li key={step} className="flex items-start gap-2.5">
+                      <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-fuchsia-500/20 text-[10px] font-extrabold text-fuchsia-200">
+                        {String(stepIndex + 1).padStart(2, '0')}
+                      </span>
+                      <span className="min-w-0 text-[13.5px] leading-[1.45] text-slate-200">{step}</span>
+                    </li>
+                  ))}
+                </ol>
               </article>
             ))}
           </div>
