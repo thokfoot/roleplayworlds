@@ -258,8 +258,6 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
 
 function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, skipIntro = false, closing = false }) {
   const { t, appLanguage, formatNumber } = useI18n();
-  const copy = storyCopy(theme.slug, appLanguage);
-  const title = copy?.title || theme.title;
   const bookRef = useRef(null);
   const backRef = useRef(null);
   // The way back pulses only while it is on screen.
@@ -506,7 +504,23 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
           </span>
         ) : null}
         {chosen ? <span className="rw-book-ribbon" aria-hidden="true" /> : null}
-        <p className="rw-book-page-title">{itemCopy?.title || item.title}</p>
+        <div className="rw-book-page-caption">
+          <p className="rw-book-page-title">{itemCopy?.title || item.title}</p>
+          {chosen ? (
+            <p className="rw-book-page-stats">
+              <span className="inline-flex items-center gap-1">
+                <Play className="h-3 w-3 text-fuchsia-300" aria-hidden="true" />
+                {bookText(appLanguage, 'runs')}
+                <b className="font-semibold tabular-nums text-slate-100">{formatNumber(Number(theme.run_count) || 0)}</b>
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <Languages className="h-3 w-3 text-indigo-300" aria-hidden="true" />
+                {bookText(appLanguage, 'versions')}
+                <b className="font-semibold tabular-nums text-slate-100">{formatNumber(Number(theme.story_versions) || 1)}</b>
+              </span>
+            </p>
+          ) : null}
+        </div>
         <span className="rw-book-folio">{String(folio).padStart(2, '0')}</span>
       </div>
     );
@@ -626,35 +640,7 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
         </div>
       </div>
 
-      {page === total - 1 && !turn ? (
-        <div className="rw-book-reveal">
-          <div className="min-w-0">
-            <p className="truncate text-[12px] font-semibold text-ivory">{title}</p>
-            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-400">
-              <span className="inline-flex items-center gap-1">
-                <Play className="h-3 w-3 text-fuchsia-300" aria-hidden="true" />
-                {bookText(appLanguage, 'runs')}
-                <b className="font-semibold tabular-nums text-slate-100">{formatNumber(Number(theme.run_count) || 0)}</b>
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <Languages className="h-3 w-3 text-indigo-300" aria-hidden="true" />
-                {bookText(appLanguage, 'versions')}
-                <b className="font-semibold tabular-nums text-slate-100">{formatNumber(Number(theme.story_versions) || 1)}</b>
-              </span>
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={(event) => { event.stopPropagation(); enter(); }}
-            className="rw-btn rw-btn-primary min-h-10 shrink-0 px-3.5 text-[12px]"
-          >
-            {liveRoom ? t('rooms.previewBtn') : t('worlds.exploreStory')}
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        </div>
-      ) : (
-        <p className="rw-book-hint">{bookText(appLanguage, 'turn')}</p>
-      )}
+      {page < total - 1 ? <p className="rw-book-hint">{bookText(appLanguage, 'turn')}</p> : null}
     </div>
   );
 }
