@@ -71,6 +71,7 @@ const STORY_FLIP_MS = 650;
 const STORY_TURN_MS = 2200;
 const STORY_SETTLE_MS = 60;
 const INDEX_FLIP_MS = 650;
+const BOOK_CLOSE_MS = 460;
 const STORY_SOLO_MS = 900;
 const STORY_SOLO_OUT_MS = 520;
 const SWIPE_MIN_PX = 42;
@@ -86,7 +87,7 @@ function scrollPastChrome(element) {
   window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
 }
 
-function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, skipIntro = false }) {
+function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, skipIntro = false, closing = false }) {
   const { t, appLanguage, formatNumber } = useI18n();
   const copy = storyCopy(theme.slug, appLanguage);
   const title = copy?.title || theme.title;
@@ -335,7 +336,7 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
     : null;
 
   return (
-    <div className="rw-book" ref={bookRef}>
+    <div className={`rw-book${closing ? ' rw-book-closing' : ''}`} ref={bookRef}>
       <div className="rw-book-bar">
         <button type="button" onClick={onClose} className="rw-book-index">
           ← {bookText(appLanguage, 'back')}
@@ -487,6 +488,8 @@ export function HomeView({
   const [pendingStorySlug, setPendingStorySlug] = useState(() => sessionStorage.getItem('rw_storySlug'));
   // A book restored after a refresh opens already turned, with no page riffle.
   const [restoredBook, setRestoredBook] = useState(false);
+  const [closingBook, setClosingBook] = useState(false);
+  const [indexOpening, setIndexOpening] = useState(false);
   const prevHomeNonceRef = useRef(homeNonce);
 
   const indexCardRef = useRef(null);
@@ -625,13 +628,29 @@ export function HomeView({
     }, INDEX_FLIP_MS);
   };
 
-  // Closing the book puts the reader back on the index they came from.
-  const closeBook = () => {
+  // Closing the book zooms the book out, then zooms the index back in.
+  const finishClose = () => {
     setRestoredBook(false);
     setStoryPageIndex(null);
     sessionStorage.removeItem('rw_storySlug');
     setPendingStorySlug(null);
+    setIndexOpening(true);
     window.requestAnimationFrame(() => scrollPastChrome(indexCardRef.current));
+    window.setTimeout(() => setIndexOpening(false), BOOK_CLOSE_MS + 120);
+  };
+  const closeBook = () => {
+    if (closingBook) return;
+    const reduced = typeof window !== 'undefined'
+      && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      finishClose();
+      return;
+    }
+    setClosingBook(true);
+    window.setTimeout(() => {
+      setClosingBook(false);
+      finishClose();
+    }, BOOK_CLOSE_MS);
   };
 
   return (
@@ -776,7 +795,7 @@ export function HomeView({
               ) : null}
             </div>
           ) : (
-            <div className={`rw-card-inset overflow-hidden${indexFlip !== null ? ' rw-index-folding' : ''}`} ref={indexCardRef}>
+            <div className={`rw-card-inset overflow-hidden${indexFlip !== null ? ' rw-index-folding' : ''}${indexOpening ? ' rw-index-opening' : ''}`} ref={indexCardRef}>
               {storyPageIndex === null ? (
                 <div className="p-4 sm:p-6">
                   <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">{bookText(appLanguage, 'index')}</p>
@@ -815,6 +834,7 @@ export function HomeView({
                   onOpenRoom={onOpenRoom}
                   onClose={closeBook}
                   skipIntro={restoredBook}
+                  closing={closingBook}
                 />
               )}
             </div>
