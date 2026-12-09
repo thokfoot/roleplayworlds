@@ -45,6 +45,7 @@ export default function App() {
   // characters | studio | safety | admin | notifications | referrals | theme-detail
   const [nav, setNav] = useState(() => sessionStorage.getItem('rw_nav') || 'lobby');
   const [homeNonce, setHomeNonce] = useState(0);
+  const [roomsNonce, setRoomsNonce] = useState(0);
   const [selectedThemeIdRoute, setSelectedThemeIdRoute] = useState(() => {
     const saved = sessionStorage.getItem('rw_themeRoute');
     return saved ? saved : null;
@@ -518,7 +519,12 @@ export default function App() {
       <DesktopTopNav
         nav={nav}
         onNavigate={(id) => { setActiveRoomId(null); setNav(id); if (id === 'lobby') setHomeNonce((n) => n + 1); }}
-        onGoLive={() => { setActiveRoomId(null); setNav('rooms'); }}
+        onGoLive={() => {
+          setActiveRoomId(null);
+          setNav('rooms');
+          setRoomsNonce((n) => n + 1);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
         involvedStories={involvedStories}
         onOpenRoom={openRoom}
         currentUser={currentUser}
@@ -608,6 +614,7 @@ export default function App() {
           <RoomsView
             rooms={rooms}
             publicStatus={publicStatus}
+            resetNonce={roomsNonce}
             onOpenRoom={openRoom}
             onOpenStudio={() => {
               if (!currentUser) { setAuthOpen(true); return; }

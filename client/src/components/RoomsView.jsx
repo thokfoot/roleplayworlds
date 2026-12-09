@@ -1,14 +1,22 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Clock, Languages, Plus, Radio, Search, Users } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { genreLabel } from '../lib/genres.js';
 import { languageLabel } from '../lib/discoveryFilters.js';
 import { ChipRow, EmptyState, PageHeader } from './ui';
 
-export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOpenStudio, onExploreThemes }) {
+export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOpenStudio, onExploreThemes, resetNonce = 0 }) {
   const { t, appLanguage } = useI18n();
   const [query, setQuery] = useState('');
   const [genre, setGenre] = useState('All');
+
+  // "Live now" in the top bar always lands on the whole live list, so it clears
+  // any filter left over from an earlier visit.
+  useEffect(() => {
+    if (!resetNonce) return;
+    setQuery('');
+    setGenre('All');
+  }, [resetNonce]);
 
   const genres = useMemo(() => {
     const seen = new Map();
