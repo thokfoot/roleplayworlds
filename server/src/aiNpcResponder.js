@@ -274,12 +274,8 @@ export function scheduleAiNpcReply({
     aiSeats = db
       .prepare("SELECT * FROM room_seats WHERE room_id = ? AND occupant_type = 'ai_npc' ORDER BY seat_number ASC")
       .all(numericRoomId);
-    if (!aiSeats.length) {
-      // The first message from a solo Story Master should get an answer now,
-      // not wait for the idle sweep to notice the empty room.
-      const seated = seatSoloAiScenePartner({ db, room, broadcastToRoom });
-      if (seated) aiSeats = [seated];
-    }
+    // The Master seats AI characters from inside the room, so a room without an
+    // AI seat stays silent here instead of adding a seat nobody asked for.
   } catch {
     return null;
   }
@@ -510,44 +506,6 @@ export function scheduleAiNpcReply({
  * nudge (a prompt outside the chat feed) that asks the human to reply, and the
  * next human turn gives the AI fresh context to answer.
  */
-// Give a Story Master who is alone in a roleplay room one AI scene partner.
-// A real participant can still replace that AI seat later; the update only
-// succeeds while the seat is genuinely empty.
-function seatSoloAiScenePartner({ db, room, broadcastToRoom = () => {} }) {
-  if (!room) return null;
-  if (Number(room.ai_cast_enabled ?? 1) === 0) return null;
-  if (room.primary_genre && room.primary_genre !== 'roleplay') return null;
-  try {
-    const humanCast = db.prepare("SELECT COUNT(*) AS count FROM room_seats WHERE room_id = ? AND occupant_type = 'participant'").get(room.id);
-    if (Number(humanCast?.count || 0) > 0) return null;
-
-    const existing = db.prepare("SELECT * FROM room_seats WHERE room_id = ? AND occupant_type = 'ai_npc' ORDER BY seat_number ASC LIMIT 1").get(room.id);
-    if (existing) return existing;
-
-    const emptySeat = db.prepare(`
-      SELECT * FROM room_seats
-      WHERE room_id = ? AND seat_number > 1 AND occupant_type = 'empty'
-      ORDER BY seat_number ASC LIMIT 1
-    `).get(room.id);
-    if (!emptySeat) return null;
-
-    const personaName = getDefaultAiPersonaName(emptySeat.role_name, emptySeat.seat_number);
-    const info = db.prepare(`
-      UPDATE room_seats
-      SET occupant_type = 'ai_npc', character_name_snapshot = ?, character_avatar_snapshot = ?, joined_at = ?
-      WHERE id = ? AND occupant_type = 'empty'
-    `).run(personaName, emptySeat.role_avatar || '', new Date().toISOString(), emptySeat.id);
-    if (Number(info.changes || 0) === 0) return null;
-
-    const seated = db.prepare('SELECT * FROM room_seats WHERE id = ?').get(emptySeat.id);
-    if (!seated || seated.occupant_type !== 'ai_npc') return null;
-    broadcastToRoom(room.id, 'room_updated', { roomId: Number(room.id), reason: 'ai_seated' });
-    return seated;
-  } catch {
-    return null;
-  }
-}
-
 export function sweepAiIdleRooms({ db, broadcastToRoom = () => {}, cfg = {} } = {}) {
   const idleSeconds = Math.max(20, Number(cfg.aiIdleNudgeSeconds || 75));
   let rooms = [];
@@ -566,12 +524,9 @@ export function sweepAiIdleRooms({ db, broadcastToRoom = () => {}, cfg = {} } = 
       const room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(roomId);
       if (!isRoomLogicallyActive(room)) continue;
       if (Number(room.ai_cast_enabled ?? 1) === 0) continue;
-      let aiSeats = db.prepare("SELECT id FROM room_seats WHERE room_id = ? AND occupant_type = 'ai_npc'").all(roomId);
-      if (!aiSeats.length) {
-        const seated = seatSoloAiScenePartner({ db, room, broadcastToRoom });
-        if (!seated) continue;
-        aiSeats = [seated];
-      }
+      const aiSeats = db.prepare("SELECT id FROM room_seats WHERE room_id = ? AND occupant_type = 'ai_npc'").all(roomId);
+      // Only a seat the Master gave to an AI character takes a turn.
+      if (!aiSeats.length) continue;
 
       const last = db.prepare('SELECT created_at, sender_type FROM room_messages WHERE room_id = ? ORDER BY id DESC LIMIT 1').get(roomId);
       const raw = String(last?.created_at || '').trim();

@@ -354,6 +354,20 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       }
     }
 
+    // The Master may play one of the story's roles instead of narrating. That role
+    // then sits on seat 1 and leaves the cast, so no seat repeats it.
+    let masterRole = null;
+    if (primaryGenre === 'roleplay') {
+      const requestedMasterRole = String(req.body.master_role || '').trim().toLowerCase();
+      if (requestedMasterRole) {
+        masterRole = resolvedRoles.find((role) => (
+          role.name.toLowerCase() === requestedMasterRole || role.title.toLowerCase() === requestedMasterRole
+        )) || null;
+      }
+    }
+    const castRoles = masterRole ? resolvedRoles.filter((role) => role !== masterRole) : resolvedRoles;
+    const roomCapacity = masterRole ? 1 + castRoles.length : capacity;
+
     // Every run under the same title opens differently: the AI writes a fresh
     // opening beat, shown the previous openings of this title (all its stories)
     // so it cannot repeat them. The authored line stays as the fallback when the
@@ -478,7 +492,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         theme.ambient_label || 'Open discussion',
         endsAt,
         roomType,
-        capacity,
+        roomCapacity,
         scheduledStartAt,
         topic,
         primaryGenre,
@@ -509,10 +523,10 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       insertSeat.run(
         roomId,
         1,
-        'Story Master',
-        'Story Master',
+        masterRole ? masterRole.name : 'Story Master',
+        masterRole ? masterRole.title : 'Story Master',
         masterChatAvatar,
-        'any',
+        masterRole ? masterRole.gender : 'any',
         'master',
         req.user.id,
         masterChar ? masterChar.id : null,
@@ -534,7 +548,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
           insertSeat.run(roomId, seat, `Guest ${seat}`, `Guest ${seat}`, '/avatars/discussion-guest.jpg', 'any', 'empty', null, null, '', '', null);
         }
       } else {
-        resolvedRoles.forEach(({ name: roleName, title: roleTitle, avatar: rawAvatar, gender: roleGender }, idx) => {
+        castRoles.forEach(({ name: roleName, title: roleTitle, avatar: rawAvatar, gender: roleGender }, idx) => {
           const roleAvatar = (rawAvatar && !rawAvatar.includes('api.dicebear.com'))
             ? rawAvatar
             : roleFallbackPool[idx % roleFallbackPool.length];
@@ -574,13 +588,14 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       if (openingText) {
         db.prepare(`
           INSERT INTO room_messages (room_id, sender_user_id, sender_character_id, sender_type, character_name_snapshot, character_avatar_snapshot, role_name_snapshot, masked_content, original_content)
-          VALUES (?, ?, ?, 'master', ?, ?, 'Story Master', ?, ?)
+          VALUES (?, ?, ?, 'master', ?, ?, ?, ?, ?)
         `).run(
           roomId,
           req.user.id,
           masterChar ? masterChar.id : null,
           resolvedMasterName,
           masterChatAvatar,
+          masterRole ? masterRole.title : 'Story Master',
           openingMasked,
           openingText
         );

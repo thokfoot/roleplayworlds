@@ -850,6 +850,9 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                   </span>
                 </button>
               )}
+              {isMaster && room.status === 'live' && room.primary_genre !== 'discussion' ? (
+                <p className="px-2 pb-1 text-[10px] leading-relaxed text-slate-400">{t('room.aiSeatsHint')}</p>
+              ) : null}
               <button
                 type="button"
                 onClick={() => { setShowRoomMenu(false); setShowCastGrid(true); }}
