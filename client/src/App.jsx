@@ -541,7 +541,7 @@ export default function App() {
           currentUser={currentUser}
           onNavigate={(id) => { setActiveRoomId(null); setNav(id); if (id === 'lobby') setHomeNonce((n) => n + 1); }}
           onOpenAuth={() => setAuthOpen(true)}
-          involvedStories={involvedStories}
+          involvedStories={activeRoomId ? [] : involvedStories}
           onOpenRoom={openRoom}
         />
 

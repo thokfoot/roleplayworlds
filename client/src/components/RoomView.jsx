@@ -667,10 +667,10 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               onClick={openStorySummary}
               aria-label={t('room.storySummaryBtn') || 'Summary'}
               title={t('room.storySummaryBtn') || 'Summary'}
-              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-[10px] font-semibold sm:px-2 sm:text-[11px] text-slate-200 transition hover:bg-white/10"
+              className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-0 text-[10px] font-semibold sm:min-h-9 sm:min-w-0 sm:justify-start sm:px-2 sm:text-[11px] text-slate-200 transition hover:bg-white/10"
             >
               <ScrollText className="h-3.5 w-3.5 text-fuchsia-300" aria-hidden="true" />
-              <span className="whitespace-nowrap">{t('room.storySummaryBtn') || 'Summary'}</span>
+              <span className="hidden whitespace-nowrap sm:inline">{t('room.storySummaryBtn') || 'Summary'}</span>
             </button>
           )}
           {currentUser && room.status === 'live' && !previewExpired && (
@@ -679,10 +679,10 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               onClick={() => openSideChatWith(null)}
               aria-label={t('room.sideChatTitle')}
               title={t('room.sideChatTitle')}
-              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-[10px] font-semibold sm:px-2 sm:text-[11px] text-slate-200 transition hover:bg-white/10"
+              className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-0 text-[10px] font-semibold sm:min-h-9 sm:min-w-0 sm:justify-start sm:px-2 sm:text-[11px] text-slate-200 transition hover:bg-white/10"
             >
               <MessagesSquare className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
-              <span className="whitespace-nowrap">{t('room.sideChatTitle')}</span>
+              <span className="hidden whitespace-nowrap sm:inline">{t('room.sideChatTitle')}</span>
             </button>
           )}
           {currentUser && !isMaster && (
@@ -692,13 +692,13 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               aria-pressed={data.viewer_state.is_following_master}
               aria-label={data.viewer_state.is_following_master ? t('room.following') : t('room.followPlus')}
               title={data.viewer_state.is_following_master ? t('room.following') : t('room.followPlus')}
-              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-[10px] font-semibold sm:px-2 sm:text-[11px] text-slate-200 transition hover:bg-white/10"
+              className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-0 text-[10px] font-semibold sm:min-h-9 sm:min-w-0 sm:justify-start sm:px-2 sm:text-[11px] text-slate-200 transition hover:bg-white/10"
             >
               <CheckCircle2
                 className={`h-3.5 w-3.5 ${data.viewer_state.is_following_master ? 'text-emerald-300' : 'text-slate-400'}`}
                 aria-hidden="true"
               />
-              <span className="whitespace-nowrap">
+              <span className="hidden whitespace-nowrap sm:inline">
                 {data.viewer_state.is_following_master ? t('room.following') : t('room.followPlus')}
               </span>
             </button>
@@ -710,10 +710,10 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               aria-pressed={aiCastOn}
               aria-label={t('room.aiCastMenu')}
               title={`${t('room.aiCastMenu')} — ${aiCastOn ? t('room.aiCastOn') : t('room.aiCastOff')}`}
-              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-[10px] font-semibold sm:px-2 sm:text-[11px] text-slate-200 transition hover:bg-white/10"
+              className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-0 text-[10px] font-semibold sm:min-h-9 sm:min-w-0 sm:justify-start sm:px-2 sm:text-[11px] text-slate-200 transition hover:bg-white/10"
             >
               <Bot className={`h-3.5 w-3.5 ${aiCastOn ? 'text-cyan-300' : 'text-slate-500'}`} aria-hidden="true" />
-              <span className="whitespace-nowrap">{t('room.aiCastMenu')}</span>
+              <span className="hidden whitespace-nowrap sm:inline">{t('room.aiCastMenu')}</span>
               <span className={`hidden text-[10px] font-bold sm:inline ${aiCastOn ? 'text-cyan-300' : 'text-slate-400'}`}>
                 {aiCastOn ? t('room.aiCastOn') : t('room.aiCastOff')}
               </span>
@@ -731,10 +731,10 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               })}
               aria-label={t('room.reportRoom')}
               title={t('room.reportRoom')}
-              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-[10px] font-semibold sm:px-2 sm:text-[11px] text-rose-200 transition hover:bg-rose-500/15"
+              className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-0 text-[10px] font-semibold sm:min-h-9 sm:min-w-0 sm:justify-start sm:px-2 sm:text-[11px] text-rose-200 transition hover:bg-rose-500/15"
             >
               <Flag className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="whitespace-nowrap">{t('room.reportRoom')}</span>
+              <span className="hidden whitespace-nowrap sm:inline">{t('room.reportRoom')}</span>
             </button>
           )}
         </div>
@@ -813,13 +813,15 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
         {/* phone: cast strip + expander */}
         <div className="relative mt-3 flex items-center justify-between gap-3 lg:hidden">
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             {room.seats.map((seat) => (
               <CastAvatar
                 key={seat.id}
                 src={seat.character_avatar_snapshot || seat.role_avatar}
                 label={seat.occupant_type === 'ai_npc'
                   ? aiSpeakerLabel(tx(seat.role_title || seat.role_name), seat.character_name_snapshot)
+                  : seat.occupant_type === 'empty'
+                  ? tx(seat.role_title || seat.role_name)
                   : (seat.character_name_snapshot || seat.role_name)}
                 className="h-7 w-7 rounded-full"
                 ring={
@@ -839,7 +841,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             type="button"
             onClick={() => setShowCastGrid((value) => !value)}
             aria-expanded={showCastGrid}
-            className="rw-btn rw-btn-quiet min-h-9 gap-1.5 px-3 text-[11px]"
+            className="rw-btn rw-btn-quiet min-h-9 shrink-0 gap-1.5 px-3 text-[11px]"
           >
             {t('room.castLabel')}
             <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showCastGrid ? 'rotate-180' : ''}`} />
@@ -1400,7 +1402,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                       )}
                     </div>
 
-                    <div className={`rounded-2xl px-3 py-2 text-xs sm:text-sm leading-relaxed ${bubbleClass}`}>
+                    <div className={`rounded-2xl px-3 py-2 text-start text-xs sm:text-sm leading-relaxed ${bubbleClass}`}>
                       {messageContent}
                       {autoTranslate && translation && (
                         <button
