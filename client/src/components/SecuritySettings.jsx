@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { apiFetch, setStoredToken } from '../api';
 import { createPasskey, describePasskeyError, passkeysSupported } from '../lib/webauthn';
+import { useI18n } from '../i18n/I18nProvider.jsx';
 
 const GOOGLE_SCRIPT_ID = 'google-identity-services';
 
@@ -34,6 +35,7 @@ function methodBadge(active, label) {
 }
 
 export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
+  const { t } = useI18n();
   const [methods, setMethods] = useState(null);
   const [access, setAccess] = useState(null);
   const [passCode, setPassCode] = useState('');
@@ -82,7 +84,7 @@ export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
               });
               setStoredToken(res.token);
               onUserUpdated?.(res.user);
-              setNotice(`Google linked: ${res.user.email}`);
+              setNotice(t('security.googleLinkedNotice', { email: res.user.email }));
               setBusy('');
               load();
             } catch (err) {
@@ -119,12 +121,12 @@ export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
         body: JSON.stringify({
           challenge: optionsRes.options.challenge,
           credential,
-          device_label: `${platform} passkey`.slice(0, 40)
+          device_label: t('security.devicePasskey', { platform }).slice(0, 40)
         })
       });
       setMethods((prev) => ({ ...prev, passkeys: res.passkeys }));
-      setNotice('Passkey added. You can now sign in with this device.');
-      onToast?.('Passkey added.');
+      setNotice(t('security.passAdded'));
+      onToast?.(t('security.passAddedToast'));
     } catch (err) {
       setError(err?.name ? describePasskeyError(err) : err.message);
     } finally {
@@ -138,7 +140,7 @@ export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
     try {
       const res = await apiFetch(`/api/auth/passkey/${passkey.id}`, { method: 'DELETE' });
       setMethods((prev) => ({ ...prev, passkeys: res.passkeys }));
-      setNotice(`Removed “${passkey.device_label}”.`);
+      setNotice(t('security.removedPasskey', { label: passkey.device_label }));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -181,7 +183,7 @@ export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
       });
       setLinkDevCode(res.dev_code || '');
       setLinkStage('code');
-      setNotice(`Code sent to ${linkEmail}.`);
+      setNotice(t('security.codeSentNotice', { email: linkEmail }));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -200,8 +202,8 @@ export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
       });
       if (res.token) setStoredToken(res.token);
       onUserUpdated?.(res.user);
-      setNotice(`Email linked: ${res.user.email}. You can sign in with it from now on.`);
-      onToast?.('Email linked.');
+      setNotice(t('security.emailLinked', { email: res.user.email }));
+      onToast?.(t('security.emailLinkedToast'));
       setLinkStage('idle');
       setLinkEmail('');
       setLinkCode('');
@@ -215,21 +217,21 @@ export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
   }
 
   const roleLabel = access?.role === 'admin'
-    ? (access.is_root_admin ? 'Root Admin' : 'Admin (delegated pass)')
+    ? (access.is_root_admin ? t('security.roleRootAdmin') : t('security.roleDelegated'))
     : access?.role === 'master'
-      ? 'Story Master'
-      : 'Participant';
+      ? t('security.roleMaster')
+      : t('security.roleParticipant');
 
   return (
     <section className="rw-card space-y-4 p-5">
       <div>
         <p className="rw-eyebrow">
           <span className="rw-eyebrow-rule" aria-hidden="true" />
-          Access
+          {t('security.eyebrow')}
         </p>
-        <h3 className="rw-display mt-1.5 text-2xl text-ivory">Sign-in &amp; security</h3>
+        <h3 className="rw-display mt-1.5 text-2xl text-ivory">{t('security.title')}</h3>
         <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
-          One account, several ways in. Every method below signs you into the same profile.
+          {t('security.subtitle')}
         </p>
       </div>
 
@@ -240,15 +242,15 @@ export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
         <div className="rw-card-inset space-y-2 p-3.5 text-[11px]">
           <div className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 font-semibold text-white">
-              <Mail className="h-3.5 w-3.5 text-cyan-300" /> Email
+              <Mail className="h-3.5 w-3.5 text-cyan-300" /> {t('security.email')}
             </span>
-            {methodBadge(Boolean(methods?.email_linked), methods?.email_linked ? 'Linked' : 'Not linked')}
+            {methodBadge(Boolean(methods?.email_linked), methods?.email_linked ? t('security.linked') : t('security.notLinked'))}
           </div>
           <div className="truncate text-slate-300">
-            {methods?.email || (methods?.legacy_phone_linked ? 'Legacy phone account (no email yet)' : 'No email linked')}
+            {methods?.email || (methods?.legacy_phone_linked ? t('security.legacyPhone') : t('security.noEmail'))}
           </div>
           {methods?.email && !methods?.email_verified ? (
-            <div className="text-[10px] text-amber-200">Email is not verified yet.</div>
+            <div className="text-[10px] text-amber-200">{t('security.emailNotVerified')}</div>
           ) : null}
           {methods && !methods.email_linked ? (
             linkStage === 'idle' ? (
@@ -257,7 +259,7 @@ export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
                 onClick={() => { setLinkStage('email'); setError(''); setNotice(''); }}
                 className="min-h-8 rounded-lg border border-white/15 px-2.5 py-1 text-[10px] font-semibold text-slate-200 hover:border-cyan-300/50 hover:text-white"
               >
-                Add an email
+                {t('security.addEmail')}
               </button>
             ) : (
               <form onSubmit={linkStage === 'code' ? verifyEmailLink : requestEmailLink} className="space-y-2 pt-1">
@@ -265,7 +267,7 @@ export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
                   <input
                     type="email"
                     required
-                    aria-label="Email address to link"
+                    aria-label={t('security.emailAria')}
                     value={linkEmail}
                     onChange={(event) => setLinkEmail(event.target.value)}
                     placeholder="you@example.com"
@@ -273,13 +275,13 @@ export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
                   />
                 ) : (
                   <>
-                    <p className="text-[10px] text-slate-300">Code sent to <strong className="text-white">{linkEmail}</strong></p>
+                    <p className="text-[10px] text-slate-300">{t('security.codeSentTo', { email: linkEmail })}</p>
                     {linkDevCode ? (
-                      <p className="text-[10px] text-emerald-200">Development code: <strong>{linkDevCode}</strong></p>
+                      <p className="text-[10px] text-emerald-200">{t('security.devCode')} <strong>{linkDevCode}</strong></p>
                     ) : null}
                     <input
                       required
-                      aria-label="Email link code"
+                      aria-label={t('security.codeAria')}
                       inputMode="numeric"
                       pattern="[0-9]{6}"
                       maxLength={6}
@@ -296,14 +298,14 @@ export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
                     disabled={busy === 'link-request' || busy === 'link-verify' || (linkStage === 'code' && linkCode.length !== 6)}
                     className="rw-btn rw-btn-primary px-3 py-1.5 text-[10px] disabled:opacity-50"
                   >
-                    {linkStage === 'code' ? 'Link email' : 'Send code'}
+                    {linkStage === 'code' ? t('security.linkEmail') : t('security.sendCode')}
                   </button>
                   <button
                     type="button"
                     onClick={() => { setLinkStage('idle'); setLinkCode(''); setLinkDevCode(''); setError(''); }}
                     className="rounded-lg border border-white/10 px-2.5 py-1 text-[10px] text-slate-300 hover:text-white"
                   >
-                    Cancel
+                    {t('common.cancel')}
                   </button>
                 </div>
               </form>
@@ -314,16 +316,16 @@ export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
         <div className="rw-card-inset space-y-2 p-3.5 text-[11px]">
           <div className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 font-semibold text-white">
-              <ShieldCheck className="h-3.5 w-3.5 text-fuchsia-300" /> Google
+              <ShieldCheck className="h-3.5 w-3.5 text-fuchsia-300" /> {t('security.google')}
             </span>
-            {methodBadge(Boolean(methods?.google_linked), methods?.google_linked ? 'Linked' : 'Not linked')}
+            {methodBadge(Boolean(methods?.google_linked), methods?.google_linked ? t('security.linked') : t('security.notLinked'))}
           </div>
           {methods?.google_linked ? (
-            <div className="truncate text-slate-300">{methods.google_account || 'Google account linked'}</div>
+            <div className="truncate text-slate-300">{methods.google_account || t('security.googleLinked')}</div>
           ) : access?.google_client_id ? (
             <div ref={googleButtonRef} className="pt-1" />
           ) : (
-            <div className="text-[10px] text-slate-400">Google sign-in is not configured on this deployment.</div>
+            <div className="text-[10px] text-slate-400">{t('security.googleNotConfigured')}</div>
           )}
         </div>
       </div>
@@ -331,7 +333,7 @@ export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
       <div className="rw-card-inset space-y-3 p-3.5 text-[11px]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex items-center gap-1.5 font-semibold text-white">
-            <Fingerprint className="h-3.5 w-3.5 text-cyan-300" /> Passkeys
+            <Fingerprint className="h-3.5 w-3.5 text-cyan-300" /> {t('security.passkeys')}
           </span>
           <button
             type="button"
@@ -339,11 +341,11 @@ export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
             disabled={busy === 'passkey' || !passkeysSupported()}
             className="rw-btn rw-btn-quiet px-3 py-1.5 text-[10px] disabled:opacity-50"
           >
-            {busy === 'passkey' ? 'Waiting for device…' : 'Add a passkey'}
+            {busy === 'passkey' ? t('security.waitingDevice') : t('security.addPasskey')}
           </button>
         </div>
         {!passkeysSupported() ? (
-          <p className="text-[10px] text-slate-400">This browser does not support passkeys.</p>
+          <p className="text-[10px] text-slate-400">{t('security.passkeysUnsupported')}</p>
         ) : null}
         {methods?.passkeys?.length ? (
           <ul className="space-y-1.5">
@@ -352,8 +354,8 @@ export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
                 <div className="min-w-0">
                   <div className="truncate font-semibold text-slate-200">{passkey.device_label}</div>
                   <div className="text-[10px] text-slate-400">
-                    Added {new Date(passkey.created_at).toLocaleDateString()}
-                    {passkey.last_used_at ? ` · last used ${new Date(passkey.last_used_at).toLocaleDateString()}` : ''}
+                    {t('security.added', { date: new Date(passkey.created_at).toLocaleDateString() })}
+                    {passkey.last_used_at ? ` · ${t('security.lastUsed', { date: new Date(passkey.last_used_at).toLocaleDateString() })}` : ''}
                   </div>
                 </div>
                 <button
@@ -362,47 +364,47 @@ export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
                   disabled={busy === `remove-${passkey.id}`}
                   className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2 py-1 text-[10px] text-slate-300 hover:border-rose-400/40 hover:text-rose-200"
                 >
-                  <Trash2 className="h-3 w-3" /> Remove
+                  <Trash2 className="h-3 w-3" /> {t('security.remove')}
                 </button>
               </li>
             ))}
           </ul>
         ) : (
           <p className="text-[10px] text-slate-400">
-            No passkey yet. A passkey is created on your own device; no biometric data reaches this site.
+            {t('security.noPasskey')}
           </p>
         )}
         {methods?.passkeys?.length ? (
           <p className="text-[10px] text-slate-500">
-            Removing your last passkey is blocked unless another sign-in method remains, so you cannot lock yourself out.
+            {t('security.lastPasskeyNote')}
           </p>
         ) : null}
       </div>
 
       <form onSubmit={redeemPass} className="rw-card-inset space-y-2 p-3.5 text-[11px]">
         <span className="flex items-center gap-1.5 font-semibold text-white">
-          <Ticket className="h-3.5 w-3.5 text-amber-300" /> Special Access Pass
+          <Ticket className="h-3.5 w-3.5 text-amber-300" /> {t('security.specialPass')}
         </span>
         <div className="flex flex-wrap items-center gap-2 text-slate-300">
-          <span>Current access: <strong className="text-white">{roleLabel}</strong></span>
+          <span>{t('security.currentAccess')} <strong className="text-white">{roleLabel}</strong></span>
           {access?.master_pass_granted_at ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" /> : null}
         </div>
         {access?.is_root_admin ? (
           <p className="text-[10px] text-slate-400">
-            Root Admin. You can issue passes from the Admin console.
+            {t('security.rootAdminNote')}
           </p>
         ) : access?.admin_tier === 'delegated' ? (
           <p className="text-[10px] text-slate-400">
-            Permissions: {(access.admin_permissions || []).join(', ') || 'none'} — assigned by the Root Admin.
+            {t('security.permissions', { list: (access.admin_permissions || []).join(', ') || t('security.none') })}
           </p>
         ) : access?.master_pass_required && access?.role === 'participant' ? (
           <p className="text-[10px] text-amber-200">
-            Story Master Studio requires a Master Pass on this deployment.
+            {t('security.masterPassRequired')}
           </p>
         ) : null}
         <div className="flex gap-2">
           <input
-            aria-label="Special access pass code"
+            aria-label={t('security.passCodeAria')}
             value={passCode}
             onChange={(e) => setPassCode(e.target.value)}
             placeholder="RW-MST-… / RW-ADM-…"
@@ -413,11 +415,11 @@ export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
             disabled={busy === 'pass' || passCode.trim().length < 12}
             className="rw-btn rw-btn-primary px-3 text-[10px] disabled:opacity-50"
           >
-            <KeyRound className="h-3 w-3" /> Redeem
+            <KeyRound className="h-3 w-3" /> {t('security.redeem')}
           </button>
         </div>
         <p className="text-[10px] leading-relaxed text-slate-500">
-          Codes are checked on the server and can be used only as many times as the Root Admin allowed.
+          {t('security.codesNote')}
         </p>
       </form>
     </section>

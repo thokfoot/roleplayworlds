@@ -49,9 +49,9 @@ export function PlatformCommunitiesSection({ communities = [], onStatus }) {
               </div>
               <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-400">
                 <span>{community.category_slug}</span>
-                <span>{community.member_count} members</span>
-                <span>{community.live_session_count} live</span>
-                <span>@{community.host_username || 'unknown'}</span>
+                <span>{tStatic('admin.pla.memberCount', { count: community.member_count })}</span>
+                <span>{community.live_session_count} {tStatic('common.live')}</span>
+                <span>@{community.host_username || tStatic('admin.pla.unknownUser')}</span>
                 <span>{community.visibility}</span>
               </div>
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -201,9 +201,9 @@ export function PlatformSessionsSection({ sessions = [] }) {
               </div>
               <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-400">
                 <span>{session.community_name}</span>
-                <span>@{session.host_display_name || 'unknown'}</span>
-                <span>{session.duration_minutes} min</span>
-                <span>{session.started_at || session.scheduled_for || 'not scheduled'}</span>
+                <span>@{session.host_display_name || tStatic('admin.pla.unknownUser')}</span>
+                <span>{tStatic('admin.pla.minShort', { count: session.duration_minutes })}</span>
+                <span>{session.started_at || session.scheduled_for || tStatic('admin.pla.notScheduled')}</span>
               </div>
             </div>
           ))}
@@ -245,8 +245,8 @@ export function PlatformCommunityReportsSection({ reports = [], onStatus }) {
               </div>
               <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-400">
                 <span>{report.report_category.replace(/_/g, ' ')}</span>
-                <span>priority {report.priority}</span>
-                <span>@{report.reporter_username || 'deleted account'}</span>
+                <span>{tStatic('admin.pla.priorityLine', { priority: report.priority })}</span>
+                <span>@{report.reporter_username || tStatic('admin.pla.deletedAccount')}</span>
                 <span>{report.created_at}</span>
               </div>
               {report.description ? (
