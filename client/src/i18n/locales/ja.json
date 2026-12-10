@@ -681,6 +681,7 @@
   "studio.roomLanguageUnspecified": "指定されていない",
   "rooms.liveSubtitle": "参加するか視聴するかを決める前に、5 分間プレビューしてください。",
   "room.castLabel": "キャスト",
+  "room.moreOptions": "ルーム設定",
   "rooms.searchLive": "ライブルームを検索…",
   "rooms.emptyTitle": "現在ライブルームはありません。",
   "rooms.emptyBody": "物語の世界を探索したり、自分の部屋をホストしたりできます。",

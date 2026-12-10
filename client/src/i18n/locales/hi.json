@@ -727,6 +727,7 @@
   "explore.worldsCount": "{count, plural, one {# दुनिया} other {# दुनियाएँ}}",
   "explore.castLabel": "कास्ट",
   "room.castLabel": "कास्ट",
+  "room.moreOptions": "रूम विकल्प",
   "rooms.searchLive": "लाइव रूम खोजें…",
   "rooms.browseTemplates": "टेम्पलेट देखें",
   "footer.community": "कम्युनिटी",
