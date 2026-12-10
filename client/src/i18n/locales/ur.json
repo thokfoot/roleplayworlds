@@ -1723,7 +1723,7 @@
   "security.specialPass": "خصوصی رسائی پاس",
   "security.currentAccess": "موجودہ رسائی:",
   "security.roleDelegated": "ایڈمن (تعین کردہ پاس)",
-  "security.roleMaster": "[891]",
+  "security.roleMaster": "اسٹوری ماسٹر",
   "security.none": "کوئی نہیں",
   "security.passCodeAria": "خصوصی رسائی پاس کوڈ",
   "security.passAdded": "پاسکی شامل کی گئی۔ اب آپ اس ڈیوائس کے ساتھ سائن ان کر سکتے ہیں۔",
@@ -1792,5 +1792,15 @@
   "avatarStudio.style": "انداز: {genre} · {ambient}",
   "avatarStudio.provider": "{provider} ({model}) کے ذریعہ تیار کردہ۔ AI پورٹریٹ جہاں بھی ظاہر ہوتے ہیں انہیں AI کا لیبل لگا دیا جاتا ہے۔",
   "admin.pla.minShort": "{count} منٹ",
-  "admin.pla.priorityLine": "ترجیح {priority}"
+  "admin.pla.priorityLine": "ترجیح {priority}",
+  "room.mutedNotice": "ماسٹر نے اس کمرے میں آپ کو خاموش کر دیا ہے۔ آپ کہانی پڑھ سکتے ہیں، بول نہیں سکتے۔",
+  "myspace.modeLabel": "آپ کا موڈ",
+  "myspace.modeAudience": "ناظرین — دریافت کریں اور شامل ہوں",
+  "myspace.modeOwner": "گروپ مالک — بنائیں اور میزبانی کریں",
+  "myspace.modeBoth": "دونوں",
+  "myspace.modeHint": "یہ طے کرتا ہے کہ ایپ آپ کو آگے کہاں لے جائے۔ آپ اسے کسی بھی وقت بدل سکتے ہیں۔",
+  "authm.tabGoogle": "Google",
+  "security.google": "Google",
+  "security.roleRootAdmin": "روٹ ایڈمن",
+  "admin.pla.memberCount": "{count} ممبران"
 }

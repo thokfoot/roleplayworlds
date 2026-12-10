@@ -1792,5 +1792,15 @@
   "avatarStudio.provider": "Dihasilkan oleh {provider} ({model}). Potret AI diberi label sebagai AI di mana pun gambar tersebut muncul.",
   "admin.pla.memberCount": "{count} anggota",
   "admin.pla.minShort": "{count} mnt",
-  "admin.pla.priorityLine": "prioritas {priority}"
+  "admin.pla.priorityLine": "prioritas {priority}",
+  "room.mutedNotice": "Master membisukan Anda di ruangan ini. Anda bisa membaca cerita, tetapi tidak bisa berbicara.",
+  "myspace.modeLabel": "Mode Anda",
+  "myspace.modeAudience": "Penonton — jelajahi dan bergabung",
+  "myspace.modeOwner": "Pemilik grup — buat dan kelola",
+  "myspace.modeBoth": "Keduanya",
+  "myspace.modeHint": "Menentukan ke mana aplikasi membawa Anda. Bisa diubah kapan saja.",
+  "authm.tabGoogle": "Google",
+  "security.google": "Google",
+  "security.roleRootAdmin": "Admin Utama",
+  "security.roleMaster": "Master Cerita"
 }

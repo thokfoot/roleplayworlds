@@ -1792,5 +1792,15 @@
   "avatarStudio.provider": "Généré par {provider} ({model}). Les portraits IA sont étiquetés comme IA partout où ils apparaissent.",
   "admin.pla.memberCount": "{count} membres",
   "admin.pla.minShort": "{count} minutes",
-  "admin.pla.priorityLine": "priorité {priority}"
+  "admin.pla.priorityLine": "priorité {priority}",
+  "room.mutedNotice": "Le Maître vous a rendu muet dans cette salle. Vous pouvez lire l'histoire, mais pas parler.",
+  "myspace.modeLabel": "Votre mode",
+  "myspace.modeAudience": "Public — découvrir et rejoindre",
+  "myspace.modeOwner": "Propriétaire de groupe — créer et animer",
+  "myspace.modeBoth": "Les deux",
+  "myspace.modeHint": "Détermine où l'application vous emmène. Modifiable à tout moment.",
+  "authm.tabGoogle": "Google",
+  "security.google": "Google",
+  "security.roleRootAdmin": "Administrateur racine",
+  "security.roleMaster": "Maître de l’histoire"
 }

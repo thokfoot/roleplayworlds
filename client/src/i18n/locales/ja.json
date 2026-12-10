@@ -1792,5 +1792,15 @@
   "avatarStudio.provider": "{provider} ({model}) によって生成されました。 AI ポートレートには、どこに表示されても AI というラベルが付けられます。",
   "admin.pla.memberCount": "{count} メンバー",
   "admin.pla.minShort": "{count}分",
-  "admin.pla.priorityLine": "優先順位 {priority}"
+  "admin.pla.priorityLine": "優先順位 {priority}",
+  "room.mutedNotice": "マスターがこのルームであなたをミュートしました。物語は読めますが、発言はできません。",
+  "myspace.modeLabel": "あなたのモード",
+  "myspace.modeAudience": "観客 — 見つけて参加",
+  "myspace.modeOwner": "グループオーナー — 作成して開催",
+  "myspace.modeBoth": "両方",
+  "myspace.modeHint": "アプリの移動先を決めます。いつでも変更できます。",
+  "authm.tabGoogle": "Google",
+  "security.google": "Google",
+  "security.roleRootAdmin": "ルート管理者",
+  "security.roleMaster": "ストーリーマスター"
 }

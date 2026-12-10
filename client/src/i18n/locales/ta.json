@@ -1792,5 +1792,15 @@
   "avatarStudio.provider": "{provider} ({model}) உருவாக்கியது. AI உருவப்படங்கள் எங்கு தோன்றினாலும் AI என லேபிளிடப்படும்.",
   "admin.pla.memberCount": "{count} உறுப்பினர்கள்",
   "admin.pla.minShort": "{count} நிமிடம்",
-  "admin.pla.priorityLine": "முன்னுரிமை {priority}"
+  "admin.pla.priorityLine": "முன்னுரிமை {priority}",
+  "room.mutedNotice": "இந்த அறையில் மாஸ்டர் உங்களை மியூட் செய்தார். கதையைப் படிக்கலாம், பேச முடியாது.",
+  "myspace.modeLabel": "உங்கள் பயன்முறை",
+  "myspace.modeAudience": "பார்வையாளர் — கண்டறிந்து சேரவும்",
+  "myspace.modeOwner": "குழு உரிமையாளர் — உருவாக்கி நடத்தவும்",
+  "myspace.modeBoth": "இரண்டும்",
+  "myspace.modeHint": "ஆப் உங்களை எங்கு அழைத்துச் செல்லும் என்பதைத் தீர்மானிக்கிறது. எப்போதும் மாற்றலாம்.",
+  "authm.tabGoogle": "Google",
+  "security.google": "Google",
+  "security.roleRootAdmin": "ரூட் நிர்வாகி",
+  "security.roleMaster": "கதை மாஸ்டர்"
 }

@@ -312,14 +312,14 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
       <div className="mx-auto flex h-16 w-full max-w-[1216px] items-center gap-5 px-4 sm:px-6 lg:px-8">
         <Brand onClick={() => onNavigate('lobby')} />
 
-        <nav aria-label={t('nav.home')} className="flex items-center gap-0.5">
+        <nav aria-label={t('nav.home')} className="flex min-w-0 items-center gap-0.5">
           {links.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => { setMenuOpen(false); item.action(); }}
               aria-current={nav === item.id ? 'page' : undefined}
-              className={`rw-sheen relative rounded-full px-3.5 py-2 text-[12px] font-semibold transition ${
+              className={`rw-sheen relative whitespace-nowrap rounded-full px-3.5 py-2 text-[12px] font-semibold transition ${
                 nav === item.id
                   ? 'bg-white/[0.08] text-ivory shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]'
                   : 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
@@ -340,8 +340,8 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
                   onClick={() => onOpenRoom?.(s.id)}
                   className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 transition hover:bg-emerald-500/20"
                 >
-                  <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]" />
-                  {s.name}
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]" />
+                  <span className="max-w-[9rem] truncate">{s.name}</span>
                 </button>
               ))}
             </div>

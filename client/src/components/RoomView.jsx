@@ -55,8 +55,8 @@ function cleanRoleplayName(name) {
 function aiSpeakerLabel(roleTitle, characterName) {
   const role = cleanRoleplayName(roleTitle);
   const name = cleanRoleplayName(characterName);
-  if (!name || !role || name.toLowerCase() === role.toLowerCase()) return role ? `*${role}` : '';
-  return `${role} *${name}`;
+  if (!name || !role || name.toLowerCase() === role.toLowerCase()) return role || '';
+  return `${role} · ${name}`;
 }
 
 function defaultAiNameForRole(roleName, seatNumber = 2) {
@@ -76,7 +76,7 @@ function defaultAiNameForRole(roleName, seatNumber = 2) {
 function CastAvatar({ src, label, className = 'h-8 w-8', ring = '' }) {
   const [broken, setBroken] = useState(false);
   // "Co-Passenger *Aarav" should read as A, not C*.
-  const initials = (String(label || '').split('*').pop() || String(label || ''))
+  const initials = (String(label || '').split(/[·*]/).pop() || String(label || ''))
     .trim()
     .split(/\s+/)
     .filter(Boolean)
@@ -528,7 +528,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         roomId,
         purchaseType: 'cast_seat',
         seatNumber: seat.seat_number,
-        roleName: seat.role_name,
+        roleName: seat.role_title || seat.role_name,
         priceInr: myCastPrice
       });
     }
@@ -660,7 +660,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     <div className="relative flex h-[calc(100dvh-4.5rem)] min-h-0 flex-col overflow-hidden rounded-none border border-white/10 bg-[#090612]/80 shadow-[0_40px_120px_-70px_rgba(0,0,0,0.95)] backdrop-blur-xl sm:rounded-3xl lg:h-[calc(100dvh-5rem)]">
       {/* Room actions: the old three-dot menu as the fixed top row, timer on the right */}
       <div className="relative z-30 flex shrink-0 items-center gap-1 border-b border-white/10 bg-[#0b0714]/95 px-2 py-1.5 backdrop-blur">
-        <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto">
+        <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto">
           {currentUser && !previewExpired && (
             <button
               type="button"
@@ -1588,6 +1588,12 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       {room.status === 'live' && (
         <div className="rw-glass-bar shrink-0 p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:p-3">
           {error && <div className="mb-2 text-xs text-rose-400">{error}</div>}
+          {mySeat?.is_muted ? (
+            <div className="mb-2 flex items-center gap-2 rounded-lg border border-amber-400/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-100">
+              <MicOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{t('room.mutedNotice')}</span>
+            </div>
+          ) : null}
           {mySeat ? (
             <form onSubmit={handleSendMessage} className="flex items-center gap-2">
               {isMaster && (
@@ -1606,11 +1612,12 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 value={messageText}
                 onChange={(e) => setMessageText(e.target.value)}
                 placeholder={t('room.speakAs', { name: mySeat.character_name_snapshot })}
-                className="flex-1 rounded-xl border border-white/10 bg-[#090612] px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:border-fuchsia-500 focus:outline-none"
+                disabled={Boolean(mySeat.is_muted)}
+                className="flex-1 rounded-xl border border-white/10 bg-[#090612] px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:border-fuchsia-500 focus:outline-none disabled:opacity-50"
               />
               <button
                 type="submit"
-                disabled={sending || !messageText.trim()}
+                disabled={sending || !messageText.trim() || Boolean(mySeat.is_muted)}
                 aria-label={t('room.send')}
                 className="grid min-h-11 min-w-11 place-items-center rounded-full bg-gradient-to-br from-fuchsia-500 to-indigo-600 p-2.5 text-white shadow-[0_10px_24px_-10px_rgba(217,70,239,0.9)] transition hover:brightness-110 hover:shadow-[0_14px_30px_-10px_rgba(217,70,239,1)] disabled:opacity-40"
               >

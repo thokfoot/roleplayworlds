@@ -615,6 +615,7 @@ export default function App() {
           <RoomsView
             rooms={rooms}
             publicStatus={publicStatus}
+            currentUser={currentUser}
             resetNonce={roomsNonce}
             onOpenRoom={openRoom}
             onOpenStudio={() => {

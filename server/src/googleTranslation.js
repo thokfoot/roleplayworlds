@@ -92,6 +92,10 @@ export async function requestGoogleTranslations(texts, targetLanguage, apiKey, f
     }
 
     return translations.map((item) => decodeGoogleText(item?.translatedText));
+  } catch {
+    // A key can be revoked, out of quota or rate-limited (403). Chat translation
+    // must keep working, so the keyless endpoint answers instead of failing.
+    return requestPublicTranslations(texts, targetLanguage, fetchImpl, source);
   } finally {
     clearTimeout(timeout);
   }

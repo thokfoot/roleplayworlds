@@ -151,10 +151,12 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
             <span className="rw-badge border border-fuchsia-400/30 bg-fuchsia-500/10 text-fuchsia-200">
               {currentUser.role}
             </span>
-            <span className="rw-badge border border-white/10 bg-white/[0.04] text-slate-300">
-              <ShieldCheck className="h-2.5 w-2.5" aria-hidden="true" />
-              {currentUser.verified_girl ? t('profilePage.verifiedGirl') : t('profilePage.verifiedAccount')}
-            </span>
+            {currentUser.verified_girl ? (
+              <span className="rw-badge border border-white/10 bg-white/[0.04] text-slate-300">
+                <ShieldCheck className="h-2.5 w-2.5" aria-hidden="true" />
+                {t('profilePage.verifiedGirl')}
+              </span>
+            ) : null}
           </div>
           {bio ? <p className="mt-3 max-w-lg text-xs leading-relaxed text-slate-300">{bio}</p> : null}
         </div>

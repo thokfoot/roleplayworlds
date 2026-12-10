@@ -1791,5 +1791,16 @@
   "avatarStudio.style": "Estilo: {genre} · {ambient}",
   "avatarStudio.provider": "Generado por {provider} ({model}). Los retratos de IA están etiquetados como IA dondequiera que aparezcan.",
   "admin.pla.memberCount": "{count} miembros",
-  "admin.pla.priorityLine": "prioridad {priority}"
+  "admin.pla.priorityLine": "prioridad {priority}",
+  "room.mutedNotice": "El Maestro te silenció en esta sala. Puedes leer la historia, pero no hablar.",
+  "myspace.modeLabel": "Tu modo",
+  "myspace.modeAudience": "Público: descubre y únete",
+  "myspace.modeOwner": "Dueño de grupo: crea y organiza",
+  "myspace.modeBoth": "Ambos",
+  "myspace.modeHint": "Decide adónde te lleva la app. Puedes cambiarlo cuando quieras.",
+  "authm.tabGoogle": "Google",
+  "security.google": "Google",
+  "security.roleRootAdmin": "Administrador raíz",
+  "security.roleMaster": "Maestro de historias",
+  "admin.pla.minShort": "{count} min"
 }

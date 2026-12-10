@@ -1792,5 +1792,15 @@
   "avatarStudio.provider": "أنشأه {provider} ({model}). يتم تصنيف صور الذكاء الاصطناعي على أنها صور ذكاء اصطناعي أينما ظهرت.",
   "admin.pla.memberCount": "{count} أعضاء",
   "admin.pla.minShort": "{count} دقيقة",
-  "admin.pla.priorityLine": "الأولوية {priority}"
+  "admin.pla.priorityLine": "الأولوية {priority}",
+  "room.mutedNotice": "كتمك الماستر في هذه الغرفة. يمكنك قراءة القصة، لكن لا يمكنك التحدث.",
+  "myspace.modeLabel": "وضعك",
+  "myspace.modeAudience": "جمهور — اكتشف وانضم",
+  "myspace.modeOwner": "مالك المجموعة — أنشئ واستضف",
+  "myspace.modeBoth": "كلاهما",
+  "myspace.modeHint": "يحدد أين يأخذك التطبيق. يمكنك تغييره في أي وقت.",
+  "authm.tabGoogle": "Google",
+  "security.google": "Google",
+  "security.roleRootAdmin": "مسؤول رئيسي",
+  "security.roleMaster": "سيد القصة"
 }

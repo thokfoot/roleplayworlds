@@ -1791,5 +1791,16 @@
   "avatarStudio.provider": "{provider} ({model})에 의해 생성되었습니다. AI 초상화는 나타날 때마다 AI로 표시됩니다.",
   "admin.pla.memberCount": "{count} 멤버들",
   "admin.pla.minShort": "{count} 분",
-  "admin.pla.priorityLine": "우선순위 {priority}"
+  "admin.pla.priorityLine": "우선순위 {priority}",
+  "room.mutedNotice": "마스터가 이 방에서 회원님을 음소거했습니다. 이야기는 읽을 수 있지만 말할 수는 없습니다.",
+  "myspace.modeLabel": "내 모드",
+  "myspace.modeAudience": "관객 — 둘러보고 참여",
+  "myspace.modeOwner": "그룹 소유자 — 만들고 진행",
+  "myspace.modeBoth": "둘 다",
+  "myspace.modeHint": "앱이 어디로 이동할지 정합니다. 언제든 바꿀 수 있습니다.",
+  "authm.tabGoogle": "Google",
+  "security.google": "Google",
+  "security.roleRootAdmin": "루트 관리자",
+  "security.roleMaster": "스토리 마스터",
+  "security.devicePasskey": "{platform} 패스키"
 }

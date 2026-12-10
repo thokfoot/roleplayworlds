@@ -382,24 +382,26 @@ export function MySpaceView({
             >
               <option value="">{t('myspace.languageAny')}</option>
               {LANGUAGE_CODES.map((code) => (
-                <option key={code} value={code}>{code.toUpperCase()}</option>
+                <option key={code} value={code}>
+                  {registry.find((locale) => locale.code === code)?.label || code.toUpperCase()}
+                </option>
               ))}
             </select>
           </div>
           <div>
-            <label className="rw-label" htmlFor="pref-primary-mode">Your mode</label>
+            <label className="rw-label" htmlFor="pref-primary-mode">{t('myspace.modeLabel')}</label>
             <select
               id="pref-primary-mode"
               value={prefs.primary_mode || 'audience'}
               onChange={(e) => savePrefs({ primary_mode: e.target.value })}
               className="rw-field"
             >
-              <option value="audience">Audience — discover and join</option>
-              <option value="owner">Group owner — create and host</option>
-              <option value="both">Both</option>
+              <option value="audience">{t('myspace.modeAudience')}</option>
+              <option value="owner">{t('myspace.modeOwner')}</option>
+              <option value="both">{t('myspace.modeBoth')}</option>
             </select>
             <p className="mt-1 text-[10px] leading-relaxed text-slate-500">
-              Switches where the app takes you next. You can change this anytime.
+              {t('myspace.modeHint')}
             </p>
           </div>
           <div>

@@ -1796,5 +1796,11 @@
   "admin.pla.notScheduled": "not scheduled",
   "admin.pla.unknownUser": "unknown",
   "admin.pla.priorityLine": "priority {priority}",
-  "admin.pla.deletedAccount": "deleted account"
+  "admin.pla.deletedAccount": "deleted account",
+  "room.mutedNotice": "The Master muted you in this room. You can read the story, but you cannot speak.",
+  "myspace.modeLabel": "Your mode",
+  "myspace.modeAudience": "Audience — discover and join",
+  "myspace.modeOwner": "Group owner — create and host",
+  "myspace.modeBoth": "Both",
+  "myspace.modeHint": "Switches where the app takes you next. You can change this anytime."
 }

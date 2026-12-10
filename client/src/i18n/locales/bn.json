@@ -1792,5 +1792,15 @@
   "avatarStudio.provider": "দ্বারা তৈরি করা হয়েছে {provider} ({model})। AI পোর্ট্রেট যেখানেই দেখা যায় সেখানে AI হিসাবে লেবেল করা হয়।",
   "admin.pla.memberCount": "{count} সদস্য",
   "admin.pla.minShort": "{count} মিনিট",
-  "admin.pla.priorityLine": "অগ্রাধিকার {priority}"
+  "admin.pla.priorityLine": "অগ্রাধিকার {priority}",
+  "room.mutedNotice": "মাস্টার এই রুমে আপনাকে মিউট করেছেন। আপনি গল্প পড়তে পারবেন, কিন্তু বলতে পারবেন না।",
+  "myspace.modeLabel": "আপনার মোড",
+  "myspace.modeAudience": "দর্শক — খুঁজুন ও যোগ দিন",
+  "myspace.modeOwner": "গ্রুপ মালিক — তৈরি করুন ও হোস্ট করুন",
+  "myspace.modeBoth": "দুটোই",
+  "myspace.modeHint": "অ্যাপ আপনাকে কোথায় নেবে তা ঠিক করে। যেকোনো সময় বদলাতে পারেন।",
+  "authm.tabGoogle": "Google",
+  "security.google": "Google",
+  "security.roleRootAdmin": "রুট অ্যাডমিন",
+  "security.roleMaster": "স্টোরি মাস্টার"
 }

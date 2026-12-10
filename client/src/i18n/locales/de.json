@@ -1791,5 +1791,16 @@
   "avatarStudio.style": "Stil: {genre} · {ambient}",
   "avatarStudio.provider": "Erstellt von {provider} ({model}). KI-Porträts werden überall dort, wo sie erscheinen, als KI gekennzeichnet.",
   "admin.pla.memberCount": "{count} Mitglieder",
-  "admin.pla.priorityLine": "Priorität {priority}"
+  "admin.pla.priorityLine": "Priorität {priority}",
+  "room.mutedNotice": "Der Master hat dich in diesem Raum stummgeschaltet. Du kannst die Geschichte lesen, aber nicht sprechen.",
+  "myspace.modeLabel": "Dein Modus",
+  "myspace.modeAudience": "Publikum — entdecken und beitreten",
+  "myspace.modeOwner": "Gruppen-Owner — erstellen und hosten",
+  "myspace.modeBoth": "Beides",
+  "myspace.modeHint": "Legt fest, wohin dich die App führt. Jederzeit änderbar.",
+  "authm.tabGoogle": "Google",
+  "security.google": "Google",
+  "security.roleRootAdmin": "Root-Administrator",
+  "security.roleMaster": "Story-Master",
+  "admin.pla.minShort": "{count} Min."
 }

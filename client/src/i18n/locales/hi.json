@@ -80,7 +80,7 @@
   "rooms.noLiveRooms": "अभी कोई रूम लाइव नहीं है। इंतज़ार करते हुए कोई दुनिया देखें।",
   "rooms.clearFilters": "फ़िल्टर साफ़ करें",
   "rooms.durationMinUpper": "{mins} मिनट",
-  "rooms.durationShort": "{mins} मि",
+  "rooms.durationShort": "{mins} मिनट",
   "rooms.rolesOpenOf5Suffix": "/ 5 किरदार खाली",
   "rooms.storyMasterPill": "स्टोरी मास्टर",
   "rooms.masterPill": "मास्टर",
@@ -1796,5 +1796,11 @@
   "admin.pla.notScheduled": "तय नहीं",
   "admin.pla.unknownUser": "अज्ञात",
   "admin.pla.priorityLine": "प्राथमिकता {priority}",
-  "admin.pla.deletedAccount": "हटाया गया अकाउंट"
+  "admin.pla.deletedAccount": "हटाया गया अकाउंट",
+  "room.mutedNotice": "मास्टर ने इस रूम में आपको म्यूट कर दिया है। आप कहानी पढ़ सकते हैं, बोल नहीं सकते।",
+  "myspace.modeLabel": "आपका मोड",
+  "myspace.modeAudience": "दर्शक — खोजें और जुड़ें",
+  "myspace.modeOwner": "ग्रुप ओनर — बनाएँ और होस्ट करें",
+  "myspace.modeBoth": "दोनों",
+  "myspace.modeHint": "यह तय करता है कि ऐप आपको आगे कहाँ ले जाए। आप इसे कभी भी बदल सकते हैं।"
 }

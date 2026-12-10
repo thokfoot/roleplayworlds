@@ -6,7 +6,7 @@ import { languageLabel } from '../lib/discoveryFilters.js';
 import { roomDisplayTitle } from '../lib/roomTitle.js';
 import { ChipRow, EmptyState, PageHeader } from './ui';
 
-export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOpenStudio, onExploreThemes, resetNonce = 0 }) {
+export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOpenStudio, onExploreThemes, resetNonce = 0, currentUser = null }) {
   const { t, appLanguage } = useI18n();
   const [query, setQuery] = useState('');
   const [genre, setGenre] = useState('All');
@@ -101,6 +101,9 @@ export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOp
             const occupied = Number(room.occupied_participant_seats || 0);
             const spectators = Number(room.spectator_count || 0);
             const shownTitle = roomDisplayTitle(room, appLanguage);
+            // The Master's own room opens with full controls, so "Preview Room"
+            // would misdescribe the action.
+            const isOwnRoom = Boolean(currentUser?.id) && Number(room.master_user_id) === Number(currentUser.id);
             return (
               <article key={room.id} className="rw-card rw-card-lift group flex flex-col overflow-hidden">
                 <button
@@ -162,7 +165,7 @@ export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOp
                       onClick={() => onOpenRoom(room.id)}
                       className="rw-btn rw-btn-quiet min-h-9 shrink-0 px-3 text-[11px]"
                     >
-                      {t('rooms.previewBtn')}
+                      {isOwnRoom ? t('theme.enterRoom') : t('rooms.previewBtn')}
                       <ArrowRight className="h-3 w-3" aria-hidden="true" />
                     </button>
                   </div>
