@@ -338,7 +338,7 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
                   key={s.id}
                   type="button"
                   onClick={() => onOpenRoom?.(s.id)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 transition hover:bg-emerald-500/20"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 transition hover:bg-emerald-500/20"
                 >
                   <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]" />
                   <span className="max-w-[9rem] truncate">{s.name}</span>
@@ -511,7 +511,7 @@ export function MobileTopBar({ currentUser, onNavigate, onOpenAuth, involvedStor
               key={s.id}
               type="button"
               onClick={() => onOpenRoom?.(s.id)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-200"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-200"
             >
               <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]" />
               {s.name}
