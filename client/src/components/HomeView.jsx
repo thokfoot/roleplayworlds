@@ -179,7 +179,8 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
   return (
     <div className="rw-book rw-index-book">
       <div className="rw-book-bar">
-        <span className="rw-book-counter">{current + 1} / {pages.length}</span>
+        {pages.length > 1 ? <span className="rw-book-counter">{current + 1} / {pages.length}</span> : null}
+        {pages.length > 1 ? (
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -200,6 +201,7 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
+        ) : null}
       </div>
 
       <div className="rw-book-deck">
@@ -557,7 +559,8 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
         >
           ← {bookText(appLanguage, 'back')}
         </button>
-        <span className="rw-book-counter">{page + 1} / {total}</span>
+        {total > 1 ? <span className="rw-book-counter">{page + 1} / {total}</span> : null}
+        {total > 1 ? (
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -578,6 +581,7 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
+        ) : null}
       </div>
 
       <div className="rw-book-deck">

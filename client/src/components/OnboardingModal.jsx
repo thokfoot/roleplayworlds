@@ -171,14 +171,16 @@ export function OnboardingModal({
         aria-labelledby="onboarding-title"
         className="relative w-full max-w-3xl overflow-hidden rounded-t-3xl border border-white/10 bg-[#0f0b1a] shadow-2xl sm:rounded-3xl"
       >
-        <button
-          type="button"
-          onClick={skip}
-          aria-label={t('onboard.skipClose')}
-          className="absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-black/40 text-slate-300 transition hover:text-white"
-        >
-          <X className="h-4 w-4" aria-hidden="true" />
-        </button>
+        {step === 2 ? (
+          <button
+            type="button"
+            onClick={skip}
+            aria-label={t('onboard.skipClose')}
+            className="absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-black/40 text-slate-300 transition hover:text-white"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        ) : null}
 
         <div className="max-h-[88vh] overflow-y-auto p-5 sm:p-7">
           <p className="rw-eyebrow">
@@ -302,13 +304,15 @@ export function OnboardingModal({
           {error ? <p role="alert" className="mt-4 text-[11px] text-rose-400">{error}</p> : null}
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-            <button
-              type="button"
-              onClick={skip}
-              className="text-[11px] font-medium text-slate-400 transition hover:text-slate-200"
-            >
-              {t('onboard.decideLater')}
-            </button>
+            {step === 1 ? (
+              <button
+                type="button"
+                onClick={skip}
+                className="text-[11px] font-medium text-slate-400 transition hover:text-slate-200"
+              >
+                {t('onboard.decideLater')}
+              </button>
+            ) : <span />}
             <div className="flex items-center gap-2">
               {step === 2 ? (
                 <button type="button" onClick={() => setStep(1)} className="rw-btn rw-btn-ghost min-h-10 px-3 text-xs">

@@ -1597,13 +1597,20 @@ test('Room translation requires authorized access and sends only visible masked 
     assert.equal(providerRequests[0].url.searchParams.has('key'), false);
     assert.equal(JSON.stringify(providerRequests[0].body).includes('private unmasked secret'), false);
 
+    // A failing keyed provider falls back to the public translator, so a room
+    // keeps its translations instead of showing an error.
     providerFailure = true;
     const failed = await api(srv.baseUrl, path, {
       method: 'POST',
       token: master.data.token,
       body: { message_ids: [visibleId], target_language: 'hi' }
     });
-    assert.equal(failed.status, 502);
+    assert.equal(failed.status, 200);
+    assert.deepEqual(failed.data.translations, [{
+      message_id: visibleId,
+      content: 'public:safe masked text'
+    }]);
+    assert.deepEqual(publicRequests.at(-1), ['safe masked text']);
     assert.equal(JSON.stringify(failed.data).includes('translation-test-secret'), false);
     assert.equal(JSON.stringify(failed.data).includes('provider response includes'), false);
   } finally {

@@ -522,7 +522,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       setFreeJoinCharId(firstChar?.id || '');
       setFreeJoinCharName(firstChar?.name || currentUser.display_name || '');
     } else if (!paymentsEnabled) {
-      setError('Paid cast tickets are disabled during closed beta. Ask an Admin for a free Room Pass or join a free room.');
+      setError(t('room.paidCastDisabled'));
     } else {
       setCheckoutInfo({
         roomId,
@@ -1089,7 +1089,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
           {mySpectator?.status === 'paid' ? (
             <span className="flex items-center gap-1.5 text-emerald-300">
               <CheckCircle2 className="h-4 w-4" />
-              {mySpectator?.comp_pass ? 'VIP Pass Active — Unlimited Spectator & Poll Access' : t('room.accessApproved')}
+              {t('room.accessApproved')}
             </span>
           ) : mySpectator?.status === 'pending_approval' ? (
             <span className="text-amber-300">{t('room.waitingApproval')}</span>
@@ -1500,7 +1500,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             <button
               onClick={() => mediaUploadsEnabled && fileInputRef.current?.click()}
               disabled={!mediaUploadsEnabled}
-              title={mediaUploadsEnabled ? t('room.shareMedia') : 'Media uploads disabled during closed beta'}
+              title={mediaUploadsEnabled ? t('room.shareMedia') : t('room.mediaDisabled')}
               className={`flex items-center gap-1 rounded-lg px-3 py-1.5 font-medium ${mediaUploadsEnabled ? 'bg-fuchsia-600 text-white' : 'bg-slate-800 text-slate-300 cursor-not-allowed'}`}
             >
               <ImagePlus className="h-3.5 w-3.5" /> {mediaUploadsEnabled ? t('room.shareMedia') : 'Media Off (Beta)'}

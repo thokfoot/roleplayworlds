@@ -269,7 +269,7 @@ export function createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }
     const slug = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 35)}-${Date.now().toString(36)}`;
     const defaultPolls = pollsInput.length
       ? pollsInput
-      : [{ question: 'Agla scene kis mod par le jayein?', options: ['Romantic Twist', 'Deep Secret', 'Dramatic Confrontation'] }];
+      : [{ question: 'Where should the next scene go?', options: ['Romantic Twist', 'Deep Secret', 'Dramatic Confrontation'] }];
 
     const info = db.prepare(`
       INSERT INTO themes (
