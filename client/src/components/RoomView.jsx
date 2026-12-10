@@ -829,6 +829,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                     ? 'ring-2 ring-amber-400'
                     : seat.occupant_type === 'empty'
                     ? 'opacity-50 grayscale ring-1 ring-white/20'
+                    : currentUser && seat.user_id === currentUser.id
+                    ? 'ring-2 ring-cyan-300'
                     : 'ring-1 ring-fuchsia-400/60'
                 }
               />
