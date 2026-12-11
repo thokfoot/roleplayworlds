@@ -710,6 +710,17 @@ function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, 
   const [index, setIndex] = useState(startIndex);
   const gesture = useRef(null);
   const total = stories.length;
+
+  // The next and the last slide are fetched before the finger arrives, so a
+  // swipe never lands on an empty page.
+  useEffect(() => {
+    [index - 1, index + 1].forEach((slot) => {
+      const item = stories[slot];
+      if (!item) return;
+      const src = item.thumbnail_url || getWorldArtUrl(item.slug);
+      if (src) new Image().src = src;
+    });
+  }, [index, stories]);
   const slideTo = (next) => {
     if (next < 0 || next >= total) return;
     setIndex(next);
