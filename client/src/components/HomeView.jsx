@@ -1058,7 +1058,7 @@ export function HomeView({
       ) : null}
 
       {/* ── 01 Worlds ────────────────────────────────────────── */}
-      <section id="story-worlds" className="scroll-mt-24 border-b border-line/60 pb-5 pt-5 lg:py-14">
+      <section id="story-worlds" className="rw-section-rule scroll-mt-24 pb-6 pt-6 lg:py-14">
         <div className="space-y-5">
 
           <ChipRow>
@@ -1114,7 +1114,7 @@ export function HomeView({
       </section>
 
       {/* ── 01 How it works ─────────────────────────────────── */}
-      <section id="how" className="scroll-mt-24 border-b border-line/60 pb-5 pt-5 lg:py-14">
+      <section id="how" className="rw-section-rule scroll-mt-24 pb-6 pt-6 lg:py-14">
         <div className="space-y-5">
           <SectionHeading
             index="02"
