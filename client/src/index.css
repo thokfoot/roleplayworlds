@@ -837,6 +837,45 @@
     .rw-book-hint { display: none; }
   }
 
+  /* ---------- Story slider: the phone opens stories as slides ---------- */
+  /* A sideways swipe moves the track by one slide; no 3D fold. */
+  .rw-slider {
+    position: relative;
+    overflow: hidden;
+    border-radius: 4px;
+    background: #0b0714;
+    aspect-ratio: 0.82;
+    max-height: calc(100dvh - var(--book-chrome));
+    touch-action: pan-y;
+    box-shadow:
+      0 22px 40px -26px rgba(0, 0, 0, 0.95),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  }
+
+  .rw-slider-track {
+    display: flex;
+    height: 100%;
+    transition: transform 280ms cubic-bezier(0.22, 0.8, 0.24, 1);
+    will-change: transform;
+  }
+
+  .rw-slide {
+    position: relative;
+    flex: 0 0 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .rw-slide > .rw-book-page {
+    height: 100%;
+  }
+
+  /* A slide still moves under reduced motion. Without the move a swipe looks
+     like a jump cut to another page. */
+  @media (prefers-reduced-motion: reduce) {
+    .rw-slider-track { transition-duration: 280ms !important; }
+  }
+
   /* ---------- Index: book pages of the same size as a story page ---------- */
   /* A bound cover in deep plum with a warm gilt rim, cream paper inside. */
   .rw-index-book {

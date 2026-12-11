@@ -702,6 +702,156 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
   );
 }
 
+// Phones get a slider in place of the book: one story per slide, and a swipe to
+// the left brings the next one. The 3D page fold is hard to read on a small
+// screen and needs a long animation.
+function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, onOpenRoom, onClose, closing = false }) {
+  const { t, appLanguage, formatNumber } = useI18n();
+  const [index, setIndex] = useState(startIndex);
+  const gesture = useRef(null);
+  const total = stories.length;
+  const slideTo = (next) => {
+    if (next < 0 || next >= total) return;
+    setIndex(next);
+  };
+  const enter = (item) => {
+    if (!item) return;
+    sessionStorage.removeItem('rw_storySlug');
+    if (liveRoom && theme && item.slug === theme.slug) onOpenRoom(liveRoom.id);
+    else onOpen(item.id);
+  };
+  const gestureProps = {
+    onPointerDown: (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      gesture.current = { x: event.clientX, y: event.clientY, at: Date.now() };
+    },
+    onPointerUp: (event) => {
+      const start = gesture.current;
+      gesture.current = null;
+      if (!start) return;
+      const dx = event.clientX - start.x;
+      const dy = event.clientY - start.y;
+      if (Math.abs(dx) >= SWIPE_MIN_PX && Math.abs(dx) > Math.abs(dy)) {
+        slideTo(dx < 0 ? index + 1 : index - 1);
+        return;
+      }
+      if (Math.abs(dx) < 14 && Math.abs(dy) < 14 && Date.now() - start.at < 800) enter(stories[index]);
+    },
+    onPointerCancel: () => { gesture.current = null; }
+  };
+
+  return (
+    <div className={`rw-book rw-slider-book${closing ? ' rw-book-closing' : ''}`}>
+      <div className="rw-book-bar">
+        <button type="button" onClick={onClose} className="rw-book-index">
+          ← {bookText(appLanguage, 'back')}
+        </button>
+        <span className="rw-book-counter">{index + 1} / {total}</span>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            aria-label={t('worlds.prevAria')}
+            disabled={index === 0}
+            onClick={() => slideTo(index - 1)}
+            className="rw-btn rw-btn-quiet h-9 w-9 min-h-0 p-0 disabled:opacity-30"
+          >
+            <ArrowRight className="h-3.5 w-3.5 rotate-180" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            aria-label={t('worlds.nextAria')}
+            disabled={index === total - 1}
+            onClick={() => slideTo(index + 1)}
+            className="rw-btn rw-btn-quiet h-9 w-9 min-h-0 p-0 disabled:opacity-30"
+          >
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      <div
+        className="rw-slider"
+        role="group"
+        aria-label={bookText(appLanguage, 'swipe')}
+        tabIndex={0}
+        {...gestureProps}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowRight') { e.preventDefault(); slideTo(index + 1); }
+          if (e.key === 'ArrowLeft') { e.preventDefault(); slideTo(index - 1); }
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enter(stories[index]); }
+        }}
+      >
+        <div className="rw-slider-track" style={{ transform: `translateX(-${index * 100}%)` }}>
+          {stories.map((item, i) => {
+            const copy = storyCopy(item.slug, appLanguage);
+            const chosen = Boolean(theme) && item.slug === theme.slug;
+            return (
+              <div key={item.id} className="rw-slide" aria-hidden={i !== index}>
+                <div className={`rw-book-page rw-book-page-solo${chosen ? ' rw-book-page-chosen' : ''}`}>
+                  <img
+                    src={item.thumbnail_url || getWorldArtUrl(item.slug)}
+                    alt=""
+                    loading="lazy"
+                    onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
+                    className="rw-book-page-art"
+                  />
+                  <span className="rw-book-page-wash" aria-hidden="true" />
+                  <span className="rw-book-page-frame" aria-hidden="true" />
+                  {liveSlugs?.has(item.slug) ? (
+                    <span className="rw-book-live" title={t('events.live')} aria-hidden="true">
+                      <span className="rw-book-live-ping" aria-hidden="true" />
+                      <span className="rw-book-live-dot" aria-hidden="true" />
+                    </span>
+                  ) : null}
+                  {chosen ? <span className="rw-book-ribbon" aria-hidden="true" /> : null}
+                  <div className="rw-book-page-caption">
+                    <p className="rw-book-page-title">{copy?.title || item.title}</p>
+                    {chosen ? (
+                      <p className="rw-book-page-stats">
+                        <span className="inline-flex items-center gap-1">
+                          <Play className="h-3 w-3 text-fuchsia-300" aria-hidden="true" />
+                          {bookText(appLanguage, 'runs')}
+                          <b className="font-semibold tabular-nums text-slate-100">{formatNumber(Number(theme.run_count) || 0)}</b>
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Languages className="h-3 w-3 text-indigo-300" aria-hidden="true" />
+                          {bookText(appLanguage, 'versions')}
+                          <b className="font-semibold tabular-nums text-slate-100">{formatNumber(Number(theme.story_versions) || 1)}</b>
+                        </span>
+                      </p>
+                    ) : null}
+                  </div>
+                  <span className="rw-book-folio">{String(i + 1).padStart(2, '0')}</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <p className="rw-book-hint">{bookText(appLanguage, 'swipe')}</p>
+    </div>
+  );
+}
+
+// The home page gives phones the slider, so it watches the same breakpoint the
+// styles use.
+const NARROW_QUERY = '(max-width: 1023px)';
+
+function useIsNarrow() {
+  const [narrow, setNarrow] = useState(() => (
+    typeof window === 'undefined' ? false : window.matchMedia(NARROW_QUERY).matches
+  ));
+  useEffect(() => {
+    const media = window.matchMedia(NARROW_QUERY);
+    const update = () => setNarrow(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  return narrow;
+}
+
 export function HomeView({
   currentUser = null,
   onOpenRooms,
@@ -732,6 +882,7 @@ export function HomeView({
   const [closingBook, setClosingBook] = useState(false);
   const [indexOpening, setIndexOpening] = useState(false);
   const prevHomeNonceRef = useRef(homeNonce);
+  const isNarrow = useIsNarrow();
 
   const indexCardRef = useRef(null);
 
@@ -1106,6 +1257,19 @@ export function HomeView({
                   appLanguage={appLanguage}
                   selected={indexSelected}
                   onPick={pickStory}
+                />
+              ) : isNarrow ? (
+                <StorySlider
+                  key={`slider-${filteredThemes[storyPageIndex]?.slug}-${appLanguage}`}
+                  stories={filteredThemes}
+                  startIndex={storyPageIndex}
+                  theme={filteredThemes[storyPageIndex]}
+                  liveSlugs={liveSlugs}
+                  liveRoom={liveRoomForPage}
+                  onOpen={onOpenWorld}
+                  onOpenRoom={onOpenRoom}
+                  onClose={closeBook}
+                  closing={closingBook}
                 />
               ) : (
                 <StoryBook
