@@ -153,10 +153,14 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
   }, [themes, perPage]);
 
   const current = Math.min(page, pages.length - 1);
+  // Every story fits this sheet, so the rows may share the full paper height.
+  const fillSheet = pages.length === 1 && perPage >= themes.length;
 
   // The paper is as tall as the window allows, so the row count is measured,
   // not guessed: find how many rows fit the real page and show that many.
   useLayoutEffect(() => {
+    // Stretched rows always fill the sheet, so there is nothing to measure.
+    if (fillSheet) return;
     const list = listRef.current;
     if (!list) return;
     const firstRow = list.querySelector('li');
@@ -168,7 +172,7 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
     if (!rowHeight) return;
     const fit = columns * Math.max(1, Math.floor((list.clientHeight + gap) / rowHeight));
     if (fit >= 2 && fit !== perPage) setPerPage(fit);
-  }, [perPage, themes, sizeTick]);
+  }, [perPage, themes, sizeTick, fillSheet]);
 
   const turnTo = (next) => {
     if (next < 0 || next >= pages.length || next === current) return;
@@ -254,7 +258,7 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
               <span className="rw-book-page-frame" aria-hidden="true" />
               <div className={`rw-index-page rw-index-page-${turnDir}`}>
                 <p className="rw-index-heading">{bookText(appLanguage, 'index')}</p>
-                <ul className="rw-index-list" ref={listRef}>
+                <ul className={`rw-index-list${fillSheet ? ' rw-index-list-fill' : ''}`} ref={listRef}>
                   {pages[current].map(({ item, idx }) => {
                     const chosen = idx === selected;
                     return (

@@ -302,10 +302,11 @@
     /* The cover hugs the paper. Without this the cover stretches to the page
        width and leaves a wide empty band on both sides of a narrower page. */
     width: 100%;
-    /* On a short screen the book shrinks in width so the whole spread (top and
-       bottom) stays on screen. 264px is the header, the section padding and the
-       counter bar; 48px is the cover and deck padding around the paper. */
-    max-width: min(920px, calc((100dvh - 264px) * 1.4 + 48px));
+    /* The book follows the screen on both axes: it grows on a wide window and
+       shrinks on a short one, so the whole spread stays on screen. 208px is the
+       header, the section padding, the counter bar and the swipe hint; 48px is
+       the cover and deck padding around the paper. */
+    max-width: min(1180px, calc((100dvh - 208px) * 1.4 + 48px));
     margin-inline: auto;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 1.15rem;
@@ -324,7 +325,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    max-width: 900px;
+    max-width: none;
     margin: 0 auto;
     padding: 0 2px 8px;
   }
@@ -431,7 +432,7 @@
 
   .rw-book-deck {
     position: relative;
-    max-width: 900px;
+    max-width: none;
     margin: 0 auto;
     padding: 0 14px;
   }
@@ -483,8 +484,9 @@
     display: grid;
     width: 100%;
     grid-template-columns: 1fr 1fr;
+    /* The height comes from the width, so the paper keeps its 1.4 shape at
+       every screen size and never grows past the room the window gives it. */
     aspect-ratio: 1.4;
-    max-height: 560px;
     background: #0b0714;
     cursor: pointer;
   }
@@ -915,7 +917,9 @@
     /* Let a long title shrink inside its column instead of widening the grid
        past the paper edge. */
     min-width: 0;
-    min-height: 0;
+    /* The row box is as tall as the row button. A smaller box let the button
+       spill into the next row and clip at the paper edge. */
+    min-height: 28px;
   }
 
   .rw-index-row {
@@ -1009,6 +1013,15 @@
      leaving the lower half blank. (After the 640px block, or it would win.) */
   @media (min-width: 1024px) {
     .rw-index-row { padding: 9px 8px; }
+  }
+
+  /* When the whole index fits one sheet, the rows share the paper height, so a
+     big screen fills the page instead of leaving the lower half blank. */
+  @media (min-width: 640px) {
+    .rw-index-list-fill { grid-auto-rows: 1fr; }
+    .rw-index-list-fill > li { align-items: center; }
+    .rw-index-list-fill .rw-index-row { max-height: 76px; }
+    .rw-index-list-fill .rw-index-row-title { font-size: clamp(12px, 1.9vh, 16px); }
   }
 
   /* ---------- Buttons ---------- */
