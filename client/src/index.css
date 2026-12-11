@@ -83,6 +83,12 @@
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+
+  /* The book page turn is the only cue that the pages moved. Keep it, short. */
+  .rw-book-leaf,
+  .rw-book-leaf-shade {
+    animation-duration: 260ms !important;
+  }
 }
 
 @layer components {

@@ -76,6 +76,10 @@ function CategoryChips({ categories, active, onSelect, expanded, onToggle, allLa
 // many versions of it exist.
 const COVERS_PER_LEAF = 2;
 const STORY_FLIP_MS = 650;
+// A reader whose phone asks for reduced motion still gets a page turn, only a
+// short one: without it the book opens on its last page with no sign that the
+// pages moved.
+const STORY_REDUCED_FLIP_MS = 260;
 // The opening riffle never runs more than this many page turns, however deep
 // the chosen story sits in the index.
 const STORY_RIFFLE_MAX = 5;
@@ -379,17 +383,17 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
     const from = Math.max(0, total - 1 - STORY_RIFFLE_MAX);
     const reduced = typeof window !== 'undefined'
       && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
-      riffleRef.current = false;
-      setPage(total - 1);
-      return undefined;
-    }
+    // Reduced motion keeps the turn but cuts the pause between pages and the
+    // wait before the first one, so the book still flips to the picked story.
+    const turnMs = reduced ? STORY_REDUCED_FLIP_MS : STORY_FLIP_MS;
+    const settleMs = reduced ? 0 : STORY_SETTLE_MS;
+    const startMs = reduced ? 0 : STORY_RIFFLE_START_MS;
     let stopped = false;
     setPage(from);
     const step = (current) => {
       if (stopped) return;
       const to = current + 1;
-      setTurn({ dir: 'next', from: current, to, ms: STORY_FLIP_MS });
+      setTurn({ dir: 'next', from: current, to, ms: turnMs });
       later(() => {
         if (stopped) return;
         setPage(to);
@@ -398,10 +402,10 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
           riffleRef.current = false;
           return;
         }
-        later(() => step(to), STORY_SETTLE_MS);
-      }, STORY_FLIP_MS);
+        later(() => step(to), settleMs);
+      }, turnMs);
     };
-    later(() => step(from), STORY_RIFFLE_START_MS);
+    later(() => step(from), startMs);
     return () => {
       stopped = true;
       timers.current.forEach((timer) => clearTimeout(timer));
@@ -412,7 +416,9 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
   // The chosen page settles into the whole book once its spread is still.
   useEffect(() => {
     if (turn || solo || soloDismissed || page !== total - 1) return undefined;
-    const timer = setTimeout(() => setSolo(true), 240);
+    const reduced = typeof window !== 'undefined'
+      && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const timer = setTimeout(() => setSolo(true), reduced ? 0 : 240);
     return () => clearTimeout(timer);
   }, [page, total, turn, solo, soloDismissed]);
 
