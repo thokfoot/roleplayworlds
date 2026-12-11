@@ -80,8 +80,8 @@ const STORY_FLIP_MS = 650;
 // short one: without it the book opens on its last page with no sign that the
 // pages moved.
 const STORY_REDUCED_FLIP_MS = 260;
-// The opening riffle never runs more than this many page turns, however deep
-// the chosen story sits in the index.
+// The opening riffle always turns this many pages, however deep or shallow the
+// chosen story sits in the index. A short book wraps around to do it.
 const STORY_RIFFLE_MAX = 5;
 // The first flip starts almost at once, so the book does not sit still after
 // the index page has folded away.
@@ -319,9 +319,12 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
   }, [covers, theme]);
 
   const total = leaves.length;
-  // The riffle starts a few spreads before the chosen story, so a story far
-  // down the index opens after at most STORY_RIFFLE_MAX flips.
-  const riffleFrom = Math.max(0, total - 1 - STORY_RIFFLE_MAX);
+  // The riffle turns STORY_RIFFLE_MAX pages and stops on the chosen story. A
+  // book with fewer spreads starts the turn early and wraps around the end, so
+  // every story opens after the same five flips.
+  const riffleFrom = total > 1
+    ? (((total - 1 - STORY_RIFFLE_MAX) % total) + total) % total
+    : 0;
   const [page, setPage] = useState(() => (skipIntro ? Math.max(0, total - 1) : riffleFrom));
   const [turn, setTurn] = useState(null);
   // The chosen page opens out of its half of the spread to the whole book, and
@@ -365,7 +368,8 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
 
   // Warm the next spreads so the back of a turning page is never blank.
   useEffect(() => {
-    [page + 1, page + 2].forEach((index) => {
+    [page + 1, page + 2].forEach((step) => {
+      const index = total ? step % total : 0;
       (leaves[index] || []).forEach(({ item }) => {
         const src = item.thumbnail_url || getWorldArtUrl(item.slug);
         if (src) new Image().src = src;
@@ -380,7 +384,7 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
       riffleRef.current = false;
       return undefined;
     }
-    const from = Math.max(0, total - 1 - STORY_RIFFLE_MAX);
+    const from = riffleFrom;
     const reduced = typeof window !== 'undefined'
       && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     // Reduced motion keeps the turn but cuts the pause between pages and the
@@ -390,22 +394,22 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
     const startMs = reduced ? 0 : STORY_RIFFLE_START_MS;
     let stopped = false;
     setPage(from);
-    const step = (current) => {
+    const step = (current, left) => {
       if (stopped) return;
-      const to = current + 1;
+      const to = (current + 1) % total;
       setTurn({ dir: 'next', from: current, to, ms: turnMs });
       later(() => {
         if (stopped) return;
         setPage(to);
         setTurn(null);
-        if (to >= total - 1) {
+        if (left <= 1) {
           riffleRef.current = false;
           return;
         }
-        later(() => step(to), settleMs);
+        later(() => step(to, left - 1), settleMs);
       }, turnMs);
     };
-    later(() => step(from), startMs);
+    later(() => step(from, STORY_RIFFLE_MAX), startMs);
     return () => {
       stopped = true;
       timers.current.forEach((timer) => clearTimeout(timer));
@@ -415,7 +419,9 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
 
   // The chosen page settles into the whole book once its spread is still.
   useEffect(() => {
-    if (turn || solo || soloDismissed || page !== total - 1) return undefined;
+    // A wrapping riffle passes the last spread before it stops, so the page
+    // opens out only after the flips are over.
+    if (riffleRef.current || turn || solo || soloDismissed || page !== total - 1) return undefined;
     const reduced = typeof window !== 'undefined'
       && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const timer = setTimeout(() => setSolo(true), reduced ? 0 : 240);
