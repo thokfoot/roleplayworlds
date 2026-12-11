@@ -302,7 +302,10 @@
     /* The cover hugs the paper. Without this the cover stretches to the page
        width and leaves a wide empty band on both sides of a narrower page. */
     width: 100%;
-    max-width: 920px;
+    /* On a short screen the book shrinks in width so the whole spread (top and
+       bottom) stays on screen. 264px is the header, the section padding and the
+       counter bar; 48px is the cover and deck padding around the paper. */
+    max-width: min(920px, calc((100dvh - 264px) * 1.4 + 48px));
     margin-inline: auto;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 1.15rem;

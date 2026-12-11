@@ -107,23 +107,31 @@ function scrollPastChrome(element) {
 // marked first, then the index folds away.
 const INDEX_ROWS_PER_PAGE = { base: 7, sm: 20, lg: 20 };
 
-function indexRowsPerPage(width) {
-  if (width >= 1024) return INDEX_ROWS_PER_PAGE.lg;
-  if (width >= 640) return INDEX_ROWS_PER_PAGE.sm;
+// The page shrinks on a short screen, so the row count follows the height too.
+// Otherwise the last rows of a full page sit under the paper edge.
+function indexRowsPerPage(width, height) {
+  if (width >= 1024) {
+    if (height < 620) return 12;
+    if (height < 720) return 16;
+    return INDEX_ROWS_PER_PAGE.lg;
+  }
+  if (width >= 640) return height < 620 ? 14 : INDEX_ROWS_PER_PAGE.sm;
   return INDEX_ROWS_PER_PAGE.base;
 }
 
 function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
   const { t } = useI18n();
   const [perPage, setPerPage] = useState(() => (
-    typeof window === 'undefined' ? INDEX_ROWS_PER_PAGE.base : indexRowsPerPage(window.innerWidth)
+    typeof window === 'undefined'
+      ? INDEX_ROWS_PER_PAGE.base
+      : indexRowsPerPage(window.innerWidth, window.innerHeight)
   ));
   const [page, setPage] = useState(0);
   const [turnDir, setTurnDir] = useState('next');
   const gesture = useRef(null);
 
   useEffect(() => {
-    const update = () => setPerPage(indexRowsPerPage(window.innerWidth));
+    const update = () => setPerPage(indexRowsPerPage(window.innerWidth, window.innerHeight));
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
   }, []);
