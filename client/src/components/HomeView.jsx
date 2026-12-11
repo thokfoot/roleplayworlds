@@ -789,11 +789,21 @@ function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, 
               <div key={item.id} className="rw-slide" aria-hidden={i !== index}>
                 <div className={`rw-book-page rw-book-page-solo${chosen ? ' rw-book-page-chosen' : ''}`}>
                   <img
-                    src={getWorldArtUrl(item.slug) || item.thumbnail_url}
+                    src={item.thumbnail_url || getWorldArtUrl(item.slug)}
                     alt=""
                     loading={Math.abs(i - index) <= 1 ? 'eager' : 'lazy'}
                     decoding="async"
-                    onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
+                    onError={(e) => {
+                      // A story with its own authored art has no file under
+                      // /worlds, so a failed load falls back to the shared art.
+                      const img = e.currentTarget;
+                      const shared = getWorldArtUrl(item.slug);
+                      if (img.getAttribute('src') !== shared && !shared.includes('fallback.svg')) {
+                        img.src = shared;
+                        return;
+                      }
+                      img.style.visibility = 'hidden';
+                    }}
                     className="rw-book-page-art"
                   />
                   <span className="rw-book-page-wash" aria-hidden="true" />
