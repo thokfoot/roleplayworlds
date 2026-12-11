@@ -302,11 +302,15 @@
     /* The cover hugs the paper. Without this the cover stretches to the page
        width and leaves a wide empty band on both sides of a narrower page. */
     width: 100%;
-    /* The book follows the screen on both axes: it grows on a wide window and
-       shrinks on a short one, so the whole spread stays on screen. 156px is the
-       header, the gap under it and the counter bar; the section padding may sit
-       below the fold. 48px is the cover and deck padding around the paper. */
-    max-width: min(1180px, calc((100dvh - 156px) * 1.4 + 48px));
+    /* Chrome above and below the book: the header, the gap under it, the cover
+       padding, the counter bar and the swipe hint. Below 1024px a fixed bottom
+       nav bar also covers the page, so it comes off the height too. */
+    --book-chrome: 190px;
+    /* The book takes the width the page gives it. The paper below caps its own
+       height to the window, so a wide, short window gets a wider book instead of
+       a small one with wide empty sides. The 3.2 limit stops the pages turning
+       into thin strips in a very short window. */
+    max-width: min(1180px, calc((100dvh - var(--book-chrome)) * 3.2 + 48px));
     margin-inline: auto;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 1.15rem;
@@ -318,6 +322,10 @@
       0 30px 70px -40px rgba(0, 0, 0, 0.95),
       inset 0 1px 0 rgba(255, 255, 255, 0.08),
       inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+  }
+
+  @media (max-width: 1023px) {
+    .rw-book { --book-chrome: 268px; }
   }
 
   .rw-book-bar {
@@ -484,9 +492,10 @@
     display: grid;
     width: 100%;
     grid-template-columns: 1fr 1fr;
-    /* The height comes from the width, so the paper keeps its 1.4 shape at
-       every screen size and never grows past the room the window gives it. */
+    /* 1.4 is the book shape. On a short screen the height stops at the window
+       edge, so the pages get wider and the book still fits whole. */
     aspect-ratio: 1.4;
+    max-height: calc(100dvh - var(--book-chrome));
     background: #0b0714;
     cursor: pointer;
   }
