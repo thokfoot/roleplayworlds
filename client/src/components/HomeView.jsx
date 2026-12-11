@@ -711,15 +711,21 @@ function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, 
   const gesture = useRef(null);
   const total = stories.length;
 
-  // The next and the last slide are fetched before the finger arrives, so a
-  // swipe never lands on an empty page.
+  // Warm the slides before the finger arrives, so a swipe never lands on an
+  // empty page. The two slides on each side come first; the rest of the story
+  // art follows after a short pause, so the slide on screen wins the network.
   useEffect(() => {
-    [index - 1, index + 1].forEach((slot) => {
-      const item = stories[slot];
-      if (!item) return;
-      const src = item.thumbnail_url || getWorldArtUrl(item.slug);
-      if (src) new Image().src = src;
-    });
+    const urls = stories
+      .map((item) => item.thumbnail_url || getWorldArtUrl(item.slug))
+      .filter(Boolean);
+    [index - 2, index - 1, index, index + 1, index + 2]
+      .map((slot) => urls[slot])
+      .filter(Boolean)
+      .forEach((src) => { new Image().src = src; });
+    const timer = setTimeout(() => {
+      urls.forEach((src) => { new Image().src = src; });
+    }, 700);
+    return () => clearTimeout(timer);
   }, [index, stories]);
   const slideTo = (next) => {
     if (next < 0 || next >= total) return;
@@ -802,7 +808,7 @@ function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, 
                   <img
                     src={item.thumbnail_url || getWorldArtUrl(item.slug)}
                     alt=""
-                    loading={Math.abs(i - index) <= 1 ? 'eager' : 'lazy'}
+                    loading={Math.abs(i - index) <= 2 ? 'eager' : 'lazy'}
                     decoding="async"
                     onError={(e) => {
                       // A story with its own authored art has no file under
