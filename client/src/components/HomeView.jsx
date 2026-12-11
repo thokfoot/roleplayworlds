@@ -789,9 +789,10 @@ function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, 
               <div key={item.id} className="rw-slide" aria-hidden={i !== index}>
                 <div className={`rw-book-page rw-book-page-solo${chosen ? ' rw-book-page-chosen' : ''}`}>
                   <img
-                    src={item.thumbnail_url || getWorldArtUrl(item.slug)}
+                    src={getWorldArtUrl(item.slug) || item.thumbnail_url}
                     alt=""
-                    loading="lazy"
+                    loading={Math.abs(i - index) <= 1 ? 'eager' : 'lazy'}
+                    decoding="async"
                     onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
                     className="rw-book-page-art"
                   />
@@ -827,6 +828,29 @@ function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, 
             );
           })}
         </div>
+
+        <button
+          type="button"
+          aria-label={t('worlds.prevAria')}
+          disabled={index === 0}
+          onPointerDown={(e) => e.stopPropagation()}
+          onPointerUp={(e) => e.stopPropagation()}
+          onClick={() => slideTo(index - 1)}
+          className="rw-slide-nav rw-slide-nav-left"
+        >
+          <ArrowRight className="h-4 w-4 rotate-180" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          aria-label={t('worlds.nextAria')}
+          disabled={index === total - 1}
+          onPointerDown={(e) => e.stopPropagation()}
+          onPointerUp={(e) => e.stopPropagation()}
+          onClick={() => slideTo(index + 1)}
+          className="rw-slide-nav rw-slide-nav-right"
+        >
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </button>
       </div>
 
       <p className="rw-book-hint">{bookText(appLanguage, 'swipe')}</p>

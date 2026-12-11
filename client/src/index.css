@@ -870,6 +870,36 @@
     height: 100%;
   }
 
+  /* Big arrows on the paper tell the reader which way the slides move. */
+  .rw-slide-nav {
+    position: absolute;
+    top: 50%;
+    z-index: 6;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    min-height: 0;
+    padding: 0;
+    transform: translateY(-50%);
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.42);
+    background: rgba(12, 8, 20, 0.66);
+    color: #f7f3ea;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.95);
+  }
+
+  .rw-slide-nav-left { left: 14px; }
+
+  .rw-slide-nav-right { right: 14px; }
+
+  .rw-slide-nav:disabled { opacity: 0.28; }
+
+  .rw-slide-nav:active { background: rgba(40, 20, 52, 0.9); }
+
   /* A slide still moves under reduced motion. Without the move a swipe looks
      like a jump cut to another page. */
   @media (prefers-reduced-motion: reduce) {
