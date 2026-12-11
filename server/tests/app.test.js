@@ -515,7 +515,7 @@ test('Temporary suspension/mute stores an expiry and auto-lifts when it passes',
   }
 });
 
-test('End-to-end Roleplay Worlds API: auth, 6-seat room, masking + silent alert, media moderation, reporting & admin RBAC', async () => {
+test('End-to-end Connecting Rooms API: auth, 6-seat room, masking + silent alert, media moderation, reporting & admin RBAC', async () => {
   const srv = await startTestServer();
   const prevPaymentMode = config.paymentMode;
   const prevMediaUploads = config.mediaUploadsEnabled;

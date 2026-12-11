@@ -58,7 +58,7 @@ export function isEmailCodeDeliveryAvailable(cfg = config) {
 
 function emailBody(code) {
   return [
-    `Your Roleplay Worlds sign-in code is ${code}.`,
+    `Your Connecting Rooms sign-in code is ${code}.`,
     '',
     `It expires in ${EMAIL_CODE_TTL_MINUTES} minutes and works once.`,
     'If you did not try to sign in, ignore this email — nobody can use the code without it.',
@@ -85,7 +85,7 @@ export async function sendLoginCodeEmail({ email, code, cfg = config }) {
       body: JSON.stringify({
         from: cfg.otpEmailFrom,
         to: [email],
-        subject: 'Your Roleplay Worlds sign-in code',
+        subject: 'Your Connecting Rooms sign-in code',
         text: emailBody(code)
       }),
       signal: AbortSignal.timeout(6000)

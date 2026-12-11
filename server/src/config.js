@@ -107,7 +107,7 @@ export const config = {
   authDemoEmailCode: optionalBoolean('AUTH_DEMO_EMAIL_CODE', !isProduction),
   // Passkeys are bound to this RP ID (a registrable domain, not a URL).
   webauthnRpId: (process.env.WEBAUTHN_RP_ID || 'localhost').trim(),
-  webauthnRpName: (process.env.WEBAUTHN_RP_NAME || 'Roleplay Worlds').trim(),
+  webauthnRpName: (process.env.WEBAUTHN_RP_NAME || 'Connecting Rooms').trim(),
   webauthnOrigins: String(process.env.WEBAUTHN_ORIGINS || '')
     .split(',')
     .map((origin) => origin.trim())

@@ -275,7 +275,7 @@ export function createAdminRoutes(db, {
       db.prepare("UPDATE users SET account_status = 'muted', account_status_until = datetime('now', ?) WHERE id = ?")
         .run(`+${durationHours} hours`, report.reported_user_id);
       db.prepare("INSERT INTO notifications (user_id, kind, title, body) VALUES (?, 'moderation', 'Account Muted', ?)")
-        .run(report.reported_user_id, `Messaging restricted (${durationHours}h): ${reason}. Contact support@roleplayworlds.local to appeal.`);
+        .run(report.reported_user_id, `Messaging restricted (${durationHours}h): ${reason}. Contact support@connecting-rooms.online to appeal.`);
     } else if (actionType === 'temp_suspend' && report.reported_user_id) {
       applyAccountStatus(
         report.reported_user_id,

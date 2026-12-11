@@ -115,7 +115,7 @@ export function defaultWebAuthnOrigins(cfg = config) {
 export function getWebAuthnConfig(cfg = config) {
   return {
     rpId: cfg.webauthnRpId || 'localhost',
-    rpName: cfg.webauthnRpName || 'Roleplay Worlds',
+    rpName: cfg.webauthnRpName || 'Connecting Rooms',
     origins: defaultWebAuthnOrigins(cfg)
   };
 }

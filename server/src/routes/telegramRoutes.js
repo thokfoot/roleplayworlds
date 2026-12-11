@@ -58,13 +58,13 @@ export function createTelegramRoutes(db) {
       `).get(chatId, new Date().toISOString());
 
       if (!tokenRow) {
-        await reply(chatId, 'This link expired. Open Roleplay Worlds, choose "Get OTP on Telegram" again, and share your phone.');
+        await reply(chatId, 'This link expired. Open Connecting Rooms, choose "Get OTP on Telegram" again, and share your phone.');
         return;
       }
 
       const sharedPhone = normalizePhone(message.contact.phone_number);
       if (sharedPhone.length !== 10 || sharedPhone !== tokenRow.phone) {
-        await reply(chatId, 'That phone number does not match the number you started the link with. Open Roleplay Worlds and try again.');
+        await reply(chatId, 'That phone number does not match the number you started the link with. Open Connecting Rooms and try again.');
         return;
       }
 
@@ -78,13 +78,13 @@ export function createTelegramRoutes(db) {
       `).run(sharedPhone, chatId, telegramUserId);
       db.prepare('UPDATE telegram_link_tokens SET used = 1 WHERE token = ?').run(tokenRow.token);
 
-      await reply(chatId, 'Linked ✅ Roleplay Worlds login codes will now arrive in this chat. Send /unlink anytime to stop.');
+      await reply(chatId, 'Linked ✅ Connecting Rooms login codes will now arrive in this chat. Send /unlink anytime to stop.');
       return;
     }
 
     if (/^\/unlink(?:@\w+)?\b/.test(text)) {
       db.prepare('DELETE FROM telegram_links WHERE chat_id = ?').run(chatId);
-      await reply(chatId, 'Unlinked. You will no longer receive Roleplay Worlds codes here.');
+      await reply(chatId, 'Unlinked. You will no longer receive Connecting Rooms codes here.');
       return;
     }
 
@@ -96,7 +96,7 @@ export function createTelegramRoutes(db) {
         WHERE token = ? AND used = 0 AND expires_at > ?
       `).get(token, new Date().toISOString());
       if (!row) {
-        await reply(chatId, 'This link expired. Open Roleplay Worlds and choose "Get OTP on Telegram" again.');
+        await reply(chatId, 'This link expired. Open Connecting Rooms and choose "Get OTP on Telegram" again.');
         return;
       }
       db.prepare('UPDATE telegram_link_tokens SET chat_id = ? WHERE token = ?').run(chatId, token);
@@ -109,7 +109,7 @@ export function createTelegramRoutes(db) {
     }
 
     if (/^\/start(?:@\w+)?$/.test(text)) {
-      await reply(chatId, 'Open Roleplay Worlds, choose "Get OTP on Telegram", then tap the link that is generated.');
+      await reply(chatId, 'Open Connecting Rooms, choose "Get OTP on Telegram", then tap the link that is generated.');
     }
   }
 

@@ -220,7 +220,7 @@ export function createIdentityRoutes(db, {
       ).get(email);
       if (owner && Number(owner.user_id) !== Number(req.user.id)) {
         return res.status(409).json({
-          error: 'That email is already linked to another Roleplay Worlds account.',
+          error: 'That email is already linked to another Connecting Rooms account.',
           code: 'IDENTITY_CONFLICT'
         });
       }
@@ -674,7 +674,7 @@ export function createIdentityRoutes(db, {
     ).get(profile.subject);
     if (owner && Number(owner.user_id) !== Number(req.user.id)) {
       return res.status(409).json({
-        error: 'That Google account is already linked to another Roleplay Worlds account.',
+        error: 'That Google account is already linked to another Connecting Rooms account.',
         code: 'IDENTITY_CONFLICT'
       });
     }

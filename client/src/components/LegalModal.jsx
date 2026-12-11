@@ -23,10 +23,10 @@ const DOCS = {
     title: 'Terms of Service',
     updated: 'Last updated: 5 December 2026',
     sections: [
-      ['Acceptance', 'By creating an account or using Roleplay Worlds you agree to these terms and to our community guidelines. If you do not agree, do not use the service.'],
+      ['Acceptance', 'By creating an account or using Connecting Rooms you agree to these terms and to our community guidelines. If you do not agree, do not use the service.'],
       ['Eligibility', 'You must be at least 18 years old and able to enter a binding contract. You are responsible for the accuracy of your account information and for activity under your account.'],
       ['Accounts and access', 'Accounts are personal. Do not share access codes, one-time passwords or sessions. Administrators may suspend or terminate accounts that break these terms, and may revoke access codes at any time.'],
-      ['Acceptable use', 'Roleplay Worlds is for non-explicit romantic and dramatic fiction. You must not post sexual content involving minors, real-world threats, harassment, hate speech, or content that violates the law. You must not attempt to break, scrape, overload or reverse engineer the service, or bypass moderation and access controls.'],
+      ['Acceptable use', 'Connecting Rooms is for non-explicit romantic and dramatic fiction. You must not post sexual content involving minors, real-world threats, harassment, hate speech, or content that violates the law. You must not attempt to break, scrape, overload or reverse engineer the service, or bypass moderation and access controls.'],
       ['Your content', 'You keep ownership of the characters and messages you create. You grant us a limited licence to store, display and moderate that content so the service can operate. You are responsible for having the rights to what you post.'],
       ['Virtual items and payments', 'Payments are currently disabled. If paid features are enabled later, the prices and refund rules shown at checkout will apply in addition to these terms.'],
       ['Moderation', 'We may review, mask, remove or restrict content and rooms, and may mute, suspend or ban accounts to protect users. Moderators act on reports and may use automated tools for safety.'],

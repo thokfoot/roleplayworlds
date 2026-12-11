@@ -132,7 +132,7 @@ test('OTP is delivered to a linked Telegram chat and the delivered code verifies
     assert.equal(mock.calls.length, 1);
     assert.match(mock.calls[0].url, /\/bot123:test-token\/sendMessage$/);
     assert.equal(mock.calls[0].body.chat_id, '4242');
-    assert.match(mock.calls[0].body.text, /Roleplay Worlds OTP is \d{6}/);
+    assert.match(mock.calls[0].body.text, /Connecting Rooms OTP is \d{6}/);
 
     const code = mock.calls[0].body.text.match(/\b(\d{6})\b/)[1];
     const verify = await api(srv.baseUrl, '/api/auth/verify-otp', {

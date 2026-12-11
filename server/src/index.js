@@ -174,5 +174,5 @@ process.once('SIGINT', shutdown);
 process.once('SIGTERM', shutdown);
 
 server.listen(config.port, config.host, () => {
-  console.log(`Roleplay Worlds API + WS listening on http://${config.host}:${config.port}`);
+  console.log(`Connecting Rooms API + WS listening on http://${config.host}:${config.port}`);
 });

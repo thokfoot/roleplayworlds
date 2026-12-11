@@ -31,7 +31,7 @@ export function otpDeliveryKind(cfg = config) {
 }
 
 export function otpMessage(code) {
-  return `Your Roleplay Worlds OTP is ${code}. It expires in ${OTP_TTL_MINUTES} minutes. Never share it with anyone.`;
+  return `Your Connecting Rooms OTP is ${code}. It expires in ${OTP_TTL_MINUTES} minutes. Never share it with anyone.`;
 }
 
 export async function sendTelegramMessage(chatId, text, cfg = config, extra = {}) {
@@ -70,7 +70,7 @@ async function sendEmailOtp({ email, code, cfg }) {
     body: JSON.stringify({
       from: cfg.otpEmailFrom,
       to: [email],
-      subject: 'Your Roleplay Worlds login code',
+      subject: 'Your Connecting Rooms login code',
       text: otpMessage(code)
     }),
     signal: AbortSignal.timeout(5000)
