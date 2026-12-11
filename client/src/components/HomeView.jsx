@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, Compass, Flag, Languages, Play, Plus, Sparkles,
   Shield, ShieldCheck
@@ -129,9 +129,15 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
   const [page, setPage] = useState(0);
   const [turnDir, setTurnDir] = useState('next');
   const gesture = useRef(null);
+  const listRef = useRef(null);
+  // Bumped on every resize so the row count is measured again for the new page.
+  const [sizeTick, setSizeTick] = useState(0);
 
   useEffect(() => {
-    const update = () => setPerPage(indexRowsPerPage(window.innerWidth, window.innerHeight));
+    const update = () => {
+      setPerPage(indexRowsPerPage(window.innerWidth, window.innerHeight));
+      setSizeTick((tick) => tick + 1);
+    };
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
   }, []);
@@ -147,6 +153,22 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
   }, [themes, perPage]);
 
   const current = Math.min(page, pages.length - 1);
+
+  // The paper is as tall as the window allows, so the row count is measured,
+  // not guessed: find how many rows fit the real page and show that many.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const firstRow = list.querySelector('li');
+    if (!firstRow) return;
+    const styles = window.getComputedStyle(list);
+    const gap = parseFloat(styles.rowGap) || 0;
+    const columns = Math.max(1, styles.gridTemplateColumns.split(' ').filter(Boolean).length);
+    const rowHeight = firstRow.getBoundingClientRect().height + gap;
+    if (!rowHeight) return;
+    const fit = columns * Math.max(1, Math.floor((list.clientHeight + gap) / rowHeight));
+    if (fit >= 2 && fit !== perPage) setPerPage(fit);
+  }, [perPage, themes, sizeTick]);
 
   const turnTo = (next) => {
     if (next < 0 || next >= pages.length || next === current) return;
@@ -232,7 +254,7 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
               <span className="rw-book-page-frame" aria-hidden="true" />
               <div className={`rw-index-page rw-index-page-${turnDir}`}>
                 <p className="rw-index-heading">{bookText(appLanguage, 'index')}</p>
-                <ul className="rw-index-list">
+                <ul className="rw-index-list" ref={listRef}>
                   {pages[current].map(({ item, idx }) => {
                     const chosen = idx === selected;
                     return (
@@ -240,6 +262,7 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
                         <button
                           type="button"
                           data-index-row="true"
+                          title={storyCopy(item.slug, appLanguage)?.title || item.title}
                           onClick={(event) => { event.stopPropagation(); onPick(idx); }}
                           className={`rw-index-row${chosen ? ' rw-index-row-chosen' : ''}`}
                         >
