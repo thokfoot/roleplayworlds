@@ -190,7 +190,14 @@ export function createApp({
   // Serve built Vite PWA client when present (single-server deploy or local production preview)
   const clientDist = path.resolve(__dirname, '..', '..', 'client', 'dist');
   if (fs.existsSync(clientDist)) {
-    app.use(express.static(clientDist, { index: false }));
+    app.use(express.static(clientDist, {
+      index: false,
+      // The service worker decides which build a browser keeps, so a cached
+      // copy of it held an old build alive for hours after a deploy.
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('sw.js')) res.setHeader('Cache-Control', 'no-store');
+      }
+    }));
     app.get('*', (req, res, next) => {
       if (req.path.startsWith('/api') || req.path.startsWith('/ws')) return next();
       if (isBlockedPublicPath(req.path)) {
