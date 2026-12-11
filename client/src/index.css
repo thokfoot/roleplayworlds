@@ -303,10 +303,10 @@
        width and leaves a wide empty band on both sides of a narrower page. */
     width: 100%;
     /* The book follows the screen on both axes: it grows on a wide window and
-       shrinks on a short one, so the whole spread stays on screen. 208px is the
-       header, the section padding, the counter bar and the swipe hint; 48px is
-       the cover and deck padding around the paper. */
-    max-width: min(1180px, calc((100dvh - 208px) * 1.4 + 48px));
+       shrinks on a short one, so the whole spread stays on screen. 156px is the
+       header, the gap under it and the counter bar; the section padding may sit
+       below the fold. 48px is the cover and deck padding around the paper. */
+    max-width: min(1180px, calc((100dvh - 156px) * 1.4 + 48px));
     margin-inline: auto;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 1.15rem;
