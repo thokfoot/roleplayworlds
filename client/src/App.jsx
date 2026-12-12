@@ -698,6 +698,7 @@ export default function App() {
             }}
             onOpenHowItWorks={() => { setActiveRoomId(null); setNav('flow'); }}
             homeNonce={homeNonce}
+            loading={publicStatus === 'loading'}
           />
         ) : nav === 'genres' ? (
           <GenresView

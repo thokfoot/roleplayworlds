@@ -43,7 +43,7 @@ function HeroArt({ slides, index, imgClassName = '' }) {
   ));
 }
 
-function CategoryChips({ categories, active, onSelect, expanded, onToggle, allLabel }) {
+function CategoryChips({ categories, counts = {}, active, onSelect, expanded, onToggle, allLabel }) {
   const { t } = useI18n();
   const visible = expanded ? categories : categories.slice(0, POPULAR_GENRES + 1);
   const hasMore = categories.length > POPULAR_GENRES + 1;
@@ -58,6 +58,10 @@ function CategoryChips({ categories, active, onSelect, expanded, onToggle, allLa
           className="rw-chip shrink-0"
         >
           {cat === 'All' ? (allLabel || t('rooms.filterAll')) : cat}
+          {/* The count tells the reader a genre has stories before the tap. */}
+          {counts[cat] ? (
+            <span className="ml-1.5 inline-block text-[11px] font-semibold tabular-nums opacity-65">{counts[cat]}</span>
+          ) : null}
         </button>
       ))}
       {hasMore ? (
@@ -610,9 +614,10 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
           type="button"
           onClick={onClose}
           ref={backRef}
-          className={`rw-book-index${backVisible ? ' rw-book-index-attn' : ''}`}
+          className={`rw-book-index-sm${backVisible ? ' rw-book-index-attn' : ''}`}
         >
-          ← {bookText(appLanguage, 'back')}
+          <ArrowRight className="h-3.5 w-3.5 rotate-180" aria-hidden="true" />
+          {bookText(appLanguage, 'index')}
         </button>
         {total > 1 ? <span className="rw-book-counter">{page + 1} / {total}</span> : null}
         <div className="flex items-center gap-1">
@@ -621,7 +626,7 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
           <button
             type="button"
             onClick={enter}
-            className="rw-btn rw-btn-primary min-h-9 px-3.5 text-[11px]"
+            className="rw-btn rw-btn-primary min-h-9 px-3.5 text-[12px]"
           >
             {t('theme.enterRoom')}
           </button>
@@ -727,8 +732,16 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
 function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, onOpenRoom, onClose, closing = false }) {
   const { t, appLanguage, formatNumber } = useI18n();
   const [index, setIndex] = useState(startIndex);
+  // The swipe line shows on the first slide only, so it never becomes wallpaper.
+  const [hintOn, setHintOn] = useState(true);
   const gesture = useRef(null);
   const total = stories.length;
+
+  useEffect(() => {
+    if (!hintOn) return undefined;
+    const timer = setTimeout(() => setHintOn(false), 4200);
+    return () => clearTimeout(timer);
+  }, [hintOn]);
 
   // Warm the slides before the finger arrives, so a swipe never lands on an
   // empty page. The two slides on each side come first; the rest of the story
@@ -748,6 +761,7 @@ function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, 
   }, [index, stories]);
   const slideTo = (next) => {
     if (next < 0 || next >= total) return;
+    setHintOn(false);
     setIndex(next);
   };
   const enter = (item) => {
@@ -756,6 +770,8 @@ function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, 
     if (liveRoom && theme && item.slug === theme.slug) onOpenRoom(liveRoom.id);
     else onOpen(item.id);
   };
+  // A slide of the story that is on air joins its room instead of opening it.
+  const liveSlide = Boolean(liveRoom) && Boolean(theme) && stories[index]?.slug === theme?.slug;
   const gestureProps = {
     onPointerDown: (event) => {
       if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -778,39 +794,23 @@ function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, 
 
   return (
     <div className={`rw-book rw-slider-book${closing ? ' rw-book-closing' : ''}`}>
+      {/* Leaving the story is the quiet way out; the arrows on the paper move it. */}
       <div className="rw-book-bar">
-        <button type="button" onClick={onClose} className="rw-book-index">
-          ← {bookText(appLanguage, 'back')}
+        <button type="button" onClick={onClose} className="rw-book-index-sm">
+          <ArrowRight className="h-3.5 w-3.5 rotate-180" aria-hidden="true" />
+          {bookText(appLanguage, 'index')}
         </button>
-        <span className="rw-book-counter">{index + 1} / {total}</span>
-        <div className="flex items-center gap-1">
-          {/* Phones tap the art; wider screens get a named way in. */}
-          <button
-            type="button"
-            onClick={() => enter(stories[index])}
-            className="rw-btn rw-btn-primary hidden min-h-9 px-3 text-[11px] sm:inline-flex"
-          >
-            {t('theme.enterRoom')}
-          </button>
-          <button
-            type="button"
-            aria-label={t('worlds.prevAria')}
-            disabled={index === 0}
-            onClick={() => slideTo(index - 1)}
-            className="rw-btn rw-btn-quiet h-9 w-9 min-h-0 p-0 disabled:opacity-30"
-          >
-            <ArrowRight className="h-3.5 w-3.5 rotate-180" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            aria-label={t('worlds.nextAria')}
-            disabled={index === total - 1}
-            onClick={() => slideTo(index + 1)}
-            className="rw-btn rw-btn-quiet h-9 w-9 min-h-0 p-0 disabled:opacity-30"
-          >
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        </div>
+        <span className="rw-book-counter">{t('home.storyCounter', { a: index + 1, b: total })}</span>
+        <button
+          type="button"
+          onClick={() => enter(stories[index])}
+          className="rw-btn rw-btn-primary hidden min-h-9 px-3 text-[12px] sm:inline-flex"
+        >
+          {liveSlide ? t('rooms.joinBtn') : t('theme.enterRoom')}
+        </button>
+      </div>
+      <div className="rw-book-progress" aria-hidden="true">
+        <span style={{ width: `${((index + 1) / total) * 100}%` }} />
       </div>
 
       <div
@@ -832,6 +832,13 @@ function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, 
             return (
               <div key={item.id} className="rw-slide" aria-hidden={i !== index}>
                 <div className={`rw-book-page rw-book-page-solo${chosen ? ' rw-book-page-chosen' : ''}`}>
+                  {/* A wide story art leaves empty bands on a tall phone card; a
+                      soft echo of the art fills them instead of flat black. */}
+                  <span
+                    className="rw-book-page-art-blur"
+                    style={{ backgroundImage: `url("${item.thumbnail_url || getWorldArtUrl(item.slug)}")` }}
+                    aria-hidden="true"
+                  />
                   <img
                     src={item.thumbnail_url || getWorldArtUrl(item.slug)}
                     alt=""
@@ -907,7 +914,17 @@ function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, 
         </button>
       </div>
 
-      <p className="rw-book-hint">{bookText(appLanguage, 'swipe')}</p>
+      {/* A phone reader never had a visible way in: the art itself was the button. */}
+      <button
+        type="button"
+        onClick={() => enter(stories[index])}
+        className="rw-btn rw-btn-primary mt-3 min-h-12 w-full gap-2 text-[14px] sm:hidden"
+      >
+        <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
+        {liveSlide ? t('rooms.joinBtn') : t('theme.enterRoom')}
+      </button>
+
+      {hintOn ? <p className="rw-book-hint">{bookText(appLanguage, 'swipe')}</p> : null}
     </div>
   );
 }
@@ -942,7 +959,8 @@ export function HomeView({
   onOpenSafety,
   onOpenLegal = () => {},
   onOpenHowItWorks,
-  homeNonce = 0
+  homeNonce = 0,
+  loading = false
 }) {
   const { t, appLanguage } = useI18n();
   const [worldQuery] = useState('');
@@ -988,6 +1006,18 @@ export function HomeView({
     return ['All', ...seen];
   }, [themes, appLanguage]);
   const worldLanguages = useMemo(() => availableLanguages(themes, (theme) => theme.language_code), [themes]);
+
+  // Each genre chip carries its story count, so an empty genre is visible
+  // before the tap instead of after it.
+  const worldGenreCounts = useMemo(() => {
+    const counts = {};
+    for (const theme of themes) {
+      const label = genreLabel(theme.genre || 'general', appLanguage);
+      counts[label] = (counts[label] || 0) + 1;
+    }
+    counts.All = themes.length;
+    return counts;
+  }, [themes, appLanguage]);
 
   // Active stories the signed-in user is currently involved in (as master or
   // cast participant). Shown as a minimal green-dot strip at the very top.
@@ -1171,25 +1201,32 @@ export function HomeView({
     <div className="mx-auto w-full min-w-0 max-w-6xl">
       {/* ── Hero · phone ─────────────────────────────────────── */}
       <section className="lg:hidden">
-        {/* Both calls to action sit above the art, side by side, so the picture
-            stays a picture instead of a button stack. */}
-        <div className="mb-3 grid grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            onClick={goLive}
-            className="rw-btn rw-btn-primary h-[50px] gap-1.5 px-3 text-[13px] leading-tight"
-          >
-            <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="text-left">{t('hero.exploreLiveRooms')}</span>
-          </button>
+        {/* One main call to action above the art. The live rooms get a thin
+            line under it, so the picture keeps the room it needs. */}
+        <div className="mb-3 space-y-2">
           <button
             type="button"
             onClick={onExploreAll}
-            className="rw-btn rw-btn-quiet h-[50px] gap-1.5 px-3 text-[13px] leading-tight shadow-[0_16px_34px_-20px_rgba(0,0,0,0.95)]"
+            className="rw-btn rw-btn-primary h-12 w-full gap-2 px-4 text-[14px]"
           >
-            <Compass className="h-4 w-4 shrink-0 text-fuchsia-300/80" aria-hidden="true" />
-            <span className="text-left">{t('hero.exploreWorlds')}</span>
+            <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {t('hero.exploreWorlds')}
           </button>
+          {liveStories.length ? (
+            <button
+              type="button"
+              onClick={goLive}
+              className="flex w-full items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.045] px-3 py-2.5 text-[12.5px] font-semibold text-slate-300 transition hover:border-rose-300/40 hover:text-ivory"
+            >
+              <span className="relative flex h-2 w-2" aria-hidden="true">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400/70" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-400" />
+              </span>
+              {t('explore.liveTag')}
+              <span className="tabular-nums">{liveStories.length}</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          ) : null}
         </div>
 
         <div className="relative aspect-[16/11] overflow-hidden rounded-[1.4rem] border border-white/[0.1] shadow-[0_30px_80px_-52px_rgba(0,0,0,0.95)]">
@@ -1200,7 +1237,7 @@ export function HomeView({
           <div className="absolute inset-0 bg-gradient-to-t from-[#08060d] via-[#08060d]/78 to-[#08060d]/8" />
 
           <div className="absolute inset-x-0 bottom-0 mx-auto w-full max-w-md px-5 pb-4">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-300/45 bg-rose-600/25 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-rose-50 backdrop-blur-md">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-300/45 bg-rose-600/25 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-rose-50 backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full bg-rose-300" aria-hidden="true" />
               {t('hero.h3')}
             </span>
@@ -1213,7 +1250,7 @@ export function HomeView({
 
             {/* A phone reader gets the one-line explanation too; without it the
                 screen opens on two buttons and a title. */}
-            <p className="mt-2.5 max-w-sm text-[12.5px] leading-snug text-slate-200/95">
+            <p className="mt-2.5 max-w-sm text-[14px] leading-snug text-slate-300">
               {t('hero.desc')}
             </p>
 
@@ -1284,9 +1321,9 @@ export function HomeView({
                   onError={(e) => { e.currentTarget.style.display = 'none'; }}
                 />
                 <span className="min-w-0">
-                  <span className="block truncate text-[12.5px] font-semibold text-ivory">{entry.title}</span>
+                  <span className="block truncate text-[13.5px] font-semibold text-ivory">{entry.title}</span>
                   {entry.master ? (
-                    <span className="mt-0.5 flex items-center gap-1 text-[10.5px] text-slate-400">
+                    <span className="mt-0.5 flex items-center gap-1 text-[12px] text-slate-400">
                       <Play className="h-2.5 w-2.5 shrink-0 text-rose-300" aria-hidden="true" />
                       <span className="truncate">{entry.master}</span>
                     </span>
@@ -1309,11 +1346,18 @@ export function HomeView({
               onSelect={setWorldFilter}
               expanded={allWorldGenres}
               onToggle={() => setAllWorldGenres((value) => !value)}
+              counts={worldGenreCounts}
             />
           </ChipRow>
 
 
-          {filteredThemes.length === 0 ? (
+          {loading && filteredThemes.length === 0 ? (
+            <div role="status" className="rw-card-inset p-4">
+              <span className="sr-only">{t('home.loadingStories')}</span>
+              <div className="mx-auto aspect-[3/4] w-full max-w-[320px] animate-pulse rounded-[1.2rem] bg-white/[0.06]" />
+              <div className="mx-auto mt-3 h-3 w-40 animate-pulse rounded-full bg-white/[0.06]" />
+            </div>
+          ) : filteredThemes.length === 0 ? (
             <div className="rw-card-inset px-6 py-10 text-center text-sm text-slate-300">
               {isWorldFiltered ? t('worlds.noMatch') : t('worlds.empty')}
               {isWorldFiltered ? (
@@ -1367,37 +1411,8 @@ export function HomeView({
         </div>
       </section>
 
-      {/* ── 01 How it works ─────────────────────────────────── */}
-      <section id="how" className="rw-section-rule scroll-mt-24 pb-6 pt-6 lg:py-14">
-        <div className="space-y-5">
-          <SectionHeading
-            index="02"
-            eyebrow={t('section.how')}
-            title={t('landing.howSubtitle')}
-          />
-
-          <div className="grid gap-3 md:grid-cols-2 md:gap-5">
-            {howPaths.map((path) => (
-              <article key={path.id} className="rw-card p-4 md:p-5">
-                <h3 className="text-[15px] font-bold text-ivory">{path.title}</h3>
-                <ol className="mt-3 space-y-2.5">
-                  {path.steps.map((step, stepIndex) => (
-                    <li key={step} className="flex items-start gap-2.5">
-                      <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-fuchsia-500/20 text-[10px] font-extrabold text-fuchsia-200">
-                        {String(stepIndex + 1).padStart(2, '0')}
-                      </span>
-                      <span className="min-w-0 text-[13.5px] leading-[1.45] text-slate-200">{step}</span>
-                    </li>
-                  ))}
-                </ol>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* ── 02 Host CTA ─────────────────────────────────────── */}
-      <section className="pb-8 pt-5 lg:py-12">
+      <section className="rw-section-rule scroll-mt-24 pb-6 pt-6 lg:py-12">
         <div className="rw-panel flex flex-col items-start justify-between gap-5 p-5 sm:flex-row sm:items-center sm:p-8">
           <div className="min-w-0">
             <p className="rw-eyebrow">
@@ -1405,12 +1420,57 @@ export function HomeView({
               {t('landing.hostingToday')}
             </p>
             <h2 className="rw-display mt-2 text-[clamp(1.6rem,3vw,2.3rem)] text-ivory">{t('landing.hostTitle')}</h2>
-            <p className="mt-1.5 max-w-md text-[13px] leading-relaxed text-slate-300">{t('landing.hostBody')}</p>
+            <p className="mt-1.5 max-w-md text-[14px] leading-relaxed text-slate-300">{t('landing.hostBody')}</p>
+            <p className="mt-2 text-[12px] font-semibold uppercase tracking-[0.1em] text-fuchsia-200/85">{t('landing.hostTrust')}</p>
           </div>
           <button type="button" onClick={onOpenStudio} className="rw-btn rw-btn-primary min-h-12 w-full shrink-0 px-6 text-[14px] sm:w-auto">
             <Plus className="h-4 w-4" aria-hidden="true" />
             {t('landing.hostCta')}
           </button>
+        </div>
+      </section>
+
+      {/* ── 03 How it works ─────────────────────────────────── */}
+      <section id="how" className="rw-section-rule scroll-mt-24 pb-8 pt-6 lg:py-14">
+        <div className="space-y-4">
+          <SectionHeading
+            index="03"
+            eyebrow={t('section.how')}
+            title={t('landing.howSubtitle')}
+          />
+
+          {/* The three steps in one line; the detail waits behind a tap. */}
+          <div className="grid grid-cols-3 gap-2">
+            {[t('landing.howStep1'), t('landing.howStep2'), t('landing.howStep3')].map((step, stepIndex) => (
+              <div key={step} className="rw-card-inset flex flex-col gap-1.5 p-3">
+                <span className="grid h-5 w-5 place-items-center rounded-md bg-fuchsia-500/20 text-[10px] font-extrabold text-fuchsia-200">
+                  {String(stepIndex + 1).padStart(2, '0')}
+                </span>
+                <span className="text-[12.5px] font-semibold leading-snug text-slate-200">{step}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid gap-2 md:grid-cols-2">
+            {howPaths.map((path) => (
+              <details key={path.id} className="rw-card px-4 py-3 [&>summary::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-[14px] font-bold text-ivory">
+                  {path.title}
+                  <span className="text-[11px] font-semibold tabular-nums text-fuchsia-300/90">{path.steps.length}</span>
+                </summary>
+                <ol className="mt-3 space-y-2">
+                  {path.steps.map((step, stepIndex) => (
+                    <li key={step} className="flex items-start gap-2.5">
+                      <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-fuchsia-500/20 text-[10px] font-extrabold text-fuchsia-200">
+                        {String(stepIndex + 1).padStart(2, '0')}
+                      </span>
+                      <span className="min-w-0 text-[14px] leading-[1.45] text-slate-300">{step}</span>
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -1453,7 +1513,7 @@ export function HomeView({
           </div>
         </div>
 
-        <p className="text-[10px] uppercase tracking-[0.18em] text-slate-500">
+        <p className="mt-6 text-[11px] uppercase tracking-[0.18em] text-slate-500">
           © {new Date().getFullYear()} {t('app.name')}
         </p>
       </footer>
