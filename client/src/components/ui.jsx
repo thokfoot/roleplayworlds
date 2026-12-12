@@ -163,7 +163,7 @@ export function ChipRow({ children, className = '' }) {
     <div className="flex items-center gap-1.5">
       <div
         ref={ref}
-        className={`no-scrollbar flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-1 pr-4 ${className}`}
+        className={`no-scrollbar rw-chip-strip flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-1 pr-4${canScrollRight ? ' rw-chip-strip-fade' : ''} ${className}`}
       >
         {children}
       </div>
