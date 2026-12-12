@@ -60,6 +60,16 @@ async function sendTelegramOtp(chatId, code, cfg) {
   return { channel: 'telegram' };
 }
 
+function loginCodeHtml(code) {
+  return `<!doctype html><html><body style="margin:0;padding:24px;background:#f1f5f9;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
+<div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:24px">
+<p style="margin:0 0 4px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#0f766e;font-weight:700">Connecting Rooms</p>
+<h1 style="margin:0 0 12px;font-size:19px;color:#0f172a">Your login code</h1>
+<p style="margin:0 0 14px;font-size:30px;letter-spacing:.24em;font-weight:700;color:#0f172a">${code}</p>
+<p style="margin:0;font-size:13px;color:#475569">It expires in ${OTP_TTL_MINUTES} minutes. Never share it with anyone.</p>
+</div></body></html>`;
+}
+
 async function sendEmailOtp({ email, code, cfg }) {
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -71,7 +81,8 @@ async function sendEmailOtp({ email, code, cfg }) {
       from: cfg.otpEmailFrom,
       to: [email],
       subject: 'Your Connecting Rooms login code',
-      text: otpMessage(code)
+      text: otpMessage(code),
+      html: loginCodeHtml(code)
     }),
     signal: AbortSignal.timeout(5000)
   });

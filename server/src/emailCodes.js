@@ -56,6 +56,18 @@ export function isEmailCodeDeliveryAvailable(cfg = config) {
   return isEmailCodeDeliveryConfigured(cfg) || cfg.authDemoEmailCode;
 }
 
+function signInCodeHtml(code) {
+  return `<!doctype html><html><body style="margin:0;padding:24px;background:#f1f5f9;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
+<div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:24px">
+<p style="margin:0 0 4px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#0f766e;font-weight:700">Connecting Rooms</p>
+<h1 style="margin:0 0 12px;font-size:19px;color:#0f172a">Your sign-in code</h1>
+<p style="margin:0 0 14px;font-size:14px;color:#334155">Enter this code to finish signing in:</p>
+<p style="margin:0 0 14px;font-size:30px;letter-spacing:.24em;font-weight:700;color:#0f172a">${code}</p>
+<p style="margin:0;font-size:13px;color:#475569">It expires in ${EMAIL_CODE_TTL_MINUTES} minutes and works once.</p>
+<p style="margin:14px 0 0;font-size:13px;color:#94a3b8">If you did not try to sign in, ignore this email. Never share this code with anyone.</p>
+</div></body></html>`;
+}
+
 function emailBody(code) {
   return [
     `Your Connecting Rooms sign-in code is ${code}.`,
@@ -86,7 +98,8 @@ export async function sendLoginCodeEmail({ email, code, cfg = config }) {
         from: cfg.otpEmailFrom,
         to: [email],
         subject: 'Your Connecting Rooms sign-in code',
-        text: emailBody(code)
+        text: emailBody(code),
+        html: signInCodeHtml(code)
       }),
       signal: AbortSignal.timeout(6000)
     });
