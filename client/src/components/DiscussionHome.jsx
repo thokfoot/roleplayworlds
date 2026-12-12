@@ -129,7 +129,7 @@ export function DiscussionHome({
             <button
               type="button"
               onClick={() => start('')}
-              className="rw-btn rw-btn-primary min-h-11 px-5 text-xs"
+              className="rw-btn rw-btn-primary min-h-11 w-full justify-center px-5 text-xs sm:w-auto"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               {t('discuss.startGroup')}
@@ -137,7 +137,7 @@ export function DiscussionHome({
             <button
               type="button"
               onClick={onBrowseAll}
-              className="rw-btn rw-btn-quiet min-h-11 px-5 text-xs"
+              className="rw-btn rw-btn-quiet min-h-11 w-full justify-center px-5 text-xs sm:w-auto"
             >
               {t('discuss.browseGroups')}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />

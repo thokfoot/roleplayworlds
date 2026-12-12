@@ -1880,5 +1880,6 @@
   "room.spectatingHintDiscussion": "Spectating — tap an empty seat above to join the group and speak.",
   "experience.stepWho": "Who are you here as?",
   "experience.stepGenre": "Pick a genre",
-  "room.yourNameInGroup": "Your Name in this Room"
+  "room.yourNameInGroup": "Your Name in this Room",
+  "room.seatsCtaDiscussion": "Take a seat"
 }

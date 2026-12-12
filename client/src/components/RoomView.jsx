@@ -1824,7 +1824,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 onClick={() => setShowCastGrid(true)}
                 className="rw-btn rw-btn-quiet min-h-9 px-3 text-[11px] lg:hidden"
               >
-                {t('room.castLabel')}
+                {room.primary_genre === 'discussion' ? t('room.seatsCtaDiscussion') : t('room.castLabel')}
               </button>
             </div>
           )}

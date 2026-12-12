@@ -51,13 +51,13 @@ export function ExperienceSwitch({ experience = 'roleplay', onChange, compact = 
             aria-pressed={active}
             title={t(fullKey)}
             aria-label={t(fullKey)}
-            className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-2 text-[11px] font-semibold transition xl:px-2.5 ${
+            className={`inline-flex items-center gap-1.5 rounded-full text-[11px] font-semibold transition ${compact ? 'min-h-10 px-2.5' : 'min-h-8 px-2 xl:px-2.5'} ${
               active
                 ? 'bg-gradient-to-br from-fuchsia-500 to-indigo-600 text-white shadow-sm'
                 : 'text-slate-300 hover:text-white'
             }`}
           >
-            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+            <Icon className={compact ? 'h-4 w-4' : 'h-3.5 w-3.5'} aria-hidden="true" />
           </button>
         );
       })}
@@ -374,7 +374,6 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
       { id: 'lobby', label: t('nav.home'), action: () => onNavigate('lobby') },
       { id: 'genres', label: t('nav.genres'), action: () => onNavigate('genres') },
       { id: 'rooms', label: t('nav.exploreRooms'), action: () => onNavigate('rooms') },
-      { id: 'live', label: t('explore.liveTag'), action: () => onGoLive() },
       { id: 'explore', label: t('nav.storyWorlds'), action: () => onNavigate('explore') },
       { id: 'flow', label: t('nav.howItWorks'), action: () => onNavigate('flow') }
     ];

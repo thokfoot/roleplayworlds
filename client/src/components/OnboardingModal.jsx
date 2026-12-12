@@ -284,7 +284,7 @@ export function OnboardingModal({
                 return (
                   <div
                     key={id}
-                    className={`overflow-hidden rounded-2xl border transition ${
+                    className={`flex flex-col overflow-hidden rounded-2xl border transition ${
                       active
                         ? 'border-fuchsia-400/60 shadow-[0_0_0_1px_rgba(217,70,239,0.35)]'
                         : 'border-white/10 hover:border-white/25'
@@ -294,7 +294,7 @@ export function OnboardingModal({
                       type="button"
                       onClick={() => setExperience(id)}
                       aria-pressed={active}
-                      className={`block w-full bg-gradient-to-br ${tone} p-5 text-left`}
+                      className={`block w-full flex-1 bg-gradient-to-br ${tone} p-5 text-left`}
                     >
                       <span className="flex items-start justify-between gap-2">
                         <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/10 text-white">
@@ -309,7 +309,7 @@ export function OnboardingModal({
                       <span className="mt-3 block text-base font-bold text-ivory">{t(titleKey)}</span>
                       <span className="mt-1 block text-[11.5px] leading-relaxed text-slate-300">{t(copyKey)}</span>
                     </button>
-                    <div className="px-3 pb-3">
+                    <div className="mt-auto px-3 pb-3 pt-3">
                       <button
                         type="button"
                         disabled={saving}
@@ -357,7 +357,7 @@ export function OnboardingModal({
                 return (
                   <div
                     key={id}
-                    className={`overflow-hidden rounded-2xl border transition ${
+                    className={`flex flex-col overflow-hidden rounded-2xl border transition ${
                       active
                         ? 'border-fuchsia-400/60 shadow-[0_0_0_1px_rgba(217,70,239,0.35)]'
                         : 'border-white/10 hover:border-white/25'
@@ -367,7 +367,7 @@ export function OnboardingModal({
                       type="button"
                       onClick={() => setMode(id)}
                       aria-pressed={active}
-                      className="block w-full text-left"
+                      className="block w-full flex-1 text-left"
                     >
                       <span className="relative block">
                         <img
@@ -394,7 +394,7 @@ export function OnboardingModal({
                         <span className="mt-2 block text-[11px] leading-relaxed text-slate-400">{copy}</span>
                       </span>
                     </button>
-                    <div className="px-4 pb-4">
+                    <div className="mt-auto px-4 pb-4 pt-3">
                       <button
                         type="button"
                         disabled={saving}

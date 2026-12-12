@@ -148,7 +148,9 @@ export function RoomsView({ rooms = [], mode = 'roleplay', publicStatus = 'ready
 
                 <div className="flex flex-1 flex-col gap-2 p-4">
                   <h3 className="rw-display line-clamp-2 text-[1.25rem] leading-tight text-ivory">{shownTitle}</h3>
-                  <p className="line-clamp-2 text-[13px] leading-relaxed text-slate-300">{room.description}</p>
+                  {room.description && room.description.trim() !== shownTitle.trim() ? (
+                    <p className="line-clamp-2 text-[13px] leading-relaxed text-slate-300">{room.description}</p>
+                  ) : null}
                   <div className="mt-auto flex flex-wrap items-center gap-3 pt-2 text-[11px] text-slate-300">
                     <span className="inline-flex items-center gap-1">
                       <Clock className="h-3.5 w-3.5 text-ember" aria-hidden="true" />
@@ -180,7 +182,7 @@ export function RoomsView({ rooms = [], mode = 'roleplay', publicStatus = 'ready
                       onClick={() => onOpenRoom(room.id)}
                       className="rw-btn rw-btn-quiet min-h-9 shrink-0 px-3 text-[11px]"
                     >
-                      {isOwnRoom ? t('theme.enterRoom') : t('rooms.previewBtn')}
+                      {isOwnRoom ? t('theme.enterRoom') : discussing ? t('discuss.join') : t('rooms.previewBtn')}
                       <ArrowRight className="h-3 w-3" aria-hidden="true" />
                     </button>
                   </div>

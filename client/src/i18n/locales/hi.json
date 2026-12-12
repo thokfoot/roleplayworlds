@@ -1880,5 +1880,6 @@
   "room.spectatingHintDiscussion": "सिर्फ देख रहे हैं — ऊपर कोई खाली सीट टैप करें और ग्रुप में बोलें।",
   "experience.stepWho": "आप यहाँ किस रूप में हैं?",
   "experience.stepGenre": "एक जॉनर चुनें",
-  "room.yourNameInGroup": "इस रूम में आपका नाम"
+  "room.yourNameInGroup": "इस रूम में आपका नाम",
+  "room.seatsCtaDiscussion": "सीट लें"
 }
