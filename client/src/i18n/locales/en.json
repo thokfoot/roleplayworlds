@@ -1881,5 +1881,8 @@
   "experience.stepWho": "Who are you here as?",
   "experience.stepGenre": "Pick a genre",
   "room.yourNameInGroup": "Your Name in this Room",
-  "room.seatsCtaDiscussion": "Take a seat"
+  "room.seatsCtaDiscussion": "Take a seat",
+  "discuss.searchPlaceholder": "Search topics, groups, hosts...",
+  "room.topicLabel": "Topic: {topic}",
+  "studio.topicRequiredDiscussion": "Add a topic before you start the group."
 }

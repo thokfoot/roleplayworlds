@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Clock, Languages, Plus, Radio, Search, Users } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
+import { DISCUSSION_TOPICS, roomMatchesTopic } from '../lib/experience.js';
 import { genreLabel } from '../lib/genres.js';
 import { languageLabel } from '../lib/discoveryFilters.js';
 import { roomDisplayTitle } from '../lib/roomTitle.js';
@@ -29,17 +30,31 @@ export function RoomsView({ rooms = [], mode = 'roleplay', publicStatus = 'ready
     return [...seen.entries()].sort((a, b) => b[1] - a[1]);
   }, [rooms]);
 
+  // On the discussion side the chips are topics, not genres.
+  const topicCounts = useMemo(() => {
+    if (!discussing) return [];
+    return DISCUSSION_TOPICS.map((topic) => ({
+      id: topic.id,
+      label: t(topic.labelKey),
+      count: rooms.filter((room) => roomMatchesTopic(room, t(topic.labelKey))).length
+    })).filter((topic) => topic.count > 0);
+  }, [discussing, rooms, t]);
+
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
+    const pickedTopic = discussing ? DISCUSSION_TOPICS.find((item) => item.id === genre) : null;
     return rooms.filter((room) => {
-      const matchesGenre = genre === 'All' || (room.theme?.genre || 'general') === genre;
+      const matchesGenre = genre === 'All'
+        || (discussing
+          ? roomMatchesTopic(room, pickedTopic ? t(pickedTopic.labelKey) : '')
+          : (room.theme?.genre || 'general') === genre);
       // The card shows the localized story title, so a search for that title
       // must find the room too.
       const shownTitle = roomDisplayTitle(room, appLanguage);
       const haystack = `${shownTitle} ${room.title} ${room.theme?.title || ''} ${room.description} ${room.master?.display_name || ''}`.toLowerCase();
       return matchesGenre && (!term || haystack.includes(term));
     });
-  }, [rooms, genre, query, appLanguage]);
+  }, [rooms, genre, query, appLanguage, discussing, t]);
 
   return (
     <div className="mx-auto w-full max-w-6xl">
@@ -65,7 +80,7 @@ export function RoomsView({ rooms = [], mode = 'roleplay', publicStatus = 'ready
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={t('rooms.searchPlaceholder')}
+            placeholder={discussing ? t('discuss.searchPlaceholder') : t('rooms.searchPlaceholder')}
             className="rw-field min-h-12 w-full rounded-full pl-11 pr-4 text-[14px]"
           />
         </label>
@@ -77,13 +92,19 @@ export function RoomsView({ rooms = [], mode = 'roleplay', publicStatus = 'ready
 
       <ChipRow className="mb-6">
         <button type="button" aria-pressed={genre === 'All'} onClick={() => setGenre('All')} className="rw-chip">
-          {t('common.allGenres')}
+          {discussing ? t('discuss.topicAll') : t('common.allGenres')}
         </button>
-        {genres.map(([slug, count]) => (
-          <button key={slug} type="button" aria-pressed={genre === slug} onClick={() => setGenre(slug)} className="rw-chip">
-            {genreLabel(slug, appLanguage)} <span className="ml-1 text-[10px] opacity-70">{count}</span>
-          </button>
-        ))}
+        {discussing
+          ? topicCounts.map((topic) => (
+              <button key={topic.id} type="button" aria-pressed={genre === topic.id} onClick={() => setGenre(topic.id)} className="rw-chip">
+                {topic.label} <span className="ml-1 text-[10px] opacity-70">{topic.count}</span>
+              </button>
+            ))
+          : genres.map(([slug, count]) => (
+              <button key={slug} type="button" aria-pressed={genre === slug} onClick={() => setGenre(slug)} className="rw-chip">
+                {genreLabel(slug, appLanguage)} <span className="ml-1 text-[10px] opacity-70">{count}</span>
+              </button>
+            ))}
       </ChipRow>
 
       {publicStatus === 'loading' ? (

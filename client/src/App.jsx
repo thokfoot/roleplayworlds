@@ -315,6 +315,9 @@ export default function App() {
       window.history.replaceState({}, '', nextUrl);
       flash('Access codes are not accepted from links. Paste your code in the Admin login modal.');
     }
+    // A shared link can point at one room: open it straight away.
+    const linkedRoom = params.get('room');
+    if (linkedRoom && /^\d+$/.test(linkedRoom)) setActiveRoomId(Number(linkedRoom));
     loadAccount();
   }, [loadPublic, loadAccount]);
 
@@ -390,6 +393,20 @@ export default function App() {
     setActiveRoomId(roomId);
   }
 
+  // The open room stays in the address bar, so a reload or a pasted link
+  // lands in the same room.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (activeRoomId) params.set('room', String(activeRoomId));
+    else params.delete('room');
+    const query = params.toString();
+    window.history.replaceState(
+      {},
+      '',
+      `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
+    );
+  }, [activeRoomId]);
+
   async function handleCreateCharacter(e) {
     e.preventDefault();
     try {
@@ -409,6 +426,11 @@ export default function App() {
 
   async function handleCreateRoom(e) {
     e.preventDefault();
+    // A group is its topic: the server refuses a discussion room without one.
+    if (roomCategory === 'discussion' && !roomTopic.trim()) {
+      flash(t('studio.topicRequiredDiscussion'));
+      return;
+    }
     try {
       const res = await apiFetch('/api/rooms', {
         method: 'POST',

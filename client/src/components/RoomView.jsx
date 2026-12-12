@@ -955,7 +955,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
           <div className="order-3 min-w-0 w-full sm:order-2 sm:flex-1">
               <h2 className="line-clamp-2 break-words text-base font-bold leading-snug text-white sm:line-clamp-1" title={shownTitle}>
                 {shownTitle}
-                {room.story_run ? (
+                {room.primary_genre !== 'discussion' && room.story_run ? (
                   <span
                     className="ml-2 inline-block shrink-0 align-middle rounded-full bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-200/90"
                     title={t('room.storyRunHint', { number: room.story_run })}
@@ -964,13 +964,15 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                   </span>
                 ) : null}
               </h2>
-              {room.story_title && room.story_title !== room.title ? (
+              {room.primary_genre !== 'discussion' && room.story_title && room.story_title !== room.title ? (
                 <p className="truncate text-[11px] font-semibold text-amber-200/90" title={room.story_premise || room.story_title}>
                   {room.story_title}
                 </p>
               ) : null}
               <div className="flex flex-wrap items-center gap-2 text-[11px] text-white/75">
-                <span>{t('room.sceneLabel', { mood: tx(room.active_scene_mood) })}</span>
+                {room.primary_genre === 'discussion'
+                  ? (room.topic && room.topic !== shownTitle ? <span>{t('room.topicLabel', { topic: room.topic })}</span> : null)
+                  : <span>{t('room.sceneLabel', { mood: tx(room.active_scene_mood) })}</span>}
                 <span className="flex items-center gap-1">
                   <Eye className="h-3 w-3" /> {t('room.watchingCount', { count: room.spectator_count })}
                 </span>
@@ -1426,7 +1428,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
           </div>
         )}
 
-        {currentUser && room.status === 'live' && !previewExpired && autoTranslate && translationMatters && !translationUnavailable && (
+        {room.primary_genre !== 'discussion' && currentUser && room.status === 'live' && !previewExpired && autoTranslate && translationMatters && !translationUnavailable && (
           <div className="mb-2 flex items-center justify-between gap-2 text-[10px] text-slate-400">
             <span className="flex items-center gap-1.5 text-fuchsia-200">
               <Languages className="h-3 w-3" />
@@ -1476,7 +1478,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
           </div>
         ) : messages.length === 0 ? (
           !currentUser ? (
-            <div className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
+            <div className="flex flex-col items-center justify-center gap-3 px-6 py-8 text-center">
               <Lock className="h-8 w-8 text-fuchsia-400" aria-hidden="true" />
               <p className="max-w-sm text-xs text-slate-300">
                 {room.primary_genre === 'discussion' ? t('room.loginToJoinDiscussion') : t('room.loginToWatch')}
@@ -1490,7 +1492,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               </button>
             </div>
           ) : (
-            <div className="py-12 text-center text-xs text-slate-300">{t('room.noMessages')}</div>
+            <div className="py-8 text-center text-xs text-slate-300">{t('room.noMessages')}</div>
           )
         ) : (
           <div className="space-y-3">
@@ -1666,18 +1668,22 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             </button>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <input
-              value={sceneMood}
-              onChange={(e) => setSceneMood(e.target.value)}
-              placeholder={t('room.sceneMoodPlaceholder')}
-              className="flex-1 rounded-lg border border-white/10 bg-[#090612] px-2.5 py-1.5 text-white"
-            />
-            <button
-              onClick={() => apiFetch(`/api/rooms/${roomId}/scene`, { method: 'POST', body: JSON.stringify({ mood: sceneMood }) }).then(fetchRoom)}
-              className="rounded-lg bg-indigo-600 px-3 py-1.5 font-medium text-white"
-            >
-              {t('room.setScene')}
-            </button>
+            {room.primary_genre !== 'discussion' && (
+              <>
+                <input
+                  value={sceneMood}
+                  onChange={(e) => setSceneMood(e.target.value)}
+                  placeholder={t('room.sceneMoodPlaceholder')}
+                  className="flex-1 rounded-lg border border-white/10 bg-[#090612] px-2.5 py-1.5 text-white"
+                />
+                <button
+                  onClick={() => apiFetch(`/api/rooms/${roomId}/scene`, { method: 'POST', body: JSON.stringify({ mood: sceneMood }) }).then(fetchRoom)}
+                  className="rounded-lg bg-indigo-600 px-3 py-1.5 font-medium text-white"
+                >
+                  {t('room.setScene')}
+                </button>
+              </>
+            )}
             {Number(room.extension_minutes || 0) < 30 && (
               <button
                 onClick={() => apiFetch(`/api/rooms/${roomId}/extend`, { method: 'POST', body: JSON.stringify({ minutes: 10 }) }).then(fetchRoom)}
