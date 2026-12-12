@@ -14,11 +14,11 @@ function Brand({ onClick, compact = false, logoOnly = false }) {
         <Theater className="h-5 w-5 text-white" aria-hidden="true" />
       </span>
       <span className={logoOnly ? 'hidden' : 'min-w-0'}>
-        <span className={`block whitespace-nowrap font-extrabold uppercase text-ivory ${compact ? 'text-[10px] tracking-[0.02em]' : 'text-[12px] tracking-[0.16em]'}`}>
+        <span className={`block truncate font-extrabold uppercase text-ivory ${compact ? 'text-[10px] tracking-[0.02em]' : 'text-[12px] tracking-[0.16em]'}`}>
           {t('app.name')}
         </span>
         {!compact ? (
-          <span className="block whitespace-nowrap text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+          <span className="block truncate text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500">
             {t('landing.liveTag')}
           </span>
         ) : null}
@@ -582,7 +582,7 @@ export function MobileTopBar({ currentUser, onNavigate, onOpenAuth, involvedStor
     <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#08060d]/65 backdrop-blur-xl lg:hidden">
       <div className="flex items-center justify-between gap-2 px-4 py-2.5">
         <Brand onClick={() => onNavigate('lobby')} compact />
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5">
           <ExperienceSwitch experience={experience} onChange={onSwitchExperience} compact />
           <LanguageMenu compact />
           {currentUser ? (
