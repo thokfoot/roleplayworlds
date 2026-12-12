@@ -1073,7 +1073,10 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       return res.json({ spectator: activePass ? { ...existing, comp_pass: true, pass_type: activePass.pass_type } : existing });
     }
 
-    const status = activePass ? 'paid' : (room.spectator_access === 'approval_only' ? 'pending_approval' : 'preview');
+    // A room with no spectator price has nothing to unlock, so its viewers get
+    // full access straight away instead of a five-minute preview timer.
+    const freeSpectatorRoom = Number(room.spectator_price_inr || 0) <= 0 && room.spectator_access !== 'approval_only';
+    const status = (activePass || freeSpectatorRoom) ? 'paid' : (room.spectator_access === 'approval_only' ? 'pending_approval' : 'preview');
     db.prepare('INSERT INTO room_spectators (room_id, user_id, status, preview_started_at, paid_at) VALUES (?, ?, ?, ?, ?)')
       .run(roomId, req.user.id, status, new Date().toISOString(), activePass ? new Date().toISOString() : null);
 

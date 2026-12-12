@@ -187,6 +187,10 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const translationCacheRef = useRef(new Set());
   const translationRunRef = useRef(0);
   const targetLanguage = appLanguage.split('-')[0].toLowerCase();
+  // A room that already speaks the interface language needs no translation:
+  // skip the provider call (and the privacy disclosure) in that case.
+  const roomLanguageCode = String(data?.room?.language_code || '').split('-')[0].toLowerCase();
+  const translationMatters = !roomLanguageCode || roomLanguageCode !== targetLanguage;
   const viewerState = data?.viewer_state || {};
   const socketEligible = Boolean(
     currentUser
@@ -291,7 +295,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   }, [data?.messages?.length, aiTyping]);
 
   useEffect(() => {
-    if (!autoTranslate || !currentUser || translationUnavailable || !data?.messages?.length) {
+    if (!translationMatters || !autoTranslate || !currentUser || translationUnavailable || !data?.messages?.length) {
       setTranslationBusy(false);
       return undefined;
     }
@@ -369,7 +373,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       cancelled = true;
       if (runId === translationRunRef.current) translationRunRef.current += 1;
     };
-  }, [autoTranslate, currentUser?.id, data?.messages, locale.label, roomId, t, targetLanguage, translationUnavailable]);
+  }, [autoTranslate, currentUser?.id, data?.messages, locale.label, roomId, t, targetLanguage, translationMatters, translationUnavailable]);
 
   // Role titles and the scene label live in the database in English, so the room
   // page would read half-translated. Translate those short labels into the same
@@ -388,7 +392,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   }, [autoTranslate, data?.room]);
 
   useEffect(() => {
-    if (!autoTranslate || !currentUser || translationUnavailable || !roomLabels.length) return undefined;
+    if (!translationMatters || !autoTranslate || !currentUser || translationUnavailable || !roomLabels.length) return undefined;
     const pending = roomLabels.filter((label) => !labelCacheRef.current[`${targetLanguage}:${label}`]);
     if (!pending.length) return undefined;
     let cancelled = false;
@@ -408,13 +412,13 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, [autoTranslate, currentUser?.id, roomId, roomLabels, targetLanguage, translationUnavailable]);
+  }, [autoTranslate, currentUser?.id, roomId, roomLabels, targetLanguage, translationMatters, translationUnavailable]);
 
   // Original text when translation is off or the label only holds a name.
   const tx = useCallback((text) => {
-    if (!autoTranslate || !text) return text;
+    if (!translationMatters || !autoTranslate || !text) return text;
     return labelTranslations[`${targetLanguage}:${text}`] || text;
-  }, [autoTranslate, labelTranslations, targetLanguage]);
+  }, [autoTranslate, labelTranslations, targetLanguage, translationMatters]);
 
   function toggleChatTranslation() {
     if (autoTranslate) {
@@ -577,6 +581,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         })
       });
       setSelectedSeatForFreeJoin(null);
+      setShowCastGrid(false);
       fetchRoom();
     } catch (err) {
       setError(err.message);
@@ -812,7 +817,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                   {t('room.storySummaryBtn') || 'Summary'}
                 </button>
               )}
-              {currentUser && room.status === 'live' && !previewExpired && (
+              {currentUser && room.status === 'live' && !previewExpired && translationMatters && (
                 <button
                   type="button"
                   onClick={() => { setShowRoomMenu(false); openSideChatWith(null); }}
@@ -861,7 +866,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 <Users className="h-4 w-4 shrink-0 text-fuchsia-300" aria-hidden="true" />
                 {t('room.castLabel')}
               </button>
-              {currentUser && room.status === 'live' && !previewExpired && (
+              {currentUser && room.status === 'live' && !previewExpired && translationMatters && (
                 <button
                   type="button"
                   onClick={() => { setShowRoomMenu(false); toggleChatTranslation(); }}
@@ -1009,8 +1014,10 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         <div className={`mt-2 flex-wrap content-start gap-1.5 pb-0.5 ${
           showCastGrid
             ? 'fixed inset-x-2 top-14 bottom-2 z-40 flex overflow-y-auto rounded-2xl border border-white/15 bg-[#0b0714] p-2 shadow-2xl lg:static lg:z-auto lg:flex-nowrap lg:overflow-x-auto lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none'
-            : 'hidden gap-1.5 overflow-x-auto lg:flex lg:flex-nowrap'
-        }`}>
+            : 'hidden gap-1.5 overflow-x-auto lg:grid lg:overflow-visible'
+        }`}
+          style={showCastGrid ? undefined : { gridTemplateColumns: `repeat(${Math.max(1, room.seats.length)}, minmax(0, 1fr))` }}
+        >
           {showCastGrid ? (
             <div className="flex basis-full items-center justify-between pb-1 lg:hidden">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">{t('room.castLabel')}</span>
@@ -1264,7 +1271,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       </div>
 
       {/* Spectator / Private Access Banner */}
-      {!isMaster && !mySeat && room.status === 'live' && (
+      {!isMaster && !mySeat && room.status === 'live'
+        && (room.spectator_access === 'approval_only' || Number(room.spectator_price_inr) > 0) && (
         <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-indigo-950/70 px-4 py-2 text-xs">
           {mySpectator?.status === 'paid' ? (
             <span className="flex items-center gap-1.5 text-emerald-300">
@@ -1418,7 +1426,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
           </div>
         )}
 
-        {currentUser && room.status === 'live' && !previewExpired && autoTranslate && !translationUnavailable && (
+        {currentUser && room.status === 'live' && !previewExpired && autoTranslate && translationMatters && !translationUnavailable && (
           <div className="mb-2 flex items-center justify-between gap-2 text-[10px] text-slate-400">
             <span className="flex items-center gap-1.5 text-fuchsia-200">
               <Languages className="h-3 w-3" />
@@ -1805,8 +1813,15 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               </button>
             </form>
           ) : (
-            <div className="flex items-center justify-between text-xs text-slate-300 px-1">
-              <span>{t('room.spectatingHint')}</span>
+            <div className="flex items-center justify-between gap-2 px-1 text-xs text-slate-300">
+              <span className="hidden lg:inline">{t('room.spectatingHint')}</span>
+              <button
+                type="button"
+                onClick={() => setShowCastGrid(true)}
+                className="rw-btn rw-btn-quiet min-h-9 px-3 text-[11px] lg:hidden"
+              >
+                {t('room.castLabel')}
+              </button>
             </div>
           )}
         </div>

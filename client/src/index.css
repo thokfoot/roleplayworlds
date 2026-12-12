@@ -868,6 +868,12 @@
 
   .rw-slide > .rw-book-page {
     height: 100%;
+    background: #0b0813;
+  }
+
+  /* The phone slide shows the whole story art, never a cropped middle. */
+  .rw-slide .rw-book-page-art {
+    object-fit: contain;
   }
 
   /* Big arrows on the paper tell the reader which way the slides move. */

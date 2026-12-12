@@ -607,28 +607,39 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
           ← {bookText(appLanguage, 'back')}
         </button>
         {total > 1 ? <span className="rw-book-counter">{page + 1} / {total}</span> : null}
-        {total > 1 ? (
         <div className="flex items-center gap-1">
+          {/* The open story page turns on a tap, but a visible button makes
+              that ending clear without guessing. */}
           <button
             type="button"
-            aria-label={t('worlds.prevAria')}
-            disabled={page === 0 || Boolean(turn)}
-            onClick={() => go(page - 1)}
-            className="rw-btn rw-btn-quiet h-9 w-9 min-h-0 p-0 disabled:opacity-30"
+            onClick={enter}
+            className="rw-btn rw-btn-primary min-h-9 px-3.5 text-[11px]"
           >
-            <ArrowRight className="h-3.5 w-3.5 rotate-180" aria-hidden="true" />
+            {t('theme.enterRoom')}
           </button>
-          <button
-            type="button"
-            aria-label={t('worlds.nextAria')}
-            disabled={page === total - 1 || Boolean(turn)}
-            onClick={() => go(page + 1)}
-            className="rw-btn rw-btn-quiet h-9 w-9 min-h-0 p-0 disabled:opacity-30"
-          >
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+          {total > 1 ? (
+            <>
+              <button
+                type="button"
+                aria-label={t('worlds.prevAria')}
+                disabled={page === 0 || Boolean(turn)}
+                onClick={() => go(page - 1)}
+                className="rw-btn rw-btn-quiet h-9 w-9 min-h-0 p-0 disabled:opacity-30"
+              >
+                <ArrowRight className="h-3.5 w-3.5 rotate-180" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label={t('worlds.nextAria')}
+                disabled={page === total - 1 || Boolean(turn)}
+                onClick={() => go(page + 1)}
+                className="rw-btn rw-btn-quiet h-9 w-9 min-h-0 p-0 disabled:opacity-30"
+              >
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </>
+          ) : null}
         </div>
-        ) : null}
       </div>
 
       <div className="rw-book-deck">
@@ -765,6 +776,14 @@ function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, 
         </button>
         <span className="rw-book-counter">{index + 1} / {total}</span>
         <div className="flex items-center gap-1">
+          {/* Phones tap the art; wider screens get a named way in. */}
+          <button
+            type="button"
+            onClick={() => enter(stories[index])}
+            className="rw-btn rw-btn-primary hidden min-h-9 px-3 text-[11px] sm:inline-flex"
+          >
+            {t('theme.enterRoom')}
+          </button>
           <button
             type="button"
             aria-label={t('worlds.prevAria')}

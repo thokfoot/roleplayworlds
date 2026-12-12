@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, Bell, Bot, ChevronDown, ChevronLeft, ChevronRight, Clock, Globe,
   Compass, Crown, Eye, Flag, Headphones, Home, LayoutGrid, LogOut, MoreHorizontal, Play, Plus, Radio, Shield,
-  ShieldCheck, Sparkles, Theater, User, Wallet
+  ShieldCheck, Sparkles, Theater, Trophy, User, Wallet
 } from 'lucide-react';
 import { apiFetch, getStoredToken, resolveMediaUrl, setStoredToken } from './api';
 import { useI18n } from './i18n/I18nProvider.jsx';
@@ -189,7 +189,12 @@ export default function App() {
   // Custom theme form
   const [showThemeCreator, setShowThemeCreator] = useState(false);
   const [customThemeTitle, setCustomThemeTitle] = useState('');
-  const [roomLanguage, setRoomLanguage] = useState('');
+  // New rooms open in the language the Master is reading the studio in, not in
+  // the story's authored language. The story language stays one choice away.
+  const [roomLanguage, setRoomLanguage] = useState(() => {
+    const codes = STORY_LANGUAGES.map((lang) => lang.code);
+    return codes.includes(appLanguage) ? appLanguage : 'en';
+  });
   const [customThemeCategory, setCustomThemeCategory] = useState(() => t('studio.defaultThemeCategory'));
   const [customThemeGenre, setCustomThemeGenre] = useState('fantasy');
   const [customThemeDesc, setCustomThemeDesc] = useState('');
@@ -1553,6 +1558,7 @@ export default function App() {
                 { id: 'genres', label: t('nav.genresShort'), Icon: LayoutGrid },
                 { id: 'rooms', label: t('nav.rooms'), Icon: Compass },
                 { id: 'explore', label: t('nav.storyWorlds'), Icon: Sparkles },
+                { id: 'games', label: t('nav.games'), Icon: Trophy },
                 { id: 'myspace', label: t('nav.mySpace'), Icon: User, auth: true }
               ].map((item) => (
                 <button

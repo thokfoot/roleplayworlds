@@ -6,14 +6,14 @@ import {
 import { resolveMediaUrl } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 
-function Brand({ onClick, compact = false }) {
+function Brand({ onClick, compact = false, logoOnly = false }) {
   const { t } = useI18n();
   return (
     <button onClick={onClick} className="group flex min-w-0 items-center gap-3 text-left">
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-fuchsia-500 via-purple-600 to-indigo-600 shadow-lg shadow-fuchsia-600/25 ring-1 ring-white/20 transition group-hover:scale-105">
         <Theater className="h-5 w-5 text-white" aria-hidden="true" />
       </span>
-      <span className="min-w-0">
+      <span className={logoOnly ? 'hidden' : 'min-w-0'}>
         <span className={`block whitespace-nowrap font-extrabold uppercase text-ivory ${compact ? 'text-[10px] tracking-[0.02em]' : 'text-[12px] tracking-[0.16em]'}`}>
           {t('app.name')}
         </span>
@@ -295,6 +295,29 @@ export function DesktopSidebar({ nav, onNavigate, currentUser, rooms = [], onOpe
 export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = [], involvedStories = [], onOpenRoom, onOpenAuth, onLogout, onSwitchMode, primaryMode = 'audience' }) {
   const { t, appLanguage, setAppLanguage, registry, messages } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  // The account menu closes on an outside click, on Escape and on any page
+  // change, so it never sits on top of the page the person just opened.
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const closeOutside = (event) => {
+      if (!menuRef.current?.contains(event.target)) setMenuOpen(false);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [menuOpen]);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [nav]);
 
   const links = [
     { id: 'lobby', label: t('nav.home'), action: () => onNavigate('lobby') },
@@ -310,16 +333,23 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
   return (
     <header className="sticky top-0 z-40 hidden border-b border-white/[0.07] bg-[#08060d]/80 backdrop-blur-2xl lg:block">
       <div className="mx-auto flex h-16 w-full max-w-[1216px] items-center gap-5 px-4 sm:px-6 lg:px-8">
-        <Brand onClick={() => onNavigate('lobby')} />
+        <span className="xl:hidden">
+          <Brand onClick={() => onNavigate('lobby')} logoOnly />
+        </span>
+        <span className="hidden xl:block">
+          <Brand onClick={() => onNavigate('lobby')} />
+        </span>
 
-        <nav aria-label={t('nav.home')} className="flex min-w-0 items-center gap-0.5">
+        <nav aria-label={t('nav.home')} className="flex shrink-0 items-center gap-0.5">
           {links.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => { setMenuOpen(false); item.action(); }}
               aria-current={nav === item.id ? 'page' : undefined}
-              className={`rw-sheen relative whitespace-nowrap rounded-full px-3.5 py-2 text-[12px] font-semibold transition ${
+              className={`rw-sheen relative shrink-0 whitespace-nowrap rounded-full px-3 py-2 text-[12px] font-semibold transition ${
+                item.id === 'live' || item.id === 'flow' ? 'hidden xl:inline-block' : ''
+              } ${
                 nav === item.id
                   ? 'bg-white/[0.08] text-ivory shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]'
                   : 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
@@ -338,10 +368,12 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
                   key={s.id}
                   type="button"
                   onClick={() => onOpenRoom?.(s.id)}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 transition hover:bg-emerald-500/20"
+                  title={s.name}
+                  aria-label={`${t('events.live')}: ${s.name}`}
+                  className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 transition hover:bg-emerald-500/20"
                 >
                   <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]" />
-                  <span className="max-w-[9rem] truncate">{s.name}</span>
+                  <span className="whitespace-nowrap">{t('events.live')}</span>
                 </button>
               ))}
             </div>
@@ -359,7 +391,7 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
           <LanguageMenu />
 
           {currentUser ? (
-            <div className="relative">
+            <div className="relative" ref={menuRef}>
               <button
                 type="button"
                 onClick={() => setMenuOpen((value) => !value)}
@@ -381,6 +413,7 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
                 <div className="rw-glass absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl p-1.5 text-xs">
                   <button onClick={() => { setMenuOpen(false); onNavigate('myspace'); }} className={`${menuItem} font-semibold text-fuchsia-200 hover:bg-fuchsia-500/10`}>{t('nav.mySpace')}</button>
                   <button onClick={() => { setMenuOpen(false); onNavigate('communities'); }} className={`${menuItem} text-slate-200`}>{t('nav.communities')}</button>
+                  <button onClick={() => { setMenuOpen(false); onNavigate('games'); }} className={`${menuItem} text-slate-200`}>{t('nav.games')}</button>
                   <button onClick={() => { setMenuOpen(false); onNavigate('profile'); }} className={`${menuItem} text-slate-200`}>{t('nav.profile')}</button>
                   <button onClick={() => { setMenuOpen(false); onNavigate('characters'); }} className={`${menuItem} text-slate-200`}>{t('menu.characters')}</button>
                   <button onClick={() => { setMenuOpen(false); onNavigate('studio'); }} className={`${menuItem} text-slate-200`}>{t('menu.masterStudio')}</button>
