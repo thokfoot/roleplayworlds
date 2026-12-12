@@ -12,6 +12,7 @@ import {
   scanUploadedMedia
 } from '../mediaModeration.js';
 import { canViewRoomContent } from '../roomAccess.js';
+import { alertTimeLabel, notifyAdmin } from '../adminAlerts.js';
 import { expireElapsedRooms, isRoomExpired } from '../roomExpiry.js';
 
 const SERIOUS_CATEGORIES = new Set([
@@ -296,6 +297,16 @@ export function createSafetyRoutes(db, { requireAuth, optionalAuth, broadcastToR
       INSERT INTO notifications (user_id, kind, title, body)
       VALUES (?, 'report', 'Report Received', ?)
     `).run(req.user.id, `We have received your report (${reportNumber}). Our moderation team will review it.`);
+
+    const urgent = priority === 'critical' || priority === 'high';
+    notifyAdmin(`${urgent ? 'RED FLAG' : 'Report'} ${reportNumber} (${priority})`, [
+      `Category: ${category}`,
+      `Target: ${entityType} #${entityId}${resolvedRoomId ? ` in room #${resolvedRoomId}` : ''}`,
+      `Reported user id: ${reportedUserId ?? '-'}`,
+      `Reporter user id: ${req.user.id}`,
+      `Description: ${description || '-'}`,
+      `Time: ${alertTimeLabel()}`
+    ], { panelPath: '/admin' });
 
     return res.status(201).json({
       ok: true,

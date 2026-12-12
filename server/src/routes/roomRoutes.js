@@ -12,6 +12,7 @@ import { getRoomContentAccess } from '../roomAccess.js';
 import { requestGoogleTranslations } from '../googleTranslation.js';
 import { freshOpeningLine, freshPremise, publicStoryOptions, resolveStory, storiesForTheme } from '../storyVariants.js';
 import { recordAiUsage } from '../usageTracking.js';
+import { alertTimeLabel, notifyAdmin } from '../adminAlerts.js';
 import { generateStoryIdea, generateStoryOpening, generateStorySummary } from '../aiChat.js';
 import { existingGeneratedAsset } from '../publicAssets.js';
 import { castPriceForUser, verifiedGirlCastPrice } from '../verifiedGirls.js';
@@ -1605,6 +1606,14 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
             INSERT INTO report_evidence (report_id, evidence_type, evidence_reference_id, snapshot_json)
             VALUES (?, 'masked_message_burst', ?, ?)
           `).run(rptInfo.lastInsertRowid, String(messageId), JSON.stringify({ total_hits: totalHits, latest_original: rawContent, latest_masked: maskedText, matched_terms: matchedTerms }));
+
+          notifyAdmin(`RED FLAG word-mask burst ${rptNumber}`, [
+            `User: ${req.user.username} (id ${req.user.id})`,
+            `Room: ${room.title || room.code} (#${roomId})`,
+            `Masked words: ${totalHits} in ${Math.round(config.maskAlertWindowSeconds / 60)} minutes`,
+            `Terms: ${matchedTerms.join(', ')}`,
+            `Time: ${alertTimeLabel()}`
+          ], { panelPath: '/admin' });
         }
       }
     }

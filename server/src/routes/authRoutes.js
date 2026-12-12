@@ -9,6 +9,7 @@ import { autoLiftExpiredStatus, createUserWithStarterCharacter, logSecurityAudit
 import { deleteMediaFiles, ensureStorageDirs, inspectProfileImageFile } from '../mediaModeration.js';
 import { createRateLimiter, getClientIp } from '../rateLimit.js';
 import { deliverOtp, hasOtpDeliveryChannel, isTelegramConfigured } from '../otpDelivery.js';
+import { alertTimeLabel, notifyAdmin } from '../adminAlerts.js';
 import { LINK_TTL_MINUTES } from './telegramRoutes.js';
 
 export function createAuthRoutes(db, { requireAuth }) {
@@ -230,6 +231,13 @@ export function createAuthRoutes(db, { requireAuth }) {
         role: requestedRole,
         dobDeclared: dob_declared
       });
+      notifyAdmin('New signup (phone OTP)', [
+        `Username: ${user.username}`,
+        `Display name: ${user.display_name || '-'}`,
+        `Phone: ${phone}`,
+        `Role: ${user.role}`,
+        `Time: ${alertTimeLabel()}`
+      ], { panelPath: '/admin' });
     }
 
     user = autoLiftExpiredStatus(db, user);
@@ -294,6 +302,13 @@ export function createAuthRoutes(db, { requireAuth }) {
       target: `user#${user.id}`,
       reason: `Appeal #${appealId}`
     });
+
+    notifyAdmin(`Account appeal #APL-${appealId}`, [
+      `Username: ${user.username}`,
+      `Account status: ${user.account_status}`,
+      `Message: ${message}`,
+      `Time: ${alertTimeLabel()}`
+    ], { panelPath: '/admin' });
 
     return res.status(201).json({
       ok: true,
@@ -478,6 +493,13 @@ export function createAuthRoutes(db, { requireAuth }) {
         WHERE id = ?
       `).get(info.lastInsertRowid);
 
+      notifyAdmin('Profile photo waiting for approval', [
+        `Username: ${req.user.username}`,
+        `File: ${safeName} (${Math.round(Number(req.file.size || 0) / 1024)} KB, ${check.mimeType})`,
+        `Request: #${requestRow.id}`,
+        `Time: ${alertTimeLabel()}`
+      ], { panelPath: '/admin' });
+
       return res.status(201).json({
         request: requestRow,
         message: 'Image submitted for Admin approval. Once approved, it will appear on your profile only (never in group chat).'
@@ -547,6 +569,14 @@ export function createAuthRoutes(db, { requireAuth }) {
       SET payout_kyc_status = 'pending', payout_pan_masked = ?, payout_bank_last4 = ?
       WHERE id = ?
     `).run(maskedPan, bankLast4, req.user.id);
+
+    notifyAdmin('Payout KYC waiting for approval', [
+      `Username: ${req.user.username}`,
+      `PAN: ${maskedPan}`,
+      `Bank account: ****${bankLast4}`,
+      `IFSC: ${ifsc}`,
+      `Time: ${alertTimeLabel()}`
+    ], { panelPath: '/admin' });
 
     const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
     return res.json({

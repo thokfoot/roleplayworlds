@@ -10,6 +10,7 @@ import {
 const AGE_BAND_OPTIONS = AGE_BANDS.map(({ key, label, min_age }) => ({ key, label, min_age }));
 import { applyWordMasking } from '../wordMasker.js';
 import { notificationEnabled } from '../notificationPrefs.js';
+import { alertTimeLabel, notifyAdmin } from '../adminAlerts.js';
 
 const FORMATS = new Set(['discussion', 'qa', 'hangout', 'activity']);
 const COMMUNITY_REPORT_CATEGORIES = new Set([
@@ -647,6 +648,14 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
       target: `community#${community.id}`,
       reason: `${category}: ${reportNumber}`
     });
+
+    notifyAdmin(`${priority === 'critical' ? 'RED FLAG' : 'Community report'} ${reportNumber} (${priority})`, [
+      `Community: ${community.name} (#${community.id})`,
+      `Category: ${category}`,
+      `Description: ${clean(req.body.description, 500) || '-'}`,
+      `Reporter user id: ${req.user.id}`,
+      `Time: ${alertTimeLabel()}`
+    ], { panelPath: '/admin' });
     notify(
       db,
       req.user.id,
@@ -1760,6 +1769,15 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
       notify(db, manager.user_id, 'community_message_reported', 'Message reported',
         `A message in your community was reported (${reportNumber}).`);
     }
+
+    notifyAdmin(`Community message report ${reportNumber}`, [
+      `Community id: ${message.community_id}`,
+      `Message id: ${message.id}`,
+      `Category: ${category}`,
+      `Description: ${clean(req.body.description, 500) || '-'}`,
+      `Reporter user id: ${req.user.id}`,
+      `Time: ${alertTimeLabel()}`
+    ], { panelPath: '/admin' });
     logSecurityAudit(db, {
       actorUserId: req.user.id,
       scope: 'community_message',

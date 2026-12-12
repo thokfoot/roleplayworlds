@@ -12,6 +12,7 @@
  */
 import crypto from 'node:crypto';
 import express from 'express';
+import { alertTimeLabel, notifyAdmin } from '../adminAlerts.js';
 import { config } from '../config.js';
 import { sanitizeUser, signToken } from '../auth.js';
 import { autoLiftExpiredStatus, createUserWithStarterCharacter, logSecurityAudit } from '../db.js';
@@ -456,6 +457,12 @@ export function createIdentityRoutes(db, {
           db.prepare("UPDATE users SET email_verified_at = datetime('now') WHERE id = ?").run(user.id);
           ensureIdentity(db, { userId: user.id, provider: 'email', subject: email, email });
           db.exec('COMMIT');
+          notifyAdmin('New signup (email)', [
+            `Username: ${user.username}`,
+            `Display name: ${user.display_name || '-'}`,
+            `Email: ${email}`,
+            `Time: ${alertTimeLabel()}`
+          ], { panelPath: '/admin' });
         } catch (err) {
           try {
             db.exec('ROLLBACK');
@@ -606,6 +613,12 @@ export function createIdentityRoutes(db, {
               email: profile.email
             });
             db.exec('COMMIT');
+            notifyAdmin('New signup (Google)', [
+              `Username: ${user.username}`,
+              `Display name: ${user.display_name || '-'}`,
+              `Email: ${profile.email}`,
+              `Time: ${alertTimeLabel()}`
+            ], { panelPath: '/admin' });
           } catch (err) {
             try {
               db.exec('ROLLBACK');

@@ -121,7 +121,15 @@ export const config = {
   // ADMIN_LOGIN_EMAIL / ADMIN_LOGIN_PASSWORD in the deployment .env; the values
   // below are only the bootstrap default.
   adminLoginEmail: (process.env.ADMIN_LOGIN_EMAIL || 'connectingrooms@yahoo.com').trim().toLowerCase(),
-  adminLoginPassword: process.env.ADMIN_LOGIN_PASSWORD || 'Abcdef$123'
+  adminLoginPassword: process.env.ADMIN_LOGIN_PASSWORD || 'Abcdef$123',
+
+  // ---- Owner's alert inbox ----
+  // New signups, approval requests, reports and appeals are mailed here. It
+  // defaults to the operator sign-in address, so an existing deployment needs
+  // no change.
+  adminAlertEmail: (process.env.ADMIN_ALERT_EMAIL || process.env.ADMIN_LOGIN_EMAIL || 'connectingrooms@yahoo.com')
+    .trim()
+    .toLowerCase()
 };
 
 export function validateProductionConfig(cfg = config) {

@@ -3,6 +3,7 @@ import { logSecurityAudit } from '../db.js';
 import { createRateLimiter, getClientIp } from '../rateLimit.js';
 import { INTERESTS, SUPPORTED_LANGUAGES } from '../taxonomy.js';
 import { getNotificationPrefs, sanitizeNotificationPatch } from '../notificationPrefs.js';
+import { alertTimeLabel, notifyAdmin } from '../adminAlerts.js';
 
 const TEXT_SCALES = new Set(['normal', 'large', 'xlarge']);
 const PROFILE_VISIBILITIES = new Set(['public', 'members', 'private']);
@@ -338,6 +339,13 @@ export function createMeRoutes(db, { requireAuth }) {
       target: `user#${req.user.id}`,
       reason: `Grace period until ${scheduledFor}`
     });
+
+    notifyAdmin('Account deletion requested', [
+      `Username: ${req.user.username}`,
+      `User id: ${req.user.id}`,
+      `Deletes on: ${scheduledFor}`,
+      `Time: ${alertTimeLabel()}`
+    ], { panelPath: '/admin' });
 
     return res.status(201).json({
       ok: true,
