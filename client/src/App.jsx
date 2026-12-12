@@ -646,7 +646,7 @@ export default function App() {
       )}
 
       {/* Main Container */}
-      <main className={`mx-auto w-full min-w-0 max-w-[1280px] px-4 sm:px-6 lg:px-8 ${activeRoomId ? 'pt-2 pb-0' : 'pb-12 pt-5 lg:pt-8'}`}>
+      <main className={`mx-auto w-full min-w-0 max-w-[1280px] px-4 sm:px-6 lg:px-8 ${activeRoomId ? 'pt-2 pb-0' : 'pb-12 pt-3 lg:pt-8'}`}>
         {activeRoomId ? (
           <RoomView
             roomId={activeRoomId}

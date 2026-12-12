@@ -1,6 +1,6 @@
 import {
-  Activity, BarChart3, BookOpen, Camera, ClipboardList, DoorOpen, FileSpreadsheet, FileWarning, Flag,
-  Image, KeyRound, Radio, Receipt, Scale, ShieldAlert, ShieldCheck, Tags, Ticket, ToggleLeft, Users
+  Activity, Camera, ClipboardList, DoorOpen, FileSpreadsheet, Image, KeyRound, Receipt, Scale,
+  ShieldAlert, ShieldCheck, Ticket, Users
 } from 'lucide-react';
 import { tStatic } from '../../i18n/index';
 
@@ -19,10 +19,9 @@ export const ADMIN_NAV_GROUPS = [
     id: 'safety',
     labelKey: 'admin.nav.groupSafety',
     items: [
-      { id: 'reports', labelKey: 'admin.nav.reports', icon: FileWarning },
+      { id: 'reports', labelKey: 'admin.nav.reports', icon: ShieldAlert },
       { id: 'profile_photos', labelKey: 'admin.nav.profilePhotos', icon: Camera },
       { id: 'media', labelKey: 'admin.nav.mediaQueue', icon: Image },
-      { id: 'dictionary', labelKey: 'admin.nav.dictionary', icon: BookOpen },
       { id: 'appeals', labelKey: 'admin.nav.appeals', icon: Scale }
     ]
   },
@@ -40,20 +39,8 @@ export const ADMIN_NAV_GROUPS = [
     labelKey: 'admin.nav.groupPlatform',
     items: [
       { id: 'platform_communities', labelKey: 'admin.nav.communities', icon: Users },
-      { id: 'platform_community_reports', labelKey: 'admin.nav.communityReports', icon: Flag },
-      { id: 'platform_categories', labelKey: 'admin.nav.categories', icon: Tags },
-      { id: 'platform_flags', labelKey: 'admin.nav.featureFlags', icon: ToggleLeft },
-      { id: 'platform_sessions', labelKey: 'admin.nav.sessions', icon: Radio },
-      { id: 'platform_stats', labelKey: 'admin.nav.statsExport', icon: FileSpreadsheet },
-      { id: 'platform_usage', labelKey: 'admin.nav.usage', icon: Activity },
-      { id: 'platform_analytics', labelKey: 'admin.nav.analytics', icon: BarChart3 }
-    ]
-  },
-  {
-    id: 'finance',
-    labelKey: 'admin.nav.groupFinance',
-    items: [
       { id: 'finances', labelKey: 'admin.nav.finances', icon: Receipt },
+      { id: 'platform_stats', labelKey: 'admin.nav.statsExport', icon: FileSpreadsheet },
       { id: 'audit', labelKey: 'admin.nav.audit', icon: ClipboardList }
     ]
   }

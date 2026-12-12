@@ -123,11 +123,8 @@ export function LiveNowBoard({
         {tabButton('discussion', t('liveNow.groupRooms'), discussionRooms.length, Radio)}
       </div>
 
-      {rows.length === 0 ? (
-        <div className="rw-card-inset px-4 py-5 text-center text-[12.5px] text-slate-300">
-          {tab === 'discussion' ? t('liveNow.emptyGroup') : t('liveNow.emptyStory')}
-        </div>
-      ) : (
+      {/* An empty tab shows no box: the count on the button already says zero. */}
+      {rows.length === 0 ? null : (
         <div className="grid gap-2 sm:grid-cols-2">
           {rows.map((room) => (
             <LiveRow
