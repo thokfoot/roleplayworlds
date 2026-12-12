@@ -137,6 +137,9 @@ export function LiveNowBoard({
 
   return (
     <section className={`space-y-3 ${className}`}>
+      {/* On a wide screen the count button and the start button share one row,
+          so two full-width bars do not stack. */}
+      <div className="flex flex-col gap-2 sm:flex-row">
       <button
         type="button"
         aria-expanded={open}
@@ -155,6 +158,13 @@ export function LiveNowBoard({
         <span className="truncate">{isGroup ? t('liveNow.groupRooms') : t('liveNow.storyRooms')}</span>
         <span className="tabular-nums opacity-75">{count}</span>
       </button>
+      {showStart ? (
+        <button type="button" onClick={() => onStartRoom?.()} className="rw-btn rw-btn-primary min-h-11 w-full shrink-0 justify-center sm:w-auto sm:px-6">
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          {t('liveNow.startRoomAndEarn')}
+        </button>
+      ) : null}
+      </div>
 
       {open ? (
         <div className="grid gap-2 sm:grid-cols-2">
@@ -171,12 +181,6 @@ export function LiveNowBoard({
         </div>
       ) : null}
 
-      {showStart ? (
-        <button type="button" onClick={() => onStartRoom?.()} className="rw-btn rw-btn-primary min-h-11 w-full justify-center">
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          {t('liveNow.startRoomAndEarn')}
-        </button>
-      ) : null}
     </section>
   );
 }

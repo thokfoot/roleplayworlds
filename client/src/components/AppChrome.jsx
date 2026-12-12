@@ -385,12 +385,9 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
   return (
     <header className="sticky top-0 z-40 hidden border-b border-white/[0.07] bg-[#08060d]/80 backdrop-blur-2xl lg:block">
       <div className="mx-auto flex h-16 w-full max-w-[1216px] items-center gap-5 px-4 sm:px-6 lg:px-8">
-        <span className="xl:hidden">
-          <Brand onClick={() => onNavigate('lobby')} logoOnly />
-        </span>
-        <span className="hidden xl:block">
-          <Brand onClick={() => onNavigate('lobby')} />
-        </span>
+        {/* The name stays next to the mark at every width. A lone square read
+            like a broken logo on medium screens. */}
+        <Brand onClick={() => onNavigate('lobby')} />
 
         <ExperienceSwitch experience={experience} onChange={onSwitchExperience} />
 

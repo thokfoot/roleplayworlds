@@ -1405,14 +1405,22 @@ export function HomeView({
             title={t('landing.howSubtitle')}
           />
 
-          {/* The three steps in one line; the detail waits behind a tap. */}
-          <div className="grid grid-cols-3 gap-2">
-            {[t('landing.howStep1'), t('landing.howStep2'), t('landing.howStep3')].map((step, stepIndex) => (
-              <div key={step} className="rw-card-inset flex flex-col gap-1.5 p-3">
-                <span className="grid h-5 w-5 place-items-center rounded-md bg-fuchsia-500/20 text-[10px] font-extrabold text-fuchsia-200">
+          {/* The three steps in one line. Each card carries a short line, so a
+              wide card does not sit half empty. */}
+          <div className="grid gap-2 sm:grid-cols-3">
+            {[
+              { title: t('landing.howStep1'), copy: t('landing.howStep1Copy') },
+              { title: t('landing.howStep2'), copy: t('landing.howStep2Copy') },
+              { title: t('landing.howStep3'), copy: t('landing.howStep3Copy') }
+            ].map((step, stepIndex) => (
+              <div key={step.title} className="rw-card-inset flex items-start gap-2.5 p-3">
+                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-fuchsia-500/20 text-[10px] font-extrabold text-fuchsia-200">
                   {String(stepIndex + 1).padStart(2, '0')}
                 </span>
-                <span className="text-[12.5px] font-semibold leading-snug text-slate-200">{step}</span>
+                <span className="min-w-0">
+                  <span className="block text-[12.5px] font-semibold leading-snug text-slate-200">{step.title}</span>
+                  <span className="mt-0.5 block text-[11.5px] leading-snug text-slate-400">{step.copy}</span>
+                </span>
               </div>
             ))}
           </div>
