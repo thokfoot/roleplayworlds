@@ -237,7 +237,7 @@ export function createAuthRoutes(db, { requireAuth }) {
         `Phone: ${phone}`,
         `Role: ${user.role}`,
         `Time: ${alertTimeLabel()}`
-      ], { panelPath: '/admin' });
+      ], { panelPath: '/admin', tag: 'Signup' });
     }
 
     user = autoLiftExpiredStatus(db, user);
@@ -308,7 +308,7 @@ export function createAuthRoutes(db, { requireAuth }) {
       `Account status: ${user.account_status}`,
       `Message: ${message}`,
       `Time: ${alertTimeLabel()}`
-    ], { panelPath: '/admin' });
+    ], { panelPath: '/admin', tag: 'Appeal' });
 
     return res.status(201).json({
       ok: true,
@@ -498,7 +498,7 @@ export function createAuthRoutes(db, { requireAuth }) {
         `File: ${safeName} (${Math.round(Number(req.file.size || 0) / 1024)} KB, ${check.mimeType})`,
         `Request: #${requestRow.id}`,
         `Time: ${alertTimeLabel()}`
-      ], { panelPath: '/admin' });
+      ], { panelPath: '/admin', tag: 'Approval' });
 
       return res.status(201).json({
         request: requestRow,
@@ -576,7 +576,7 @@ export function createAuthRoutes(db, { requireAuth }) {
       `Bank account: ****${bankLast4}`,
       `IFSC: ${ifsc}`,
       `Time: ${alertTimeLabel()}`
-    ], { panelPath: '/admin' });
+    ], { panelPath: '/admin', tag: 'Approval' });
 
     const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
     return res.json({

@@ -306,7 +306,7 @@ export function createSafetyRoutes(db, { requireAuth, optionalAuth, broadcastToR
       `Reporter user id: ${req.user.id}`,
       `Description: ${description || '-'}`,
       `Time: ${alertTimeLabel()}`
-    ], { panelPath: '/admin' });
+    ], { panelPath: '/admin', tag: 'Safety' });
 
     return res.status(201).json({
       ok: true,

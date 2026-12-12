@@ -345,7 +345,7 @@ export function createMeRoutes(db, { requireAuth }) {
       `User id: ${req.user.id}`,
       `Deletes on: ${scheduledFor}`,
       `Time: ${alertTimeLabel()}`
-    ], { panelPath: '/admin' });
+    ], { panelPath: '/admin', tag: 'Account' });
 
     return res.status(201).json({
       ok: true,

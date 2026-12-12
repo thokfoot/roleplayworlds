@@ -8,10 +8,21 @@
  *
  * A failed alert never breaks the request that caused it: `notifyAdmin` fires
  * the message and logs the failure.
+ *
+ * Each alert carries a tag in its subject, `[Connecting Rooms] [Signup] ...`,
+ * so the Yahoo inbox can sort it with a filter on that one word. Six tags, six
+ * folders: Signup, Safety, Community, Approval, Appeal, Account.
  */
 import { config } from './config.js';
 
 const SUBJECT_PREFIX = '[Connecting Rooms]';
+
+// The subject line a filter reads. Keep a tag short and single-word: Yahoo
+// filters match on "subject contains".
+export function adminAlertSubject(subject, tag = '') {
+  const cleanTag = String(tag || '').replace(/[^A-Za-z]/g, '');
+  return `${SUBJECT_PREFIX}${cleanTag ? ` [${cleanTag}]` : ''} ${subject}`;
+}
 
 // ADMIN_ALERT_EMAIL takes a comma-separated list. The owner uses one inbox:
 // connectingrooms@yahoo.com.
@@ -65,7 +76,7 @@ ${link ? `<p style="margin:18px 0 0"><a href="${escapeHtml(link)}" style="displa
 </div></body></html>`;
 }
 
-export async function sendAdminAlert({ subject, lines = [], panelPath = '', cfg = config }) {
+export async function sendAdminAlert({ subject, lines = [], panelPath = '', tag = '', cfg = config }) {
   if (!isAdminAlertConfigured(cfg)) {
     console.warn('[admin-alert] skipped: RESEND_API_KEY / OTP_EMAIL_FROM / ADMIN_ALERT_EMAIL is not set');
     return { sent: false, reason: 'not_configured' };
@@ -81,7 +92,7 @@ export async function sendAdminAlert({ subject, lines = [], panelPath = '', cfg 
       from: cfg.otpEmailFrom,
       to: adminAlertRecipients(cfg),
       reply_to: adminAlertRecipients(cfg)[0],
-      subject: `${SUBJECT_PREFIX} ${subject}`,
+      subject: adminAlertSubject(subject, tag),
       text: adminAlertText({ lines, panelPath }),
       html: adminAlertHtml({ subject, lines, panelPath })
     }),
@@ -98,8 +109,8 @@ export async function sendAdminAlert({ subject, lines = [], panelPath = '', cfg 
  * Fire-and-forget alert. Safe to call from any route: it never throws and never
  * holds up the response.
  */
-export function notifyAdmin(subject, lines = [], { panelPath = '', cfg = config } = {}) {
-  sendAdminAlert({ subject, lines, panelPath, cfg }).catch((err) => {
+export function notifyAdmin(subject, lines = [], { panelPath = '', tag = '', cfg = config } = {}) {
+  sendAdminAlert({ subject, lines, panelPath, tag, cfg }).catch((err) => {
     console.error('[admin-alert]', subject, '->', err.message);
   });
 }

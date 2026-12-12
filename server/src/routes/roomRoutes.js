@@ -1613,7 +1613,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
             `Masked words: ${totalHits} in ${Math.round(config.maskAlertWindowSeconds / 60)} minutes`,
             `Terms: ${matchedTerms.join(', ')}`,
             `Time: ${alertTimeLabel()}`
-          ], { panelPath: '/admin' });
+          ], { panelPath: '/admin', tag: 'Safety' });
         }
       }
     }

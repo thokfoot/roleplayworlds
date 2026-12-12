@@ -655,7 +655,7 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
       `Description: ${clean(req.body.description, 500) || '-'}`,
       `Reporter user id: ${req.user.id}`,
       `Time: ${alertTimeLabel()}`
-    ], { panelPath: '/admin' });
+    ], { panelPath: '/admin', tag: 'Community' });
     notify(
       db,
       req.user.id,
@@ -1777,7 +1777,7 @@ export function createCommunityRoutes(db, { requireAuth, optionalAuth, broadcast
       `Description: ${clean(req.body.description, 500) || '-'}`,
       `Reporter user id: ${req.user.id}`,
       `Time: ${alertTimeLabel()}`
-    ], { panelPath: '/admin' });
+    ], { panelPath: '/admin', tag: 'Community' });
     logSecurityAudit(db, {
       actorUserId: req.user.id,
       scope: 'community_message',

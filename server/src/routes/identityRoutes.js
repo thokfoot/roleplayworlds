@@ -462,7 +462,7 @@ export function createIdentityRoutes(db, {
             `Display name: ${user.display_name || '-'}`,
             `Email: ${email}`,
             `Time: ${alertTimeLabel()}`
-          ], { panelPath: '/admin' });
+          ], { panelPath: '/admin', tag: 'Signup' });
         } catch (err) {
           try {
             db.exec('ROLLBACK');
@@ -618,7 +618,7 @@ export function createIdentityRoutes(db, {
               `Display name: ${user.display_name || '-'}`,
               `Email: ${profile.email}`,
               `Time: ${alertTimeLabel()}`
-            ], { panelPath: '/admin' });
+            ], { panelPath: '/admin', tag: 'Signup' });
           } catch (err) {
             try {
               db.exec('ROLLBACK');
