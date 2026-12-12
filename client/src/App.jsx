@@ -38,7 +38,7 @@ import { AvatarStudioModal } from './components/AvatarStudioModal';
 import { getWorldArtUrl } from './lib/art';
 import { startVisitTracking } from './lib/visitTracking';
 import { GENRES, genreLabel } from './lib/genres.js';
-import { storyCopy, storyOpening } from './i18n/storyCopy.js';
+import { storyCopy } from './i18n/storyCopy.js';
 import { defaultRoleGender, roleGenderLabel } from './lib/roleGender.js';
 import { roomDisplayTitle } from './lib/roomTitle.js';
 
@@ -1532,7 +1532,7 @@ export default function App() {
 
             <div className="rw-card overflow-hidden">
               <div
-                className="relative min-h-[200px] overflow-hidden border-b border-line/70 p-5 sm:min-h-[280px] sm:p-8"
+                className="relative min-h-[170px] overflow-hidden border-b border-line/70 p-5 sm:min-h-[230px] sm:p-7"
                 style={{ background: selectedThemeRoute.backdrop_gradient }}
               >
                 {selectedThemeRoute.slug ? (
@@ -1565,22 +1565,9 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="space-y-6 p-5 sm:p-7">
+              <div className="space-y-5 p-5 sm:p-6">
                 <div>
-                  <p className="rw-eyebrow">
-                    <span className="rw-eyebrow-rule" aria-hidden="true" />
-                    {t('theme.openingScene')}
-                  </p>
-                  <p className="rw-display-italic mt-2 text-xl leading-snug text-ivory sm:text-2xl">
-                    &ldquo;{storyOpening(selectedThemeRoute.slug, appLanguage) || selectedThemeRoute.opening_prompt}&rdquo;
-                  </p>
-                </div>
-
-                <div>
-                  <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                    <h2 className="text-[12px] font-bold uppercase tracking-[0.1em] text-slate-300">{t('theme.rolesTitle')}</h2>
-                    <span className="whitespace-nowrap text-[11px] text-slate-400">{t('theme.oneRoleOneChar')}</span>
-                  </div>
+                  <h2 className="mb-3 text-[12px] font-bold uppercase tracking-[0.1em] text-slate-300">{t('theme.rolesTitle')}</h2>
                   <div className="flex flex-wrap justify-center gap-2.5">
                     {(selectedThemeRoute.roles || []).map((r, i) => (
                       <div key={`${r.role}-${i}`} className="rw-card-inset flex w-[calc(33.333%-7px)] min-w-[88px] flex-col items-center justify-center p-2.5 text-center sm:w-auto sm:flex-1">
