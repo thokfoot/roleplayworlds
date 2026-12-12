@@ -93,6 +93,7 @@ export function DiscussionHome({
   loading = false,
   onOpenRoom,
   onStartGroup,
+  onStartEarning,
   onBrowseAll,
   onRequireAuth
 }) {
@@ -212,6 +213,8 @@ export function DiscussionHome({
         roleplayRooms={roleplayRooms}
         discussionRooms={rooms}
         onOpenRoom={onOpenRoom}
+        onStartRoom={() => onStartGroup?.('')}
+        onStartEarning={onStartEarning}
         defaultTab="discussion"
       />
 
