@@ -46,11 +46,6 @@ function LiveRow({ room, kind, appLanguage, onOpenRoom, labels }) {
               {labels.free}
             </span>
           ) : null}
-          {isSample ? (
-            <span className="shrink-0 rounded border border-white/15 px-1.5 py-px text-[10px] uppercase tracking-wide text-slate-400">
-              {labels.sample}
-            </span>
-          ) : null}
         </span>
       </span>
 
@@ -81,9 +76,9 @@ function LiveRow({ room, kind, appLanguage, onOpenRoom, labels }) {
 
 // Two ways to spend the evening, side by side: live story rooms and live group
 // talks. The lists stay folded so the page reads short; a tap on either tab
-// opens its rooms. While nothing is live, sample rooms fill the list: they are
-// free, seats are full, and the story pair changes on its own every few
-// seconds, so the board reads like a busy site.
+// opens its rooms. While nothing is live, the list carries free rooms with full
+// seats, and the story pair changes on its own every few seconds, so the board
+// reads like a busy site.
 export function LiveNowBoard({
   roleplayRooms = [],
   discussionRooms = [],
@@ -132,7 +127,6 @@ export function LiveNowBoard({
   const labels = {
     humansTitle: t('liveNow.humansTitle'),
     aiTitle: t('liveNow.aiTitle'),
-    sample: t('liveNow.sample'),
     free: t('liveNow.free')
   };
 
