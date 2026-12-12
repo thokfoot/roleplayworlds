@@ -102,6 +102,16 @@ export function generateAiNpcIntro({ roleName, themeSlug }) {
   const key = getRoleKey(roleName);
   const slug = String(themeSlug || '').toLowerCase();
 
+  // A discussion group has no scene to enter. The co-host only says hello and
+  // hands the topic to the room.
+  if (slug === 'discussion') {
+    return pickUnique([
+      'Main is group ka co-host hoon. Topic ready hai — pehla point kaun rakhta hai?',
+      'Hello sab log. Main saath dunga taaki baat chalti rahe. Apna view shuru karo.',
+      'Co-host yahan. Main beech-beech me sawaal poochta rahunga, baaki baat aap log karo.'
+    ]);
+  }
+
   if (key === 'tte') {
     return 'Ticket check karne aaya hoon... par is 2nd AC coupe ka mahol aur yeh sealed lifafa kuch zyada hi suspicious lag raha hai.';
   }
@@ -135,6 +145,25 @@ export function generateAiNpcLine({ roleName, themeSlug, triggerText = '', recen
   const key = getRoleKey(roleName);
   const text = String(triggerText || '').toLowerCase();
   const isQuestion = text.includes('?') || /\b(kya|kyun|kaun|kahan|kaise|who|what|why|where|when|how)\b/.test(text);
+
+  // Group discussion lines: no story, no scene. The co-host adds a point or a
+  // question and hands the floor back.
+  if (String(themeSlug || '').toLowerCase() === 'discussion') {
+    const talkPool = isQuestion
+      ? [
+        'Achha sawaal. Mera view simple hai — pehle apna experience batao, phir rule ki baat karenge.',
+        'Iska ek hi seedha jawab nahi hai. Tum kis side ho? Wahi se baat aage badhaate hain.',
+        'Mujhe lagta hai jawab situation par depend karta hai. Example ke saath bolo, phir compare karte hain.'
+      ]
+      : [
+        'Ek point main add karun: jo cheez simple lagti hai, wahi sabse zyada debate karti hai.',
+        'Is baat par main thoda alag sochta hoon — tum batao, tumhare liye kaunsi cheez sabse zaroori hai?',
+        'Sahi kaha. Ab isko ulta socho: agar yahi cheez galat ho jaye to kya hoga?',
+        'Main note kar raha hoon. Group me koi is baat se agree nahi karta? Apni baat rakho.',
+        'Interesting. Isko chhote hisson me tod kar dekhein to jawab zyada clear milega.'
+      ];
+    return pickUnique(talkPool, recentAiLines);
+  }
 
   if (/\b(lifafa|letter|envelope|khol|seal|paper|chitthi)\b/.test(text)) {
     const letterPool = {

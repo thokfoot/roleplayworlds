@@ -275,11 +275,9 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     const topic = requestedTopic;
     const description = String(req.body.description || topic || theme.description).trim().slice(0, 250);
     const castPrice = Math.max(0, Math.min(999, Number(req.body.cast_price_inr ?? 49)));
-    // AI cast is on unless the Master turns it off before launching. Discussion
-    // rooms never have an AI cast: their guest seats are real people only.
-    const aiCastEnabled = primaryGenre === 'discussion'
-      ? false
-      : (req.body.ai_cast_enabled === undefined ? true : Boolean(req.body.ai_cast_enabled));
+    // AI cast is on unless the Master turns it off before launching. A discussion
+    // group uses the same switch for its AI co-host, so the talk never stalls.
+    const aiCastEnabled = req.body.ai_cast_enabled === undefined ? true : Boolean(req.body.ai_cast_enabled);
     const spectatorPrice = Math.max(0, Math.min(499, Number(req.body.spectator_price_inr ?? 19)));
     const spectatorAccess = req.body.spectator_access === 'approval_only' ? 'approval_only' : 'open_preview';
     const roomType = req.body.room_type === 'scheduled' ? 'scheduled' : 'live';
@@ -543,9 +541,26 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         '/avatars/role-wildcard-guest.jpg?v=1',
       ];
       if (primaryGenre === 'discussion') {
-        // Discussion has no casting: one host plus open guest seats.
+        // Discussion has no casting: one host plus open guest seats. A seat the
+        // Master saved for AI takes an AI co-host, so a quiet group keeps moving.
         for (let seat = 2; seat <= capacity; seat += 1) {
-          insertSeat.run(roomId, seat, `Guest ${seat}`, `Guest ${seat}`, '/avatars/discussion-guest.jpg', 'any', 'empty', null, null, '', '', null);
+          const aiPlays = Boolean(aiCastEnabled && requestedAiSeats?.has(seat));
+          const seatRole = aiPlays ? 'Co-Host' : `Guest ${seat}`;
+          const seatAvatar = aiPlays ? '/avatars/role-wildcard-guest.jpg?v=1' : '/avatars/discussion-guest.jpg';
+          insertSeat.run(
+            roomId,
+            seat,
+            seatRole,
+            seatRole,
+            seatAvatar,
+            'any',
+            aiPlays ? 'ai_npc' : 'empty',
+            null,
+            null,
+            aiPlays ? 'Co-Host' : '',
+            aiPlays ? seatAvatar : '',
+            aiPlays ? new Date().toISOString() : null
+          );
         }
       } else {
         castRoles.forEach(({ name: roleName, title: roleTitle, avatar: rawAvatar, gender: roleGender }, idx) => {
@@ -632,7 +647,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     // after their first typed line.
     // A chosen AI cast opens the scene itself. An explicit empty choice starts
     // with no AI seat, so the Master is not overruled by the auto-join seat.
-    if (primaryGenre === 'roleplay' && aiCastEnabled && (!requestedAiSeats || requestedAiSeats.size > 0)) {
+    if (aiCastEnabled && (!requestedAiSeats || requestedAiSeats.size > 0)) {
       scheduleAiNpcReply({ db, broadcastToRoom, roomId, mode: 'intro', cfg: config });
     }
     return res.status(201).json({ room: getRoomSummary(room) });
@@ -1138,9 +1153,6 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     if (room.master_user_id !== req.user.id) {
       return res.status(403).json({ error: 'Only the room Master can toggle AI NPCs.' });
     }
-    if ((room.primary_genre || 'roleplay') === 'discussion') {
-      return res.status(400).json({ error: 'Discussion rooms have no AI cast; guests are real people only.' });
-    }
     const seat = db.prepare('SELECT * FROM room_seats WHERE room_id = ? AND seat_number = ?').get(roomId, seatNumber);
     if (!seat || seatNumber < 2 || seatNumber > 6) {
       return res.status(400).json({ error: 'Invalid seat.' });
@@ -1156,8 +1168,10 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         ai_cast_enabled: false
       });
     }
+    const isDiscussionRoom = (room.primary_genre || 'roleplay') === 'discussion';
     const customAiName = String(req.body?.character_name || '').trim().slice(0, 40);
-    const aiPersonaName = customAiName || getDefaultAiPersonaName(seat.role_name, seatNumber);
+    const aiPersonaName = customAiName
+      || (isDiscussionRoom ? 'Co-Host' : getDefaultAiPersonaName(seat.role_name, seatNumber));
 
     db.prepare(`
       UPDATE room_seats
@@ -1170,6 +1184,10 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       enable ? new Date().toISOString() : null,
       seat.id
     );
+    // A talk seat reads as "Co-Host" once an AI takes it.
+    if (enable && isDiscussionRoom) {
+      db.prepare("UPDATE room_seats SET role_name = 'Co-Host', role_title = 'Co-Host' WHERE id = ?").run(seat.id);
+    }
 
     broadcastToRoom(roomId, 'room_updated', { roomId });
 
@@ -1200,9 +1218,6 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     if (room.master_user_id !== req.user.id) {
       return res.status(403).json({ error: 'Only the room Master can change the AI cast.' });
     }
-    if ((room.primary_genre || 'roleplay') === 'discussion') {
-      return res.status(400).json({ error: 'Discussion rooms have no AI cast; guests are real people only.' });
-    }
 
     const enable = req.body?.enable === undefined
       ? Number(room.ai_cast_enabled ?? 1) === 0
@@ -1226,17 +1241,21 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         WHERE room_id = ? AND seat_number > 1 AND occupant_type = 'empty'
         ORDER BY seat_number ASC LIMIT 1
       `).get(roomId);
+      const isDiscussionRoom = (room.primary_genre || 'roleplay') === 'discussion';
       if (emptyCastSeat) {
         const seatedAi = db.prepare(`
           UPDATE room_seats
           SET occupant_type = 'ai_npc', character_name_snapshot = ?, character_avatar_snapshot = ?, joined_at = ?
           WHERE id = ? AND occupant_type = 'empty'
         `).run(
-          getDefaultAiPersonaName(emptyCastSeat.role_name, emptyCastSeat.seat_number),
+          isDiscussionRoom ? 'Co-Host' : getDefaultAiPersonaName(emptyCastSeat.role_name, emptyCastSeat.seat_number),
           emptyCastSeat.role_avatar || '',
           new Date().toISOString(),
           emptyCastSeat.id
         );
+        if (isDiscussionRoom) {
+          db.prepare("UPDATE room_seats SET role_name = 'Co-Host', role_title = 'Co-Host' WHERE id = ?").run(emptyCastSeat.id);
+        }
         if (Number(seatedAi.changes || 0) === 1) introSeatNumber = emptyCastSeat.seat_number;
       }
     }

@@ -2,12 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, Bell, Bot, ChevronDown, ChevronLeft, ChevronRight, Clock, Globe,
   Compass, Crown, Eye, Flag, Headphones, Home, LayoutGrid, LogOut, MoreHorizontal, Play, Plus, Radio, Shield,
-  ShieldCheck, Sparkles, Theater, Trophy, User, Wallet
+  ShieldCheck, Sparkles, Theater, Trophy, User, Users, Wallet
 } from 'lucide-react';
 import { apiFetch, getStoredToken, resolveMediaUrl, setStoredToken } from './api';
 import { useI18n } from './i18n/I18nProvider.jsx';
 import { AuthModal } from './components/AuthModal';
 import { OnboardingModal, isOnboarded } from './components/OnboardingModal';
+import { DiscussionHome } from './components/DiscussionHome';
+import { ExperienceGate } from './components/ExperienceGate';
+import { getExperience, saveExperience, isDiscussion } from './lib/experience';
 import { LegalModal } from './components/LegalModal';
 import { RoomView } from './components/RoomView';
 import { ReportModal } from './components/ReportModal';
@@ -45,6 +48,10 @@ export default function App() {
   // lobby | flow | explore | communities | community | games | myspace | profile |
   // characters | studio | safety | admin | notifications | referrals | theme-detail
   const [nav, setNav] = useState(() => sessionStorage.getItem('rw_nav') || 'lobby');
+  // Two ways into the site: a story room (role play) or a talk room (group
+  // discussion). The pick is stored on the device and can change at any time.
+  const [experience, setExperienceState] = useState(() => getExperience() || 'roleplay');
+  const [experienceGateOpen, setExperienceGateOpen] = useState(() => !getExperience());
   const [homeNonce, setHomeNonce] = useState(0);
   const [roomsNonce, setRoomsNonce] = useState(0);
   const [selectedThemeIdRoute, setSelectedThemeIdRoute] = useState(() => {
@@ -345,6 +352,21 @@ export default function App() {
     setMasterRoleChoice('');
   }, [selectedThemeForCast?.id]);
 
+  // The lobby, the room list and the studio follow the chosen experience, so a
+  // discussion visitor never sees story indexes or books.
+  const discussionRooms = useMemo(
+    () => rooms.filter((room) => (room.primary_genre || 'roleplay') === 'discussion'),
+    [rooms]
+  );
+  const roleplayRooms = useMemo(
+    () => rooms.filter((room) => (room.primary_genre || 'roleplay') !== 'discussion'),
+    [rooms]
+  );
+
+  useEffect(() => {
+    if (nav === 'studio' && isDiscussion(experience)) setRoomCategory('discussion');
+  }, [nav, experience]);
+
   const effectiveRoleGenders = useMemo(
     () => (selectedThemeForCast?.roles || []).map((role, index) => roleGenders[index] || defaultRoleGender(role, index)),
     [selectedThemeForCast, roleGenders]
@@ -388,8 +410,9 @@ export default function App() {
           duration_minutes: Number(roomDuration),
           cast_price_inr: Number(castPrice),
           master_role: roomCategory === 'roleplay' && masterRoleChoice ? masterRoleChoice : undefined,
-          // AI cast starts empty: the Master picks AI seats inside the room.
-          ai_seat_numbers: roomCategory === 'roleplay' ? [] : undefined,
+          // AI cast starts empty: the Master picks AI seats inside the room. A
+          // group discussion opens with one AI co-host so the talk never stalls.
+          ai_seat_numbers: roomCategory === 'roleplay' ? [] : [2],
           spectator_price_inr: Number(spectatorPrice),
           spectator_access: spectatorAccess,
           room_type: roomType,
@@ -517,6 +540,33 @@ export default function App() {
     }
   }, [currentUser, t]);
 
+  // Role play and group discussion are two homes over the same account. A switch
+  // lands on the lobby of the chosen side and closes any open room.
+  const switchExperience = useCallback((next) => {
+    const picked = next === 'discussion' ? 'discussion' : 'roleplay';
+    setExperienceState(picked);
+    saveExperience(picked);
+    setExperienceGateOpen(false);
+    setActiveRoomId(null);
+    setNav('lobby');
+    setHomeNonce((n) => n + 1);
+    flash(t(picked === 'discussion' ? 'experience.nowDiscussion' : 'experience.nowRoleplay'));
+  }, [t]);
+
+  // "Start a group" from the discussion home opens the Studio already set to a
+  // discussion room, with the picked topic filled in.
+  function startDiscussionGroup(topic = '') {
+    if (!currentUser) {
+      setAuthOpen(true);
+      return;
+    }
+    setRoomCategory('discussion');
+    setRoomTitle('');
+    setRoomTopic(topic);
+    setActiveRoomId(null);
+    setNav('studio');
+  }
+
   return (
     <div className={`min-h-screen overflow-x-clip text-ivory ${mobileBottomNavVisible ? 'pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-0' : 'pb-0'}`}>
       <DesktopTopNav
@@ -536,6 +586,8 @@ export default function App() {
         onLogout={logout}
         onSwitchMode={switchMode}
         primaryMode={preferences?.primary_mode || 'audience'}
+        experience={experience}
+        onSwitchExperience={switchExperience}
       />
 
       <div>
@@ -545,6 +597,8 @@ export default function App() {
           onOpenAuth={() => setAuthOpen(true)}
           involvedStories={activeRoomId ? [] : involvedStories}
           onOpenRoom={openRoom}
+          experience={experience}
+          onSwitchExperience={switchExperience}
         />
 
 
@@ -578,10 +632,19 @@ export default function App() {
             onBackHome={() => { setActiveRoomId(null); setNav('lobby'); }}
             onOpenRooms={() => { setActiveRoomId(null); setNav('rooms'); }}
           />
+        ) : nav === 'lobby' && isDiscussion(experience) ? (
+          <DiscussionHome
+            currentUser={currentUser}
+            rooms={discussionRooms}
+            onOpenRoom={openRoom}
+            onStartGroup={startDiscussionGroup}
+            onBrowseAll={() => { setActiveRoomId(null); setNav('rooms'); }}
+            onRequireAuth={() => setAuthOpen(true)}
+          />
         ) : nav === 'lobby' ? (
           <HomeView
             currentUser={currentUser}
-            rooms={rooms}
+            rooms={roleplayRooms}
             themes={themes}
             onOpenRooms={() => { setActiveRoomId(null); setNav('rooms'); }}
             onOpenRoom={openRoom}
@@ -604,7 +667,7 @@ export default function App() {
         ) : nav === 'genres' ? (
           <GenresView
             themes={themes}
-            rooms={rooms}
+            rooms={roleplayRooms}
             onOpenWorld={(id) => { setActiveRoomId(null); setThemeBackTo('genres'); setSelectedThemeIdRoute(id); setNav('theme-detail'); }}
             onOpenRoom={openRoom}
             onOpenStudio={() => {
@@ -615,9 +678,11 @@ export default function App() {
           />
         ) : nav === 'rooms' ? (
           <RoomsView
-            rooms={rooms}
+            rooms={isDiscussion(experience) ? discussionRooms : roleplayRooms}
+            mode={experience}
             publicStatus={publicStatus}
             currentUser={currentUser}
+            onStartGroup={() => startDiscussionGroup('')}
             resetNonce={roomsNonce}
             onOpenRoom={openRoom}
             onOpenStudio={() => {
@@ -629,7 +694,7 @@ export default function App() {
           />
         ) : nav === 'explore' ? (
           <ExploreView
-            rooms={rooms}
+            rooms={roleplayRooms}
             themes={themes}
             publicStatus={publicStatus}
             onOpenRoom={openRoom}
@@ -1553,14 +1618,22 @@ export default function App() {
         <nav aria-label={t('nav.home')} className="fixed inset-x-0 bottom-0 z-30 lg:hidden">
           <div className="mx-auto max-w-md px-3 pb-[calc(20px+env(safe-area-inset-bottom))]">
             <div className="relative flex h-[72px] items-center justify-between overflow-visible rounded-[1.4rem] border border-white/10 bg-[#0c0916]/85 px-1.5 shadow-[0_-10px_40px_-14px_rgba(0,0,0,0.95)] backdrop-blur-xl">
-              {[
-                { id: 'lobby', label: t('nav.home'), Icon: Home },
-                { id: 'genres', label: t('nav.genresShort'), Icon: LayoutGrid },
-                { id: 'rooms', label: t('nav.rooms'), Icon: Compass },
-                { id: 'explore', label: t('nav.storyWorlds'), Icon: Sparkles },
-                { id: 'games', label: t('nav.games'), Icon: Trophy },
-                { id: 'myspace', label: t('nav.mySpace'), Icon: User, auth: true }
-              ].map((item) => (
+              {(isDiscussion(experience)
+                ? [
+                  { id: 'lobby', label: t('nav.home'), Icon: Home },
+                  { id: 'rooms', label: t('discuss.groupsShort'), Icon: Compass },
+                  { id: 'communities', label: t('nav.communities'), Icon: Users },
+                  { id: 'games', label: t('nav.games'), Icon: Trophy },
+                  { id: 'myspace', label: t('nav.mySpace'), Icon: User, auth: true }
+                ]
+                : [
+                  { id: 'lobby', label: t('nav.home'), Icon: Home },
+                  { id: 'genres', label: t('nav.genresShort'), Icon: LayoutGrid },
+                  { id: 'rooms', label: t('nav.rooms'), Icon: Compass },
+                  { id: 'explore', label: t('nav.storyWorlds'), Icon: Sparkles },
+                  { id: 'games', label: t('nav.games'), Icon: Trophy },
+                  { id: 'myspace', label: t('nav.mySpace'), Icon: User, auth: true }
+                ]).map((item) => (
                 <button
                   key={item.id}
                   onClick={() => {
@@ -1585,12 +1658,29 @@ export default function App() {
         open={onboardingOpen && Boolean(currentUser)}
         user={currentUser}
         interests={interests}
+        initialExperience={getExperience() || ''}
         onClose={() => setOnboardingOpen(false)}
-        onComplete={({ primary_mode }) => {
+        onComplete={({ primary_mode, experience: chosen }) => {
+          if (chosen) {
+            setExperienceState(chosen);
+            saveExperience(chosen);
+            setExperienceGateOpen(false);
+          }
           setActiveRoomId(null);
-          setNav(primary_mode === 'owner' ? 'studio' : 'communities');
+          setNav(chosen === 'discussion' ? 'lobby' : (primary_mode === 'owner' ? 'studio' : 'communities'));
           loadAccount();
         }}
+      />
+
+      <ExperienceGate
+        open={experienceGateOpen && !currentUser && !onboardingOpen}
+        onPick={(picked) => {
+          setExperienceState(picked);
+          saveExperience(picked);
+          setExperienceGateOpen(false);
+          setNav('lobby');
+        }}
+        onClose={() => setExperienceGateOpen(false)}
       />
 
       <AuthModal

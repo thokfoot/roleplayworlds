@@ -6,7 +6,8 @@ import { languageLabel } from '../lib/discoveryFilters.js';
 import { roomDisplayTitle } from '../lib/roomTitle.js';
 import { ChipRow, EmptyState, PageHeader } from './ui';
 
-export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOpenStudio, onExploreThemes, resetNonce = 0, currentUser = null }) {
+export function RoomsView({ rooms = [], mode = 'roleplay', publicStatus = 'ready', onOpenRoom, onOpenStudio, onExploreThemes, onStartGroup, resetNonce = 0, currentUser = null }) {
+  const discussing = mode === 'discussion';
   const { t, appLanguage } = useI18n();
   const [query, setQuery] = useState('');
   const [genre, setGenre] = useState('All');
@@ -43,12 +44,16 @@ export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOp
   return (
     <div className="mx-auto w-full max-w-6xl">
       <PageHeader
-        title={t('nav.exploreRooms')}
-        subtitle={t('roomsPage.subtitle')}
+        title={discussing ? t('discuss.liveTitle') : t('nav.exploreRooms')}
+        subtitle={discussing ? t('discuss.roomsSubtitle') : t('roomsPage.subtitle')}
         action={(
-          <button type="button" onClick={onOpenStudio} className="rw-btn rw-btn-primary min-h-11 px-5 text-xs">
+          <button
+            type="button"
+            onClick={discussing ? onStartGroup : onOpenStudio}
+            className="rw-btn rw-btn-primary min-h-11 px-5 text-xs"
+          >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            {t('rooms.hostRoom')}
+            {discussing ? t('discuss.startGroup') : t('rooms.hostRoom')}
           </button>
         )}
       />
@@ -86,11 +91,19 @@ export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOp
       ) : filtered.length === 0 ? (
         <div className="mx-auto max-w-xl">
         <EmptyState
-          title={rooms.length === 0 ? t('rooms.emptyTitle') : t('rooms.emptyFilteredTitle')}
-          description={rooms.length === 0 ? t('rooms.emptyBody') : t('rooms.emptyFilteredBody')}
+          title={discussing
+            ? (rooms.length === 0 ? t('discuss.emptyTitle') : t('discuss.emptyFilteredTitle'))
+            : (rooms.length === 0 ? t('rooms.emptyTitle') : t('rooms.emptyFilteredTitle'))}
+          description={discussing
+            ? (rooms.length === 0 ? t('discuss.emptyBody') : t('discuss.emptyFilteredBody'))
+            : (rooms.length === 0 ? t('rooms.emptyBody') : t('rooms.emptyFilteredBody'))}
           action={(
-            <button type="button" onClick={onExploreThemes} className="rw-btn rw-btn-primary min-h-11 px-5 text-xs">
-              {t('roomsPage.exploreThemes')}
+            <button
+              type="button"
+              onClick={discussing ? onStartGroup : onExploreThemes}
+              className="rw-btn rw-btn-primary min-h-11 px-5 text-xs"
+            >
+              {discussing ? t('discuss.startGroup') : t('roomsPage.exploreThemes')}
             </button>
           )}
         />
@@ -127,7 +140,9 @@ export function RoomsView({ rooms = [], publicStatus = 'ready', onOpenRoom, onOp
                     <Radio className="h-3 w-3" aria-hidden="true" /> {room.room_type === 'scheduled' && room.has_started === false ? t('roomsPage.scheduled') : t('common.live')}
                   </span>
                   <span className="absolute right-3 top-3 rounded-full border border-white/20 bg-black/50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-fuchsia-100 backdrop-blur-md">
-                    {genreLabel(room.theme?.genre || 'general', appLanguage)}
+                    {(room.primary_genre || 'roleplay') === 'discussion'
+                      ? t('discuss.roomLabel')
+                      : genreLabel(room.theme?.genre || 'general', appLanguage)}
                   </span>
                 </button>
 

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Check, Crown, Sparkles, Users, X } from 'lucide-react';
+import { ArrowRight, Check, Crown, MessagesSquare, Sparkles, Theater, Users, X } from 'lucide-react';
 import { apiFetch } from '../api';
 import { useDialogA11y } from '../hooks/useDialogA11y.js';
 import { useI18n } from '../i18n/I18nProvider.jsx';
+import { DISCUSSION_TOPICS, saveExperience } from '../lib/experience.js';
 
 // Genre cards. Visuals reuse the AI-generated world art already shipped with the
 // app (client/public/worlds), so onboarding keeps one consistent art direction.
@@ -58,6 +59,26 @@ const MODES = [
   }
 ];
 
+// Two ways into the site. The same two choices sit in the top bar afterwards.
+const PATHS = [
+  {
+    id: 'roleplay',
+    Icon: Theater,
+    titleKey: 'experience.roleplay',
+    copyKey: 'experience.roleplayCardCopy',
+    ctaKey: 'experience.roleplayCta',
+    tone: 'from-fuchsia-600/45 via-purple-700/30 to-[#0f0b1a]'
+  },
+  {
+    id: 'discussion',
+    Icon: MessagesSquare,
+    titleKey: 'experience.discussion',
+    copyKey: 'experience.discussionCardCopy',
+    ctaKey: 'experience.discussionCta',
+    tone: 'from-cyan-500/40 via-sky-700/25 to-[#0f0b1a]'
+  }
+];
+
 function storageKey(user) {
   return `rw_onboarded_v2_${user?.id ?? 'guest'}`;
 }
@@ -75,33 +96,43 @@ export function OnboardingModal({
   open,
   user,
   interests = [],
+  initialExperience = '',
   onComplete,
   onClose
 }) {
   const dialogRef = useDialogA11y(open, onClose);
   const { t } = useI18n();
+  // 1 = pick role play or discussion, 2 = who you are (role play) or topics
+  // (discussion), 3 = genre (role play only).
   const [step, setStep] = useState(1);
+  const [experience, setExperience] = useState('roleplay');
   const [mode, setMode] = useState('');
   const [genre, setGenre] = useState('');
+  const [topics, setTopics] = useState([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (open) {
       setStep(1);
+      setExperience(initialExperience === 'discussion' ? 'discussion' : 'roleplay');
       setMode('');
+      setTopics([]);
       setError('');
       setSaving(false);
     }
-  }, [open]);
+  }, [open, initialExperience]);
 
   const selectedGenre = useMemo(() => GENRES.find((g) => g.id === genre) || null, [genre]);
   const isOwner = mode === 'owner';
+  const isDiscussion = experience === 'discussion';
 
-  function remember(choice) {
+  function remember(choice, chosenExperience = experience) {
+    saveExperience(chosenExperience);
     try {
       window.localStorage.setItem(storageKey(user), JSON.stringify({
         primary_mode: choice,
+        experience: chosenExperience,
         at: new Date().toISOString()
       }));
     } catch {
@@ -129,8 +160,8 @@ export function OnboardingModal({
       if (user?.role === 'participant') {
         await apiFetch('/api/auth/become-master', { method: 'POST' }).catch(() => null);
       }
-      remember('owner');
-      onComplete?.({ primary_mode: 'owner', intent: 'owner' });
+      remember('owner', 'roleplay');
+      onComplete?.({ primary_mode: 'owner', experience: 'roleplay', intent: 'owner' });
       onClose?.();
     } catch (err) {
       setError(err.message || t('onboard.errChoice'));
@@ -150,8 +181,8 @@ export function OnboardingModal({
         method: 'PUT',
         body: JSON.stringify({ interests: merged })
       }).catch(() => null);
-      remember('audience');
-      onComplete?.({ primary_mode: 'audience', intent: 'audience', genre: selectedGenre, interests: merged });
+      remember('audience', 'roleplay');
+      onComplete?.({ primary_mode: 'audience', experience: 'roleplay', intent: 'audience', genre: selectedGenre, interests: merged });
       onClose?.();
     } catch (err) {
       setError(err.message || t('onboard.errChoices'));
@@ -160,7 +191,61 @@ export function OnboardingModal({
     }
   }
 
+  async function finishAsDiscussion() {
+    setSaving(true);
+    setError('');
+    try {
+      await saveMode('audience');
+      const picked = topics
+        .map((id) => DISCUSSION_TOPICS.find((item) => item.id === id))
+        .filter(Boolean)
+        .map((item) => t(item.labelKey));
+      const merged = [...new Set([...(interests || []), ...picked])].slice(0, 12);
+      if (picked.length) {
+        await apiFetch('/api/me/interests', {
+          method: 'PUT',
+          body: JSON.stringify({ interests: merged })
+        }).catch(() => null);
+      }
+      remember('audience', 'discussion');
+      onComplete?.({ primary_mode: 'audience', experience: 'discussion', topics: picked, interests: merged });
+      onClose?.();
+    } catch (err) {
+      setError(err.message || t('onboard.errChoices'));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function toggleTopic(id) {
+    setTopics((current) => (
+      current.includes(id) ? current.filter((item) => item !== id) : [...current, id].slice(0, 5)
+    ));
+  }
+
   if (!open) return null;
+
+  const title = step === 1
+    ? t('experience.pickTitle')
+    : isDiscussion
+      ? t('onboard.titleTopics')
+      : step === 2
+        ? t('onboard.welcome', { name: user?.display_name ? `, ${user.display_name}` : '' })
+        : t('onboard.titleGenre');
+  const subtitle = step === 1
+    ? t('experience.pickCopy')
+    : isDiscussion
+      ? t('onboard.subtitleTopics')
+      : step === 2
+        ? t('onboard.subtitleMode')
+        : t('onboard.subtitleGenre');
+  const eyebrow = step === 1
+    ? t('experience.step')
+    : isDiscussion
+      ? t('experience.discussion')
+      : isOwner
+        ? t('onboard.eyebrowOwner')
+        : step === 2 ? t('onboard.step1') : t('onboard.step2');
 
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-2 backdrop-blur-sm sm:items-center sm:p-4">
@@ -171,7 +256,7 @@ export function OnboardingModal({
         aria-labelledby="onboarding-title"
         className="relative w-full max-w-3xl overflow-hidden rounded-t-3xl border border-white/10 bg-[#0f0b1a] shadow-2xl sm:rounded-3xl"
       >
-        {step === 2 ? (
+        {step !== 1 ? (
           <button
             type="button"
             onClick={skip}
@@ -185,18 +270,82 @@ export function OnboardingModal({
         <div className="max-h-[88vh] overflow-y-auto p-5 sm:p-7">
           <p className="rw-eyebrow">
             <span className="rw-eyebrow-rule" aria-hidden="true" />
-            {isOwner ? t('onboard.eyebrowOwner') : step === 1 ? t('onboard.step1') : t('onboard.step2')}
+            {eyebrow}
           </p>
-          <h2 id="onboarding-title" className="rw-display mt-2 text-2xl text-ivory sm:text-3xl">
-            {step === 1
-              ? t('onboard.welcome', { name: user?.display_name ? `, ${user.display_name}` : '' })
-              : t('onboard.titleGenre')}
-          </h2>
-          <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-            {step === 1 ? t('onboard.subtitleMode') : t('onboard.subtitleGenre')}
-          </p>
+          <h2 id="onboarding-title" className="rw-display mt-2 text-2xl text-ivory sm:text-3xl">{title}</h2>
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-400">{subtitle}</p>
 
           {step === 1 ? (
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              {PATHS.map(({ id, Icon, titleKey, copyKey, ctaKey, tone }) => {
+                const active = experience === id;
+                return (
+                  <div
+                    key={id}
+                    className={`overflow-hidden rounded-2xl border transition ${
+                      active
+                        ? 'border-fuchsia-400/60 shadow-[0_0_0_1px_rgba(217,70,239,0.35)]'
+                        : 'border-white/10 hover:border-white/25'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setExperience(id)}
+                      aria-pressed={active}
+                      className={`block w-full bg-gradient-to-br ${tone} p-5 text-left`}
+                    >
+                      <span className="flex items-start justify-between gap-2">
+                        <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/10 text-white">
+                          <Icon className="h-5 w-5" aria-hidden="true" />
+                        </span>
+                        {active ? (
+                          <span className="grid h-6 w-6 place-items-center rounded-full bg-fuchsia-500 text-white">
+                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="mt-3 block text-base font-bold text-ivory">{t(titleKey)}</span>
+                      <span className="mt-1 block text-[11.5px] leading-relaxed text-slate-300">{t(copyKey)}</span>
+                    </button>
+                    <div className="px-3 pb-3">
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => {
+                          setExperience(id);
+                          setStep(2);
+                        }}
+                        className="rw-btn rw-btn-primary min-h-10 w-full justify-center px-4 text-xs disabled:opacity-40"
+                      >
+                        {t(ctaKey)}
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : isDiscussion ? (
+            <div className="mt-5">
+              <div className="flex flex-wrap gap-2">
+                {DISCUSSION_TOPICS.map((item) => {
+                  const active = topics.includes(item.id);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => toggleTopic(item.id)}
+                      aria-pressed={active}
+                      className={`rw-chip min-h-10 ${active ? 'border-fuchsia-400/70 text-fuchsia-100' : ''}`}
+                    >
+                      {t(item.labelKey)}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-[10.5px] text-slate-500">{t('onboard.topicsHint')}</p>
+            </div>
+          ) : step === 2 ? (
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               {MODES.map(({ id, image, Icon }) => {
                 const title = t(`onboard.${id}Title`);
@@ -250,7 +399,7 @@ export function OnboardingModal({
                         onClick={() => {
                           setMode(id);
                           if (id === 'owner') finishAsOwner();
-                          else setStep(2);
+                          else setStep(3);
                         }}
                         className="rw-btn rw-btn-primary min-h-10 w-full px-4 text-xs disabled:opacity-40"
                       >
@@ -314,12 +463,16 @@ export function OnboardingModal({
               </button>
             ) : <span />}
             <div className="flex items-center gap-2">
-              {step === 2 ? (
-                <button type="button" onClick={() => setStep(1)} className="rw-btn rw-btn-ghost min-h-10 px-3 text-xs">
+              {step > 1 ? (
+                <button
+                  type="button"
+                  onClick={() => setStep(step === 3 ? 2 : 1)}
+                  className="rw-btn rw-btn-ghost min-h-10 px-3 text-xs"
+                >
                   {t('onboard.back')}
                 </button>
               ) : null}
-              {step === 2 ? (
+              {step === 3 ? (
                 <button
                   type="button"
                   disabled={!genre || saving}
@@ -327,6 +480,17 @@ export function OnboardingModal({
                   className="rw-btn rw-btn-primary min-h-11 px-6 text-xs disabled:opacity-40"
                 >
                   {saving ? t('onboard.opening') : t('onboard.join')}
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              ) : null}
+              {isDiscussion && step === 2 ? (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={finishAsDiscussion}
+                  className="rw-btn rw-btn-primary min-h-11 px-6 text-xs disabled:opacity-40"
+                >
+                  {saving ? t('onboard.opening') : t('onboard.enterDiscussions')}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               ) : null}

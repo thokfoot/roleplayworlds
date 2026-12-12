@@ -486,8 +486,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   async function handleSeatClick(seat) {
     if (!currentUser) return onRequireAuth();
     if (isMaster) {
-      // Discussion rooms have no AI cast: guest seats are open to real people only.
-      if (data?.room?.primary_genre === 'discussion') return;
+      // The Master can seat an AI character in any empty guest seat, a story
+      // room or a discussion group alike.
       if (seat.occupant_type === 'empty') {
         if (data?.room?.ai_cast_enabled === false) {
           setError(t('room.aiCastOffHint'));
@@ -709,7 +709,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               </span>
             </button>
           )}
-          {isMaster && room.status === 'live' && room.primary_genre !== 'discussion' && (
+          {isMaster && room.status === 'live' && (
             <button
               type="button"
               onClick={toggleAiCast}
@@ -841,7 +841,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                   {data.viewer_state.is_following_master ? t('room.following') : t('room.followPlus')}
                 </button>
               )}
-              {isMaster && room.status === 'live' && room.primary_genre !== 'discussion' && (
+              {isMaster && room.status === 'live' && (
                 <button
                   type="button"
                   onClick={() => { setShowRoomMenu(false); toggleAiCast(); }}
@@ -855,7 +855,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                   </span>
                 </button>
               )}
-              {isMaster && room.status === 'live' && room.primary_genre !== 'discussion' ? (
+              {isMaster && room.status === 'live' ? (
                 <p className="px-2 pb-1 text-[10px] leading-relaxed text-slate-400">{t('room.aiSeatsHint')}</p>
               ) : null}
               <button
@@ -1048,7 +1048,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             const roleLabel = tx(seat.role_title || seat.role_name);
             const canClickSeat = room.status === 'live'
               && (isMaster
-                ? (room.primary_genre !== 'discussion' && (isEmpty || isAi))
+                ? (isEmpty || isAi)
                 : (!mySeat && (isEmpty || isAi)));
 
             const ringStyle = isSeatMaster
@@ -1478,13 +1478,15 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
           !currentUser ? (
             <div className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
               <Lock className="h-8 w-8 text-fuchsia-400" aria-hidden="true" />
-              <p className="max-w-sm text-xs text-slate-300">{t('room.loginToWatch')}</p>
+              <p className="max-w-sm text-xs text-slate-300">
+                {room.primary_genre === 'discussion' ? t('room.loginToJoinDiscussion') : t('room.loginToWatch')}
+              </p>
               <button
                 type="button"
                 onClick={onRequireAuth}
                 className="rw-btn rw-btn-primary min-h-10 px-5 text-xs"
               >
-                {t('room.loginToWatchCta')}
+                {room.primary_genre === 'discussion' ? t('room.joinCtaDiscussion') : t('room.loginToWatchCta')}
               </button>
             </div>
           ) : (
@@ -1814,7 +1816,9 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             </form>
           ) : (
             <div className="flex items-center justify-between gap-2 px-1 text-xs text-slate-300">
-              <span className="hidden lg:inline">{t('room.spectatingHint')}</span>
+              <span className="hidden lg:inline">
+                {room.primary_genre === 'discussion' ? t('room.spectatingHintDiscussion') : t('room.spectatingHint')}
+              </span>
               <button
                 type="button"
                 onClick={() => setShowCastGrid(true)}

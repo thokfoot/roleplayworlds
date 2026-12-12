@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Bell, Check, ChevronDown, Compass, Crown, Globe, Home, LogIn, Search, Shield,
-  ShieldCheck, Sparkles, Theater, Trophy, User, Users
+  Bell, Check, ChevronDown, Compass, Crown, Globe, Home, LogIn, MessagesSquare,
+  Search, Shield, ShieldCheck, Sparkles, Theater, Trophy, User, Users
 } from 'lucide-react';
 import { resolveMediaUrl } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
@@ -18,12 +18,51 @@ function Brand({ onClick, compact = false, logoOnly = false }) {
           {t('app.name')}
         </span>
         {!compact ? (
-          <span className="block text-[9px] font-semibold uppercase tracking-[0.24em] text-slate-500">
+          <span className="block whitespace-nowrap text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500">
             {t('landing.liveTag')}
           </span>
         ) : null}
       </span>
     </button>
+  );
+}
+
+// The site has two ways in. This pill switches between them from any page, so a
+// person is never stuck in the mode they picked on the first visit.
+export function ExperienceSwitch({ experience = 'roleplay', onChange, compact = false }) {
+  const { t } = useI18n();
+  const items = [
+    { id: 'roleplay', Icon: Theater, labelKey: 'experience.roleplayShort', fullKey: 'experience.roleplay' },
+    { id: 'discussion', Icon: MessagesSquare, labelKey: 'experience.discussionShort', fullKey: 'experience.discussion' }
+  ];
+  return (
+    <div
+      role="group"
+      aria-label={t('experience.switchAria')}
+      className="inline-flex shrink-0 items-center rounded-full border border-white/[0.08] bg-white/[0.03] p-0.5"
+    >
+      {items.map(({ id, Icon, labelKey, fullKey }) => {
+        const active = experience === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            onClick={() => { if (!active) onChange?.(id); }}
+            aria-pressed={active}
+            title={t(fullKey)}
+            aria-label={t(fullKey)}
+            className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-2 text-[11px] font-semibold transition xl:px-2.5 ${
+              active
+                ? 'bg-gradient-to-br from-fuchsia-500 to-indigo-600 text-white shadow-sm'
+                : 'text-slate-300 hover:text-white'
+            }`}
+          >
+            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+            {compact ? null : <span className="hidden xl:inline">{t(labelKey)}</span>}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -292,7 +331,7 @@ export function DesktopSidebar({ nav, onNavigate, currentUser, rooms = [], onOpe
   );
 }
 
-export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = [], involvedStories = [], onOpenRoom, onOpenAuth, onLogout, onSwitchMode, primaryMode = 'audience' }) {
+export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = [], involvedStories = [], onOpenRoom, onOpenAuth, onLogout, onSwitchMode, primaryMode = 'audience', experience = 'roleplay', onSwitchExperience }) {
   const { t, appLanguage, setAppLanguage, registry, messages } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
@@ -319,14 +358,23 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
     setMenuOpen(false);
   }, [nav]);
 
-  const links = [
-    { id: 'lobby', label: t('nav.home'), action: () => onNavigate('lobby') },
-    { id: 'genres', label: t('nav.genres'), action: () => onNavigate('genres') },
-    { id: 'rooms', label: t('nav.exploreRooms'), action: () => onNavigate('rooms') },
-    { id: 'live', label: t('explore.liveTag'), action: () => onGoLive() },
-    { id: 'explore', label: t('nav.storyWorlds'), action: () => onNavigate('explore') },
-    { id: 'flow', label: t('nav.howItWorks'), action: () => onNavigate('flow') }
-  ];
+  // The discussion side has no story index, so its top bar carries the group
+  // links instead of the story links.
+  const links = experience === 'discussion'
+    ? [
+      { id: 'lobby', label: t('nav.home'), action: () => onNavigate('lobby') },
+      { id: 'rooms', label: t('discuss.liveTitle'), action: () => onNavigate('rooms') },
+      { id: 'communities', label: t('nav.communities'), action: () => onNavigate('communities') },
+      { id: 'flow', label: t('nav.howItWorks'), action: () => onNavigate('flow') }
+    ]
+    : [
+      { id: 'lobby', label: t('nav.home'), action: () => onNavigate('lobby') },
+      { id: 'genres', label: t('nav.genres'), action: () => onNavigate('genres') },
+      { id: 'rooms', label: t('nav.exploreRooms'), action: () => onNavigate('rooms') },
+      { id: 'live', label: t('explore.liveTag'), action: () => onGoLive() },
+      { id: 'explore', label: t('nav.storyWorlds'), action: () => onNavigate('explore') },
+      { id: 'flow', label: t('nav.howItWorks'), action: () => onNavigate('flow') }
+    ];
 
   const menuItem = 'min-h-10 w-full rounded-lg px-3 py-2 text-left transition hover:bg-white/[0.06]';
 
@@ -339,6 +387,8 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
         <span className="hidden xl:block">
           <Brand onClick={() => onNavigate('lobby')} />
         </span>
+
+        <ExperienceSwitch experience={experience} onChange={onSwitchExperience} />
 
         <nav aria-label={t('nav.home')} className="flex shrink-0 items-center gap-0.5">
           {links.map((item) => (
@@ -424,6 +474,22 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
                     <button onClick={() => { setMenuOpen(false); onNavigate('admin'); }} className={`${menuItem} text-slate-200`}>{t('menu.adminPanel')}</button>
                   ) : null}
                   <div className="my-1 rw-divider" />
+                  <p className="px-3 pb-1 text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500">{t('experience.switchAria')}</p>
+                  <button
+                    onClick={() => { setMenuOpen(false); onSwitchExperience?.('roleplay'); }}
+                    aria-pressed={experience === 'roleplay'}
+                    className={`${menuItem} ${experience === 'roleplay' ? 'font-semibold text-fuchsia-200 hover:bg-fuchsia-500/10' : 'text-slate-200'}`}
+                  >
+                    {t('experience.roleplay')}
+                  </button>
+                  <button
+                    onClick={() => { setMenuOpen(false); onSwitchExperience?.('discussion'); }}
+                    aria-pressed={experience === 'discussion'}
+                    className={`${menuItem} ${experience === 'discussion' ? 'font-semibold text-fuchsia-200 hover:bg-fuchsia-500/10' : 'text-slate-200'}`}
+                  >
+                    {t('experience.discussion')}
+                  </button>
+                  <div className="my-1 rw-divider" />
                   <p className="px-3 pb-1 text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500">{t('menu.switchRole')}</p>
                   <button
                     onClick={() => { setMenuOpen(false); onSwitchMode?.('audience'); }}
@@ -508,7 +574,7 @@ export function DesktopTopBar({ nav, rooms = [], onNavigate }) {
   );
 }
 
-export function MobileTopBar({ currentUser, onNavigate, onOpenAuth, involvedStories = [], onOpenRoom }) {
+export function MobileTopBar({ currentUser, onNavigate, onOpenAuth, involvedStories = [], onOpenRoom, experience = 'roleplay', onSwitchExperience }) {
   const { t, appLanguage, setAppLanguage, registry, messages } = useI18n();
   return (
     <>
@@ -516,7 +582,8 @@ export function MobileTopBar({ currentUser, onNavigate, onOpenAuth, involvedStor
       <div className="flex items-center justify-between gap-2 px-4 py-2.5">
         <Brand onClick={() => onNavigate('lobby')} compact />
         <div className="flex items-center gap-1.5">
-                        <LanguageMenu compact />
+          <ExperienceSwitch experience={experience} onChange={onSwitchExperience} compact />
+          <LanguageMenu compact />
           {currentUser ? (
             <button onClick={() => onNavigate('profile')} className="rounded-full p-0.5 ring-1 ring-white/15">
               <img
