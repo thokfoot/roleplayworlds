@@ -673,6 +673,7 @@ export default function App() {
           <DiscussionHome
             currentUser={currentUser}
             rooms={discussionRooms}
+            roleplayRooms={roleplayRooms}
             loading={publicStatus === 'loading'}
             onOpenRoom={openRoom}
             onStartGroup={startDiscussionGroup}
@@ -683,6 +684,7 @@ export default function App() {
           <HomeView
             currentUser={currentUser}
             rooms={roleplayRooms}
+            discussionRooms={discussionRooms}
             themes={themes}
             onOpenRooms={() => { setActiveRoomId(null); setNav('rooms'); }}
             onOpenRoom={openRoom}

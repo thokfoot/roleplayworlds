@@ -24,6 +24,7 @@ export function createAdminRoutes(db, {
   // names, and unmapped areas are denied rather than defaulted open.
   const ADMIN_AREA_PERMISSIONS = [
     { test: /^\/(summary|analytics)/, permission: 'admin.view' },
+    { test: /^\/live/, permission: 'admin.view' },
     { test: /^\/reports/, permission: 'moderation.reports' },
     { test: /^\/word-dictionary/, permission: 'moderation.words' },
     { test: /^\/(media-queue|media\/|profile-images)/, permission: 'moderation.media' },
@@ -150,6 +151,77 @@ export function createAdminRoutes(db, {
         gross_revenue_inr: Number(grossRevenue.toFixed(2)),
         platform_revenue_inr: Number(platformRevenue.toFixed(2))
       }
+    });
+  });
+
+  // Who is on the site right now: humans in each live room, AI characters in
+  // each room, and how much the AI is used. The owner reads this instead of
+  // opening the database.
+  router.get('/live', (req, res) => {
+    expireElapsedRooms(db, broadcastToRoom);
+
+    const rooms = db.prepare(`
+      SELECT r.id, r.code, r.title, r.topic, r.story_title, r.primary_genre, r.status,
+             r.capacity, r.started_at,
+             COALESCE(t.title, '') AS theme_title,
+             u.username AS master_username,
+             COALESCE(s.humans, 0) AS humans,
+             COALESCE(s.ai, 0) AS ai,
+             COALESCE(sp.spectators, 0) AS spectators
+      FROM rooms r
+      LEFT JOIN themes t ON t.id = r.theme_id
+      LEFT JOIN users u ON u.id = r.master_user_id
+      LEFT JOIN (
+        SELECT room_id,
+               SUM(CASE WHEN occupant_type IN ('master','participant') THEN 1 ELSE 0 END) AS humans,
+               SUM(CASE WHEN occupant_type = 'ai_npc' THEN 1 ELSE 0 END) AS ai
+        FROM room_seats GROUP BY room_id
+      ) s ON s.room_id = r.id
+      LEFT JOIN (
+        SELECT room_id, COUNT(*) AS spectators FROM room_spectators
+        WHERE status IN ('preview','paid') GROUP BY room_id
+      ) sp ON sp.room_id = r.id
+      WHERE r.status = 'live'
+      ORDER BY r.id DESC
+      LIMIT 200
+    `).all().map((room) => ({
+      id: room.id,
+      code: room.code,
+      title: room.title,
+      topic: room.topic || '',
+      story_title: room.story_title || '',
+      primary_genre: room.primary_genre || 'roleplay',
+      theme_title: room.theme_title,
+      master_username: room.master_username || '',
+      capacity: Math.max(1, Number(room.capacity || 6)),
+      humans: Number(room.humans || 0),
+      ai: Number(room.ai || 0),
+      spectators: Number(room.spectators || 0),
+      started_at: room.started_at
+    }));
+
+    const humansOnSite = db.prepare(`
+      SELECT COUNT(DISTINCT COALESCE('u' || user_id, visitor_key)) AS cnt
+      FROM visitor_sessions
+      WHERE datetime(last_seen_at) >= datetime('now', '-15 minute')
+    `).get().cnt;
+
+    const aiReplies15m = db.prepare(`
+      SELECT COUNT(*) AS cnt FROM room_messages
+      WHERE sender_type = 'ai_npc' AND datetime(created_at) >= datetime('now', '-15 minute')
+    `).get().cnt;
+
+    return res.json({
+      generated_at: new Date().toISOString(),
+      totals: {
+        live_rooms: rooms.length,
+        humans_in_rooms: rooms.reduce((sum, room) => sum + room.humans, 0),
+        ai_in_rooms: rooms.reduce((sum, room) => sum + room.ai, 0),
+        spectators: rooms.reduce((sum, room) => sum + room.spectators, 0),
+        humans_on_site: Number(humansOnSite || 0),
+        ai_replies_15m: Number(aiReplies15m || 0)
+      },
+      rooms
     });
   });
 

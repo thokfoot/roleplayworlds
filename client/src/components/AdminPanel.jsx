@@ -11,6 +11,7 @@ import { RoomsManagementView } from './admin/RoomsManagementView';
 import { SpecialAccessPassManager } from './admin/SpecialAccessPassManager';
 import { UsageAnalyticsView } from './admin/UsageAnalyticsView';
 import { StatsExportView } from './admin/StatsExportView';
+import { LiveActivityView } from './admin/LiveActivityView';
 import { AuditLogsSection, FinancesSection } from './admin/FinanceAuditViews';
 import { tStatic } from '../i18n/index';
 import {
@@ -416,6 +417,10 @@ export function AdminPanel() {
 
           {section === 'platform_sessions' && (
             <PlatformSessionsSection sessions={platformSessions} />
+          )}
+
+          {section === 'rooms_live_activity' && (
+            <LiveActivityView />
           )}
 
           {section === 'platform_stats' && (

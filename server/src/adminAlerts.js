@@ -13,8 +13,8 @@ import { config } from './config.js';
 
 const SUBJECT_PREFIX = '[Connecting Rooms]';
 
-// ADMIN_ALERT_EMAIL takes a comma-separated list, so the owner can keep two
-// inboxes (Yahoo and Gmail) in the loop.
+// ADMIN_ALERT_EMAIL takes a comma-separated list. The owner uses one inbox:
+// connectingrooms@yahoo.com.
 export function adminAlertRecipients(cfg = config) {
   const raw = String(cfg.adminAlertEmail || cfg.adminLoginEmail || 'connectingrooms@yahoo.com');
   const list = raw.split(',').map((item) => item.trim().toLowerCase()).filter(Boolean);

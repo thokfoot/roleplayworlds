@@ -31,6 +31,7 @@ export const ADMIN_NAV_GROUPS = [
     labelKey: 'admin.nav.groupRooms',
     items: [
       { id: 'rooms_live', labelKey: 'admin.nav.roomsLive', icon: DoorOpen },
+      { id: 'rooms_live_activity', labelKey: 'admin.nav.liveActivity', icon: Activity },
       { id: 'rooms_ended', labelKey: 'admin.nav.roomsEnded', icon: ShieldAlert }
     ]
   },

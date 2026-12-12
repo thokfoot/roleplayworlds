@@ -10,6 +10,7 @@ import { getHeroArtUrl, getWorldArtUrl } from '../lib/art';
 import { genreLabel } from '../lib/genres.js';
 import { ALL_LANGUAGES, availableLanguages, filterWorlds, languageLabel } from '../lib/discoveryFilters';
 import { ChipRow, SectionHeading } from './ui';
+import { LiveNowBoard } from './LiveNowBoard';
 
 // Two ways into the same story: host it as the master, or join a running one.
 const HOW_PATHS = [
@@ -949,6 +950,7 @@ export function HomeView({
   currentUser = null,
   onOpenRooms,
   rooms = [],
+  discussionRooms = [],
   themes = [],
   onOpenRoom,
   onOpenStudio,
@@ -1290,42 +1292,14 @@ export function HomeView({
         </div>
       </section>
 
-      {/* ── Live now ─ all stories on air at this moment ─────── */}
-      {liveStories.length ? (
-        <section className="pt-4 lg:pt-6">
-          <div className="mb-2.5 flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-rose-400" aria-hidden="true" />
-            <p className="rw-eyebrow">{t('explore.liveTag')}</p>
-            <span className="text-[11px] font-semibold tabular-nums text-slate-400">{liveStories.length}</span>
-          </div>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
-            {liveStories.map((entry) => (
-              <button
-                key={entry.id}
-                type="button"
-                onClick={() => openLive(entry)}
-                className="rw-card flex min-h-[58px] items-center gap-2.5 p-2.5 text-left transition hover:border-fuchsia-300/40"
-              >
-                <img
-                  src={getWorldArtUrl(entry.slug)}
-                  alt=""
-                  className="h-10 w-10 shrink-0 rounded-lg object-cover"
-                  onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                />
-                <span className="min-w-0">
-                  <span className="block truncate text-[13.5px] font-semibold text-ivory">{entry.title}</span>
-                  {entry.master ? (
-                    <span className="mt-0.5 flex items-center gap-1 text-[12px] text-slate-400">
-                      <Play className="h-2.5 w-2.5 shrink-0 text-rose-300" aria-hidden="true" />
-                      <span className="truncate">{entry.master}</span>
-                    </span>
-                  ) : null}
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
-      ) : null}
+      {/* ── Live now ─ story rooms and group talks, with real seat counts */}
+      <LiveNowBoard
+        roleplayRooms={rooms}
+        discussionRooms={discussionRooms}
+        onOpenRoom={onOpenRoom}
+        defaultTab="roleplay"
+        className="pt-4 lg:pt-6"
+      />
 
       {/* ── 01 Worlds ────────────────────────────────────────── */}
       <section id="story-worlds" className="rw-section-rule scroll-mt-24 pb-6 pt-6 lg:py-14">

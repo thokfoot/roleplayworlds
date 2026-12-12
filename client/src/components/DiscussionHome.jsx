@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { DISCUSSION_TOPICS, roomMatchesTopic } from '../lib/experience.js';
+import { LiveNowBoard } from './LiveNowBoard';
 
 // One icon per topic, so a topic card reads before the label does.
 const TOPIC_ICONS = {
@@ -88,6 +89,7 @@ function SkeletonCard() {
 export function DiscussionHome({
   currentUser,
   rooms = [],
+  roleplayRooms = [],
   loading = false,
   onOpenRoom,
   onStartGroup,
@@ -203,6 +205,15 @@ export function DiscussionHome({
           </div>
         </div>
       </section>
+
+      {/* Story rooms and group talks sit side by side, so a visitor can pick a
+          seat count to trust before the tap. */}
+      <LiveNowBoard
+        roleplayRooms={roleplayRooms}
+        discussionRooms={rooms}
+        onOpenRoom={onOpenRoom}
+        defaultTab="discussion"
+      />
 
       {/* Picked topic stays in view while the page scrolls. */}
       {topicLabel ? (
