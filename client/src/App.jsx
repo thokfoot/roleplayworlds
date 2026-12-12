@@ -1532,7 +1532,7 @@ export default function App() {
 
             <div className="rw-card overflow-hidden">
               <div
-                className="relative min-h-[220px] overflow-hidden border-b border-line/70 p-6 sm:p-8"
+                className="relative min-h-[200px] overflow-hidden border-b border-line/70 p-5 sm:min-h-[280px] sm:p-8"
                 style={{ background: selectedThemeRoute.backdrop_gradient }}
               >
                 {selectedThemeRoute.slug ? (
@@ -1541,7 +1541,7 @@ export default function App() {
                       src={selectedThemeRoute.thumbnail_url || getWorldArtUrl(selectedThemeRoute.slug)}
                       alt=""
                       onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                      className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55"
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-70"
                     />
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0f0b1a] via-[#0f0b1a]/45 to-transparent" />
                   </>
@@ -1549,6 +1549,12 @@ export default function App() {
                 <div className="relative flex h-full flex-wrap items-end gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/40 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md">
                     <Headphones className="h-3.5 w-3.5" aria-hidden="true" /> {selectedThemeRoute.ambient_label}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/40 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md">
+                    <Clock className="h-3.5 w-3.5" aria-hidden="true" /> {t('theme.durationNote')}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-500/20 px-3 py-1.5 text-[11px] font-semibold text-amber-100 backdrop-blur-md">
+                    {t('hero.freePreview')}
                   </span>
                   {selectedThemeRoute.is_ai_generated ? (
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-300/40 bg-cyan-600/35 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md">
@@ -1577,22 +1583,13 @@ export default function App() {
                   </div>
                   <div className="flex flex-wrap justify-center gap-2.5">
                     {(selectedThemeRoute.roles || []).map((r, i) => (
-                      <div key={`${r.role}-${i}`} className="rw-card-inset flex w-[calc(33.333%-7px)] min-w-[88px] flex-col items-center p-3 text-center sm:w-auto sm:flex-1">
-                        <img src={r.avatar} alt="" loading="lazy" className="h-11 w-11 rounded-full bg-slate-800 object-cover ring-2 ring-fuchsia-400/25" />
+                      <div key={`${r.role}-${i}`} className="rw-card-inset flex w-[calc(33.333%-7px)] min-w-[88px] flex-col items-center justify-center p-2.5 text-center sm:w-auto sm:flex-1">
+                        <img src={r.avatar} alt="" loading="lazy" className="h-10 w-10 rounded-full bg-slate-800 object-cover ring-2 ring-fuchsia-400/25" />
                         <span className="mt-2 text-[12px] font-semibold text-ivory">{r.role}</span>
                       </div>
                     ))}
                   </div>
                 </div>
-
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-slate-300">
-                  <span>{t('theme.durationNote')}</span>
-                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold text-ember">
-                    <span className="text-slate-500" aria-hidden="true">·</span>
-                    <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t('hero.freePreview')}
-                  </span>
-                </p>
 
                 <div className="flex flex-wrap gap-2 border-t border-line/70 pt-5">
                   {currentUser?.role === 'admin' ? (
@@ -1609,7 +1606,7 @@ export default function App() {
                     const liveRoom = rooms.find((r) => r.theme?.slug && r.theme.slug === selectedThemeRoute.slug);
                     return liveRoom ? (
                       <>
-                        <button onClick={() => openRoom(liveRoom.id)} className="rw-btn rw-btn-primary min-h-11 px-5 text-[13px]">
+                        <button onClick={() => openRoom(liveRoom.id)} className="rw-btn rw-btn-primary min-h-11 flex-1 justify-center px-5 text-[13px] sm:flex-none">
                           <Play className="h-4 w-4" aria-hidden="true" />
                           {t('rooms.previewBtn')}
                         </button>
@@ -1619,7 +1616,7 @@ export default function App() {
                             setSelectedThemeId(String(selectedThemeRoute.id));
                             setNav('studio');
                           }}
-                          className="rw-btn rw-btn-quiet min-h-11 px-4 text-[13px]"
+                          className="rw-btn rw-btn-quiet min-h-11 flex-1 justify-center px-4 text-[13px] sm:flex-none"
                         >
                           {t('theme.hostWithTheme')}
                         </button>
@@ -1632,13 +1629,13 @@ export default function App() {
                             setSelectedThemeId(String(selectedThemeRoute.id));
                             setNav('studio');
                           }}
-                          className="rw-btn rw-btn-primary min-h-11 px-5 text-[13px]"
+                          className="rw-btn rw-btn-primary min-h-11 flex-1 justify-center px-5 text-[13px] sm:flex-none"
                         >
                           {t('theme.hostWithTheme')}
                         </button>
                         <button
                           onClick={() => setPreviewTheme(selectedThemeRoute)}
-                          className="rw-btn rw-btn-quiet min-h-11 px-4 text-[13px]"
+                          className="rw-btn rw-btn-quiet min-h-11 flex-1 justify-center px-4 text-[13px] sm:flex-none"
                         >
                           {t('theme.quickPreview')}
                         </button>
