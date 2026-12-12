@@ -38,6 +38,7 @@ export function ExperienceSwitch({ experience = 'roleplay', onChange, compact = 
   return (
     <div
       role="group"
+      data-tour="experience-switch"
       aria-label={t('experience.switchAria')}
       className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-white/15 bg-[#0c0816] p-0.5 shadow-[inset_0_1px_3px_rgba(0,0,0,0.7)]"
     >
@@ -122,6 +123,7 @@ function LanguageMenu({ compact = false }) {
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
+        data-tour="language"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`${t('nav.language')}: ${current.label}`}

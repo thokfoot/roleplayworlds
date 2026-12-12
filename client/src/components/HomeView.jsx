@@ -1193,14 +1193,6 @@ export function HomeView({
         {/* One main call to action above the art. The live rooms get a thin
             line under it, so the picture keeps the room it needs. */}
         <div className="mb-3 space-y-2">
-          <button
-            type="button"
-            onClick={onExploreAll}
-            className="rw-btn rw-btn-primary h-12 w-full gap-2 px-4 text-[14px]"
-          >
-            <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {t('hero.exploreWorlds')}
-          </button>
           {liveStories.length ? (
             <button
               type="button"

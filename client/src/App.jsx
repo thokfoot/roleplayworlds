@@ -10,6 +10,7 @@ import { AuthModal } from './components/AuthModal';
 import { OnboardingModal, isOnboarded } from './components/OnboardingModal';
 import { DiscussionHome } from './components/DiscussionHome';
 import { ExperienceGate } from './components/ExperienceGate';
+import { LanguageWelcome, isWelcomeDone } from './components/LanguageWelcome';
 import { getExperience, saveExperience, isDiscussion } from './lib/experience';
 import { LegalModal } from './components/LegalModal';
 import { RoomView } from './components/RoomView';
@@ -52,6 +53,8 @@ export default function App() {
   // discussion). The pick is stored on the device and can change at any time.
   const [experience, setExperienceState] = useState(() => getExperience() || 'roleplay');
   const [experienceGateOpen, setExperienceGateOpen] = useState(() => !getExperience());
+  // A new visitor picks a language and sees two short tips first.
+  const [welcomeDone, setWelcomeDone] = useState(() => isWelcomeDone());
   const [homeNonce, setHomeNonce] = useState(0);
   const [roomsNonce, setRoomsNonce] = useState(0);
   const [selectedThemeIdRoute, setSelectedThemeIdRoute] = useState(() => {
@@ -1708,8 +1711,10 @@ export default function App() {
         }}
       />
 
+      <LanguageWelcome open={!welcomeDone} onDone={() => setWelcomeDone(true)} />
+
       <ExperienceGate
-        open={experienceGateOpen && !currentUser && !onboardingOpen}
+        open={experienceGateOpen && !currentUser && !onboardingOpen && welcomeDone}
         onPick={(picked) => {
           setExperienceState(picked);
           saveExperience(picked);

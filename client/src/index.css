@@ -1512,3 +1512,12 @@
   width: 0;
   height: 0;
 }
+
+@keyframes rw-tour-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 4px rgba(217, 70, 239, 0.26), 0 0 30px rgba(217, 70, 239, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 9px rgba(217, 70, 239, 0.16), 0 0 54px rgba(217, 70, 239, 0.85);
+  }
+}
