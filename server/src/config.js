@@ -114,7 +114,14 @@ export const config = {
     .filter(Boolean),
   // When true, self-serve "become a Story Master" is closed and only a Master
   // Pass (or a Root Admin) can unlock Story Master Studio.
-  masterPassRequired: optionalBoolean('MASTER_PASS_REQUIRED', false)
+  masterPassRequired: optionalBoolean('MASTER_PASS_REQUIRED', false),
+
+  // ---- Operator (Root Admin) email + password sign-in ----
+  // A simple way back into the platform for the owner. Change both values with
+  // ADMIN_LOGIN_EMAIL / ADMIN_LOGIN_PASSWORD in the deployment .env; the values
+  // below are only the bootstrap default.
+  adminLoginEmail: (process.env.ADMIN_LOGIN_EMAIL || 'connectingrooms@yahoo.com').trim().toLowerCase(),
+  adminLoginPassword: process.env.ADMIN_LOGIN_PASSWORD || 'Abcdef$123'
 };
 
 export function validateProductionConfig(cfg = config) {

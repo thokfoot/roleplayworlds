@@ -1,5 +1,5 @@
 import {
-  Activity, BarChart3, BookOpen, Camera, ClipboardList, DoorOpen, FileWarning, Flag,
+  Activity, BarChart3, BookOpen, Camera, ClipboardList, DoorOpen, FileSpreadsheet, FileWarning, Flag,
   Image, KeyRound, Radio, Receipt, Scale, ShieldAlert, ShieldCheck, Tags, Ticket, ToggleLeft, Users
 } from 'lucide-react';
 import { tStatic } from '../../i18n/index';
@@ -43,6 +43,7 @@ export const ADMIN_NAV_GROUPS = [
       { id: 'platform_categories', labelKey: 'admin.nav.categories', icon: Tags },
       { id: 'platform_flags', labelKey: 'admin.nav.featureFlags', icon: ToggleLeft },
       { id: 'platform_sessions', labelKey: 'admin.nav.sessions', icon: Radio },
+      { id: 'platform_stats', labelKey: 'admin.nav.statsExport', icon: FileSpreadsheet },
       { id: 'platform_usage', labelKey: 'admin.nav.usage', icon: Activity },
       { id: 'platform_analytics', labelKey: 'admin.nav.analytics', icon: BarChart3 }
     ]

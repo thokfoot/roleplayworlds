@@ -41,8 +41,9 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
   const [dob, setDob] = useState('1998-01-01');
   const [guidelines, setGuidelines] = useState(false);
   const [bypassCode, setBypassCode] = useState('');
-  const [appealPhone, setAppealPhone] = useState('');
-  const [appealCodeSent, setAppealCodeSent] = useState(false);
+  const [adminEmail, setAdminEmail] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
+  const [appealPhone, setAppealPhone] = useState('');  const [appealCodeSent, setAppealCodeSent] = useState(false);
   const [appealCode, setAppealCode] = useState('');
   const [appealMessage, setAppealMessage] = useState('');
   const [appealDone, setAppealDone] = useState(null);
@@ -222,6 +223,23 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
     }
   }
 
+  async function submitAdminLogin(e) {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+    try {
+      const res = await apiFetch('/api/auth/admin-login', {
+        method: 'POST',
+        body: JSON.stringify({ email: adminEmail.trim(), password: adminPassword })
+      });
+      finish(res);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function requestAppealCode(e) {
     e.preventDefault();
     setLoading(true);
@@ -392,7 +410,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
           </div>
         ) : (
           <>
-            {!inviteOnly && (
+            {!inviteOnly && mode !== 'admin' && (
               <div className="flex gap-1.5 rounded-2xl border border-white/10 bg-[#090612] p-1.5">
                 <button type="button" onClick={() => { setMode('email'); setError(''); }} className={tabClass('email')}>
                   <Mail className="mx-auto mb-0.5 h-3.5 w-3.5" /> {t('authm.tabEmail')}
@@ -560,6 +578,60 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
               </form>
             )}
 
+            {mode === 'admin' && (
+              <form onSubmit={submitAdminLogin} className="space-y-3 text-xs">
+                <div>
+                  <label htmlFor="auth-admin-email" className="mb-1 block text-[10px] font-semibold text-slate-300">
+                    {t('authm.adminEmailLabel')}
+                  </label>
+                  <input
+                    id="auth-admin-email"
+                    type="email"
+                    autoComplete="username"
+                    required
+                    value={adminEmail}
+                    onChange={(e) => setAdminEmail(e.target.value)}
+                    placeholder="owner@example.com"
+                    className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 text-white"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="auth-admin-password" className="mb-1 block text-[10px] font-semibold text-slate-300">
+                    {t('authm.adminPasswordLabel')}
+                  </label>
+                  <input
+                    id="auth-admin-password"
+                    type="password"
+                    autoComplete="current-password"
+                    required
+                    value={adminPassword}
+                    onChange={(e) => setAdminPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 text-white"
+                  />
+                </div>
+                <p className="text-[10px] leading-relaxed text-slate-400">
+                  {t('authm.adminHint')}
+                </p>
+                {error && <div role="alert" className="text-rose-400">{error}</div>}
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 py-2.5 font-semibold text-[#1a1206] hover:bg-amber-400 disabled:opacity-50"
+                >
+                  <ShieldCheck className="h-4 w-4" />
+                  {loading ? t('authm.signingIn') : t('authm.adminSignIn')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setMode(inviteOnly ? 'code' : 'email'); setError(''); }}
+                  className="flex w-full items-center justify-center gap-1.5 text-[11px] text-slate-300 hover:text-white"
+                >
+                  <ArrowLeft className="h-3 w-3" /> {t('authm.backToSignIn')}
+                </button>
+              </form>
+            )}
+
             {mode === 'appeal' && (
               <div className="space-y-3 text-xs">
                 {appealDone ? (
@@ -635,7 +707,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
               </div>
             )}
 
-            {!inviteOnly && mode !== 'appeal' && (
+            {!inviteOnly && mode !== 'appeal' && mode !== 'admin' && (
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-[10px]">
                 <button
                   type="button"
@@ -643,6 +715,13 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                   className="inline-flex items-center gap-1.5 text-cyan-300 hover:text-cyan-200"
                 >
                   <KeyRound className="h-3 w-3" /> {t('authm.haveCode')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setMode('admin'); setError(''); }}
+                  className="inline-flex items-center gap-1.5 text-amber-300 hover:text-amber-200"
+                >
+                  <ShieldCheck className="h-3 w-3" /> {t('authm.adminLink')}
                 </button>
                 <button
                   type="button"

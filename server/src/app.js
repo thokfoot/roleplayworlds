@@ -18,6 +18,7 @@ import { createRoomRoutes } from './routes/roomRoutes.js';
 import { createPaymentRoutes } from './routes/paymentRoutes.js';
 import { createSafetyRoutes } from './routes/safetyRoutes.js';
 import { createAdminRoutes } from './routes/adminRoutes.js';
+import { createAdminStatsRoutes } from './routes/adminStatsRoutes.js';
 import { createCommunityRoutes } from './routes/communityRoutes.js';
 import { createMeRoutes } from './routes/meRoutes.js';
 import { createActivityRoutes } from './routes/activityRoutes.js';
@@ -163,6 +164,7 @@ export function createApp({
   app.use('/api/me', createMeRoutes(db, { requireAuth }));
   app.use('/api/activities', createActivityRoutes(db, { requireAuth, optionalAuth }));
   app.use('/api/telemetry', createTelemetryRoutes(db, { optionalAuth }));
+  app.use('/api/admin', createAdminStatsRoutes(db, { requireAuth, requireRole }));
   app.use('/api/admin/passes', createAccessPassAdminRoutes(db, {
     requireAuth,
     requireRole,

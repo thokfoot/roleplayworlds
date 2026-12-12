@@ -82,6 +82,13 @@ export function createAuthRoutes(db, { requireAuth }) {
     },
     message: 'Too many Telegram link requests for this number. Please wait before trying again.'
   });
+  const adminLoginLimiter = createRateLimiter({
+    db,
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    keyGenerator: (req) => `adminlogin:ip:${getClientIp(req)}`,
+    message: 'Too many admin sign-in attempts. Wait 15 minutes and try again.'
+  });
   const bypassIpLimiter = createRateLimiter({
     db,
     windowMs: 15 * 60 * 1000,
@@ -308,6 +315,54 @@ export function createAuthRoutes(db, { requireAuth }) {
     if (!found) {
       return res.status(404).json({ error: 'Demo user not found' });
     }
+    const user = autoLiftExpiredStatus(db, found);
+    if (user.account_status === 'banned' || user.account_status === 'suspended') {
+      return res.status(403).json({ error: `Account is ${user.account_status}.` });
+    }
+    const token = signToken(user);
+    return res.json({ token, user: sanitizeUser(user) });
+  });
+
+  // Operator (Root Admin) email + password sign-in. The address and password
+  // live in ADMIN_LOGIN_EMAIL / ADMIN_LOGIN_PASSWORD, so the owner can sign in
+  // without an email code. A first sign-in creates the account as a Root Admin.
+  router.post('/admin-login', adminLoginLimiter, (req, res) => {
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const password = String(req.body?.password || '');
+    const expectedEmail = String(config.adminLoginEmail || '').trim().toLowerCase();
+    const expectedPassword = String(config.adminLoginPassword || '');
+    if (!expectedEmail || !expectedPassword) {
+      return res.status(404).json({ error: 'Admin password sign-in is not configured on this deployment.' });
+    }
+    const matches = (given, expected) => crypto.timingSafeEqual(
+      crypto.createHash('sha256').update(String(given)).digest(),
+      crypto.createHash('sha256').update(String(expected)).digest()
+    );
+    const emailOk = matches(email, expectedEmail);
+    const passwordOk = matches(password, expectedPassword);
+    if (!emailOk || !passwordOk) {
+      logSecurityAudit(db, {
+        scope: 'auth',
+        action: 'admin_password_login_failed',
+        target: email.slice(0, 120),
+        reason: `Wrong admin credentials from ${getClientIp(req)}`
+      });
+      return res.status(401).json({ error: 'Wrong admin email or password.' });
+    }
+
+    let found = db.prepare('SELECT * FROM users WHERE lower(email) = ?').get(expectedEmail);
+    if (!found) {
+      found = createUserWithStarterCharacter(db, {
+        email: expectedEmail,
+        username: 'connectingrooms',
+        displayName: 'Platform Owner',
+        role: 'admin'
+      });
+    } else if (found.role !== 'admin') {
+      db.prepare("UPDATE users SET role = 'admin', admin_tier = 'root', account_status = 'active' WHERE id = ?").run(found.id);
+      found = db.prepare('SELECT * FROM users WHERE id = ?').get(found.id);
+    }
+
     const user = autoLiftExpiredStatus(db, found);
     if (user.account_status === 'banned' || user.account_status === 'suspended') {
       return res.status(403).json({ error: `Account is ${user.account_status}.` });

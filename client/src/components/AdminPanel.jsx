@@ -10,6 +10,7 @@ import {
 import { RoomsManagementView } from './admin/RoomsManagementView';
 import { SpecialAccessPassManager } from './admin/SpecialAccessPassManager';
 import { UsageAnalyticsView } from './admin/UsageAnalyticsView';
+import { StatsExportView } from './admin/StatsExportView';
 import { AuditLogsSection, FinancesSection } from './admin/FinanceAuditViews';
 import { tStatic } from '../i18n/index';
 import {
@@ -415,6 +416,10 @@ export function AdminPanel() {
 
           {section === 'platform_sessions' && (
             <PlatformSessionsSection sessions={platformSessions} />
+          )}
+
+          {section === 'platform_stats' && (
+            <StatsExportView />
           )}
 
           {section === 'platform_usage' && (

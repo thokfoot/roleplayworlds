@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Bell, Check, ChevronDown, Compass, Crown, Globe, Home, LogIn, MessagesSquare,
+  Bell, Check, ChevronDown, Compass, Crown, Drama, Globe, Home, LogIn, MessagesSquare,
   Search, Shield, ShieldCheck, Sparkles, Theater, Trophy, User, Users
 } from 'lucide-react';
 import { resolveMediaUrl } from '../api';
@@ -32,7 +32,7 @@ function Brand({ onClick, compact = false, logoOnly = false }) {
 export function ExperienceSwitch({ experience = 'roleplay', onChange, compact = false }) {
   const { t } = useI18n();
   const items = [
-    { id: 'roleplay', Icon: Theater, labelKey: 'experience.roleplayShort', fullKey: 'experience.roleplay' },
+    { id: 'roleplay', Icon: Drama, labelKey: 'experience.roleplayShort', fullKey: 'experience.roleplay' },
     { id: 'discussion', Icon: MessagesSquare, labelKey: 'experience.discussionShort', fullKey: 'experience.discussion' }
   ];
   return (
@@ -53,7 +53,7 @@ export function ExperienceSwitch({ experience = 'roleplay', onChange, compact = 
             aria-label={t(fullKey)}
             className={`inline-flex items-center gap-1.5 rounded-full text-[11px] font-semibold transition ${compact ? 'min-h-10 px-2.5' : 'min-h-8 px-2 xl:px-2.5'} ${
               active
-                ? 'bg-gradient-to-br from-fuchsia-500 to-indigo-600 text-white shadow-[0_2px_10px_-2px_rgba(192,38,211,0.85)] ring-1 ring-white/25'
+                ? 'bg-gradient-to-br from-teal-500 to-emerald-600 text-white shadow-[0_2px_10px_-2px_rgba(20,184,166,0.7)] ring-1 ring-white/25'
                 : 'bg-white/[0.07] text-slate-300 ring-1 ring-white/10 hover:bg-white/[0.12] hover:text-white'
             }`}
           >
