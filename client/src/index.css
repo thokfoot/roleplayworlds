@@ -465,6 +465,9 @@
     letter-spacing: 0.18em;
     color: rgba(244, 236, 255, 0.62);
     font-variant-numeric: tabular-nums;
+    /* "1 / 4" must keep this order in right-to-left languages too. */
+    direction: ltr;
+    unicode-bidi: isolate;
   }
 
   .rw-book-deck {
