@@ -515,10 +515,10 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
             </div>
           ) : (
             <div className="flex items-center gap-1.5">
-              <button onClick={onOpenAuth} className="rw-btn rw-btn-ghost min-h-9 px-3 text-[11px] text-slate-200">
+              <button onClick={onOpenAuth} className="rw-btn rw-btn-ghost min-h-9 whitespace-nowrap px-3 text-[11px] text-slate-200">
                 {t('nav.login')}
               </button>
-              <button onClick={onOpenAuth} className="rw-btn rw-btn-primary min-h-9 px-4 text-[11px]">
+              <button onClick={onOpenAuth} className="rw-btn rw-btn-primary min-h-9 whitespace-nowrap px-4 text-[11px]">
                 {t('nav.join')}
               </button>
             </div>
@@ -596,7 +596,7 @@ export function MobileTopBar({ currentUser, onNavigate, onOpenAuth, involvedStor
               />
             </button>
           ) : (
-            <button onClick={onOpenAuth} className="rw-btn rw-btn-primary min-h-9 px-3.5 text-[11px]">
+            <button onClick={onOpenAuth} className="rw-btn rw-btn-primary min-h-9 shrink-0 whitespace-nowrap px-3 text-[11px] sm:px-3.5">
               {t('nav.join')}
             </button>
           )}

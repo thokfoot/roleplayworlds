@@ -175,7 +175,7 @@ export function DiscussionHome({
           ) : null}
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {DISCUSSION_TOPICS.map((item) => {
             const Icon = TOPIC_ICONS[item.id] || MessagesSquare;
             const active = topic === item.id;
@@ -183,36 +183,72 @@ export function DiscussionHome({
             return (
               <div
                 key={item.id}
-                className={`group relative overflow-hidden rounded-2xl border p-3 text-left transition ${
+                className={`group relative overflow-hidden rounded-2xl border bg-[#120a22] transition ${
                   active
-                    ? 'border-fuchsia-400/60 bg-fuchsia-500/10'
-                    : 'border-white/10 bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.06]'
+                    ? 'border-fuchsia-400/70 shadow-[0_0_0_1px_rgba(232,121,249,0.4)]'
+                    : 'border-white/10 hover:-translate-y-0.5 hover:border-white/30 hover:shadow-[0_18px_40px_-24px_rgba(0,0,0,0.9)]'
                 }`}
               >
                 <button
                   type="button"
                   onClick={() => setTopic(active ? '' : item.id)}
                   aria-pressed={active}
-                  className="flex w-full items-center gap-2.5 text-left"
+                  className="block w-full text-left"
                 >
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-fuchsia-200">
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block truncate text-[12.5px] font-bold text-ivory">{t(item.labelKey)}</span>
-                    <span className="block text-[10px] text-slate-400">
-                      {count > 0 ? t('discuss.liveCount', { count }) : t('discuss.noGroup')}
+                  <span className="relative block aspect-[16/10] overflow-hidden">
+                    <img
+                      src={item.image}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="absolute inset-0 h-full w-full object-cover opacity-90 transition duration-500 group-hover:scale-[1.04] group-hover:opacity-100"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-0"
+                      style={{
+                        background:
+                          'linear-gradient(180deg, rgba(9,6,17,0.20) 0%, rgba(9,6,17,0.55) 52%, rgba(9,6,17,0.96) 100%)'
+                      }}
+                    />
+                    <span className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
+                      <span className="grid h-10 w-10 place-items-center rounded-xl border border-white/25 bg-black/55 text-white shadow-[0_2px_10px_rgba(0,0,0,0.5)] backdrop-blur">
+                        <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] ${
+                          count > 0
+                            ? 'border-emerald-300/40 bg-emerald-500/25 text-emerald-100'
+                            : 'border-white/20 bg-black/55 text-slate-100 backdrop-blur'
+                        }`}
+                      >
+                        {count > 0 ? (
+                          <>
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                            {t('discuss.liveCount', { count })}
+                          </>
+                        ) : (
+                          t('discuss.noGroup')
+                        )}
+                      </span>
+                    </span>
+                    <span className="absolute inset-x-0 bottom-0 block p-3.5">
+                      <span className="rw-display block text-xl leading-tight text-ivory drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)] sm:text-2xl">
+                        {t(item.labelKey)}
+                      </span>
                     </span>
                   </span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => start(t(item.labelKey))}
-                  className="mt-2 inline-flex w-full items-center justify-center gap-1 rounded-lg border border-white/10 px-2 py-1.5 text-[10.5px] font-semibold text-slate-300 transition hover:border-fuchsia-400/40 hover:text-fuchsia-200"
-                >
-                  <Plus className="h-3 w-3" aria-hidden="true" />
-                  {t('discuss.startTopic')}
-                </button>
+                <div className="border-t border-white/10 bg-black/30 p-2.5">
+                  <button
+                    type="button"
+                    onClick={() => start(t(item.labelKey))}
+                    className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-3 text-[11.5px] font-semibold text-slate-200 transition hover:border-fuchsia-400/50 hover:bg-fuchsia-500/10 hover:text-fuchsia-100"
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t('discuss.startTopic')}
+                  </button>
+                </div>
               </div>
             );
           })}

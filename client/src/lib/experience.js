@@ -27,20 +27,21 @@ export function isDiscussion(experience) {
 }
 
 // Popular topics for the discussion side. The label is translated; the same
-// words also decide which live groups belong to a topic.
+// words also decide which live groups belong to a topic. Each topic carries its
+// own artwork, like a story world, so the tile reads at a glance.
 export const DISCUSSION_TOPICS = [
-  { id: 'movies', labelKey: 'discuss.topic.movies' },
-  { id: 'cricket', labelKey: 'discuss.topic.cricket' },
-  { id: 'career', labelKey: 'discuss.topic.career' },
-  { id: 'startups', labelKey: 'discuss.topic.startups' },
-  { id: 'relationships', labelKey: 'discuss.topic.relationships' },
-  { id: 'college', labelKey: 'discuss.topic.college' },
-  { id: 'travel', labelKey: 'discuss.topic.travel' },
-  { id: 'music', labelKey: 'discuss.topic.music' },
-  { id: 'gaming', labelKey: 'discuss.topic.gaming' },
-  { id: 'food', labelKey: 'discuss.topic.food' },
-  { id: 'tech', labelKey: 'discuss.topic.tech' },
-  { id: 'health', labelKey: 'discuss.topic.health' }
+  { id: 'movies', labelKey: 'discuss.topic.movies', image: '/topics/movies.jpg' },
+  { id: 'cricket', labelKey: 'discuss.topic.cricket', image: '/topics/cricket.jpg' },
+  { id: 'career', labelKey: 'discuss.topic.career', image: '/topics/career.jpg' },
+  { id: 'startups', labelKey: 'discuss.topic.startups', image: '/topics/startups.jpg' },
+  { id: 'relationships', labelKey: 'discuss.topic.relationships', image: '/topics/relationships.jpg' },
+  { id: 'college', labelKey: 'discuss.topic.college', image: '/topics/college.jpg' },
+  { id: 'travel', labelKey: 'discuss.topic.travel', image: '/topics/travel.jpg' },
+  { id: 'music', labelKey: 'discuss.topic.music', image: '/topics/music.jpg' },
+  { id: 'gaming', labelKey: 'discuss.topic.gaming', image: '/topics/gaming.jpg' },
+  { id: 'food', labelKey: 'discuss.topic.food', image: '/topics/food.jpg' },
+  { id: 'tech', labelKey: 'discuss.topic.tech', image: '/topics/tech.jpg' },
+  { id: 'health', labelKey: 'discuss.topic.health', image: '/topics/health.jpg' }
 ];
 
 // A topic matches a room when one of its longer words appears in the room's
