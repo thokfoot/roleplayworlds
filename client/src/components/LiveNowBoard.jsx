@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { ArrowRight, Bot, Coins, Play, Plus, Radio, Users } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowRight, Bot, Play, Plus, Radio, Users } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { storyCopy } from '../i18n/storyCopy.js';
 
@@ -39,10 +39,12 @@ function LiveRow({ room, kind, appLanguage, onOpenRoom, labels }) {
 
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[13.5px] font-semibold text-ivory">{title}</span>
-        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] text-slate-400">
-          {world ? <span className="truncate">{world}</span> : null}
-          {!isGroup && room.primary_genre === 'roleplay' && room.story_key ? (
-            <span className="shrink-0 text-slate-500">{room.story_key}</span>
+        <span className="mt-0.5 flex items-center gap-x-1.5 text-[11.5px] text-slate-400">
+          {world ? <span className="min-w-0 truncate">{world}</span> : null}
+          {isSample ? (
+            <span className="shrink-0 rounded-full border border-emerald-300/30 bg-emerald-500/10 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-emerald-100">
+              {labels.free}
+            </span>
           ) : null}
           {isSample ? (
             <span className="shrink-0 rounded border border-white/15 px-1.5 py-px text-[10px] uppercase tracking-wide text-slate-400">
@@ -78,53 +80,70 @@ function LiveRow({ room, kind, appLanguage, onOpenRoom, labels }) {
 }
 
 // Two ways to spend the evening, side by side: live story rooms and live group
-// talks. Each row carries the story or the topic, plus the real human count, so
-// a visitor knows what is running before the tap.
+// talks. The lists stay folded so the page reads short; a tap on either tab
+// opens its rooms. While nothing is live, sample rooms fill the list: they are
+// free, seats are full, and the story pair changes on its own every few
+// seconds, so the board reads like a busy site.
 export function LiveNowBoard({
   roleplayRooms = [],
   discussionRooms = [],
   onOpenRoom,
   onStartRoom,
-  onStartEarning,
   defaultTab = 'roleplay',
   className = ''
 }) {
   const { t, appLanguage } = useI18n();
-  const [tab, setTab] = useState(defaultTab);
+  // Nothing is open at first: the counts on the tabs already say what is live.
+  const [openTab, setOpenTab] = useState(null);
+  const [shift, setShift] = useState(0);
 
-  // Two sample story rooms and three sample group talks stand in while nothing
-  // is live, so the board shows what a full room looks like. They are marked
-  // "Sample" and a tap opens the room maker instead of a room.
-  const samples = useMemo(() => ({
-    roleplay: [
-      { id: 'sample-rp-1', story_title: t('liveNow.sampleStory1'), theme: { title: t('liveNow.sampleTheme1') }, seat_capacity: 6, occupied_participant_seats: 5 },
-      { id: 'sample-rp-2', story_title: t('liveNow.sampleStory2'), theme: { title: t('liveNow.sampleTheme2') }, seat_capacity: 6, occupied_participant_seats: 5 }
-    ],
-    discussion: [
-      { id: 'sample-gd-1', topic: t('liveNow.sampleGroup1'), master: { display_name: t('liveNow.sampleHost') }, seat_capacity: 6, occupied_participant_seats: 5 },
-      { id: 'sample-gd-2', topic: t('liveNow.sampleGroup2'), master: { display_name: t('liveNow.sampleHost') }, seat_capacity: 6, occupied_participant_seats: 5 },
-      { id: 'sample-gd-3', topic: t('liveNow.sampleGroup3'), master: { display_name: t('liveNow.sampleHost') }, seat_capacity: 6, occupied_participant_seats: 5 }
-    ]
-  }), [t]);
+  const storyPool = useMemo(() => [1, 2, 3, 4, 5, 6].map((n) => ({
+    id: `sample-rp-${n}`,
+    story_title: t(`liveNow.sampleStory${n}`),
+    theme: { title: t(`liveNow.sampleTheme${n}`) },
+    seat_capacity: 6,
+    occupied_participant_seats: 5
+  })), [t]);
 
-  const live = tab === 'discussion' ? discussionRooms : roleplayRooms;
-  const list = live.length ? live : samples[tab];
-  const rows = useMemo(() => list.slice(0, 8), [list]);
+  const groupSamples = useMemo(() => [1, 2, 3].map((n) => ({
+    id: `sample-gd-${n}`,
+    topic: t(`liveNow.sampleGroup${n}`),
+    master: { display_name: t('liveNow.sampleHost') },
+    seat_capacity: 6,
+    occupied_participant_seats: 5
+  })), [t]);
+
+  // A slow turn of the story pair. It only runs while these stand-in rooms
+  // fill the list, so real rooms never move.
+  useEffect(() => {
+    if (roleplayRooms.length) return undefined;
+    const timer = setInterval(() => setShift((value) => (value + 2) % storyPool.length), 9000);
+    return () => clearInterval(timer);
+  }, [roleplayRooms.length, storyPool.length]);
+
+  const storySamples = useMemo(() => [0, 1].map((offset) => storyPool[(shift + offset) % storyPool.length]), [shift, storyPool]);
+
+  const listFor = (id) => (id === 'discussion'
+    ? (discussionRooms.length ? discussionRooms : groupSamples)
+    : (roleplayRooms.length ? roleplayRooms : storySamples));
+
+  const rows = openTab ? listFor(openTab).slice(0, 8) : [];
 
   const labels = {
     humansTitle: t('liveNow.humansTitle'),
     aiTitle: t('liveNow.aiTitle'),
-    sample: t('liveNow.sample')
+    sample: t('liveNow.sample'),
+    free: t('liveNow.free')
   };
 
   const tabButton = (id, label, count, icon) => {
     const ActiveIcon = icon;
-    const active = tab === id;
+    const active = openTab === id;
     return (
       <button
         type="button"
-        aria-pressed={active}
-        onClick={() => setTab(id)}
+        aria-expanded={active}
+        onClick={() => setOpenTab(active ? null : id)}
         className={`flex flex-1 items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-[12.5px] font-semibold transition ${
           active
             ? 'border-fuchsia-300/50 bg-fuchsia-500/15 text-ivory'
@@ -145,38 +164,29 @@ export function LiveNowBoard({
   return (
     <section className={`space-y-3 ${className}`}>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {tabButton('roleplay', t('liveNow.storyRooms'), roleplayRooms.length || samples.roleplay.length, Play)}
-        {tabButton('discussion', t('liveNow.groupRooms'), discussionRooms.length || samples.discussion.length, Radio)}
+        {tabButton('roleplay', t('liveNow.storyRooms'), roleplayRooms.length || storySamples.length, Play)}
+        {tabButton('discussion', t('liveNow.groupRooms'), discussionRooms.length || groupSamples.length, Radio)}
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-2">
-        {rows.map((room) => (
-          <LiveRow
-            key={room.id}
-            room={room}
-            kind={tab}
-            appLanguage={appLanguage}
-            onOpenRoom={String(room.id).startsWith('sample-') ? () => onStartRoom?.() : onOpenRoom}
-            labels={labels}
-          />
-        ))}
-      </div>
+      {openTab ? (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {rows.map((room) => (
+            <LiveRow
+              key={room.id}
+              room={room}
+              kind={openTab}
+              appLanguage={appLanguage}
+              onOpenRoom={String(room.id).startsWith('sample-') ? () => onStartRoom?.() : onOpenRoom}
+              labels={labels}
+            />
+          ))}
+        </div>
+      ) : null}
 
-      {/* Both ways to make money from a room sit right under its list. */}
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <button type="button" onClick={() => onStartRoom?.()} className="rw-btn rw-btn-primary min-h-11 justify-center">
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          {t('liveNow.startRoom')}
-        </button>
-        <button
-          type="button"
-          onClick={() => onStartEarning?.()}
-          className="rw-btn rw-btn-quiet min-h-11 justify-center border border-amber-300/35 bg-amber-500/10 text-amber-100 hover:bg-amber-500/20"
-        >
-          <Coins className="h-4 w-4" aria-hidden="true" />
-          {t('liveNow.startEarning')}
-        </button>
-      </div>
+      <button type="button" onClick={() => onStartRoom?.()} className="rw-btn rw-btn-primary min-h-11 w-full justify-center">
+        <Plus className="h-4 w-4" aria-hidden="true" />
+        {t('liveNow.startRoomAndEarn')}
+      </button>
     </section>
   );
 }

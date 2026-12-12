@@ -954,7 +954,6 @@ export function HomeView({
   themes = [],
   onOpenRoom,
   onOpenStudio,
-  onStartEarning,
   onExploreAll,
   onOpenWorld,
   onOpenSafety,
@@ -1299,7 +1298,6 @@ export function HomeView({
         discussionRooms={discussionRooms}
         onOpenRoom={onOpenRoom}
         onStartRoom={onOpenStudio}
-        onStartEarning={onStartEarning}
         defaultTab="roleplay"
         className="pt-4 lg:pt-6"
       />

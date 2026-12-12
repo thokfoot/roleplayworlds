@@ -677,7 +677,6 @@ export default function App() {
             loading={publicStatus === 'loading'}
             onOpenRoom={openRoom}
             onStartGroup={startDiscussionGroup}
-            onStartEarning={() => { if (!currentUser) { setAuthOpen(true); return; } setActiveRoomId(null); setNav('referrals'); }}
             onBrowseAll={() => { setActiveRoomId(null); setNav('rooms'); }}
             onRequireAuth={() => setAuthOpen(true)}
           />
@@ -694,7 +693,6 @@ export default function App() {
               setActiveRoomId(null);
               setNav('studio');
             }}
-            onStartEarning={() => { if (!currentUser) { setAuthOpen(true); return; } setActiveRoomId(null); setNav('referrals'); }}
             onExploreAll={() => { setActiveRoomId(null); setNav('explore'); }}
             onOpenWorld={(id) => { setActiveRoomId(null); setThemeBackTo('lobby'); setSelectedThemeIdRoute(id); setNav('theme-detail'); }}
             onOpenLegal={setLegalDoc}
