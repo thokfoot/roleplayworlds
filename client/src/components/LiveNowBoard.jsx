@@ -74,11 +74,11 @@ function LiveRow({ room, kind, appLanguage, onOpenRoom, labels }) {
   );
 }
 
-// Two ways to spend the evening, side by side: live story rooms and live group
-// talks. The lists stay folded so the page reads short; a tap on either tab
-// opens its rooms. While nothing is live, the list carries free rooms with full
-// seats, and the story pair changes on its own every few seconds, so the board
-// reads like a busy site.
+// The board shows one kind of room, the kind its page is about: story rooms on
+// the story home, group talks on the group home. The list stays folded so the
+// page reads short; a tap on the button opens it. While nothing is live, the
+// list carries free rooms with full seats, and the story pair changes on its
+// own every few seconds, so the board reads like a busy site.
 export function LiveNowBoard({
   roleplayRooms = [],
   discussionRooms = [],
@@ -88,8 +88,12 @@ export function LiveNowBoard({
   className = ''
 }) {
   const { t, appLanguage } = useI18n();
-  // Nothing is open at first: the counts on the tabs already say what is live.
-  const [openTab, setOpenTab] = useState(null);
+  // One kind per page. The old pair of tabs showed group talks on the story
+  // home too, which only made the page longer.
+  const kind = defaultTab === 'discussion' ? 'discussion' : 'roleplay';
+  const isGroup = kind === 'discussion';
+  // Nothing is open at first: the count on the button already says what is live.
+  const [open, setOpen] = useState(false);
   const [shift, setShift] = useState(0);
 
   const storyPool = useMemo(() => [1, 2, 3, 4, 5, 6].map((n) => ({
@@ -118,11 +122,9 @@ export function LiveNowBoard({
 
   const storySamples = useMemo(() => [0, 1].map((offset) => storyPool[(shift + offset) % storyPool.length]), [shift, storyPool]);
 
-  const listFor = (id) => (id === 'discussion'
-    ? (discussionRooms.length ? discussionRooms : groupSamples)
-    : (roleplayRooms.length ? roleplayRooms : storySamples));
-
-  const rows = openTab ? listFor(openTab).slice(0, 8) : [];
+  const live = isGroup ? discussionRooms : roleplayRooms;
+  const rows = open ? (live.length ? live : (isGroup ? groupSamples : storySamples)).slice(0, 8) : [];
+  const count = live.length || (isGroup ? groupSamples.length : storySamples.length);
 
   const labels = {
     humansTitle: t('liveNow.humansTitle'),
@@ -130,45 +132,36 @@ export function LiveNowBoard({
     free: t('liveNow.free')
   };
 
-  const tabButton = (id, label, count, icon) => {
-    const ActiveIcon = icon;
-    const active = openTab === id;
-    return (
+  const KindIcon = isGroup ? Radio : Play;
+
+  return (
+    <section className={`space-y-3 ${className}`}>
       <button
         type="button"
-        aria-expanded={active}
-        onClick={() => setOpenTab(active ? null : id)}
-        className={`flex flex-1 items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-[12.5px] font-semibold transition ${
-          active
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+        className={`flex w-full items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-[12.5px] font-semibold transition ${
+          open
             ? 'border-fuchsia-300/50 bg-fuchsia-500/15 text-ivory'
             : 'border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/20 hover:text-ivory'
         }`}
       >
-        <span className={`relative flex h-2 w-2 ${count ? '' : 'opacity-40'}`} aria-hidden="true">
-          {count ? <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400/70" /> : null}
+        <span className="relative flex h-2 w-2" aria-hidden="true">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400/70" />
           <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-400" />
         </span>
-        <ActiveIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span className="truncate">{label}</span>
+        <KindIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span className="truncate">{isGroup ? t('liveNow.groupRooms') : t('liveNow.storyRooms')}</span>
         <span className="tabular-nums opacity-75">{count}</span>
       </button>
-    );
-  };
 
-  return (
-    <section className={`space-y-3 ${className}`}>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {tabButton('roleplay', t('liveNow.storyRooms'), roleplayRooms.length || storySamples.length, Play)}
-        {tabButton('discussion', t('liveNow.groupRooms'), discussionRooms.length || groupSamples.length, Radio)}
-      </div>
-
-      {openTab ? (
+      {open ? (
         <div className="grid gap-2 sm:grid-cols-2">
           {rows.map((room) => (
             <LiveRow
               key={room.id}
               room={room}
-              kind={openTab}
+              kind={kind}
               appLanguage={appLanguage}
               onOpenRoom={String(room.id).startsWith('sample-') ? () => onStartRoom?.() : onOpenRoom}
               labels={labels}
