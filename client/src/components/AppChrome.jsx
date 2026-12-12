@@ -39,7 +39,7 @@ export function ExperienceSwitch({ experience = 'roleplay', onChange, compact = 
     <div
       role="group"
       aria-label={t('experience.switchAria')}
-      className="inline-flex shrink-0 items-center rounded-full border border-white/[0.08] bg-white/[0.03] p-0.5"
+      className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-white/15 bg-[#0c0816] p-0.5 shadow-[inset_0_1px_3px_rgba(0,0,0,0.7)]"
     >
       {items.map(({ id, Icon, labelKey, fullKey }) => {
         const active = experience === id;
@@ -53,8 +53,8 @@ export function ExperienceSwitch({ experience = 'roleplay', onChange, compact = 
             aria-label={t(fullKey)}
             className={`inline-flex items-center gap-1.5 rounded-full text-[11px] font-semibold transition ${compact ? 'min-h-10 px-2.5' : 'min-h-8 px-2 xl:px-2.5'} ${
               active
-                ? 'bg-gradient-to-br from-fuchsia-500 to-indigo-600 text-white shadow-sm'
-                : 'text-slate-300 hover:text-white'
+                ? 'bg-gradient-to-br from-fuchsia-500 to-indigo-600 text-white shadow-[0_2px_10px_-2px_rgba(192,38,211,0.85)] ring-1 ring-white/25'
+                : 'bg-white/[0.07] text-slate-300 ring-1 ring-white/10 hover:bg-white/[0.12] hover:text-white'
             }`}
           >
             <Icon className={compact ? 'h-4 w-4' : 'h-3.5 w-3.5'} aria-hidden="true" />
