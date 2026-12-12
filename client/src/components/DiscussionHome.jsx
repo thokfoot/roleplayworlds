@@ -136,9 +136,6 @@ export function DiscussionHome({
     onStartGroup?.(topicText || '');
   }
 
-  const emptyTitle = topicLabel ? t('discuss.emptyFilteredTitle') : t('discuss.emptyTitle');
-  const emptyBody = topicLabel ? t('discuss.emptyFilteredBody') : t('discuss.emptyBody');
-
   return (
     <div className="mx-auto w-full max-w-6xl space-y-5">
       {/* Hero: the choice is the topic, not a story. */}
@@ -182,37 +179,33 @@ export function DiscussionHome({
             </button>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2 text-[11px] font-semibold">
-            {loading && rooms.length === 0 ? null : rooms.length > 0 ? (
-              <>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1.5 text-emerald-200">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-                  {t('discuss.liveCount', { count: rooms.length })}
-                </span>
-                {talking > 0 ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-slate-300">
-                    <Users className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
-                    {t('discuss.peopleTalking', { count: formatNumber(talking) })}
-                  </span>
-                ) : null}
-              </>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-fuchsia-400/25 bg-fuchsia-500/10 px-3 py-1.5 text-fuchsia-200">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                {t('discuss.beFirst')}
+          {/* The count badge shows only when a group is really live. An empty
+              "be the first" chip sat next to a board that shows live groups. */}
+          {rooms.length > 0 ? (
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1.5 text-emerald-200">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                {t('discuss.liveCount', { count: rooms.length })}
               </span>
-            )}
-          </div>
+              {talking > 0 ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-slate-300">
+                  <Users className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
+                  {t('discuss.peopleTalking', { count: formatNumber(talking) })}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </section>
 
-      {/* Story rooms and group talks sit side by side, so a visitor can pick a
-          seat count to trust before the tap. */}
+      {/* The board carries the live group count. Its start button is left out
+          here, because the hero above already starts a group. */}
       <LiveNowBoard
         roleplayRooms={roleplayRooms}
         discussionRooms={rooms}
         onOpenRoom={onOpenRoom}
         onStartRoom={() => onStartGroup?.('')}
+        showStart={false}
         defaultTab="discussion"
       />
 
@@ -237,7 +230,10 @@ export function DiscussionHome({
         </div>
       ) : null}
 
-      {/* Live groups sit above the topics whenever a group is on. */}
+      {/* Live groups sit above the topics, and only while one is really live.
+          The old empty card said "no group is live" just under a board that
+          listed three. */}
+      {showSkeleton || liveGroups.length > 0 ? (
       <section>
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
           <h2 className="rw-display text-xl text-ivory sm:text-2xl">
@@ -265,21 +261,6 @@ export function DiscussionHome({
             <SkeletonCard />
             <SkeletonCard />
           </div>
-        ) : liveGroups.length === 0 ? (
-          <div className="rw-card-inset flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <p className="text-[13px] font-bold text-ivory">{emptyTitle}</p>
-              <p className="mt-0.5 text-[11.5px] text-slate-400">{emptyBody}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => start(topicLabel || '')}
-              className="inline-flex shrink-0 items-center gap-1 self-start rounded-lg px-2 py-1 text-[12px] font-semibold text-fuchsia-300 transition hover:bg-white/10 hover:text-fuchsia-200 sm:self-auto"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              {topicLabel ? t('discuss.startWithTopic', { topic: topicLabel }) : t('discuss.startGroup')}
-            </button>
-          </div>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {liveGroups.slice(0, 6).map((room) => (
@@ -288,6 +269,7 @@ export function DiscussionHome({
           </div>
         )}
       </section>
+      ) : null}
 
       {/* Popular topics: one tap filters the live list above. */}
       <section>

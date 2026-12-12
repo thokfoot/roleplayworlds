@@ -84,6 +84,7 @@ export function LiveNowBoard({
   discussionRooms = [],
   onOpenRoom,
   onStartRoom,
+  showStart = true,
   defaultTab = 'roleplay',
   className = ''
 }) {
@@ -170,10 +171,12 @@ export function LiveNowBoard({
         </div>
       ) : null}
 
-      <button type="button" onClick={() => onStartRoom?.()} className="rw-btn rw-btn-primary min-h-11 w-full justify-center">
-        <Plus className="h-4 w-4" aria-hidden="true" />
-        {t('liveNow.startRoomAndEarn')}
-      </button>
+      {showStart ? (
+        <button type="button" onClick={() => onStartRoom?.()} className="rw-btn rw-btn-primary min-h-11 w-full justify-center">
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          {t('liveNow.startRoomAndEarn')}
+        </button>
+      ) : null}
     </section>
   );
 }
