@@ -554,8 +554,20 @@
     left: 11px;
     width: calc(100% - 22px);
     height: calc(100% - 22px);
-    object-fit: cover;
+    /* The story art keeps its own shape. Stretching a 1024px file across a
+       wide page made it soft; the blur below fills the rest of the page. */
+    object-fit: contain;
     border-radius: 2px;
+  }
+
+  .rw-book-page-art-blur {
+    position: absolute;
+    inset: 11px;
+    border-radius: 2px;
+    background-position: center;
+    background-size: cover;
+    filter: blur(20px) saturate(1.05) brightness(0.55);
+    transform: scale(1.04);
   }
 
   .rw-book-page-wash {

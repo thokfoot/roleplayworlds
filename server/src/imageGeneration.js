@@ -171,8 +171,9 @@ export function planThemeAssets(theme = {}) {
   const roles = Array.isArray(theme.roles) ? theme.roles : [];
   const plan = [
     // AI Horde (and most SD backends) require width and height to be multiples
-    // of 64; 768x512 and 1024x576 both satisfy that.
-    { kind: 'thumbnail', key: '', width: 768, height: 512, prompt: buildVisualPrompt(theme) },
+    // of 64; 1024x576 and 512x512 both satisfy that. The cover sits on the whole
+    // story page, so it needs the wider file to stay sharp there.
+    { kind: 'thumbnail', key: '', width: 1024, height: 576, prompt: buildVisualPrompt(theme) },
     { kind: 'background', key: '', width: 1024, height: 576, prompt: buildBackgroundPrompt(theme) }
   ];
   roles.slice(0, 5).forEach((role, idx) => {

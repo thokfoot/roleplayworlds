@@ -541,10 +541,18 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
     const itemCopy = storyCopy(item.slug, appLanguage);
     const chosen = item.id === theme.id;
     const isLive = Boolean(liveRoom) && item.slug === theme.slug;
+    const artSrc = item.thumbnail_url || getWorldArtUrl(item.slug);
     return (
       <div className={`rw-book-page rw-book-page-${side}${chosen ? ' rw-book-page-chosen' : ''}`}>
+        {/* A soft echo of the art fills the page around it, so the picture keeps
+            its own shape instead of stretching to the page. */}
+        <span
+          className="rw-book-page-art-blur"
+          style={{ backgroundImage: `url("${artSrc}")` }}
+          aria-hidden="true"
+        />
         <img
-          src={item.thumbnail_url || getWorldArtUrl(item.slug)}
+          src={artSrc}
           alt=""
           loading="lazy"
           onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
