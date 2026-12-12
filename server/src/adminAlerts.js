@@ -13,12 +13,16 @@ import { config } from './config.js';
 
 const SUBJECT_PREFIX = '[Connecting Rooms]';
 
-export function adminAlertRecipient(cfg = config) {
-  return String(cfg.adminAlertEmail || cfg.adminLoginEmail || 'connectingrooms@yahoo.com').trim().toLowerCase();
+// ADMIN_ALERT_EMAIL takes a comma-separated list, so the owner can keep two
+// inboxes (Yahoo and Gmail) in the loop.
+export function adminAlertRecipients(cfg = config) {
+  const raw = String(cfg.adminAlertEmail || cfg.adminLoginEmail || 'connectingrooms@yahoo.com');
+  const list = raw.split(',').map((item) => item.trim().toLowerCase()).filter(Boolean);
+  return list.length ? [...new Set(list)] : ['connectingrooms@yahoo.com'];
 }
 
 export function isAdminAlertConfigured(cfg = config) {
-  return Boolean(cfg.resendApiKey && cfg.otpEmailFrom && adminAlertRecipient(cfg));
+  return Boolean(cfg.resendApiKey && cfg.otpEmailFrom && adminAlertRecipients(cfg).length);
 }
 
 export function adminAlertText({ lines = [], panelPath = '' }) {
@@ -45,7 +49,7 @@ export async function sendAdminAlert({ subject, lines = [], panelPath = '', cfg 
     },
     body: JSON.stringify({
       from: cfg.otpEmailFrom,
-      to: [adminAlertRecipient(cfg)],
+      to: adminAlertRecipients(cfg),
       subject: `${SUBJECT_PREFIX} ${subject}`,
       text: adminAlertText({ lines, panelPath })
     }),
