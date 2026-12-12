@@ -1877,5 +1877,8 @@
   "discuss.groupsShort": "ग्रुप",
   "room.loginToJoinDiscussion": "इस ग्रुप में शामिल होने के लिए लॉग इन करें। लॉग इन करने तक बातचीत नहीं दिखेगी।",
   "room.joinCtaDiscussion": "जुड़ने के लिए लॉग इन करें",
-  "room.spectatingHintDiscussion": "सिर्फ देख रहे हैं — ऊपर कोई खाली सीट टैप करें और ग्रुप में बोलें।"
+  "room.spectatingHintDiscussion": "सिर्फ देख रहे हैं — ऊपर कोई खाली सीट टैप करें और ग्रुप में बोलें।",
+  "experience.stepWho": "आप यहाँ किस रूप में हैं?",
+  "experience.stepGenre": "एक जॉनर चुनें",
+  "room.yourNameInGroup": "इस रूम में आपका नाम"
 }

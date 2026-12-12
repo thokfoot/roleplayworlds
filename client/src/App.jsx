@@ -367,6 +367,18 @@ export default function App() {
     if (nav === 'studio' && isDiscussion(experience)) setRoomCategory('discussion');
   }, [nav, experience]);
 
+  // Talking is free by default: a discussion group opens at zero, and the Master
+  // can still set a price. Story rooms keep the usual ticket defaults.
+  useEffect(() => {
+    if (roomCategory === 'discussion') {
+      setCastPrice(0);
+      setSpectatorPrice(0);
+    } else {
+      setCastPrice(49);
+      setSpectatorPrice(19);
+    }
+  }, [roomCategory]);
+
   const effectiveRoleGenders = useMemo(
     () => (selectedThemeForCast?.roles || []).map((role, index) => roleGenders[index] || defaultRoleGender(role, index)),
     [selectedThemeForCast, roleGenders]

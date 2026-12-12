@@ -518,11 +518,19 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         ? masterChar.avatar_url
         : fallbackMasterChatAvatar;
 
+      // A talk room is hosted, not narrated: its top seat reads "Host".
+      const hostSeatName = primaryGenre === 'discussion'
+        ? 'Host'
+        : (masterRole ? masterRole.name : 'Story Master');
+      const hostSeatTitle = primaryGenre === 'discussion'
+        ? 'Host'
+        : (masterRole ? masterRole.title : 'Story Master');
+
       insertSeat.run(
         roomId,
         1,
-        masterRole ? masterRole.name : 'Story Master',
-        masterRole ? masterRole.title : 'Story Master',
+        hostSeatName,
+        hostSeatTitle,
         masterChatAvatar,
         masterRole ? masterRole.gender : 'any',
         'master',
@@ -610,7 +618,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
           masterChar ? masterChar.id : null,
           resolvedMasterName,
           masterChatAvatar,
-          masterRole ? masterRole.title : 'Story Master',
+          hostSeatTitle,
           openingMasked,
           openingText
         );
@@ -933,7 +941,9 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       db.prepare('UPDATE characters SET episodes_played = episodes_played + 1 WHERE id = ?').run(character.id);
 
       const joinedRoleTitle = targetSeat.role_title || targetSeat.role_name;
-      const joinText = `${resolvedCharName} stepped into the story as ${joinedRoleTitle}.`;
+      const joinText = (room.primary_genre || 'roleplay') === 'discussion'
+        ? `${resolvedCharName} joined the group as ${joinedRoleTitle}.`
+        : `${resolvedCharName} stepped into the story as ${joinedRoleTitle}.`;
       db.prepare(`
         INSERT INTO room_messages (room_id, sender_user_id, sender_character_id, sender_type, character_name_snapshot, character_avatar_snapshot, role_name_snapshot, masked_content, original_content)
         VALUES (?, ?, ?, 'system', ?, ?, ?, ?, ?)
@@ -1184,9 +1194,12 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       enable ? new Date().toISOString() : null,
       seat.id
     );
-    // A talk seat reads as "Co-Host" once an AI takes it.
-    if (enable && isDiscussionRoom) {
-      db.prepare("UPDATE room_seats SET role_name = 'Co-Host', role_title = 'Co-Host' WHERE id = ?").run(seat.id);
+    // A talk seat reads as "Co-Host" while an AI holds it, and goes back to a
+    // plain guest seat when the AI leaves.
+    if (isDiscussionRoom) {
+      const seatLabel = enable ? 'Co-Host' : `Guest ${seatNumber}`;
+      db.prepare('UPDATE room_seats SET role_name = ?, role_title = ? WHERE id = ?')
+        .run(seatLabel, seatLabel, seat.id);
     }
 
     broadcastToRoom(roomId, 'room_updated', { roomId });
@@ -1231,6 +1244,12 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         UPDATE room_seats
         SET occupant_type = 'empty', character_name_snapshot = '', character_avatar_snapshot = '', joined_at = NULL
         WHERE room_id = ? AND occupant_type = 'ai_npc'
+      `).run(roomId);
+      // The freed talk seat goes back to a guest seat, not a locked "Co-Host".
+      db.prepare(`
+        UPDATE room_seats
+        SET role_name = 'Guest ' || seat_number, role_title = 'Guest ' || seat_number
+        WHERE room_id = ? AND occupant_type = 'empty' AND role_name = 'Co-Host'
       `).run(roomId);
       broadcastToRoom(roomId, 'ai_typing', { roomId, is_typing: false });
     } else {

@@ -1877,5 +1877,8 @@
   "discuss.groupsShort": "Groups",
   "room.loginToJoinDiscussion": "Log in to join this group. The conversation stays hidden until you sign in.",
   "room.joinCtaDiscussion": "Log in to join",
-  "room.spectatingHintDiscussion": "Spectating — tap an empty seat above to join the group and speak."
+  "room.spectatingHintDiscussion": "Spectating — tap an empty seat above to join the group and speak.",
+  "experience.stepWho": "Who are you here as?",
+  "experience.stepGenre": "Pick a genre",
+  "room.yourNameInGroup": "Your Name in this Room"
 }

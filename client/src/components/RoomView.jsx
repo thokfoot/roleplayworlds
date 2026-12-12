@@ -1849,7 +1849,9 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               </p>
             ) : null}
             <div>
-              <label htmlFor="free-join-character-name" className="mb-1 block text-xs text-slate-300">{t('room.yourNameInStory')}</label>
+              <label htmlFor="free-join-character-name" className="mb-1 block text-xs text-slate-300">
+                {room.primary_genre === 'discussion' ? t('room.yourNameInGroup') : t('room.yourNameInStory')}
+              </label>
               <input
                 id="free-join-character-name"
                 data-dialog-initial-focus

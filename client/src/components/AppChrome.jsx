@@ -58,7 +58,6 @@ export function ExperienceSwitch({ experience = 'roleplay', onChange, compact = 
             }`}
           >
             <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-            {compact ? null : <span className="hidden xl:inline">{t(labelKey)}</span>}
           </button>
         );
       })}
@@ -127,11 +126,15 @@ function LanguageMenu({ compact = false }) {
         aria-expanded={open}
         aria-label={`${t('nav.language')}: ${current.label}`}
         title={current.label}
-        className={`flex min-h-9 items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 font-bold text-slate-300 transition hover:bg-white/[0.07] hover:text-white ${compact ? 'text-[10px]' : 'text-[10px] uppercase'}`}
+        className={`flex min-h-9 items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] font-bold text-slate-300 transition hover:bg-white/[0.07] hover:text-white ${compact ? 'px-2 text-[10px]' : 'px-2.5 text-[10px] uppercase'}`}
       >
         <Globe className="h-3 w-3 text-fuchsia-300" aria-hidden="true" />
-        <span>{current.code.split('-')[0].toUpperCase()}</span>
-        <ChevronDown className={`h-3 w-3 text-slate-400 transition ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        {/* The phone header needs the width for the mode switch, so the menu
+            shows the globe alone there; its label still names the language. */}
+        {compact ? null : <span>{current.code.split('-')[0].toUpperCase()}</span>}
+        {compact ? null : (
+          <ChevronDown className={`h-3 w-3 text-slate-400 transition ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        )}
       </button>
 
       {open ? (

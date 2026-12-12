@@ -400,10 +400,12 @@ export function scheduleAiNpcReply({
         ? roleTitle
         : charName;
 
-      // The entrance line is a prompt for the Master, not a story beat, so it
-      // is kept out of the main feed (is_hidden) and surfaced as a nudge popup
-      // instead of being appended to the story messages.
-      const isHidden = mode === 'intro' ? 1 : 0;
+      // In a story room the entrance line is a prompt for the Master, not a
+      // story beat, so it stays out of the main feed and shows as a nudge. In a
+      // discussion group the co-host is a member of the room, so its welcome
+      // belongs in the chat where everyone can read it.
+      const isStoryRoom = (room.primary_genre || 'roleplay') !== 'discussion';
+      const isHidden = mode === 'intro' && isStoryRoom ? 1 : 0;
       const info = db.prepare(`
         INSERT INTO room_messages (room_id, sender_user_id, sender_character_id, sender_type, character_name_snapshot, character_avatar_snapshot, role_name_snapshot, masked_content, original_content, is_hidden)
         VALUES (?, NULL, NULL, 'ai_npc', ?, ?, ?, ?, ?, ?)

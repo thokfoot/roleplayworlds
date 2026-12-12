@@ -239,13 +239,15 @@ export function OnboardingModal({
       : step === 2
         ? t('onboard.subtitleMode')
         : t('onboard.subtitleGenre');
+  // Role play is three steps now (way in, who you are, genre), so the old
+  // "step 1 of 2" labels are replaced by what each step asks for.
   const eyebrow = step === 1
     ? t('experience.step')
     : isDiscussion
       ? t('experience.discussion')
       : isOwner
         ? t('onboard.eyebrowOwner')
-        : step === 2 ? t('onboard.step1') : t('onboard.step2');
+        : step === 2 ? t('experience.stepWho') : t('experience.stepGenre');
 
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-2 backdrop-blur-sm sm:items-center sm:p-4">
