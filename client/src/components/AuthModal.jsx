@@ -35,6 +35,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
   const [devCode, setDevCode] = useState('');
   const [passCode, setPassCode] = useState('');
   const [showSignupFields, setShowSignupFields] = useState(false);
+  const [showPassCode, setShowPassCode] = useState(false);
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [dob, setDob] = useState('1998-01-01');
@@ -312,6 +313,22 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
     </div>
   );
 
+  const passCodeBlock = (
+    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+      <button
+        type="button"
+        onClick={() => setShowPassCode((value) => !value)}
+        className="flex w-full items-center justify-between gap-2 text-[11px] font-semibold text-slate-200"
+      >
+        <span className="inline-flex items-center gap-1.5">
+          <Ticket className="h-3 w-3" /> {t('authm.passLabel')}
+        </span>
+        <span className="text-slate-400">{showPassCode ? '−' : '+'}</span>
+      </button>
+      {showPassCode ? <div className="pt-2">{passCodeField}</div> : null}
+    </div>
+  );
+
   const passCodeField = (
     <div>
       <label htmlFor="auth-pass-code" className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold text-amber-200">
@@ -407,7 +424,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                   />
                 </div>
                 {signupFields}
-                {passCodeField}
+                {passCodeBlock}
                 {providers.email_delivery === 'unconfigured' && (
                   <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-100">
                     {t('authm.emailNotConfigured')}
@@ -444,7 +461,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                   className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-3 text-center font-mono text-lg tracking-[0.3em] text-white"
                 />
                 {signupFields}
-                {passCodeField}
+                {passCodeBlock}
                 {error && <div role="alert" className="text-rose-400">{error}</div>}
                 <button
                   type="submit"
@@ -504,7 +521,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                       {t('authm.googleBody')}
                     </p>
                     {signupFields}
-                    {passCodeField}
+                    {passCodeBlock}
                     <div ref={googleButtonRef} className="flex justify-center py-1" />
                   </>
                 ) : (

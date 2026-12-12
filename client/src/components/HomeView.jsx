@@ -588,7 +588,6 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
             </p>
           ) : null}
         </div>
-        <span className="rw-book-folio">{String(folio).padStart(2, '0')}</span>
       </div>
     );
   };
@@ -883,7 +882,6 @@ function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, 
                       </p>
                     ) : null}
                   </div>
-                  <span className="rw-book-folio">{String(i + 1).padStart(2, '0')}</span>
                 </div>
               </div>
             );
@@ -1117,15 +1115,6 @@ export function HomeView({
     return out;
   }, [rooms, filteredThemes, appLanguage]);
 
-  const howPaths = useMemo(
-    () => HOW_PATHS.map((path) => ({
-      id: path.id,
-      title: t(path.titleKey),
-      steps: path.stepKeys.map((key) => t(key))
-    })),
-    [t]
-  );
-
   const isWorldFiltered = Boolean(worldQuery.trim()) || worldFilter !== 'All' || worldLanguage !== ALL_LANGUAGES;
 
   const clearWorldFilters = () => {
@@ -1277,15 +1266,26 @@ export function HomeView({
               {t('hero.desc')}
             </p>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <button type="button" onClick={goLive} className="rw-btn rw-btn-primary h-12 px-6 text-[14px]">
-                <Play className="h-4 w-4" aria-hidden="true" />
-                {t('hero.exploreLiveRooms')}
-              </button>
-              <button type="button" onClick={onExploreAll} className="rw-btn rw-btn-quiet h-12 px-5 text-[14px] shadow-[0_16px_34px_-22px_rgba(0,0,0,0.95)]">
-                <Compass className="h-4 w-4 text-fuchsia-300" aria-hidden="true" />
+            <div className="mt-7 flex flex-wrap items-center gap-4">
+              <button type="button" onClick={onExploreAll} className="rw-btn rw-btn-primary h-12 px-6 text-[14px]">
+                <Compass className="h-4 w-4" aria-hidden="true" />
                 {t('hero.exploreWorlds')}
               </button>
+              {liveStories.length ? (
+                <button
+                  type="button"
+                  onClick={goLive}
+                  className="inline-flex items-center gap-2 text-[13px] font-semibold text-slate-300 transition hover:text-ivory"
+                >
+                  <span className="relative flex h-2 w-2" aria-hidden="true">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400/70" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-400" />
+                  </span>
+                  {t('explore.liveTag')}
+                  <span className="tabular-nums">{liveStories.length}</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              ) : null}
             </div>
 
           </div>
@@ -1346,7 +1346,6 @@ export function HomeView({
               onSelect={setWorldFilter}
               expanded={allWorldGenres}
               onToggle={() => setAllWorldGenres((value) => !value)}
-              counts={worldGenreCounts}
             />
           </ChipRow>
 
@@ -1450,27 +1449,6 @@ export function HomeView({
               </div>
             ))}
           </div>
-
-          <div className="grid gap-2 md:grid-cols-2">
-            {howPaths.map((path) => (
-              <details key={path.id} className="rw-card px-4 py-3 [&>summary::-webkit-details-marker]:hidden">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-[14px] font-bold text-ivory">
-                  {path.title}
-                  <span className="text-[11px] font-semibold tabular-nums text-fuchsia-300/90">{path.steps.length}</span>
-                </summary>
-                <ol className="mt-3 space-y-2">
-                  {path.steps.map((step, stepIndex) => (
-                    <li key={step} className="flex items-start gap-2.5">
-                      <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-fuchsia-500/20 text-[10px] font-extrabold text-fuchsia-200">
-                        {String(stepIndex + 1).padStart(2, '0')}
-                      </span>
-                      <span className="min-w-0 text-[14px] leading-[1.45] text-slate-300">{step}</span>
-                    </li>
-                  ))}
-                </ol>
-              </details>
-            ))}
-          </div>
         </div>
       </section>
 
@@ -1497,21 +1475,17 @@ export function HomeView({
               <li><button type="button" onClick={onOpenSafety} className="inline-flex min-h-9 items-center text-left transition hover:text-white">{t('footer.safetyGuidelines')}</button></li>
               <li><button type="button" onClick={() => onOpenLegal('privacy')} className="inline-flex min-h-9 items-center text-left transition hover:text-white">{t('footer.privacy')}</button></li>
               <li><button type="button" onClick={() => onOpenLegal('terms')} className="inline-flex min-h-9 items-center text-left transition hover:text-white">{t('footer.terms')}</button></li>
-              <li className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
-                {t('trust.nonExplicit')}
-              </li>
-              <li className="flex items-center gap-2">
-                <Shield className="h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
-                {t('trust.moderated')}
-              </li>
-              <li className="flex items-center gap-2">
-                <Flag className="h-4 w-4 shrink-0 text-ember" aria-hidden="true" />
-                {t('trust.reportBlock')}
-              </li>
             </ul>
           </div>
         </div>
+
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-slate-400">
+          <span>{t('trust.nonExplicit')}</span>
+          <span aria-hidden="true">·</span>
+          <span>{t('trust.moderated')}</span>
+          <span aria-hidden="true">·</span>
+          <span>{t('trust.reportBlock')}</span>
+        </p>
 
         <p className="mt-6 text-[11px] uppercase tracking-[0.18em] text-slate-500">
           © {new Date().getFullYear()} {t('app.name')}
