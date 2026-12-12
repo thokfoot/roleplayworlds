@@ -1884,5 +1884,12 @@
   "room.seatsCtaDiscussion": "Take a seat",
   "discuss.searchPlaceholder": "Search topics, groups, hosts...",
   "room.topicLabel": "Topic: {topic}",
-  "studio.topicRequiredDiscussion": "Add a topic before you start the group."
+  "studio.topicRequiredDiscussion": "Add a topic before you start the group.",
+  "discuss.liveNow": "Live now",
+  "discuss.searchTopics": "Search topics",
+  "discuss.clearSearch": "Clear search",
+  "discuss.noTopicMatch": "No topic matches \"{query}\".",
+  "discuss.beFirst": "Be the first to start a group",
+  "discuss.startWithTopic": "Start a group on {topic}",
+  "discuss.loadingGroups": "Loading groups..."
 }

@@ -1884,5 +1884,12 @@
   "room.seatsCtaDiscussion": "सीट लें",
   "discuss.searchPlaceholder": "टॉपिक, ग्रुप या होस्ट खोजें...",
   "room.topicLabel": "टॉपिक: {topic}",
-  "studio.topicRequiredDiscussion": "ग्रुप शुरू करने से पहले टॉपिक लिखें।"
+  "studio.topicRequiredDiscussion": "ग्रुप शुरू करने से पहले टॉपिक लिखें।",
+  "discuss.liveNow": "अभी लाइव",
+  "discuss.searchTopics": "टॉपिक खोजें",
+  "discuss.clearSearch": "खोज मिटाएँ",
+  "discuss.noTopicMatch": "\"{query}\" से कोई टॉपिक नहीं मिला।",
+  "discuss.beFirst": "पहला ग्रुप आप शुरू करें",
+  "discuss.startWithTopic": "{topic} पर ग्रुप शुरू करें",
+  "discuss.loadingGroups": "ग्रुप लोड हो रहे हैं..."
 }

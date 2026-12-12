@@ -670,6 +670,7 @@ export default function App() {
           <DiscussionHome
             currentUser={currentUser}
             rooms={discussionRooms}
+            loading={publicStatus === 'loading'}
             onOpenRoom={openRoom}
             onStartGroup={startDiscussionGroup}
             onBrowseAll={() => { setActiveRoomId(null); setNav('rooms'); }}
