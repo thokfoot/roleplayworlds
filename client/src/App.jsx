@@ -449,8 +449,8 @@ export default function App() {
           duration_minutes: Number(roomDuration),
           cast_price_inr: Number(castPrice),
           master_role: roomCategory === 'roleplay' && masterRoleChoice ? masterRoleChoice : undefined,
-          // AI cast starts empty: the Master picks AI seats inside the room. A
-          // group discussion opens with one AI co-host so the talk never stalls.
+          // Every cast seat opens with an AI character, so the full cast is in
+          // the story from the first line. A discussion group gets one AI co-host.
           ai_seat_numbers: roomCategory === 'roleplay' ? [2, 3, 4, 5, 6] : [2],
           spectator_price_inr: Number(spectatorPrice),
           spectator_access: spectatorAccess,
@@ -1170,7 +1170,7 @@ export default function App() {
                       value={masterCharName}
                       onChange={(e) => setMasterCharName(e.target.value)}
                       maxLength={40}
-                      placeholder={characters[0]?.name || currentUser.display_name || t('studio.masterNamePlaceholder')}
+                      placeholder={t('studio.masterNamePlaceholder')}
                       className="rw-field"
                     />
                   </div>

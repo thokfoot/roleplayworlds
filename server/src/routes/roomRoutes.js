@@ -483,7 +483,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     const resolvedMasterName = customMasterName
       || (primaryGenre === 'discussion'
         ? (accountName || 'Host')
-        : (masterRole ? masterRole.name : (masterChar ? masterChar.name : 'Story Master')));
+        : (masterRole ? masterRole.name : 'Story Master'));
     const code = `RM-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
     const startsMs = scheduledStartAt ? new Date(scheduledStartAt).getTime() : Date.now();
     const endsAt = new Date(startsMs + duration * 60 * 1000).toISOString();
