@@ -311,7 +311,7 @@
   "worlds.exploreWorld": "Entdecken Sie die Welt",
   "theme.detailTitle": "Themendetails",
   "theme.openingScene": "Eröffnungsszenenstarter",
-  "theme.rolesTitle": "5 einzigartige Teilnehmerrollen",
+  "theme.rolesTitle": "{count} einzigartige Teilnehmerrollen",
   "theme.oneRoleOneChar": "1 Rolle = 1 Charakter",
   "theme.interactivePolls": "Interaktive Handlungsumfragen ({count})",
   "theme.durationNote": "20–40-minütige Live-Folge • Streng nicht explizit",

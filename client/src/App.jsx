@@ -1577,7 +1577,7 @@ export default function App() {
 
               <div className="space-y-5 p-5 sm:p-6">
                 <div>
-                  <h2 className="mb-3 text-[12px] font-bold uppercase tracking-[0.1em] text-slate-300">{t('theme.rolesTitle')}</h2>
+                  <h2 className="mb-3 text-[12px] font-bold uppercase tracking-[0.1em] text-slate-300">{t('theme.rolesTitle', { count: (selectedThemeRoute.roles || []).length })}</h2>
                   <div className="flex flex-wrap justify-center gap-2.5">
                     {(selectedThemeRoute.roles || []).map((r, i) => (
                       <div key={`${r.role}-${i}`} className="rw-card-inset flex w-[calc(33.333%-7px)] min-w-[88px] flex-col items-center justify-center p-2.5 text-center sm:w-auto sm:flex-1">

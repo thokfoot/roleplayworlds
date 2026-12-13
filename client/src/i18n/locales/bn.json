@@ -311,7 +311,7 @@
   "worlds.exploreWorld": "বিশ্ব অন্বেষণ",
   "theme.detailTitle": "থিম বিস্তারিত",
   "theme.openingScene": "খোলার দৃশ্য স্টার্টার",
-  "theme.rolesTitle": "5 অনন্য অংশগ্রহণকারী ভূমিকা",
+  "theme.rolesTitle": "{count} অনন্য অংশগ্রহণকারী ভূমিকা",
   "theme.oneRoleOneChar": "১টি ভূমিকা = ১টি অক্ষর",
   "theme.interactivePolls": "ইন্টারেক্টিভ প্লট পোল ({count})",
   "theme.durationNote": "20-40 মিনিটের লাইভ পর্ব • কঠোরভাবে অ-স্পষ্ট",

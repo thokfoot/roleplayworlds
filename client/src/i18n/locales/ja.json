@@ -311,7 +311,7 @@
   "worlds.exploreWorld": "世界を探検する",
   "theme.detailTitle": "テーマの詳細",
   "theme.openingScene": "オープニングシーンスターター",
-  "theme.rolesTitle": "5 つのユニークな参加者の役割",
+  "theme.rolesTitle": "{count} つのユニークな参加者の役割",
   "theme.oneRoleOneChar": "1 役割 = 1 キャラクター",
   "theme.interactivePolls": "インタラクティブなプロット投票 ({count})",
   "theme.durationNote": "20 ～ 40 分のライブ エピソード • 厳密に非明示的",

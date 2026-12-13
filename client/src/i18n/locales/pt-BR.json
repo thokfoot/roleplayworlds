@@ -311,7 +311,7 @@
   "worlds.exploreWorld": "Explorar o mundo",
   "theme.detailTitle": "Detalhe do tema",
   "theme.openingScene": "Cena de abertura inicial",
-  "theme.rolesTitle": "5 funções exclusivas de participante",
+  "theme.rolesTitle": "{count} funções exclusivas de participante",
   "theme.oneRoleOneChar": "1 função = 1 personagem",
   "theme.interactivePolls": "Pesquisas de plotagem interativas ({count})",
   "theme.durationNote": "Episódio ao vivo de 20 a 40 minutos • Estritamente não explícito",

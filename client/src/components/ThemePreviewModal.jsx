@@ -72,11 +72,11 @@ export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme
             <p className="text-slate-200 leading-relaxed italic">"{storyOpening(theme.slug, appLanguage) || theme.opening_prompt}"</p>
           </div>
 
-          {/* 5 Unique Roles */}
+          {/* Unique roles */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 font-semibold text-white">
-                <Users className="h-4 w-4 text-indigo-400" /> {t('theme.rolesTitle')}
+                <Users className="h-4 w-4 text-indigo-400" /> {t('theme.rolesTitle', { count: (theme.roles || []).length })}
               </div>
               <span className="text-[11px] text-slate-300">{t('theme.oneRoleOneChar')}</span>
             </div>

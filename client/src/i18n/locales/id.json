@@ -311,7 +311,7 @@
   "worlds.exploreWorld": "Jelajahi Dunia",
   "theme.detailTitle": "Detil Tema",
   "theme.openingScene": "Pemula Adegan Pembuka",
-  "theme.rolesTitle": "5 Peran Peserta Unik",
+  "theme.rolesTitle": "{count} Peran Peserta Unik",
   "theme.oneRoleOneChar": "1 Peran = 1 Karakter",
   "theme.interactivePolls": "Jajak Pendapat Plot Interaktif ({count})",
   "theme.durationNote": "Episode langsung berdurasi 20–40 menit • Sangat Tidak Eksplisit",

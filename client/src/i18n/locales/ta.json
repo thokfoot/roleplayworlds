@@ -311,7 +311,7 @@
   "worlds.exploreWorld": "உலகத்தை ஆராயுங்கள்",
   "theme.detailTitle": "தீம் விவரம்",
   "theme.openingScene": "ஓப்பனிங் சீன் ஸ்டார்டர்",
-  "theme.rolesTitle": "5 தனிப்பட்ட பங்கேற்பாளர் பாத்திரங்கள்",
+  "theme.rolesTitle": "{count} தனிப்பட்ட பங்கேற்பாளர் பாத்திரங்கள்",
   "theme.oneRoleOneChar": "1 பாத்திரம் = 1 பாத்திரம்",
   "theme.interactivePolls": "ஊடாடும் சதி கருத்துக்கணிப்புகள் ({count})",
   "theme.durationNote": "20-40 நிமிட நேரலை எபிசோட் • கண்டிப்பாக வெளிப்படையானது அல்ல",

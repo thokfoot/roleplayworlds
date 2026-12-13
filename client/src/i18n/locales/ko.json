@@ -311,7 +311,7 @@
   "worlds.exploreWorld": "세계 탐험",
   "theme.detailTitle": "테마 세부정보",
   "theme.openingScene": "오프닝 장면 스타터",
-  "theme.rolesTitle": "5가지 고유한 참가자 역할",
+  "theme.rolesTitle": "{count} 가지 고유한 참가자 역할",
   "theme.oneRoleOneChar": "1개의 역할 = 1개의 캐릭터",
   "theme.interactivePolls": "대화형 플롯 설문조사({count})",
   "theme.durationNote": "20~40분짜리 라이브 에피소드 • 엄격하게 비노골적임",

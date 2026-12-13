@@ -311,7 +311,7 @@
   "worlds.exploreWorld": "Explorar el mundo",
   "theme.detailTitle": "Detalle del tema",
   "theme.openingScene": "Iniciador de la escena de apertura",
-  "theme.rolesTitle": "5 roles únicos de los participantes",
+  "theme.rolesTitle": "{count} roles únicos de los participantes",
   "theme.oneRoleOneChar": "1 rol = 1 personaje",
   "theme.interactivePolls": "Encuestas interactivas de trama ({count})",
   "theme.durationNote": "Episodio en vivo de 20 a 40 minutos • Estrictamente no explícito",

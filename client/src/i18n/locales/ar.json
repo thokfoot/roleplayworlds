@@ -311,7 +311,7 @@
   "worlds.exploreWorld": "اكتشف العالم",
   "theme.detailTitle": "تفاصيل الموضوع",
   "theme.openingScene": "بداية المشهد الإفتتاحي",
-  "theme.rolesTitle": "5 أدوار فريدة للمشاركين",
+  "theme.rolesTitle": "{count} أدوار فريدة للمشاركين",
   "theme.oneRoleOneChar": "1 دور = 1 شخصية",
   "theme.interactivePolls": "استطلاعات الرأي التفاعلية ({count})",
   "theme.durationNote": "حلقة مباشرة مدتها 20-40 دقيقة • غير صريحة تمامًا",

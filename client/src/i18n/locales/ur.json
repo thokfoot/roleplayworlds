@@ -151,7 +151,7 @@
   "worlds.exploreWorld": "دنیا کو دریافت کریں۔",
   "theme.detailTitle": "تھیم کی تفصیل",
   "theme.openingScene": "افتتاحی منظر سٹارٹر",
-  "theme.rolesTitle": "5 منفرد شریک کردار",
+  "theme.rolesTitle": "{count} منفرد شریک کردار",
   "theme.oneRoleOneChar": "1 کردار = 1 کردار",
   "theme.interactivePolls": "انٹرایکٹو پلاٹ پولز ({count})",
   "theme.durationNote": "20–40 منٹ لائیو ایپی سوڈ • سختی سے غیر واضح",

@@ -125,7 +125,7 @@
   "worlds.exploreWorld": "दुनिया देखें",
   "theme.detailTitle": "थीम विवरण",
   "theme.openingScene": "शुरुआती सीन प्रॉम्ट",
-  "theme.rolesTitle": "5 अनोखे प्रतिभागी किरदार",
+  "theme.rolesTitle": "{count} अनोखे प्रतिभागी किरदार",
   "theme.oneRoleOneChar": "1 किरदार = 1 खिलाड़ी",
   "theme.interactivePolls": "इंटरैक्टिव स्टोरी पोल्स ({count})",
   "theme.durationNote": "20–40 मिनट का लाइव एपिसोड • पूर्णतः गैर-अश्लील",

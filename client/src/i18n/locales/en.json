@@ -188,7 +188,7 @@
   "worlds.exploreWorld": "Explore World",
   "theme.detailTitle": "Theme Detail",
   "theme.openingScene": "Opening Scene Starter",
-  "theme.rolesTitle": "5 Unique Participant Roles",
+  "theme.rolesTitle": "{count} Unique Participant Roles",
   "theme.oneRoleOneChar": "1 Role = 1 Character",
   "theme.interactivePolls": "Interactive Plot Polls ({count})",
   "theme.durationNote": "20–40 min live episode • Strictly Non-Explicit",
