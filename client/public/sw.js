@@ -1,4 +1,4 @@
-const CACHE_NAME = 'connecting-rooms-v103';
+const CACHE_NAME = 'connecting-rooms-v104';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -41,6 +41,28 @@ self.addEventListener('fetch', (event) => {
       fetch(event.request).catch(() =>
         caches.match('/index.html').then((cached) => cached || caches.match('/'))
       )
+    );
+    return;
+  }
+
+  // Pictures: show the stored copy at once and refresh it in the background.
+  // A room shows many of them, and waiting on the network for each one is what
+  // made the gallery feel slow. A new deploy bumps CACHE_NAME, so this never
+  // keeps an old picture for long.
+  if (event.request.destination === 'image') {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        const network = fetch(event.request)
+          .then((response) => {
+            if (response && response.status === 200 && response.type === 'basic') {
+              const clone = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+            }
+            return response;
+          })
+          .catch(() => cached || Response.error());
+        return cached || network;
+      })
     );
     return;
   }

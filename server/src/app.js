@@ -209,6 +209,13 @@ export function createApp({
           res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
           return;
         }
+        // Artwork keeps its file name across deploys, so it cannot use the
+        // hashed asset rule. A week is long enough to stop re-downloading the
+        // gallery on every visit, and short enough to pick up a replaced file.
+        if (/.(?:jpe?g|png|webp|avif|gif|svg)$/i.test(name)) {
+          res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+          return;
+        }
         res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
       }
     }));
