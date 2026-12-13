@@ -1,0 +1,7 @@
+# Caddy image with the Cloudflare DNS plugin, needed for the DNS-01 challenge.
+# The plain caddy:2-alpine image does not include this plugin.
+FROM caddy:2-builder AS builder
+RUN xcaddy build --with github.com/caddy-dns/cloudflare
+
+FROM caddy:2-alpine
+COPY --from=builder /usr/bin/caddy /usr/bin/caddy
