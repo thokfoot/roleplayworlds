@@ -119,6 +119,12 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const [showMasterPanel, setShowMasterPanel] = useState(false);
   const [showCastGrid, setShowCastGrid] = useState(false);
   const [showRoomMenu, setShowRoomMenu] = useState(false);
+  // AI cast panel: one switch for the whole cast, one switch per character role.
+  const [showAiPanel, setShowAiPanel] = useState(false);
+  const [aiPanelBusy, setAiPanelBusy] = useState(false);
+  // Tapping a face in the chat says which role it is and who plays it.
+  const [showCastInfo, setShowCastInfo] = useState(false);
+  const [castInfo, setCastInfo] = useState(null);
   const [showSideChat, setShowSideChat] = useState(false);
   const [sideChatWith, setSideChatWith] = useState(null);
   const [showSummary, setShowSummary] = useState(false);
@@ -541,6 +547,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
   async function toggleAiCast() {
     const isOn = Number(data?.room?.ai_cast_enabled ?? 1) === 1;
+    setAiPanelBusy(true);
     try {
       await apiFetch(`/api/rooms/${roomId}/ai-cast`, {
         method: 'POST',
@@ -549,7 +556,87 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       await fetchRoom();
     } catch (err) {
       setError(err.message);
+    } finally {
+      setAiPanelBusy(false);
     }
+  }
+
+  // One character role on or off. Empty -> AI takes the role; AI -> the role
+  // goes back to open. A role a real player holds stays locked to that player.
+  async function setSeatAi(seat, enable) {
+    setAiPanelBusy(true);
+    try {
+      if (enable && Number(data?.room?.ai_cast_enabled ?? 1) === 0) {
+        await apiFetch(`/api/rooms/${roomId}/ai-cast`, {
+          method: 'POST',
+          body: JSON.stringify({ enable: true })
+        });
+      }
+      await apiFetch(`/api/rooms/${roomId}/seats/${seat.seat_number}/ai-npc`, {
+        method: 'POST',
+        body: JSON.stringify({
+          enable,
+          character_name: enable
+            ? (seat.character_name_snapshot || defaultAiNameForRole(seat.role_name, seat.seat_number))
+            : undefined
+        })
+      });
+      await fetchRoom();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setAiPanelBusy(false);
+    }
+  }
+
+  // Fill every open role with an AI character in one tap.
+  async function fillAiCast() {
+    setAiPanelBusy(true);
+    try {
+      if (Number(data?.room?.ai_cast_enabled ?? 1) === 0) {
+        await apiFetch(`/api/rooms/${roomId}/ai-cast`, {
+          method: 'POST',
+          body: JSON.stringify({ enable: true })
+        });
+      }
+      const latest = await apiFetch(`/api/rooms/${roomId}`);
+      const openSeats = (latest?.room?.seats || []).filter((seat) => seat.seat_number > 1 && seat.occupant_type === 'empty');
+      for (const seat of openSeats) {
+        await apiFetch(`/api/rooms/${roomId}/seats/${seat.seat_number}/ai-npc`, {
+          method: 'POST',
+          body: JSON.stringify({
+            enable: true,
+            character_name: defaultAiNameForRole(seat.role_name, seat.seat_number)
+          })
+        });
+      }
+      await fetchRoom();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setAiPanelBusy(false);
+    }
+  }
+
+  function openCastInfo(message) {
+    const seats = data?.room?.seats || [];
+    const seat = message.sender_user_id
+      ? seats.find((s) => Number(s.user_id) === Number(message.sender_user_id))
+      : seats.find((s) => s.occupant_type === 'ai_npc'
+        && String(s.character_name_snapshot || '').trim().toLowerCase()
+          === String(message.character_name_snapshot || '').trim().toLowerCase());
+    const isMine = Boolean(currentUser && seat?.user_id && Number(seat.user_id) === Number(currentUser.id));
+    const isAi = !message.sender_user_id || seat?.occupant_type === 'ai_npc';
+    setCastInfo({
+      avatar: message.character_avatar_snapshot || seat?.character_avatar_snapshot || seat?.role_avatar || '',
+      characterName: seat?.character_name_snapshot || message.character_name_snapshot || '',
+      roleTitle: seat?.role_title || message.role_name_snapshot || '',
+      isAi,
+      isMine,
+      player: seat?.player_display_name || (seat?.user_id === room.master_user_id ? room.master?.display_name : ''),
+      username: seat?.player_username || (seat?.user_id === room.master_user_id ? room.master?.username : '')
+    });
+    setShowCastInfo(true);
   }
 
   async function confirmAiFill() {
@@ -712,8 +799,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
           {isMaster && room.status === 'live' && (
             <button
               type="button"
-              onClick={toggleAiCast}
-              aria-pressed={aiCastOn}
+              onClick={() => setShowAiPanel(true)}
+              aria-expanded={showAiPanel}
               aria-label={t('room.aiCastMenu')}
               title={`${t('room.aiCastMenu')} — ${aiCastOn ? t('room.aiCastOn') : t('room.aiCastOff')}`}
               className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-0 text-[10px] font-semibold sm:min-h-9 sm:min-w-0 sm:justify-start sm:px-2 sm:text-[11px] text-slate-200 transition hover:bg-white/10"
@@ -844,7 +931,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               {isMaster && room.status === 'live' && (
                 <button
                   type="button"
-                  onClick={() => { setShowRoomMenu(false); toggleAiCast(); }}
+                  onClick={() => { setShowRoomMenu(false); setShowAiPanel(true); }}
                   aria-pressed={aiCastOn}
                   className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2 text-start text-xs font-semibold text-slate-100 hover:bg-white/10"
                 >
@@ -1531,7 +1618,13 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
               return (
                 <div key={m.id} className={`group flex items-start gap-2.5 ${isMe ? 'flex-row-reverse' : ''}`}>
-                  <div className="relative shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => openCastInfo(m)}
+                    title={t('room.castInfoTitle')}
+                    aria-label={t('room.castInfoTitle')}
+                    className="relative shrink-0 rounded-full transition hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-300"
+                  >
                     <CastAvatar
                       src={m.character_avatar_snapshot}
                       label={m.character_name_snapshot || m.role_name_snapshot}
@@ -1543,7 +1636,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                         <Crown className="h-2.5 w-2.5" />
                       </span>
                     )}
-                  </div>
+                  </button>
 
                   <div className={`max-w-[82%] space-y-1 ${isMe ? 'items-end text-right' : ''}`}>
                     <div className={`flex flex-wrap items-center gap-1.5 text-[11px] ${isMe ? 'justify-end' : ''}`}>
@@ -1836,6 +1929,179 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
           )}
         </div>
       )}
+
+      {/* AI cast panel: the whole cast and every character role in one place. */}
+      {showAiPanel && isMaster && room.status === 'live' ? (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4"
+          onClick={() => setShowAiPanel(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ai-cast-panel-title"
+            onClick={(event) => event.stopPropagation()}
+            className="max-h-[85dvh] w-full overflow-y-auto rounded-t-3xl border border-white/12 bg-[#0f0b1a]/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-2xl sm:max-w-md sm:rounded-2xl sm:pb-4"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h3 id="ai-cast-panel-title" className="flex items-center gap-2 text-sm font-bold text-white">
+                  <Bot className="h-4 w-4 text-cyan-300" aria-hidden="true" />
+                  {t('room.aiCastPanelTitle')}
+                </h3>
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+                  {t('room.aiCastPanelHint')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAiPanel(false)}
+                aria-label={t('common.close')}
+                className="grid min-h-10 min-w-10 shrink-0 place-items-center rounded-xl bg-white/10 text-white hover:bg-white/20"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={toggleAiCast}
+              disabled={aiPanelBusy}
+              aria-pressed={aiCastOn}
+              className={`mt-3 flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 text-xs font-semibold transition disabled:opacity-60 ${
+                aiCastOn
+                  ? 'border-cyan-400/40 bg-cyan-500/15 text-cyan-100'
+                  : 'border-white/12 bg-white/[0.04] text-slate-300'
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                <Bot className="h-4 w-4" aria-hidden="true" />
+                {t('room.aiCastMenu')}
+              </span>
+              <span className="flex items-center gap-2">
+                {aiPanelBusy ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : null}
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                  aiCastOn ? 'bg-cyan-400/20 text-cyan-200' : 'bg-white/10 text-slate-400'
+                }`}>
+                  {aiCastOn ? t('room.aiCastOn') : t('room.aiCastOff')}
+                </span>
+              </span>
+            </button>
+
+            <div className="mt-3 space-y-1.5">
+              {(room.seats || []).filter((seat) => seat.seat_number > 1).map((seat) => {
+                const seatIsAi = seat.occupant_type === 'ai_npc';
+                const seatIsHuman = seat.occupant_type === 'participant';
+                const roleLabel = tx(seat.role_title || seat.role_name);
+                return (
+                  <div
+                    key={`ai-panel-${seat.id}`}
+                    className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/35 px-2.5 py-2"
+                  >
+                    <CastAvatar
+                      src={seat.character_avatar_snapshot || seat.role_avatar}
+                      label={seat.character_name_snapshot || roleLabel}
+                      className="h-8 w-8 rounded-full"
+                      ring={seatIsAi ? 'ring-2 ring-cyan-400/60' : 'ring-1 ring-white/20'}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[11px] font-semibold text-white">{roleLabel}</div>
+                      <div className="truncate text-[10px] text-slate-400">
+                        {seatIsHuman
+                          ? (seat.character_name_snapshot || t('room.aiCastRoleHuman'))
+                          : seatIsAi
+                            ? (seat.character_name_snapshot || t('room.aiCastOn'))
+                            : t('room.roleAvailable')}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSeatAi(seat, !seatIsAi)}
+                      disabled={seatIsHuman || aiPanelBusy}
+                      aria-pressed={seatIsAi}
+                      aria-label={`${roleLabel} — ${seatIsAi ? t('room.aiCastOn') : t('room.aiCastOff')}`}
+                      className={`min-h-9 shrink-0 rounded-lg px-2.5 text-[10px] font-bold transition disabled:cursor-not-allowed disabled:opacity-70 ${
+                        seatIsHuman
+                          ? 'bg-white/10 text-slate-400'
+                          : seatIsAi
+                            ? 'bg-cyan-500 text-black hover:bg-cyan-400'
+                            : 'bg-white/10 text-slate-200 hover:bg-white/20'
+                      }`}
+                    >
+                      {seatIsHuman
+                        ? t('room.aiCastRoleHuman')
+                        : seatIsAi
+                          ? t('room.aiCastOn')
+                          : t('room.aiCastOff')}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={fillAiCast}
+              disabled={aiPanelBusy}
+              className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-cyan-500 to-indigo-600 px-3 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${aiPanelBusy ? 'animate-spin' : ''}`} aria-hidden="true" />
+              {t('room.aiCastFillAll')}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Who plays this face? One short card, opened from any chat avatar. */}
+      {showCastInfo && castInfo ? (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4"
+          onClick={() => setShowCastInfo(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cast-info-title"
+            onClick={(event) => event.stopPropagation()}
+            className="w-full rounded-t-3xl border border-white/12 bg-[#0f0b1a]/95 p-5 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-2xl sm:max-w-sm sm:rounded-2xl sm:pb-5"
+          >
+            <div className="flex items-start gap-3">
+              <CastAvatar
+                src={castInfo.avatar}
+                label={castInfo.characterName || castInfo.roleTitle}
+                className="h-14 w-14 rounded-2xl"
+                ring={castInfo.isAi ? 'ring-2 ring-cyan-400/70' : 'ring-2 ring-fuchsia-400/60'}
+              />
+              <div className="min-w-0 flex-1">
+                <h3 id="cast-info-title" className="truncate text-base font-bold text-white">
+                  {castInfo.characterName || castInfo.roleTitle}
+                </h3>
+                <p className="mt-0.5 truncate text-[12px] font-semibold text-amber-200">{castInfo.roleTitle}</p>
+                <p className="mt-2 text-[11px] leading-relaxed text-slate-300">
+                  {castInfo.isAi
+                    ? t('room.castInfoAi')
+                    : castInfo.isMine
+                      ? t('room.castInfoSelf')
+                      : t('room.castInfoPlayer', {
+                        name: castInfo.username ? `@${castInfo.username}` : (castInfo.player || t('room.aiCastRoleHuman'))
+                      })}
+                </p>
+                {!castInfo.isAi && castInfo.player && castInfo.player !== castInfo.characterName ? (
+                  <p className="mt-1 truncate text-[10px] text-slate-500">{castInfo.player}</p>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCastInfo(false)}
+                aria-label={t('common.close')}
+                className="grid min-h-10 min-w-10 shrink-0 place-items-center rounded-xl bg-white/10 text-white hover:bg-white/20"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {/* Free Cast Join Modal */}
       {selectedSeatForFreeJoin && (

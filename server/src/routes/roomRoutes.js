@@ -132,12 +132,25 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
   function getRoomSummary(room) {
     const theme = db.prepare('SELECT * FROM themes WHERE id = ?').get(room.theme_id);
     const master = db.prepare('SELECT id, username, display_name, avatar_url, payout_kyc_status FROM users WHERE id = ?').get(room.master_user_id);
+    const playerBySeat = new Map(
+      db.prepare(`
+        SELECT rs.seat_number, u.username, u.display_name
+        FROM room_seats rs
+        JOIN users u ON u.id = rs.user_id
+        WHERE rs.room_id = ?
+      `).all(room.id).map((row) => [row.seat_number, row])
+    );
     const seats = db.prepare('SELECT * FROM room_seats WHERE room_id = ? ORDER BY seat_number ASC').all(room.id)
-      .map((seat) => ({
-        ...seat,
-        role_avatar: existingGeneratedAsset(seat.role_avatar),
-        character_avatar_snapshot: existingGeneratedAsset(seat.character_avatar_snapshot)
-      }));
+      .map((seat) => {
+        const player = playerBySeat.get(seat.seat_number) || null;
+        return {
+          ...seat,
+          player_username: player ? player.username : null,
+          player_display_name: player ? player.display_name : null,
+          role_avatar: existingGeneratedAsset(seat.role_avatar),
+          character_avatar_snapshot: existingGeneratedAsset(seat.character_avatar_snapshot)
+        };
+      });
     const spectatorCount = db.prepare("SELECT COUNT(*) AS count FROM room_spectators WHERE room_id = ? AND status IN ('preview','paid')").get(room.id).count;
     // Every run of the same story is a fresh playthrough. A custom title writes
     // a brand-new episode (its own title) for each run, so it counts on its own
@@ -464,7 +477,13 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
 
     const masterChar = db.prepare('SELECT * FROM characters WHERE user_id = ? ORDER BY id ASC LIMIT 1').get(req.user.id);
     const customMasterName = String(req.body.master_character_name || '').trim().slice(0, 40);
-    const resolvedMasterName = customMasterName || (masterChar ? masterChar.name : req.user.display_name);
+    // A story seat belongs to the character, not to the account behind it. The
+    // platform display name ("Platform Owner (Persona 1)") never reaches the chat.
+    const accountName = String(req.user.display_name || '').replace(/\s*\(Persona\s*\d+\)\s*$/i, '').trim();
+    const resolvedMasterName = customMasterName
+      || (primaryGenre === 'discussion'
+        ? (accountName || 'Host')
+        : (masterRole ? masterRole.title : (masterChar ? masterChar.name : 'Story Master')));
     const code = `RM-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
     const startsMs = scheduledStartAt ? new Date(scheduledStartAt).getTime() : Date.now();
     const endsAt = new Date(startsMs + duration * 60 * 1000).toISOString();

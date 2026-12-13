@@ -182,6 +182,8 @@ export default function App() {
   const [roomCategory, setRoomCategory] = useState('roleplay');
   // Set before the story starts: normal story chat, or intimate/romantic chat.
   const [roomChatMode, setRoomChatMode] = useState('story');
+  // The setup form stays short. Extra controls sit behind this switch.
+  const [showAdvancedForm, setShowAdvancedForm] = useState(false);
   const [castPrice, setCastPrice] = useState(49);
   // The role the Master plays. Empty means the Story Master, who narrates.
   // AI seats are picked inside the live room, not in this form.
@@ -1021,7 +1023,7 @@ export default function App() {
                   </div>
 
                   {roomCategory === 'roleplay' && (
-                    <div>
+                    <div className={showAdvancedForm ? '' : 'hidden'}>
                       <p className="rw-label mb-0">{t('studio.chatModeLabel')}</p>
                       <p className="mb-1.5 text-[10px] leading-relaxed text-slate-400">
                         {t('studio.chatModeHint')}
@@ -1099,7 +1101,7 @@ export default function App() {
                   </div>
 
                   {roomCategory === 'roleplay' && selectedThemeForCast?.roles?.length ? (
-                    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                    <div className={`rounded-xl border border-white/10 bg-white/[0.03] p-3 ${showAdvancedForm ? '' : 'hidden'}`}>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="rw-label mb-0">{t('studio.castBalanceLabel')}</p>
                         <span className="text-[10px] font-semibold text-cyan-200">
@@ -1165,7 +1167,7 @@ export default function App() {
                     </div>
                   ) : null}
 
-                  <div className={roomCategory === 'discussion' ? 'hidden' : ''}>
+                  <div className={showAdvancedForm && roomCategory !== 'discussion' ? '' : 'hidden'}>
                     <label className="rw-label" htmlFor="studio-language">{t('studio.roomLanguageLabel')}</label>
                     <select
                       id="studio-language"
@@ -1203,7 +1205,7 @@ export default function App() {
                     />
                   </div>
 
-                  <div>
+                  <div className={showAdvancedForm || roomCategory === 'discussion' ? '' : 'hidden'}>
                     <label className="rw-label" htmlFor="studio-topic">{t('studio.topicLabel')}</label>
                     <textarea
                       id="studio-topic"
@@ -1218,7 +1220,7 @@ export default function App() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  <div className={`grid grid-cols-2 gap-3 sm:grid-cols-3 ${showAdvancedForm ? '' : 'hidden'}`}>
                     <div>
                       <label className="rw-label" htmlFor="studio-duration">{t('studio.durationLabel')}</label>
                       <select
@@ -1261,7 +1263,7 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="grid gap-3 sm:grid-cols-3">
+                  <div className={`grid gap-3 sm:grid-cols-3 ${showAdvancedForm ? '' : 'hidden'}`}>
                     <div>
                       <label className="rw-label" htmlFor="studio-room-type">{t('studio.roomTypeLabel')}</label>
                       <select
@@ -1299,11 +1301,11 @@ export default function App() {
                       />
                     </div>
                   </div>
-                  <p className="text-[11px] leading-relaxed text-slate-400">
+                  <p className={`text-[11px] leading-relaxed text-slate-400 ${showAdvancedForm ? '' : 'hidden'}`}>
                     {t('studio.capacityHint')}
                   </p>
 
-                  <div>
+                  <div className={showAdvancedForm ? '' : 'hidden'}>
                     <label className="rw-label" htmlFor="studio-access">{t('studio.spectatorAccessLabel')}</label>
                     <select
                       id="studio-access"
@@ -1314,6 +1316,20 @@ export default function App() {
                       <option value="open_preview">{t('studio.accessOpenPreview')}</option>
                       <option value="approval_only">{t('studio.accessApprovalOnly')}</option>
                     </select>
+                  </div>
+
+                  <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+                    <button
+                      type="button"
+                      onClick={() => setShowAdvancedForm((value) => !value)}
+                      aria-expanded={showAdvancedForm}
+                      className="rw-btn rw-btn-quiet w-full text-xs"
+                    >
+                      {showAdvancedForm ? t('studio.advancedHide') : t('studio.advancedShow')}
+                    </button>
+                    <p className="mt-1.5 text-center text-[10px] leading-relaxed text-slate-400">
+                      {t('studio.advancedHint')}
+                    </p>
                   </div>
 
                   <button type="submit" className="rw-btn rw-btn-primary w-full">

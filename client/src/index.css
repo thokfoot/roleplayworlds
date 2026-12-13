@@ -1537,3 +1537,14 @@
 .rw-no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Phones zoom the whole page when a field under 16px gets the caret, and the
+   page stays zoomed after the text is sent. Keep every field at 16px on small
+   screens so the view never jumps. */
+@media (max-width: 767px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}

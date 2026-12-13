@@ -8,7 +8,10 @@ import { aiChatEnabled, generateNpcDialogue } from './aiChat.js';
 import { existingGeneratedAsset } from './publicAssets.js';
 import { recordAiUsage } from './usageTracking.js';
 
-const pendingRoomTimers = new Map(); // roomId -> { readTimer, sendTimer, cancelled }
+// One pending reply per AI seat, so a room with several AI characters can have
+// more than one of them typing at the same time.
+const pendingRoomTimers = new Map(); // "roomId:seatNumber" -> { readTimer, sendTimer, cancelled }
+const AI_REPLY_STAGGER_MS = 4200;
 const idleCounts = new Map(); // roomId -> consecutive AI nudges with no human reply
 const MAX_IDLE_AI_TURNS = 3;
 
@@ -23,14 +26,25 @@ function isRoomLogicallyActive(room) {
   return Number.isNaN(endTime) || endTime > Date.now();
 }
 
-export function clearAiTimersForRoom(roomId) {
-  const key = Number(roomId);
-  const entry = pendingRoomTimers.get(key);
-  if (!entry) return;
-  entry.cancelled = true;
-  if (entry.readTimer) clearTimeout(entry.readTimer);
-  if (entry.sendTimer) clearTimeout(entry.sendTimer);
-  pendingRoomTimers.delete(key);
+export function clearAiTimersForRoom(roomId, seatNumber = null) {
+  const prefix = `${Number(roomId)}:`;
+  const wanted = seatNumber === null ? null : `${prefix}${Number(seatNumber)}`;
+  for (const [key, entry] of [...pendingRoomTimers.entries()]) {
+    if (!key.startsWith(prefix)) continue;
+    if (wanted && key !== wanted) continue;
+    entry.cancelled = true;
+    if (entry.readTimer) clearTimeout(entry.readTimer);
+    if (entry.sendTimer) clearTimeout(entry.sendTimer);
+    pendingRoomTimers.delete(key);
+  }
+}
+
+function hasPendingTimersForRoom(roomId) {
+  const prefix = `${Number(roomId)}:`;
+  for (const key of pendingRoomTimers.keys()) {
+    if (key.startsWith(prefix)) return true;
+  }
+  return false;
 }
 
 export function computeHumanTypingDelayMs(text, { minMs = 3000, maxMs = 6500 } = {}) {
@@ -287,6 +301,8 @@ export function scheduleAiNpcReply({
   cfg = {}
 }) {
   const numericRoomId = Number(roomId);
+  // A new turn cancels every pending AI reply in the room, so an old line never
+  // lands after a fresh one.
   clearAiTimersForRoom(numericRoomId);
   // A human-triggered turn restarts the idle-nudge budget.
   if (mode !== 'idle') idleCounts.set(numericRoomId, 0);
@@ -311,22 +327,13 @@ export function scheduleAiNpcReply({
 
   if (!aiSeats.length) return null;
 
-  // Pick which AI seat responds: explicit preferred seat, mentioned role keyword, or least-recent AI speaker
-  let targetSeat = preferredSeatNumber
-    ? aiSeats.find((s) => s.seat_number === Number(preferredSeatNumber))
-    : null;
-
-  if (!targetSeat && triggerText) {
-    const lowerTrigger = triggerText.toLowerCase();
-    targetSeat = aiSeats.find((s) => lowerTrigger.includes(s.role_name.toLowerCase().split(/[\s/]+/)[0]));
-  }
-
-  if (!targetSeat) {
-    const lastAiMsg = db
-      .prepare("SELECT role_name_snapshot FROM room_messages WHERE room_id = ? AND sender_type = 'ai_npc' ORDER BY id DESC LIMIT 1")
-      .get(numericRoomId);
-    targetSeat = aiSeats.find((s) => s.role_name !== lastAiMsg?.role_name_snapshot) || aiSeats[0];
-  }
+  // An explicit seat (a fresh AI character the Master just added, or the first
+  // AI on launch) speaks alone. Every other turn is answered by the whole AI
+  // cast, one character after another, so no AI seat stays silent.
+  const targetSeats = preferredSeatNumber
+    ? aiSeats.filter((seat) => seat.seat_number === Number(preferredSeatNumber))
+    : aiSeats.slice();
+  if (!targetSeats.length) return null;
 
   const recentAiLines = db
     .prepare("SELECT masked_content FROM room_messages WHERE room_id = ? AND sender_type = 'ai_npc' ORDER BY id DESC LIMIT 8")
@@ -348,6 +355,51 @@ export function scheduleAiNpcReply({
     history = [];
   }
 
+  const scheduled = [];
+  targetSeats.forEach((seat, index) => {
+    const result = scheduleSeatReply({
+      db,
+      broadcastToRoom,
+      room,
+      theme,
+      seat,
+      history,
+      recentAiLines,
+      mode,
+      triggerText,
+      cfg,
+      delayOffsetMs: index * AI_REPLY_STAGGER_MS
+    });
+    if (result) scheduled.push(result);
+  });
+
+  if (!scheduled.length) return null;
+  if (scheduled.length === 1) return scheduled[0];
+  return {
+    seats: scheduled.map((item) => item.targetSeatNumber),
+    delayMs: scheduled[scheduled.length - 1].delayMs
+  };
+}
+
+/**
+ * One AI seat writes its own line after a human-like read and typing delay.
+ * Each seat keeps its own timers, so several AI characters can type at once.
+ */
+function scheduleSeatReply({
+  db,
+  broadcastToRoom = () => {},
+  room,
+  theme,
+  seat,
+  history,
+  recentAiLines,
+  mode = 'reply',
+  triggerText = '',
+  cfg = {},
+  delayOffsetMs = 0
+}) {
+  const numericRoomId = Number(room.id);
+  const targetSeat = seat;
   const replyText = mode === 'intro'
     ? generateAiNpcIntro({ roleName: targetSeat.role_name, themeSlug: theme?.slug })
     : generateAiNpcLine({
@@ -377,16 +429,17 @@ export function scheduleAiNpcReply({
     : rawSnapshot;
   const charAvatar = existingGeneratedAsset(targetSeat.character_avatar_snapshot || targetSeat.role_avatar);
 
+  const timerKey = `${numericRoomId}:${targetSeat.seat_number}`;
   const entry = { readTimer: null, sendTimer: null, cancelled: false };
 
   const deliver = (generatedText) => {
-    pendingRoomTimers.delete(numericRoomId);
+    pendingRoomTimers.delete(timerKey);
     if (entry.cancelled) return;
     try {
       const freshRoom = db.prepare('SELECT status, ends_at, chat_mode FROM rooms WHERE id = ?').get(numericRoomId);
       const freshSeat = db.prepare('SELECT * FROM room_seats WHERE id = ?').get(targetSeat.id);
       if (!isRoomLogicallyActive(freshRoom) || !freshSeat || freshSeat.occupant_type !== 'ai_npc') {
-        broadcastToRoom(numericRoomId, 'ai_typing', { roomId: numericRoomId, is_typing: false });
+        broadcastToRoom(numericRoomId, 'ai_typing', { roomId: numericRoomId, seat_number: targetSeat.seat_number, is_typing: false });
         return;
       }
 
@@ -461,7 +514,7 @@ export function scheduleAiNpcReply({
       const freshRoom = db.prepare('SELECT status, ends_at FROM rooms WHERE id = ?').get(numericRoomId);
       const freshSeat = db.prepare('SELECT occupant_type FROM room_seats WHERE id = ?').get(targetSeat.id);
       if (!isRoomLogicallyActive(freshRoom) || freshSeat?.occupant_type !== 'ai_npc') {
-        clearAiTimersForRoom(numericRoomId);
+        clearAiTimersForRoom(numericRoomId, targetSeat.seat_number);
         return;
       }
 
@@ -477,7 +530,7 @@ export function scheduleAiNpcReply({
         is_typing: true
       });
     } catch {
-      clearAiTimersForRoom(numericRoomId);
+      clearAiTimersForRoom(numericRoomId, targetSeat.seat_number);
       return;
     }
 
@@ -523,12 +576,12 @@ export function scheduleAiNpcReply({
       entry.sendTimer = setTimeout(() => deliver(''), typingMs + sendPauseMs);
       if (typeof entry.sendTimer.unref === 'function') entry.sendTimer.unref();
     });
-  }, readPauseMs);
+  }, readPauseMs + Math.max(0, delayOffsetMs));
 
   if (typeof entry.readTimer.unref === 'function') entry.readTimer.unref();
-  pendingRoomTimers.set(numericRoomId, entry);
+  pendingRoomTimers.set(timerKey, entry);
 
-  return { targetSeatNumber: targetSeat.seat_number, delayMs: readPauseMs + typingMs + sendPauseMs };
+  return { targetSeatNumber: targetSeat.seat_number, delayMs: readPauseMs + typingMs + sendPauseMs + Math.max(0, delayOffsetMs) };
 }
 
 /**
@@ -549,7 +602,7 @@ export function sweepAiIdleRooms({ db, broadcastToRoom = () => {}, cfg = {} } = 
   let scheduled = 0;
   for (const row of rooms) {
     const roomId = Number(row.id);
-    if (pendingRoomTimers.has(roomId)) continue;
+    if (hasPendingTimersForRoom(roomId)) continue;
     if ((idleCounts.get(roomId) || 0) >= MAX_IDLE_AI_TURNS) continue;
     try {
       const room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(roomId);
