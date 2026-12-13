@@ -194,7 +194,13 @@ export function DiscussionHome({
             <h2 className="text-[1.15rem] font-extrabold text-[#221B3A] sm:text-[1.35rem]">
               {topicLabel ? `${t('discuss.liveTitle')} · ${topicLabel}` : t('discuss.liveSection')}
             </h2>
-            <p className="mt-0.5 text-[12px] text-slate-500">{t('discuss.liveHint')}</p>
+            <p className="mt-0.5 text-[12px] text-slate-500">
+              {showSkeleton
+                ? t('discuss.loadingGroups')
+                : liveGroups.length > 0
+                  ? t('discuss.liveHint')
+                  : (topicLabel ? t('discuss.emptyFilteredBody') : t('discuss.emptyBody'))}
+            </p>
           </div>
           {rooms.length > 0 ? (
             <button
@@ -220,26 +226,26 @@ export function DiscussionHome({
               <GroupCard key={room.id} room={room} onOpenRoom={onOpenRoom} />
             ))}
           </div>
-        ) : (
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-xl border border-dashed border-violet-200 bg-white/60 px-3 py-2.5 text-[12px]">
-            <span className="font-semibold text-[#221B3A]">
-              {topicLabel ? t('discuss.emptyFilteredTitle') : t('discuss.emptyTitle')}
-            </span>
-            <span className="text-slate-500">
-              {topicLabel ? t('discuss.emptyFilteredBody') : t('discuss.emptyBody')}
-            </span>
-          </div>
-        )}
+        ) : null}
       </section>
 
       {/* Topic discovery: friendly tiles, one tap to filter. */}
       <section className="rounded-[1.5rem] border border-slate-200/70 bg-[#FBF8FF] p-4 sm:p-6">
-        <h2 className="text-[1.15rem] font-extrabold text-[#221B3A] sm:text-[1.35rem]">{t('discuss.topicsTitle')}</h2>
-        <p className="mt-0.5 text-[12px] text-slate-500">{t('discuss.topicsHint')}</p>
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <h2 className="text-[1.15rem] font-extrabold text-[#221B3A] sm:text-[1.35rem]">{t('discuss.topicsTitle')}</h2>
+            <p className="mt-0.5 text-[12px] text-slate-500">{t('discuss.topicsHint')}</p>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-1 pb-0.5 text-[11px] font-semibold text-violet-600">
+            {t('discuss.swipeHint')}
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+        </div>
 
         {/* Two short rows that slide sideways. All topics stay one tap away,
-            and the section no longer pushes the page down. */}
-        <div className="mt-3 grid auto-cols-[6.75rem] grid-flow-col grid-rows-2 gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:auto-cols-[8rem]">
+            and the section no longer pushes the page down. A fade at the right
+            edge shows that more topics are waiting there. */}
+        <div className="rw-no-scrollbar mt-3 grid auto-cols-[6.75rem] grid-flow-col grid-rows-2 gap-2 overflow-x-auto pb-1 sm:auto-cols-[8rem]">
           {DISCUSSION_TOPICS.map((item) => {
             const style = TOPIC_STYLE[item.id] || { Icon: MessagesSquare, tint: 'bg-[#EDE9FE]', ink: 'text-[#6D28D9]' };
             const Icon = style.Icon;
