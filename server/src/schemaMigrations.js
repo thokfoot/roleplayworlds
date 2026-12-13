@@ -829,6 +829,37 @@ export const SCHEMA_MIGRATIONS = [
     }
   },
   {
+    version: 23,
+    name: 'six-character-art-and-custom-casts',
+    up: (db) => {
+      const hasTable = (name) => Boolean(
+        db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?").get(name)
+      );
+      if (hasTable('themes') && hasTable('theme_assets')) {
+        const themeCount = db.prepare('SELECT COUNT(*) AS count FROM themes').get().count;
+        // Refresh curated casts so the sixth character points at its own portrait.
+        if (themeCount > 0) applyCatalogue(db);
+      }
+      if (!hasTable('themes')) return;
+      // Custom stories written with five names gain a wildcard guest, so their
+      // rooms seat six characters like every curated story.
+      const update = db.prepare('UPDATE themes SET roles_json = ? WHERE id = ?');
+      const rows = db.prepare("SELECT id, slug, roles_json FROM themes WHERE is_system = 0 AND primary_genre = 'roleplay'").all();
+      for (const row of rows) {
+        let roles;
+        try { roles = JSON.parse(row.roles_json || '[]'); } catch { continue; }
+        if (!Array.isArray(roles) || roles.length !== 5) continue;
+        roles.push({
+          name: 'Mystery Guest',
+          role: 'Wildcard Guest',
+          description: 'Arrives with no invitation and knows the story better than the room does.',
+          avatar: `/generated/themes/${row.slug}/mystery-guest.jpg?v=1`
+        });
+        update.run(JSON.stringify(roles), row.id);
+      }
+    }
+  },
+  {
     version: 22,
     name: 'six-character-story-casts',
     up: (db) => {

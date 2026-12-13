@@ -379,6 +379,17 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       }
       if (!masterRole) masterRole = resolvedRoles[0] || null;
     }
+    // A legacy custom story may still store five roles: a story room always
+    // seats six equal characters, so it gains one wildcard guest.
+    if (resolvedRoles.length === 5) {
+      resolvedRoles.push({
+        name: 'Mystery Guest',
+        role: 'Wildcard Guest',
+        avatar: '/avatars/role-wildcard-guest.jpg?v=1',
+        gender: 'any'
+      });
+    }
+
     // A story room is the owner's character plus the other cast characters, all
     // of them equal. Capacity stays the room's hard limit: a smaller room trims
     // the cast instead of adding a seat nobody could take.

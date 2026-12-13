@@ -266,6 +266,17 @@ export function createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }
       };
     });
 
+    // Every story room shows six equal characters. A theme written with five
+    // names gains one wildcard guest, so no room ever seats five.
+    if (formattedRoles.length === 5) {
+      formattedRoles.push({
+        name: 'Mystery Guest',
+        role: 'Wildcard Guest',
+        description: 'Arrives with no invitation and knows the story better than the room does.',
+        avatar: ''
+      });
+    }
+
     const slug = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 35)}-${Date.now().toString(36)}`;
     const defaultPolls = pollsInput.length
       ? pollsInput
@@ -286,7 +297,10 @@ export function createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }
       description,
       backdropGradient,
       ambientLabel,
-      JSON.stringify(formattedRoles),
+      JSON.stringify(formattedRoles.map((role) => ({
+        ...role,
+        avatar: role.avatar || `/generated/themes/${slug}/${String(role.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.jpg?v=1`
+      }))),
       openingPrompt,
       JSON.stringify(defaultPolls),
       req.user.id,

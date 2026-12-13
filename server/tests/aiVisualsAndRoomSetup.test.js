@@ -147,11 +147,12 @@ test('AI theme generation stores a coherent world, reuses it, and only admins ma
     const assets = srv.db.prepare('SELECT kind, asset_key, url FROM theme_assets WHERE theme_id = ?').all(themeId);
     assert.equal(assets.filter((a) => a.kind === 'thumbnail').length, 1);
     assert.equal(assets.filter((a) => a.kind === 'background').length, 1);
-    assert.equal(assets.filter((a) => a.kind === 'portrait').length, 5);
+    // Five written names plus the wildcard guest that every story carries.
+    assert.equal(assets.filter((a) => a.kind === 'portrait').length, 6);
 
     const updatedTheme = srv.db.prepare('SELECT * FROM themes WHERE id = ?').get(themeId);
     const roles = JSON.parse(updatedTheme.roles_json);
-    assert.equal(roles.length, 5);
+    assert.equal(roles.length, 6);
     assert.ok(roles.every((role) => role.avatar.startsWith('/generated/themes/')));
     assert.ok(updatedTheme.visual_prompt.toLowerCase().includes('midnight express'));
     assert.ok(updatedTheme.visual_seed > 0);
@@ -159,7 +160,7 @@ test('AI theme generation stores a coherent world, reuses it, and only admins ma
 
     // Opening the theme again must not call the provider.
     const callsAfterFirst = stub.calls;
-    assert.equal(callsAfterFirst, 7);
+    assert.equal(callsAfterFirst, 8);
     const cached = await api(srv.baseUrl, `/api/themes/${themeId}/visuals`, {
       method: 'POST',
       token: master.token
