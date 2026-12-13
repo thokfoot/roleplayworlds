@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, Bell, Bot, ChevronDown, ChevronLeft, ChevronRight, Clock, Globe,
   Compass, Crown, Eye, Flag, Headphones, Home, LayoutGrid, LogOut, MoreHorizontal, Play, Plus, Radio, Shield,
@@ -6,41 +6,45 @@ import {
 } from 'lucide-react';
 import { apiFetch, getStoredToken, resolveMediaUrl, setStoredToken } from './api';
 import { useI18n } from './i18n/I18nProvider.jsx';
-import { AuthModal } from './components/AuthModal';
 import { OnboardingModal, isOnboarded } from './components/OnboardingModal';
 import { DiscussionHome } from './components/DiscussionHome';
 import { ExperienceGate } from './components/ExperienceGate';
 import { LanguageWelcome, isWelcomeDone } from './components/LanguageWelcome';
 import { getExperience, saveExperience, isDiscussion } from './lib/experience';
-import { LegalModal } from './components/LegalModal';
-import { RoomView } from './components/RoomView';
-import { ReportModal } from './components/ReportModal';
-import { AdminPanel } from './components/AdminPanel';
-import { NotificationPreferences } from './components/NotificationPreferences';
-import { ReferralAffiliate } from './components/ReferralAffiliate';
-import { ThemePreviewModal } from './components/ThemePreviewModal';
 import { STORY_LANGUAGES } from './lib/discoveryFilters';
-import { ProfileView } from './components/ProfileView';
-import { FlowView } from './components/FlowView';
 import { HomeView } from './components/HomeView';
-import { ExploreView } from './components/ExploreView';
-import { CommunitiesView } from './components/CommunitiesView';
-import { CommunityView } from './components/CommunityView';
-import { MyCommunitiesView } from './components/MyCommunitiesView';
-import { OwnerDashboardView } from './components/OwnerDashboardView';
-import { GamesView } from './components/GamesView';
-import { MySpaceView } from './components/MySpaceView';
 import { PageHeader } from './components/ui';
 import { DesktopTopNav, MobileTopBar } from './components/AppChrome';
-import { RoomsView } from './components/RoomsView';
-import { GenresView } from './components/GenresView';
-import { AvatarStudioModal } from './components/AvatarStudioModal';
 import { getWorldArtUrl } from './lib/art';
 import { startVisitTracking } from './lib/visitTracking';
 import { GENRES } from './lib/genres.js';
 import { storyCopy } from './i18n/storyCopy.js';
 import { defaultRoleGender, fixedRoleGender, roleGenderLabel } from './lib/roleGender.js';
 import { roomDisplayTitle } from './lib/roomTitle.js';
+
+// Deep screens are not needed for the first paint. Each one is its own file,
+// so the first page stays small and quick on slow mobile networks.
+const lazyNamed = (load, name) => lazy(() => load().then((m) => ({ default: m[name] })));
+const AuthModal = lazyNamed(() => import('./components/AuthModal'), 'AuthModal');
+const LegalModal = lazyNamed(() => import('./components/LegalModal'), 'LegalModal');
+const RoomView = lazyNamed(() => import('./components/RoomView'), 'RoomView');
+const ReportModal = lazyNamed(() => import('./components/ReportModal'), 'ReportModal');
+const AdminPanel = lazyNamed(() => import('./components/AdminPanel'), 'AdminPanel');
+const NotificationPreferences = lazyNamed(() => import('./components/NotificationPreferences'), 'NotificationPreferences');
+const ReferralAffiliate = lazyNamed(() => import('./components/ReferralAffiliate'), 'ReferralAffiliate');
+const ThemePreviewModal = lazyNamed(() => import('./components/ThemePreviewModal'), 'ThemePreviewModal');
+const ProfileView = lazyNamed(() => import('./components/ProfileView'), 'ProfileView');
+const FlowView = lazyNamed(() => import('./components/FlowView'), 'FlowView');
+const ExploreView = lazyNamed(() => import('./components/ExploreView'), 'ExploreView');
+const CommunitiesView = lazyNamed(() => import('./components/CommunitiesView'), 'CommunitiesView');
+const CommunityView = lazyNamed(() => import('./components/CommunityView'), 'CommunityView');
+const MyCommunitiesView = lazyNamed(() => import('./components/MyCommunitiesView'), 'MyCommunitiesView');
+const OwnerDashboardView = lazyNamed(() => import('./components/OwnerDashboardView'), 'OwnerDashboardView');
+const GamesView = lazyNamed(() => import('./components/GamesView'), 'GamesView');
+const MySpaceView = lazyNamed(() => import('./components/MySpaceView'), 'MySpaceView');
+const RoomsView = lazyNamed(() => import('./components/RoomsView'), 'RoomsView');
+const GenresView = lazyNamed(() => import('./components/GenresView'), 'GenresView');
+const AvatarStudioModal = lazyNamed(() => import('./components/AvatarStudioModal'), 'AvatarStudioModal');
 
 // Sentinel in the story-theme picker that opens the theme creator instead.
 const NEW_THEME_OPTION = '__new_theme__';
@@ -165,7 +169,7 @@ export default function App() {
       : preferences?.text_scale === 'large' ? '18px' : '16px';
     root.style.fontSize = scale;
     const language = preferences?.interface_language;
-    if (language && messages[language]?._meta?.complete) setAppLanguage(language);
+    if (language) setAppLanguage(language);
   }, [preferences, messages, setAppLanguage]);
 
   // Character form
@@ -645,6 +649,7 @@ export default function App() {
 
       {/* Main Container */}
       <main className={`mx-auto w-full min-w-0 max-w-[1280px] px-4 sm:px-6 lg:px-8 ${activeRoomId ? 'pt-2 pb-0' : 'pb-28 pt-3 lg:pb-12 lg:pt-8'}`}>
+        <Suspense fallback={<div className="flex min-h-[45vh] items-center justify-center"><span className="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-fuchsia-400" /></div>}>
         {activeRoomId ? (
           <RoomView
             roomId={activeRoomId}
@@ -1641,6 +1646,7 @@ export default function App() {
         ) : nav === 'admin' && currentUser?.role === 'admin' ? (
           <AdminPanel />
         ) : null}
+        </Suspense>
       </main>
       </div>
 
@@ -1698,6 +1704,7 @@ export default function App() {
         </nav>
       )}
 
+      <Suspense fallback={null}>
       <LegalModal doc={legalDoc} onClose={() => setLegalDoc(null)} />
       <OnboardingModal
         open={onboardingOpen && Boolean(currentUser)}
@@ -1774,6 +1781,7 @@ export default function App() {
           setNav('studio');
         }}
       />
+      </Suspense>
     </div>
   );
 }

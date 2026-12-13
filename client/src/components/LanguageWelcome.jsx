@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { ArrowRight, Check, Globe, Sparkles } from 'lucide-react';
 import { useDialogA11y } from '../hooks/useDialogA11y.js';
 import { useI18n } from '../i18n/I18nProvider.jsx';
+import { isLocaleComplete } from '../i18n/index';
 
 // A first-time visitor picks a language before anything else, then sees two
 // short tips that point at the controls they will need later: the language
@@ -128,7 +129,7 @@ export function LanguageWelcome({ open = false, onDone }) {
     setStepIndex((value) => value + 1);
   };
 
-  const completeLocales = registry.filter((entry) => messages[entry.code]?._meta?.complete);
+  const completeLocales = registry.filter((entry) => isLocaleComplete(entry.code));
   const current = registry.find((entry) => entry.code === appLanguage) || registry[0];
 
   if (step === 'language') {

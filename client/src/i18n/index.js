@@ -1,16 +1,4 @@
 import en from './locales/en.json';
-import hi from './locales/hi.json';
-import es from './locales/es.json';
-import ptBR from './locales/pt-BR.json';
-import fr from './locales/fr.json';
-import de from './locales/de.json';
-import ar from './locales/ar.json';
-import id from './locales/id.json';
-import ja from './locales/ja.json';
-import ko from './locales/ko.json';
-import bn from './locales/bn.json';
-import ta from './locales/ta.json';
-import ur from './locales/ur.json';
 
 export const LOCALE_REGISTRY = [
   { code: 'en', intl: 'en-IN', label: 'English', dir: 'ltr' },
@@ -28,7 +16,64 @@ export const LOCALE_REGISTRY = [
   { code: 'ur', intl: 'ur-PK', label: 'اردو (Urdu)', dir: 'rtl' }
 ];
 
-export const messages = { en, hi, es, 'pt-BR': ptBR, fr, de, ar, id, ja, ko, bn, ta, ur };
+// English ships in the main bundle. Every other language is its own file and
+// downloads only when it is chosen, so the first page stays small.
+const LOCALE_LOADERS = {
+  hi: () => import('./locales/hi.json'),
+  es: () => import('./locales/es.json'),
+  'pt-BR': () => import('./locales/pt-BR.json'),
+  fr: () => import('./locales/fr.json'),
+  de: () => import('./locales/de.json'),
+  ar: () => import('./locales/ar.json'),
+  id: () => import('./locales/id.json'),
+  ja: () => import('./locales/ja.json'),
+  ko: () => import('./locales/ko.json'),
+  bn: () => import('./locales/bn.json'),
+  ta: () => import('./locales/ta.json'),
+  ur: () => import('./locales/ur.json')
+};
+
+export const messages = { en };
+
+export function isLocaleRegistered(code) {
+  return LOCALE_REGISTRY.some((entry) => entry.code === code);
+}
+
+// Every registered language is fully translated. This answer stays true before
+// the language file has downloaded, so pickers can list all of them.
+export function isLocaleComplete(code) {
+  return Boolean(messages[code]?._meta?.complete) || Boolean(LOCALE_LOADERS[code]);
+}
+
+const pendingLocales = {};
+
+export function loadLocale(code) {
+  if (messages[code]) return Promise.resolve(messages[code]);
+  const loader = LOCALE_LOADERS[code];
+  if (!loader) return Promise.resolve(null);
+  if (!pendingLocales[code]) {
+    pendingLocales[code] = loader()
+      .then((mod) => {
+        messages[code] = mod.default || mod;
+        return messages[code];
+      })
+      .catch(() => {
+        delete pendingLocales[code];
+        return null;
+      });
+  }
+  return pendingLocales[code];
+}
+
+// Load the language this device used last time before the first render, so a
+// visitor who picked Hindi does not see English first.
+export function preloadSavedLocale(storageKey = 'rw_app_language') {
+  try {
+    return loadLocale(localStorage.getItem(storageKey) || 'en');
+  } catch {
+    return Promise.resolve(null);
+  }
+}
 
 export function getLocaleMeta(code) {
   return LOCALE_REGISTRY.find((l) => l.code === code) || LOCALE_REGISTRY[0];

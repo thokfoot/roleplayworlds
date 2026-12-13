@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { resolveMediaUrl } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
+import { isLocaleComplete } from '../i18n/index';
 
 function Brand({ onClick, compact = false, logoOnly = false, social = false }) {
   const { t } = useI18n();
@@ -218,7 +219,7 @@ function LanguageMenu({ compact = false, light = false }) {
           className="absolute right-0 top-full z-50 mt-2 max-h-[60vh] w-60 overflow-y-auto rounded-2xl border border-white/15 bg-[#0f0b18]/95 p-1.5 text-xs shadow-2xl backdrop-blur-md"
         >
           {registry.map((entry) => {
-            const complete = Boolean(messages[entry.code]?._meta?.complete);
+            const complete = isLocaleComplete(entry.code);
             const selected = entry.code === appLanguage;
             return (
               <button
@@ -343,7 +344,7 @@ export function DesktopSidebar({ nav, onNavigate, currentUser, rooms = [], onOpe
             className="min-w-0 flex-1 bg-transparent text-[11px] text-slate-300 outline-none"
           >
             {registry.map((l) => {
-              const complete = Boolean(messages[l.code]?._meta?.complete);
+              const complete = isLocaleComplete(l.code);
               return (
                 <option key={l.code} value={l.code} disabled={!complete} className="bg-slate-900 text-slate-200">
                   {complete ? l.label : `${l.label} (${t('lang.comingSoonShort')})`}
@@ -674,7 +675,7 @@ export function MobileTopBar({ currentUser, onNavigate, onOpenAuth, involvedStor
           )}
         </div>
       </div>
-      {!Boolean(messages[appLanguage]?._meta?.complete) ? (
+      {!isLocaleComplete(appLanguage) ? (
         <div className="border-t border-white/[0.06] bg-amber-500/10 px-4 py-1 text-center text-[10px] text-amber-200">
           {t('lang.incomplete')}
         </div>

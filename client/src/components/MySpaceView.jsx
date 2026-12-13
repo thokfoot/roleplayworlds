@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { apiFetch, resolveMediaUrl } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
+import { isLocaleComplete } from '../i18n/index';
 import { INTERESTS, TEXT_SCALES, interestLabel } from '../lib/social';
 import { NotificationPreferences } from './NotificationPreferences';
 import { PageHeader } from './ui';
@@ -366,7 +367,7 @@ export function MySpaceView({
             >
               <option value="">{t('myspace.languageAppDefault')}</option>
               {registry.map((locale) => (
-                <option key={locale.code} value={locale.code} disabled={!messages[locale.code]?._meta?.complete}>
+                <option key={locale.code} value={locale.code} disabled={!isLocaleComplete(locale.code)}>
                   {locale.label}
                 </option>
               ))}
