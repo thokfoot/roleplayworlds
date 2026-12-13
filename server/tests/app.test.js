@@ -2299,7 +2299,9 @@ test('AI NPC characters display * label, emit typing indicator, and reply with h
     const toggleOn = await api(baseUrl, '/api/rooms/2/seats/3/ai-npc', { method: 'POST', token: kabirToken });
     assert.equal(toggleOn.status, 200);
 
-    const seat3Role = db.prepare('SELECT role_name FROM room_seats WHERE room_id = 2 AND seat_number = 3').get().role_name;
+    const seat3Row = db.prepare('SELECT role_name, role_title FROM room_seats WHERE room_id = 2 AND seat_number = 3').get();
+    const seat3Role = seat3Row.role_name;
+    const seat3Title = seat3Row.role_title || seat3Role;
     const immediateRoom = await api(baseUrl, '/api/rooms/2', { token: kabirToken });
     const aiSeat = immediateRoom.data.room.seats.find((s) => s.seat_number === 3);
     assert.equal(aiSeat.occupant_type, 'ai_npc');
@@ -2321,7 +2323,7 @@ test('AI NPC characters display * label, emit typing indicator, and reply with h
     assert.ok(events.some((e) => e.eventType === 'ai_nudge' && e.payload?.text));
     const hiddenIntro = db.prepare("SELECT character_name_snapshot, role_name_snapshot FROM room_messages WHERE room_id = 2 AND sender_type = 'ai_npc' AND is_hidden = 1").get();
     assert.equal(hiddenIntro?.character_name_snapshot, seat3Role);
-    assert.equal(hiddenIntro?.role_name_snapshot, seat3Role);
+    assert.equal(hiddenIntro?.role_name_snapshot, seat3Title);
 
     // 2. End Room 2, launch custom-named Room with master_character_name "Neha", and join as user "Arjun"
     await api(baseUrl, '/api/rooms/2/end', { method: 'POST', token: kabirToken, body: {} });

@@ -1120,26 +1120,27 @@ function seedInitialData(db) {
     insertRoom.run('RM-CAB02', 3, cab.id, SEED_STORY_LANGUAGE, 'Late-Night Cab: Highway Secrets', 'Ek car, 5 log aur purani baatein jo dil ki dhadkan badha dein.', 40, 59, 25, 'open_preview', 'Midnight Highway Radio', endsIn40);
 
     const insertSeat = db.prepare(`
-      INSERT INTO room_seats (room_id, seat_number, role_name, role_avatar, occupant_type, user_id, character_id, character_name_snapshot, character_avatar_snapshot, joined_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO room_seats (room_id, seat_number, role_name, role_title, role_avatar, occupant_type, user_id, character_id, character_name_snapshot, character_avatar_snapshot, joined_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
-    insertSeat.run(1, 1, 'Story Master', '/avatars/master-meera.jpg?v=1', 'master', 2, 3, 'Meera (Story Host)', '/avatars/master-meera.jpg?v=1', new Date().toISOString());
-    // A demo room seats the owner plus five cast roles, so it stays six seats.
-    midnight.roles.slice(0, 5).forEach((role, idx) => {
-      const occupant = idx === 1 ? 'ai_npc' : 'empty';
-      insertSeat.run(1, idx + 2, role.name, role.avatar, occupant, null, null, idx === 1 ? 'Sumit' : '', idx === 1 ? role.avatar : '', idx === 1 ? new Date().toISOString() : null);
+    // A story room has six equal characters: the owner plays the first one and
+    // the other five fill the seats below, exactly like a live room.
+    insertSeat.run(1, 1, midnight.roles[0].name, midnight.roles[0].role, midnight.roles[0].avatar, 'master', 2, 3, midnight.roles[0].name, midnight.roles[0].avatar, new Date().toISOString());
+    midnight.roles.slice(1, 6).forEach((role, idx) => {
+      const occupant = idx === 0 ? 'ai_npc' : 'empty';
+      insertSeat.run(1, idx + 2, role.name, role.role, role.avatar, occupant, null, null, idx === 0 ? 'Sumit' : '', idx === 0 ? role.avatar : '', idx === 0 ? new Date().toISOString() : null);
     });
 
-    insertSeat.run(2, 1, 'Story Master', '/avatars/master-kabir.jpg?v=1', 'master', 3, 4, 'Kabir (Director)', '/avatars/master-kabir.jpg?v=1', new Date().toISOString());
-    cab.roles.slice(0, 5).forEach((role, idx) => {
-      insertSeat.run(2, idx + 2, role.name, role.avatar, 'empty', null, null, '', '', null);
+    insertSeat.run(2, 1, cab.roles[0].name, cab.roles[0].role, cab.roles[0].avatar, 'master', 3, 4, cab.roles[0].name, cab.roles[0].avatar, new Date().toISOString());
+    cab.roles.slice(1, 6).forEach((role, idx) => {
+      insertSeat.run(2, idx + 2, role.name, role.role, role.avatar, 'empty', null, null, '', '', null);
     });
 
     const insertMsg = db.prepare(`
       INSERT INTO room_messages (room_id, sender_user_id, sender_character_id, sender_type, character_name_snapshot, character_avatar_snapshot, role_name_snapshot, masked_content, original_content)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
-    insertMsg.run(1, 2, 3, 'master', 'Meera (Story Host)', '/avatars/master-meera.jpg?v=1', 'Story Master', midnight.opening_prompt, midnight.opening_prompt);
+    insertMsg.run(1, 2, 3, 'master', midnight.roles[0].name, midnight.roles[0].avatar, midnight.roles[0].role, midnight.opening_prompt, midnight.opening_prompt);
     insertMsg.run(1, null, null, 'ai_npc', 'Sumit', midnight.roles[1].avatar, midnight.roles[1].role, 'Ticket check karne aaya hoon... par is coupe ka mahol kuch zyada hi mysterious lag raha hai!', 'Ticket check karne aaya hoon... par is coupe ka mahol kuch zyada hi mysterious lag raha hai!');
 
     db.prepare(`

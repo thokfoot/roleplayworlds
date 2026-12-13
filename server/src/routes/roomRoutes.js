@@ -385,7 +385,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       resolvedRoles.push({
         name: 'Mystery Guest',
         role: 'Wildcard Guest',
-        avatar: '/avatars/role-wildcard-guest.jpg?v=1',
+        avatar: '/generated/characters/mystery-guest.jpg?v=1',
         gender: 'any'
       });
     }
@@ -500,7 +500,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     const resolvedMasterName = customMasterName
       || (primaryGenre === 'discussion'
         ? (accountName || 'Host')
-        : (masterRole ? masterRole.name : 'Story Master'));
+        : (masterRole ? masterRole.name : (resolvedRoles[0]?.name || 'Guest')));
     const code = `RM-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
     const startsMs = scheduledStartAt ? new Date(scheduledStartAt).getTime() : Date.now();
     const endsAt = new Date(startsMs + duration * 60 * 1000).toISOString();
@@ -562,10 +562,10 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       // A talk room is hosted, not narrated: its top seat reads "Host".
       const hostSeatName = primaryGenre === 'discussion'
         ? 'Host'
-        : (masterRole ? masterRole.name : 'Story Master');
+        : (masterRole ? masterRole.name : (resolvedRoles[0]?.name || 'Guest'));
       const hostSeatTitle = primaryGenre === 'discussion'
         ? 'Host'
-        : (masterRole ? masterRole.title : 'Story Master');
+        : (masterRole ? masterRole.title : (resolvedRoles[0]?.title || 'Guest'));
 
       insertSeat.run(
         roomId,
@@ -1920,7 +1920,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       username: row.username,
       display_name: row.character_name_snapshot || row.display_name,
       avatar_url: row.character_avatar_snapshot || row.avatar_url,
-      role: row.seat_number === 1 ? 'Story Master' : (row.role_title || row.role_name),
+      role: row.role_title || row.role_name,
       kind: row.seat_number === 1 ? 'master' : 'cast'
     }));
 

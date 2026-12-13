@@ -273,7 +273,7 @@ export function createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }
         name: 'Mystery Guest',
         role: 'Wildcard Guest',
         description: 'Arrives with no invitation and knows the story better than the room does.',
-        avatar: ''
+        avatar: '/generated/characters/mystery-guest.jpg?v=1'
       });
     }
 

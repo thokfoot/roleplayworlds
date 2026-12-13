@@ -817,6 +817,130 @@ export const SCHEMA_MIGRATIONS = [
     }
   },
   {
+    version: 24,
+    name: 'equal-character-seats',
+    up: (db) => {
+      const hasTable = (name) => Boolean(
+        db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?").get(name)
+      );
+      if (!hasTable('rooms') || !hasTable('room_seats') || !hasTable('themes')) return;
+      const MYSTERY_GUEST_AVATAR = '/generated/characters/mystery-guest.jpg?v=1';
+
+      // A wildcard guest added to a five-name custom story has no portrait of
+      // its own. The shipped portrait gives it a face in every cast list.
+      const updateTheme = db.prepare('UPDATE themes SET roles_json = ? WHERE id = ?');
+      for (const row of db.prepare('SELECT id, roles_json FROM themes').all()) {
+        let roles;
+        try { roles = JSON.parse(row.roles_json || '[]'); } catch { continue; }
+        if (!Array.isArray(roles)) continue;
+        let changed = false;
+        const next = roles.map((role) => {
+          if (!role || typeof role !== 'object') return role;
+          if (String(role.name || '') !== 'Mystery Guest') return role;
+          const avatar = String(role.avatar || '');
+          if (avatar && !avatar.startsWith('/generated/themes/')) return role;
+          changed = true;
+          return { ...role, avatar: MYSTERY_GUEST_AVATAR };
+        });
+        if (changed) updateTheme.run(JSON.stringify(next), row.id);
+      }
+
+      const seatRows = db.prepare('SELECT * FROM room_seats WHERE room_id = ? ORDER BY seat_number ASC');
+      const insertSeat = db.prepare(`
+        INSERT INTO room_seats (room_id, seat_number, role_name, role_title, role_avatar, role_gender, occupant_type, character_name_snapshot, character_avatar_snapshot)
+        VALUES (?, ?, ?, ?, ?, 'any', 'empty', '', '')
+      `);
+      const updateSeat = db.prepare('UPDATE room_seats SET role_name = ?, role_title = ?, role_avatar = ?, character_name_snapshot = ?, character_avatar_snapshot = ? WHERE id = ?');
+      const renameSeat = db.prepare('UPDATE room_seats SET role_name = ?, role_title = ? WHERE id = ?');
+      const updateMsgRole = db.prepare("UPDATE room_messages SET role_name_snapshot = ? WHERE room_id = ? AND role_name_snapshot = 'Story Master'");
+      const updateMsgHost = db.prepare(`
+        UPDATE room_messages SET character_name_snapshot = ?
+        WHERE room_id = ? AND sender_type = 'master'
+          AND (character_name_snapshot = 'Story Master' OR character_name_snapshot LIKE '%(Story Host)%' OR character_name_snapshot LIKE '%(Director)%')
+      `);
+      const hostMsgRole = db.prepare("UPDATE room_messages SET role_name_snapshot = 'Host' WHERE room_id = ? AND role_name_snapshot = 'Story Master'");
+
+      // A talk room is hosted, never narrated: its top seat reads "Host".
+      for (const seat of db.prepare(`
+        SELECT s.id, s.room_id FROM room_seats s
+        JOIN rooms r ON r.id = s.room_id
+        WHERE r.primary_genre = 'discussion' AND s.seat_number = 1
+          AND (s.role_name = 'Story Master' OR s.role_title = 'Story Master')
+      `).all()) {
+        renameSeat.run('Host', 'Host', seat.id);
+        hostMsgRole.run(seat.room_id);
+      }
+
+      // Rooms started under the old narrator model still show a "Story Master"
+      // seat. That seat becomes the story character its owner now plays, and a
+      // room with five seats gains the sixth character.
+      const rooms = db.prepare(`
+        SELECT r.id, r.capacity, t.roles_json FROM rooms r
+        JOIN themes t ON t.id = r.theme_id
+        WHERE COALESCE(r.primary_genre, 'roleplay') = 'roleplay'
+      `).all();
+
+      for (const room of rooms) {
+        let roles;
+        try { roles = JSON.parse(room.roles_json || '[]'); } catch { continue; }
+        if (!Array.isArray(roles) || roles.length < 6) continue;
+        let seats = seatRows.all(room.id);
+        if (!seats.length) continue;
+
+        // An old seat may store the role label ("Charming Driver") where the
+        // character's own name belongs. The story cast supplies the name.
+        const nameSet = new Set(roles.map((role) => String(role.name || '').toLowerCase()));
+        for (const seat of seats) {
+          const roleName = String(seat.role_name || '');
+          if (nameSet.has(roleName.toLowerCase())) continue;
+          const match = roles.find((role) => String(role.role || '').toLowerCase() === roleName.toLowerCase());
+          if (!match || nameSet.has(String(match.name || '').toLowerCase())) continue;
+          renameSeat.run(match.name, match.role || match.name, seat.id);
+          nameSet.add(String(match.name).toLowerCase());
+          seat.role_name = match.name;
+          seat.role_title = match.role || match.name;
+        }
+
+        const used = new Set(
+          seats.filter((seat) => Number(seat.seat_number) !== 1)
+            .map((seat) => String(seat.role_name || '').toLowerCase())
+        );
+        const spareRole = () => roles.find((role) => role && !used.has(String(role.name || '').toLowerCase()));
+
+        const hostSeat = seats.find((seat) => Number(seat.seat_number) === 1);
+        if (hostSeat) used.add(String(hostSeat.role_name || '').toLowerCase());
+        if (hostSeat && (hostSeat.role_name === 'Story Master' || hostSeat.role_title === 'Story Master')) {
+          const hostRole = spareRole();
+          if (hostRole) {
+            const oldName = String(hostSeat.character_name_snapshot || '').trim();
+            const keepOldName = oldName && oldName !== 'Story Master' && !/host|director|narrator/i.test(oldName);
+            const hostName = keepOldName ? oldName : hostRole.name;
+            updateSeat.run(
+              hostRole.name,
+              hostRole.role || hostRole.name,
+              hostRole.avatar || hostSeat.role_avatar,
+              hostName,
+              hostSeat.character_avatar_snapshot || hostRole.avatar || '',
+              hostSeat.id
+            );
+            used.add(String(hostRole.name).toLowerCase());
+            updateMsgRole.run(hostRole.role || hostRole.name, room.id);
+            updateMsgHost.run(hostName, room.id);
+          }
+        }
+
+        const capacity = Math.min(6, Math.max(2, Number(room.capacity || 6)));
+        for (let seatNumber = 1; seatNumber <= capacity; seatNumber += 1) {
+          if (seats.some((seat) => Number(seat.seat_number) === seatNumber)) continue;
+          const role = spareRole();
+          if (!role) break;
+          insertSeat.run(room.id, seatNumber, role.name, role.role || role.name, role.avatar || '');
+          used.add(String(role.name).toLowerCase());
+        }
+      }
+    }
+  },
+  {
     version: 20,
     name: 'room-ai-cast-switch',
     up: (db) => {
