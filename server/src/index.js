@@ -15,7 +15,7 @@ import {
 import { isOffsiteBackupConfigured, uploadEncryptedBackupToOffsite } from './offsiteBackup.js';
 import { cleanupOrphanedTempFiles } from './mediaModeration.js';
 import { startSessionReminderScheduler } from './sessionReminders.js';
-import { sweepAiIdleRooms } from './aiNpcResponder.js';
+import { sweepAiIdleRooms, sweepAutoPilotRooms } from './aiNpcResponder.js';
 
 try {
   assertProductionConfig();
@@ -62,6 +62,16 @@ const aiIdleTimer = setInterval(() => {
   }
 }, Math.max(15_000, 30_000));
 if (typeof aiIdleTimer.unref === 'function') aiIdleTimer.unref();
+
+// Auto-pilot seats keep the scene moving while a player is away.
+const autoPilotTimer = setInterval(() => {
+  try {
+    sweepAutoPilotRooms({ db, broadcastToRoom: broadcast, cfg: config });
+  } catch (err) {
+    console.error('Auto-pilot sweep error:', err.message);
+  }
+}, 20_000);
+if (typeof autoPilotTimer.unref === 'function') autoPilotTimer.unref();
 
 const mediaCleanupTimer = setInterval(() => {
   try {

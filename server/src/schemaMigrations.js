@@ -7,6 +7,7 @@
 import { ageFromDob, bandForAge, bandMinAge, normalizeAgeBand } from './ageBands.js';
 import { applyCatalogue } from './catalogueSeeding.js';
 import { ROLEPLAY_THEMES } from './roleplayThemes.js';
+import { correctNameForRole, roleGenderFromText } from './genderNames.js';
 
 export const SCHEMA_MIGRATIONS = [
   {
@@ -1034,6 +1035,53 @@ export const SCHEMA_MIGRATIONS = [
         CREATE INDEX IF NOT EXISTS idx_ai_usage_created ON ai_usage(created_at);
         CREATE INDEX IF NOT EXISTS idx_ai_usage_user ON ai_usage(user_id);
       `);
+    }
+  },
+  {
+    version: 25,
+    name: 'auto-pilot-seats',
+    up: (db) => {
+      const hasTable = (name) => Boolean(
+        db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?").get(name)
+      );
+      const columnsOf = (table) => new Set(
+        hasTable(table) ? db.prepare(`PRAGMA table_info(${table})`).all().map((column) => column.name) : []
+      );
+      if (hasTable('room_seats') && !columnsOf('room_seats').has('auto_pilot')) {
+        db.exec('ALTER TABLE room_seats ADD COLUMN auto_pilot INTEGER NOT NULL DEFAULT 0');
+      }
+      if (hasTable('room_messages') && !columnsOf('room_messages').has('is_auto_pilot')) {
+        db.exec('ALTER TABLE room_messages ADD COLUMN is_auto_pilot INTEGER NOT NULL DEFAULT 0');
+      }
+    }
+  },
+  {
+    version: 26,
+    name: 'role-gender-name-correction',
+    up: (db) => {
+      const hasTable = (name) => Boolean(
+        db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?").get(name)
+      );
+      if (!hasTable('room_seats')) return;
+      const updateSeat = db.prepare('UPDATE room_seats SET character_name_snapshot = ? WHERE id = ?');
+      const updateMessages = hasTable('room_messages')
+        ? db.prepare("UPDATE room_messages SET character_name_snapshot = ? WHERE room_id = ? AND sender_user_id = ? AND sender_type IN ('master','participant')")
+        : null;
+      const seats = db.prepare(`
+        SELECT id, room_id, user_id, role_name, role_title, role_gender, character_name_snapshot
+        FROM room_seats
+        WHERE role_gender IN ('male', 'female')
+      `).all();
+      for (const seat of seats) {
+        const titleFits = seat.role_title
+          && seat.role_title !== seat.role_name
+          && roleGenderFromText(seat.role_title) === seat.role_gender;
+        const fallback = titleFits ? seat.role_title : seat.role_name;
+        const fixed = correctNameForRole(seat.character_name_snapshot, seat.role_gender, fallback);
+        if (!fixed || fixed === seat.character_name_snapshot) continue;
+        updateSeat.run(fixed, seat.id);
+        if (updateMessages && seat.user_id) updateMessages.run(fixed, seat.room_id, seat.user_id);
+      }
     }
   }
 ];

@@ -11,7 +11,9 @@ import { recordAiUsage } from './usageTracking.js';
 // One pending reply per AI seat, so a room with several AI characters can have
 // more than one of them typing at the same time.
 const pendingRoomTimers = new Map(); // "roomId:seatNumber" -> { readTimer, sendTimer, cancelled }
-const AI_REPLY_STAGGER_MS = 4200;
+// Time between two AI seats' replies in the same turn. A longer gap makes the
+// cast read like separate people, not one block of text.
+const AI_REPLY_STAGGER_MS = 9000;
 const idleCounts = new Map(); // roomId -> consecutive AI nudges with no human reply
 const MAX_IDLE_AI_TURNS = 3;
 
@@ -89,9 +91,42 @@ export function getDefaultAiPersonaName(roleName, seatNumber = 2) {
   return pool[Math.abs(Number(seatNumber || 0)) % pool.length];
 }
 
-function pickUnique(candidates, recentLines = []) {
-  const recentSet = new Set((recentLines || []).map((line) => String(line || '').trim()));
-  const fresh = candidates.filter((line) => !recentSet.has(line.trim()));
+function normalizeLine(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\u0900-\u097f ]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** True when this exact line (ignoring case and punctuation) is already said. */
+function sameLine(a, b) {
+  const left = normalizeLine(a);
+  return Boolean(left) && left === normalizeLine(b);
+}
+
+/** Recent spoken lines in a room, newest first. */
+function recentSpokenLines(db, roomId, limit = 15) {
+  try {
+    return db.prepare(`
+      SELECT masked_content FROM room_messages
+      WHERE room_id = ? AND is_hidden = 0 AND TRIM(masked_content) != ''
+      ORDER BY id DESC LIMIT ?
+    `).all(Number(roomId), Math.max(1, Number(limit) || 15)).map((row) => row.masked_content);
+  } catch {
+    return [];
+  }
+}
+
+function pickUnique(candidates, recentLines = [], roleName = '') {
+  // Two lines that differ only by the speaker name are the same template.
+  const key = (line) => {
+    let value = String(line || '').trim().toLowerCase();
+    if (roleName) value = value.split(String(roleName).toLowerCase()).join('');
+    return value;
+  };
+  const recentSet = new Set((recentLines || []).map(key));
+  const fresh = candidates.filter((line) => !recentSet.has(key(line)));
   const pool = fresh.length ? fresh : candidates;
   return pool[Math.floor(Math.random() * pool.length)];
 }
@@ -195,7 +230,9 @@ export function generateAiNpcLine({ roleName, themeSlug, triggerText = '', recen
       ],
       generic: [
         'Lifafa kholne se pehle dekh lo darwaze ke bahar koi sun toh nahi raha.',
-        'Mujhe lagta hai is lifafe ka connection pichle station wali call se zaroor hai.'
+        'Mujhe lagta hai is lifafe ka connection pichle station wali call se zaroor hai.',
+        'Us lifafe par likha naam padh raha hoon... yeh kisi yahan baithe insaan ka nahi hai.',
+        'Pehle batao, yeh lifafa tumhe kahan mila — bilkul wahin jahan seat 4 thi?'
       ]
     };
     return pickUnique(letterPool[key] || letterPool.generic, recentAiLines);
@@ -205,7 +242,9 @@ export function generateAiNpcLine({ roleName, themeSlug, triggerText = '', recen
     const moodPool = [
       'Itni tez baarish mein bahar platform bhi sunsan pada hai... ek cup garam chai toh banti hai.',
       'Chai ki bhaap mein bhi aaj kuch ajeeb tension mehsoos ho rahi hai, kisi ne abhi tak poora sach nahi bola.',
-      'Baarish aur tez ho gayi hai, lagta hai signal clear hone mein aur waqt lagega.'
+      'Baarish aur tez ho gayi hai, lagta hai signal clear hone mein aur waqt lagega.',
+      'Yeh mausam yaad dilata hai ki kuch safar bhoolaye nahi jaate.',
+      'Barish ki awaaz mein kisi ke kadam sunai de rahe hain... ya main hi dhokha kha raha hoon?'
     ];
     return pickUnique(moodPool, recentAiLines);
   }
@@ -214,7 +253,9 @@ export function generateAiNpcLine({ roleName, themeSlug, triggerText = '', recen
     const secretPool = [
       'Sach bolna hota toh koi itni raat ko akele safar nahi karta... par shuruat tum karo toh main bhi bolunga.',
       'Har kisi ka ek chhota sa raaz hai is room mein, bas pehla patta kaun kholega yeh dekhna hai.',
-      'Agar sab sach saamne aa gaya toh shayad kisi ko agle station par hi utarna pad jaye.'
+      'Agar sab sach saamne aa gaya toh shayad kisi ko agle station par hi utarna pad jaye.',
+      'Main ek naam jaanta hoon jo is kahani mein do baar aa chuka hai, par pehle tum apna hissa batao.',
+      'Sach sunne ke liye taiyar ho? Kyunki ek baar bol diya toh wapas nahi jaata.'
     ];
     return pickUnique(secretPool, recentAiLines);
   }
@@ -231,10 +272,14 @@ export function generateAiNpcLine({ roleName, themeSlug, triggerText = '', recen
       ],
       generic: [
         `Hey, main ${roleName} hoon. Waise jis tarah aaj ki raat shuru hui hai, lagta nahi yeh safar aaram se katega.`,
-        `Hi! Main ${roleName} bol raha hoon — lagta hai tum bhi wahi notice kar rahe ho jo maine abhi dekha.`
+        `Hi! Main ${roleName} bol raha hoon — lagta hai tum bhi wahi notice kar rahe ho jo maine abhi dekha.`,
+        `Namaste, ${roleName} yahan. Baitho, par pehle yahi batao — tum yahan kis kaam se aaye ho?`,
+        `Hello. Main ${roleName}. Raat lambi hai, toh baat seedhi rakhte hain: tumhe kya pata hai?`,
+        `Main ${roleName} hoon. Tumse pehle koi yahan is tarah chup nahi baitha tha.`,
+        `Achha hua tum aaye. ${roleName} ke paas ek sawaal tha jo sirf tumse poocha ja sakta hai.`
       ]
     };
-    return pickUnique(greetPool[key] || greetPool.generic, recentAiLines);
+    return pickUnique(greetPool[key] || greetPool.generic, recentAiLines, roleName);
   }
 
   if (isQuestion) {
@@ -249,7 +294,9 @@ export function generateAiNpcLine({ roleName, themeSlug, triggerText = '', recen
       ],
       generic: [
         'Sawaal toh bilkul sahi hai, par uska jawab dene se pehle confirm kar lo ki yahan sab par bharosa kar sakte ho kya.',
-        'Hmm, mujhe bhi yahi doubt ho raha hai... shayad agle 5 minute mein sab clear ho jayega.'
+        'Hmm, mujhe bhi yahi doubt ho raha hai... shayad agle 5 minute mein sab clear ho jayega.',
+        'Jawab doonga, par pehle tum apna version sunao — phir batata hoon kahan farak pad raha hai.',
+        'Iska jawab ek naam hai, aur woh naam abhi is dibbe mein maujood hai.'
       ]
     };
     return pickUnique(questionPool[key] || questionPool.generic, recentAiLines);
@@ -284,7 +331,13 @@ export function generateAiNpcLine({ roleName, themeSlug, triggerText = '', recen
     generic: [
       `${roleName} hone ke naate bas itna kahunga — abhi asli kahani shuru bhi nahi hui hai.`,
       'Dhyan se dekho, jo sabse shant baitha hai aksar sabse bada raaz usi ke paas hota hai.',
-      'Main agree karta hoon, par is scene mein ek aur twist aana abhi baaki hai.'
+      'Main agree karta hoon, par is scene mein ek aur twist aana abhi baaki hai.',
+      'Ek minute... kya tumne bhi woh awaaz suni? Jaise koi darwaze ke bahar khada ho.',
+      'Chalo, ek kaam karte hain — jo bhi hua, sab apni jagah se bole, ek-ek karke.',
+      'Mujhe lagta hai waqt kam hai. Jo bhi chhupa rahe ho, ab bata do.',
+      'Ek baat clear kar doon — main yahan kisi ko bachane nahi, sach nikalne aaya hoon.',
+      'Tum sab itne shant kyun ho? Jaise pehle se jaante ho ki aage kya hone wala hai.',
+      'Theek hai, main pehla patta kholta hoon. Par uska jawab tum logon ko dena padega.'
     ]
   };
 
@@ -368,7 +421,7 @@ export function scheduleAiNpcReply({
       mode,
       triggerText,
       cfg,
-      delayOffsetMs: index * AI_REPLY_STAGGER_MS
+      delayOffsetMs: index * Number(cfg.aiReplyStaggerMs || AI_REPLY_STAGGER_MS)
     });
     if (result) scheduled.push(result);
   });
@@ -445,7 +498,23 @@ function scheduleSeatReply({
 
       // A generated line follows the whole conversation; the scripted line is
       // only a fallback when the provider is off or unreachable.
-      const finalText = String(generatedText || '').trim().slice(0, 500) || replyText;
+      let finalText = String(generatedText || '').trim().slice(0, 500) || replyText;
+      // Five AI seats answer one turn together, so the room may already hold
+      // this exact line. Use another scripted line, or stay silent this turn.
+      const usedLines = recentSpokenLines(db, numericRoomId, 15);
+      if (usedLines.some((line) => sameLine(line, finalText))) {
+        const retryLine = generateAiNpcLine({
+          roleName: freshSeat.role_name,
+          themeSlug: theme?.slug,
+          triggerText,
+          recentAiLines: usedLines
+        });
+        if (!retryLine || usedLines.some((line) => sameLine(line, retryLine))) {
+          broadcastToRoom(numericRoomId, 'ai_typing', { roomId: numericRoomId, seat_number: freshSeat.seat_number, is_typing: false });
+          return;
+        }
+        finalText = retryLine;
+      }
       const roleTitle = freshSeat.role_title || freshSeat.role_name;
       // When the role itself is the character ("Sarpanch Devi"), no invented
       // persona name is attached; otherwise the label reads "Co-Passenger *Ankit".
@@ -547,13 +616,24 @@ function scheduleSeatReply({
     const minutesRemaining = Number.isFinite(endsMs)
       ? Math.max(0, Math.round((endsMs - Date.now()) / 60000))
       : null;
+    let latestHistory = history;
+    try {
+      const limit = Math.max(5, Math.min(80, Number(cfg.aiChatContextMessages || 40)));
+      latestHistory = db.prepare(`
+        SELECT character_name_snapshot, role_name_snapshot, sender_type, masked_content
+        FROM room_messages WHERE room_id = ? AND is_hidden = 0
+        ORDER BY id DESC LIMIT ?
+      `).all(numericRoomId, limit).reverse();
+    } catch {
+      latestHistory = history;
+    }
     generateNpcDialogue({
       room,
       theme,
       seat: targetSeat,
       characterName: charName,
       mood: room.active_scene_mood,
-      history,
+      history: latestHistory,
       mode,
       triggerText,
       storyPremise: room.story_premise || '',
@@ -590,6 +670,249 @@ function scheduleSeatReply({
  * nudge (a prompt outside the chat feed) that asks the human to reply, and the
  * next human turn gives the AI fresh context to answer.
  */
+// ---------------------------------------------------------------------------
+// Auto-pilot
+//
+// A seated player can hand their character to the AI for a while. The AI then
+// writes that character's lines in the player's own name, so the scene keeps
+// moving while the player is away. The client shows a star after that name and
+// anyone can open the cast card to read that Auto-pilot is on.
+// ---------------------------------------------------------------------------
+
+const autoPilotTurns = new Map(); // roomId -> turns since the player last spoke
+const MAX_AUTO_PILOT_TURNS = 25;
+
+export function resetAutoPilotTurns(roomId) {
+  autoPilotTurns.delete(Number(roomId));
+}
+
+function autoPilotSeats(db, roomId) {
+  try {
+    return db.prepare(`
+      SELECT * FROM room_seats
+      WHERE room_id = ? AND auto_pilot = 1 AND user_id IS NOT NULL
+        AND occupant_type IN ('master', 'participant')
+      ORDER BY seat_number ASC
+    `).all(Number(roomId));
+  } catch {
+    return [];
+  }
+}
+
+function autoPilotSpeakerName(seat) {
+  const raw = String(seat.character_name_snapshot || '')
+    .replace(/^AI:\s*/i, '')
+    .replace(/^\*\s*/, '')
+    .replace(/\s*\*$/, '')
+    .trim();
+  return raw || getDefaultAiPersonaName(seat.role_name, seat.seat_number);
+}
+
+function insertAutoPilotLine({ db, room, seat, text }) {
+  const speakerName = autoPilotSpeakerName(seat);
+  const roleTitle = seat.role_title || seat.role_name;
+  const avatar = existingGeneratedAsset(seat.character_avatar_snapshot || seat.role_avatar);
+  const senderType = seat.occupant_type === 'master' ? 'master' : 'participant';
+  const info = db.prepare(`
+    INSERT INTO room_messages (room_id, sender_user_id, sender_character_id, sender_type, character_name_snapshot, character_avatar_snapshot, role_name_snapshot, masked_content, original_content, is_auto_pilot)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+  `).run(room.id, seat.user_id, seat.character_id || null, senderType, speakerName, avatar, roleTitle, text, text);
+  db.prepare('UPDATE rooms SET story_locked = 1 WHERE id = ? AND story_locked = 0').run(room.id);
+  return {
+    id: Number(info.lastInsertRowid),
+    room_id: Number(room.id),
+    sender_user_id: seat.user_id,
+    sender_character_id: seat.character_id || null,
+    sender_type: senderType,
+    character_name_snapshot: speakerName,
+    character_avatar_snapshot: avatar,
+    role_name_snapshot: roleTitle,
+    content: text,
+    media: null,
+    is_auto_pilot: 1,
+    created_at: new Date().toISOString()
+  };
+}
+
+/**
+ * One Auto-pilot turn: the AI writes a line for the next away player, after a
+ * human-like read and typing delay, and posts it in that player's name.
+ */
+export function scheduleAutoPilotReply({
+  db,
+  broadcastToRoom = () => {},
+  roomId,
+  triggerText = '',
+  mode = 'reply',
+  cfg = {}
+}) {
+  const numericRoomId = Number(roomId);
+  if (hasPendingTimersForRoom(numericRoomId)) return null;
+
+  let room, theme, seats, history;
+  try {
+    room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(numericRoomId);
+    if (!isRoomLogicallyActive(room)) return null;
+    seats = autoPilotSeats(db, numericRoomId);
+    if (!seats.length) return null;
+    const turns = autoPilotTurns.get(numericRoomId) || 0;
+    if (turns >= MAX_AUTO_PILOT_TURNS) return null;
+    theme = db.prepare('SELECT * FROM themes WHERE id = ?').get(room.theme_id);
+    const limit = Math.max(5, Math.min(80, Number(cfg.aiChatContextMessages || 40)));
+    history = db.prepare(`
+      SELECT character_name_snapshot, role_name_snapshot, sender_type, masked_content
+      FROM room_messages WHERE room_id = ? AND is_hidden = 0
+      ORDER BY id DESC LIMIT ?
+    `).all(numericRoomId, limit).reverse();
+  } catch {
+    return null;
+  }
+
+  const turns = autoPilotTurns.get(numericRoomId) || 0;
+  const seat = seats[turns % seats.length];
+  autoPilotTurns.set(numericRoomId, turns + 1);
+
+  const charName = autoPilotSpeakerName(seat);
+  const roleTitle = seat.role_title || seat.role_name;
+  const avatar = existingGeneratedAsset(seat.character_avatar_snapshot || seat.role_avatar);
+  const fallback = generateAiNpcLine({
+    roleName: seat.role_name,
+    themeSlug: theme?.slug,
+    triggerText,
+    recentAiLines: recentSpokenLines(db, numericRoomId, 12)
+  });
+  const { readPauseMs, typingMs } = computeHumanTypingDelayMs(fallback, {
+    minMs: cfg.aiTypingMinMs,
+    maxMs: cfg.aiTypingMaxMs
+  });
+  const sendPauseMs = Math.max(0, Number(cfg.aiSendPauseMs || 0));
+  const timerKey = `${numericRoomId}:${seat.seat_number}`;
+  const entry = { readTimer: null, sendTimer: null, cancelled: false };
+
+  const deliver = (generatedText) => {
+    pendingRoomTimers.delete(timerKey);
+    if (entry.cancelled) return;
+    try {
+      const freshRoom = db.prepare('SELECT * FROM rooms WHERE id = ?').get(numericRoomId);
+      const freshSeat = db.prepare('SELECT * FROM room_seats WHERE id = ?').get(seat.id);
+      if (!isRoomLogicallyActive(freshRoom) || !freshSeat || Number(freshSeat.auto_pilot || 0) !== 1) {
+        broadcastToRoom(numericRoomId, 'ai_typing', { roomId: numericRoomId, seat_number: seat.seat_number, is_typing: false });
+        return;
+      }
+      let finalText = String(generatedText || '').trim().slice(0, 500) || fallback;
+      const usedLines = recentSpokenLines(db, numericRoomId, 15);
+      if (usedLines.some((line) => sameLine(line, finalText))) {
+        const retryLine = generateAiNpcLine({
+          roleName: freshSeat.role_name,
+          themeSlug: theme?.slug,
+          triggerText,
+          recentAiLines: usedLines
+        });
+        if (!retryLine || usedLines.some((line) => sameLine(line, retryLine))) {
+          broadcastToRoom(numericRoomId, 'ai_typing', { roomId: numericRoomId, seat_number: seat.seat_number, is_typing: false });
+          return;
+        }
+        finalText = retryLine;
+      }
+      const publicMsg = insertAutoPilotLine({ db, room: freshRoom, seat: freshSeat, text: finalText });
+      broadcastToRoom(numericRoomId, 'ai_typing', { roomId: numericRoomId, seat_number: seat.seat_number, is_typing: false });
+      broadcastToRoom(numericRoomId, 'new_message', publicMsg);
+    } catch {
+      // Ignore if the DB closed during shutdown/tests.
+    }
+  };
+
+  entry.readTimer = setTimeout(() => {
+    if (entry.cancelled) return;
+    try {
+      const freshRoom = db.prepare('SELECT status, ends_at FROM rooms WHERE id = ?').get(numericRoomId);
+      const freshSeat = db.prepare('SELECT auto_pilot FROM room_seats WHERE id = ?').get(seat.id);
+      if (!isRoomLogicallyActive(freshRoom) || Number(freshSeat?.auto_pilot || 0) !== 1) {
+        clearAiTimersForRoom(numericRoomId, seat.seat_number);
+        return;
+      }
+      broadcastToRoom(numericRoomId, 'ai_typing', {
+        roomId: numericRoomId,
+        seat_number: seat.seat_number,
+        character_name: charName,
+        role_name: roleTitle,
+        role_avatar: avatar,
+        auto_pilot: true,
+        is_typing: true
+      });
+    } catch {
+      clearAiTimersForRoom(numericRoomId, seat.seat_number);
+      return;
+    }
+
+    if (!aiChatEnabled()) {
+      entry.sendTimer = setTimeout(() => deliver(''), typingMs + sendPauseMs);
+      if (typeof entry.sendTimer.unref === 'function') entry.sendTimer.unref();
+      return;
+    }
+
+    generateNpcDialogue({
+      room,
+      theme,
+      seat,
+      characterName: charName,
+      mood: room.active_scene_mood,
+      history,
+      mode,
+      triggerText,
+      storyPremise: room.story_premise || '',
+      chatMode: room.chat_mode || 'story',
+      minutesRemaining: null,
+      autoPilot: true
+    }).then((dialogue) => {
+      if (entry.cancelled) return;
+      entry.sendTimer = setTimeout(() => deliver(dialogue), typingMs + sendPauseMs);
+      if (typeof entry.sendTimer.unref === 'function') entry.sendTimer.unref();
+    }).catch(() => {
+      if (entry.cancelled) return;
+      entry.sendTimer = setTimeout(() => deliver(''), typingMs + sendPauseMs);
+      if (typeof entry.sendTimer.unref === 'function') entry.sendTimer.unref();
+    });
+  }, readPauseMs);
+
+  if (typeof entry.readTimer.unref === 'function') entry.readTimer.unref();
+  pendingRoomTimers.set(timerKey, entry);
+  return { targetSeatNumber: seat.seat_number, delayMs: readPauseMs + typingMs + sendPauseMs };
+}
+
+/**
+ * Quiet-room sweep for Auto-pilot seats: when nobody has spoken for a few
+ * seconds, the next away player's character takes a turn and the scene moves.
+ */
+export function sweepAutoPilotRooms({ db, broadcastToRoom = () => {}, cfg = {} } = {}) {
+  const gapSeconds = Math.max(20, Number(cfg.autoPilotGapSeconds || 40));
+  let rooms = [];
+  try {
+    rooms = db.prepare(`
+      SELECT DISTINCT r.id FROM rooms r
+      JOIN room_seats s ON s.room_id = r.id
+      WHERE r.status = 'live' AND s.auto_pilot = 1 AND s.user_id IS NOT NULL
+    `).all();
+  } catch {
+    return 0;
+  }
+  let scheduled = 0;
+  for (const row of rooms) {
+    const roomId = Number(row.id);
+    if (hasPendingTimersForRoom(roomId)) continue;
+    try {
+      const last = db.prepare('SELECT created_at FROM room_messages WHERE room_id = ? AND is_hidden = 0 ORDER BY id DESC LIMIT 1').get(roomId);
+      const raw = String(last?.created_at || '').trim();
+      const lastMs = raw ? Date.parse(raw.includes('T') ? raw : `${raw.replace(' ', 'T')}Z`) : 0;
+      if (Number.isFinite(lastMs) && lastMs > 0 && Date.now() - lastMs < gapSeconds * 1000) continue;
+      if (scheduleAutoPilotReply({ db, broadcastToRoom, roomId, mode: 'idle', cfg })) scheduled += 1;
+    } catch {
+      // One broken room must not stop the sweep for the others.
+    }
+  }
+  return scheduled;
+}
+
 export function sweepAiIdleRooms({ db, broadcastToRoom = () => {}, cfg = {} } = {}) {
   const idleSeconds = Math.max(20, Number(cfg.aiIdleNudgeSeconds || 75));
   let rooms = [];

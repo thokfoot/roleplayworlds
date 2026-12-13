@@ -73,6 +73,8 @@ export const config = {
   aiTypingMinMs: Number(process.env.AI_TYPING_MIN_MS || 3000),
   aiTypingMaxMs: Number(process.env.AI_TYPING_MAX_MS || 6500),
   aiSendPauseMs: Number(process.env.AI_SEND_PAUSE_MS || 450),
+  // Gap between two AI seats in the same turn, so replies do not land together.
+  aiReplyStaggerMs: Number(process.env.AI_REPLY_STAGGER_MS || 9000),
   // Chat-aware AI Characters. Pollinations' text endpoint is free and keyless,
   // so a self-hosted install needs no paid key; other OpenAI-compatible
   // endpoints work through AI_CHAT_ENDPOINT. Outside production the provider

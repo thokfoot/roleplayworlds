@@ -1,7 +1,7 @@
 import express from 'express';
 import crypto from 'node:crypto';
 import { config } from '../config.js';
-import { clearAiTimersForRoom, getDefaultAiPersonaName, scheduleAiNpcReply } from '../aiNpcResponder.js';
+import { clearAiTimersForRoom, getDefaultAiPersonaName, resetAutoPilotTurns, scheduleAiNpcReply, scheduleAutoPilotReply } from '../aiNpcResponder.js';
 import { getActiveRoomPass } from '../db.js';
 import { createRateLimiter, getClientIp } from '../rateLimit.js';
 import { expireElapsedRooms, isRoomExpired } from '../roomExpiry.js';
@@ -16,6 +16,7 @@ import { alertTimeLabel, notifyAdmin } from '../adminAlerts.js';
 import { generateStoryIdea, generateStoryOpening, generateStorySummary } from '../aiChat.js';
 import { existingGeneratedAsset } from '../publicAssets.js';
 import { castPriceForUser, verifiedGirlCastPrice } from '../verifiedGirls.js';
+import { correctNameForRole, roleGenderFromText } from '../genderNames.js';
 
 // The recap follows the reader's interface language, not the transcript: a
 // Hindi reader gets Devanagari even when the cast is typing Roman Hindi.
@@ -344,15 +345,22 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       }
       resolvedRoles = customRoles.map((role, idx) => {
         const rawGender = (typeof role === 'object' && role ? role.gender : undefined) ?? requestedRoleGenders[idx];
-        const roleGender = ['male', 'female'].includes(String(rawGender || '').toLowerCase())
-          ? String(rawGender).toLowerCase()
-          : 'any';
         const roleName = typeof role === 'string'
           ? role.trim()
           : String(role?.name || role?.role || `Role ${idx + 1}`).trim();
         const roleTitle = typeof role === 'object' && role
           ? String(role.role || role.title || role.name || `Role ${idx + 1}`).trim()
           : roleName;
+        // A toggle that fights the role's own words is corrected: "Runaway
+        // Groom" stays male even when the client sends female. A role with no
+        // gender sent at all stays open, so an older client still works.
+        const hintedGender = roleGenderFromText(roleTitle) || roleGenderFromText(roleName);
+        const requestedGender = ['male', 'female'].includes(String(rawGender || '').toLowerCase())
+          ? String(rawGender).toLowerCase()
+          : 'any';
+        const roleGender = requestedGender !== 'any' && hintedGender && hintedGender !== requestedGender
+          ? hintedGender
+          : requestedGender;
         return {
           name: roleName,
           title: roleTitle || roleName,
@@ -743,7 +751,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     const rawMsgs = db.prepare(`
       SELECT id, room_id, sender_user_id, sender_character_id, sender_type,
              character_name_snapshot, character_avatar_snapshot, role_name_snapshot,
-             masked_content, media_id, is_hidden, created_at
+             masked_content, media_id, is_hidden, is_auto_pilot, created_at
       FROM room_messages
       WHERE room_id = ? AND is_hidden = 0
       ORDER BY id ASC LIMIT 200
@@ -935,7 +943,11 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     }
 
     const customCharName = String(req.body.character_name || '').trim().slice(0, 40);
-    const resolvedCharName = customCharName.length >= 2 ? customCharName : character.name;
+    const chosenCharName = customCharName.length >= 2 ? customCharName : character.name;
+    // A fixed-gender role never takes a clearly opposite-gender name: the story
+    // character's own name replaces it without asking the player.
+    const resolvedCharName = correctNameForRole(chosenCharName, targetSeat.role_gender, targetSeat.role_name)
+      || chosenCharName;
 
     let joined;
     try {
@@ -1183,7 +1195,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
 
     db.prepare(`
       UPDATE room_seats
-      SET occupant_type = 'empty', user_id = NULL, character_id = NULL,
+      SET occupant_type = 'empty', user_id = NULL, character_id = NULL, auto_pilot = 0,
           character_name_snapshot = '', character_avatar_snapshot = '', joined_at = NULL
       WHERE id = ? AND user_id = ?
     `).run(seat.id, req.user.id);
@@ -1545,6 +1557,28 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     return res.json(payload);
   });
 
+  // Auto-pilot: a seated player hands their character to the AI for a while.
+  // The AI writes that character's lines in the player's name until the player
+  // sends a line again or switches Auto-pilot off.
+  router.post('/:id/autopilot', requireAuth, (req, res) => {
+    const roomId = Number(req.params.id);
+    const room = getLiveRoomOrRespond(roomId, res);
+    if (!room) return;
+    const seat = db.prepare('SELECT * FROM room_seats WHERE room_id = ? AND user_id = ?').get(roomId, req.user.id);
+    if (!seat) {
+      return res.status(403).json({ error: 'Only a seated cast member can use Auto-pilot.' });
+    }
+    const enable = req.body?.enabled === undefined ? true : Boolean(req.body.enabled);
+    db.prepare('UPDATE room_seats SET auto_pilot = ? WHERE id = ?').run(enable ? 1 : 0, seat.id);
+    resetAutoPilotTurns(roomId);
+    if (!enable) clearAiTimersForRoom(roomId, seat.seat_number);
+    broadcastToRoom(roomId, 'room_updated', { roomId });
+    if (enable) {
+      scheduleAutoPilotReply({ db, broadcastToRoom, roomId, mode: 'reply', cfg: config });
+    }
+    return res.json({ ok: true, auto_pilot: enable ? 1 : 0, seat_number: seat.seat_number });
+  });
+
   // Send message in live room (with Section 11 Word Masking + Silent 5-in-5min Admin Alert)
   router.post('/:id/messages', requireAuth, messageAccountLimiter, messageIpLimiter, (req, res) => {
     const roomId = Number(req.params.id);
@@ -1600,6 +1634,14 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     );
 
     const messageId = Number(info.lastInsertRowid);
+
+    // A player who sends a line has taken their character back: Auto-pilot stops.
+    if (Number(seat.auto_pilot || 0) === 1) {
+      db.prepare('UPDATE room_seats SET auto_pilot = 0 WHERE id = ?').run(seat.id);
+      clearAiTimersForRoom(roomId, seat.seat_number);
+      resetAutoPilotTurns(roomId);
+      broadcastToRoom(roomId, 'room_updated', { roomId });
+    }
 
     // The first cast line starts the story: story and chat mode stop being
     // switchable from that point on.
@@ -1669,6 +1711,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       role_name_snapshot: seat.role_title || seat.role_name,
       content: maskedText,
       media: mediaId ? { id: mediaId, url: `/api/media/${mediaId}/view` } : null,
+      is_auto_pilot: 0,
       created_at: new Date().toISOString()
     };
 
@@ -1676,6 +1719,15 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
 
     // Human-paced delayed AI reply if any AI NPC seat is active in this room
     scheduleAiNpcReply({
+      db,
+      broadcastToRoom,
+      roomId,
+      mode: 'reply',
+      triggerText: maskedText,
+      cfg: config
+    });
+    // A player who is away answers through Auto-pilot as well.
+    scheduleAutoPilotReply({
       db,
       broadcastToRoom,
       roomId,

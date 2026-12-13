@@ -59,6 +59,15 @@ function aiSpeakerLabel(roleTitle, characterName) {
   return `${role} · ${name}`;
 }
 
+const CAST_COLORS = ['#f472b6', '#38bdf8', '#34d399', '#fbbf24', '#a78bfa', '#fb923c'];
+
+// One stable colour per seat. Every viewer sees the same colour for the same
+// character: in the chat line, the portrait ring and any photo the seat shares.
+function castColorForSeat(seatNumber) {
+  const index = (Math.max(1, Number(seatNumber) || 1) - 1) % CAST_COLORS.length;
+  return CAST_COLORS[index];
+}
+
 function defaultAiNameForRole(roleName, seatNumber = 2) {
   const r = String(roleName || '').toLowerCase();
   if (r.includes('tte')) return 'Sumit';
@@ -73,7 +82,7 @@ function defaultAiNameForRole(roleName, seatNumber = 2) {
 }
 
 /** Cast portrait that falls back to initials when a theme's art is missing. */
-function CastAvatar({ src, label, className = 'h-8 w-8', ring = '' }) {
+function CastAvatar({ src, label, className = 'h-8 w-8', ring = '', style }) {
   const [broken, setBroken] = useState(false);
   // "Co-Passenger *Aarav" should read as A, not C*.
   const initials = (String(label || '').split(/[·*]/).pop() || String(label || ''))
@@ -87,6 +96,7 @@ function CastAvatar({ src, label, className = 'h-8 w-8', ring = '' }) {
     return (
       <span
         aria-hidden="true"
+        style={style}
         className={`grid shrink-0 place-items-center bg-gradient-to-br from-fuchsia-600/50 to-indigo-700/60 text-[9px] font-bold text-white ${className} ${ring}`}
       >
         {initials}
@@ -98,6 +108,7 @@ function CastAvatar({ src, label, className = 'h-8 w-8', ring = '' }) {
       src={src}
       alt=""
       onError={() => setBroken(true)}
+      style={style}
       className={`shrink-0 bg-slate-800 object-cover ${className} ${ring}`}
     />
   );
@@ -131,6 +142,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const [summaryPayload, setSummaryPayload] = useState(null);
   const [summaryStatus, setSummaryStatus] = useState('idle');
   const [summaryError, setSummaryError] = useState('');
+  const [autopilotBusy, setAutopilotBusy] = useState(false);
 
   function openSideChatWith(userId) {
     setSideChatWith(userId || null);
@@ -156,6 +168,22 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   function openStorySummary() {
     setShowSummary(true);
     if ((!summaryPayload || summaryPayload.language !== targetLanguage) && summaryStatus !== 'loading') loadStorySummary();
+  }
+  async function handleToggleAutoPilot(enable) {
+    if (autopilotBusy) return;
+    setAutopilotBusy(true);
+    setError('');
+    try {
+      await apiFetch(`/api/rooms/${roomId}/autopilot`, {
+        method: 'POST',
+        body: JSON.stringify({ enabled: enable })
+      });
+      await fetchRoom();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setAutopilotBusy(false);
+    }
   }
   const [sceneMood, setSceneMood] = useState('');
   const [uploadStatus, setUploadStatus] = useState('');
@@ -627,10 +655,13 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
           === String(message.character_name_snapshot || '').trim().toLowerCase());
     const isMine = Boolean(currentUser && seat?.user_id && Number(seat.user_id) === Number(currentUser.id));
     const isAi = !message.sender_user_id || seat?.occupant_type === 'ai_npc';
+    const autoPilot = Boolean(Number(message.is_auto_pilot)) || Boolean(Number(seat?.auto_pilot));
     setCastInfo({
       avatar: message.character_avatar_snapshot || seat?.character_avatar_snapshot || seat?.role_avatar || '',
       characterName: seat?.character_name_snapshot || message.character_name_snapshot || '',
       roleTitle: seat?.role_title || message.role_name_snapshot || '',
+      seatNumber: seat?.seat_number || null,
+      autoPilot,
       isAi,
       isMine,
       player: seat?.player_display_name || (seat?.user_id === room.master_user_id ? room.master?.display_name : ''),
@@ -745,6 +776,24 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const viewerCastPrice = castPriceForViewer(room, currentUser);
   const aiCastOn = Number(room.ai_cast_enabled ?? 1) === 1;
   const activePoll = polls.find((p) => p.is_active);
+  function seatRowForMessage(message) {
+    const seats = room.seats || [];
+    return seats.find((seat) => (
+      (message.sender_user_id && Number(seat.user_id) === Number(message.sender_user_id))
+      || (seat.role_name && seat.role_name === message.role_name_snapshot)
+      || (seat.role_title && seat.role_title === message.role_name_snapshot)
+    )) || null;
+  }
+
+  function colorForMessage(message) {
+    const seat = seatRowForMessage(message);
+    return castColorForSeat(seat?.seat_number || ((Number(message.id) || 0) % 6) + 1);
+  }
+
+  function isAutoPilotMessage(message) {
+    return Boolean(Number(message.is_auto_pilot)) || Boolean(Number(seatRowForMessage(message)?.auto_pilot));
+  }
+
   const previewCountdown = previewSecs !== null
     ? `${Math.floor(previewSecs / 60)}:${String(previewSecs % 60).padStart(2, '0')}`
     : '';
@@ -764,6 +813,23 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             >
               <ScrollText className="h-3.5 w-3.5 text-fuchsia-300" aria-hidden="true" />
               <span className="hidden whitespace-nowrap sm:inline">{t('room.storySummaryBtn') || 'Summary'}</span>
+            </button>
+          )}
+          {currentUser && mySeat && room.status === 'live' && !previewExpired && (
+            <button
+              type="button"
+              onClick={() => handleToggleAutoPilot(!Number(mySeat.auto_pilot))}
+              disabled={autopilotBusy}
+              aria-pressed={Boolean(Number(mySeat.auto_pilot))}
+              aria-label={t('room.autoPilotBtn') || 'Auto-pilot'}
+              title={t('room.autoPilotHint') || 'The AI plays your character while you are away. Your name shows a * until you send a line or turn it off.'}
+              className={'inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-0 text-[10px] font-semibold transition sm:min-h-9 sm:min-w-0 sm:justify-start sm:px-2 sm:text-[11px] ' + (Number(mySeat.auto_pilot) ? 'bg-amber-500/20 text-amber-200' : 'text-slate-200 hover:bg-white/10')}
+            >
+              <Sparkles className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+              <span className="hidden whitespace-nowrap sm:inline">{t('room.autoPilotBtn') || 'Auto-pilot'}</span>
+              <span className="text-[10px] font-bold">
+                {Number(mySeat.auto_pilot) ? (t('room.autoPilotOn') || 'On') : (t('room.autoPilotOff') || 'Off')}
+              </span>
             </button>
           )}
           {currentUser && room.status === 'live' && !previewExpired && (
@@ -902,6 +968,21 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 >
                   <ScrollText className="h-4 w-4 shrink-0 text-fuchsia-300" aria-hidden="true" />
                   {t('room.storySummaryBtn') || 'Summary'}
+                </button>
+              )}
+              {currentUser && mySeat && room.status === 'live' && !previewExpired && (
+                <button
+                  type="button"
+                  onClick={() => { setShowRoomMenu(false); handleToggleAutoPilot(!Number(mySeat.auto_pilot)); }}
+                  disabled={autopilotBusy}
+                  aria-pressed={Boolean(Number(mySeat.auto_pilot))}
+                  className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2 text-start text-xs font-semibold text-slate-100 hover:bg-white/10"
+                >
+                  <Sparkles className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
+                  {t('room.autoPilotBtn') || 'Auto-pilot'}
+                  <span className={'ml-auto text-[10px] font-bold ' + (Number(mySeat.auto_pilot) ? 'text-amber-300' : 'text-slate-400')}>
+                    {Number(mySeat.auto_pilot) ? (t('room.autoPilotOn') || 'On') : (t('room.autoPilotOff') || 'Off')}
+                  </span>
                 </button>
               )}
               {currentUser && room.status === 'live' && !previewExpired && translationMatters && (
@@ -1126,6 +1207,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             const isSeatMaster = seat.occupant_type === 'master';
             const isParticipant = seat.occupant_type === 'participant';
             const isSelf = currentUser && seat.user_id === currentUser.id;
+            const seatColor = castColorForSeat(seat.seat_number);
+            const isAwayOnAutoPilot = Boolean(Number(seat.auto_pilot));
             const avatar = seat.character_avatar_snapshot || seat.role_avatar;
             // Expanded cast shows every name in full, so a long role title wraps
             // instead of being cut to "Co-Passenger *Aarab…".
@@ -1133,7 +1216,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               ? tx(seat.role_title || seat.role_name)
               : isAi
               ? aiSpeakerLabel(tx(seat.role_title || seat.role_name), seat.character_name_snapshot)
-              : (cleanRoleplayName(seat.character_name_snapshot) || tx(seat.role_name));
+              : (cleanRoleplayName(seat.character_name_snapshot) || tx(seat.role_name)) + (isAwayOnAutoPilot ? ' *' : '');
             const roleLabel = tx(seat.role_title || seat.role_name);
             const canClickSeat = room.status === 'live'
               && (isMaster
@@ -1143,7 +1226,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             const ringStyle = isSeatMaster
               ? 'ring-2 ring-amber-400'
               : (isParticipant || isAi)
-              ? 'ring-2 ring-fuchsia-400'
+              ? 'ring-2'
               : 'ring-1 ring-white/25 opacity-60 grayscale';
 
             return (
@@ -1185,6 +1268,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                       label={seatLabel}
                       className="h-7 w-7 rounded-full"
                       ring={ringStyle}
+                      style={(isParticipant || isAi) ? { '--tw-ring-color': seatColor } : undefined}
                     />
                     {isSeatMaster && room.primary_genre === 'discussion' && (
                       <span className="absolute -right-1 -bottom-0.5 rounded-full bg-amber-400 p-0.5 text-black shadow" title={t('room.storyMasterTitle')}>
@@ -1604,13 +1688,12 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 );
               }
 
-              const avatarRing = showHostMark
-                ? 'ring-2 ring-amber-400/70'
-                : isAiMsg
-                ? 'ring-2 ring-cyan-400/70'
-                : 'ring-1 ring-fuchsia-400/50';
+              const seatColor = colorForMessage(m);
+              const autoPilot = isAutoPilotMessage(m);
 
-              const bubbleClass = isMe
+              const bubbleStyle = { borderLeftColor: seatColor, borderLeftWidth: '3px' };
+
+            const bubbleClass = isMe
                 ? 'bg-fuchsia-600/25 border border-fuchsia-400/40 text-white'
                 : showHostMark
                 ? 'bg-amber-500/15 border border-amber-400/35 text-amber-50'
@@ -1631,7 +1714,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                       src={m.character_avatar_snapshot}
                       label={m.character_name_snapshot || m.role_name_snapshot}
                       className="h-8 w-8 rounded-full"
-                      ring={avatarRing}
+                      ring="ring-2"
+                      style={{ '--tw-ring-color': seatColor }}
                     />
                     {showHostMark && (
                       <span className="absolute -right-0.5 -bottom-0.5 rounded-full bg-amber-400 p-0.5 text-black shadow">
@@ -1642,8 +1726,19 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
                   <div className={`max-w-[82%] space-y-1 ${isMe ? 'items-end text-right' : ''}`}>
                     <div className={`flex flex-wrap items-center gap-1.5 text-[11px] ${isMe ? 'justify-end' : ''}`}>
-                      <span className="font-semibold text-white">
+                      <span className="font-semibold" style={{ color: seatColor }}>
                         {isAiMsg ? aiSpeakerLabel(tx(m.role_name_snapshot), m.character_name_snapshot) : m.character_name_snapshot}
+                        {autoPilot ? (
+                          <button
+                            type="button"
+                            onClick={() => openCastInfo(m)}
+                            title={t('room.autoPilotDetails') || 'Auto-pilot is on. The AI plays this character until the player takes over.'}
+                            aria-label={t('room.autoPilotBadge') || 'Auto-pilot'}
+                            className="ml-0.5 inline-block align-super text-[13px] font-black leading-none text-amber-300 hover:text-amber-200"
+                          >
+                            *
+                          </button>
+                        ) : null}
                       </span>
                       {!isAiMsg && (
                         <span
@@ -1687,7 +1782,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                       )}
                     </div>
 
-                    <div className={`rounded-2xl px-3 py-2 text-start text-xs sm:text-sm leading-relaxed ${bubbleClass}`}>
+                    <div style={bubbleStyle} className={`rounded-2xl px-3 py-2 text-start text-xs sm:text-sm leading-relaxed ${bubbleClass}`}>
                       {messageContent}
                       {autoTranslate && translation && (
                         <button
@@ -1708,7 +1803,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                         </button>
                       )}
                       {m.media && (
-                        <div className="mt-2">
+                        <div className="mt-2 rounded-xl" style={{ boxShadow: '0 0 0 2px ' + seatColor }}>
                           <WatermarkedMedia
                             media={m.media}
                             viewerCode={currentUser?.viewer_code}
@@ -1728,10 +1823,11 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                   <img
                     src={aiTyping.role_avatar}
                     alt={aiTyping.role_name}
-                    className="h-8 w-8 rounded-full bg-slate-800 object-cover ring-2 ring-cyan-400/70"
+                    className="h-8 w-8 rounded-full bg-slate-800 object-cover ring-2"
+                    style={{ '--tw-ring-color': castColorForSeat(aiTyping.seat_number) }}
                   />
                 )}
-                <div className="inline-flex items-center gap-2 rounded-2xl border border-cyan-400/30 bg-cyan-500/10 px-3.5 py-2 text-xs text-cyan-100">
+                <div className="inline-flex items-center gap-2 rounded-2xl border bg-cyan-500/10 px-3.5 py-2 text-xs text-cyan-100" style={{ borderColor: castColorForSeat(aiTyping.seat_number) + '66' }}>
                   <span className="font-semibold">{aiSpeakerLabel(aiTyping.role_name, aiTyping.character_name)}</span>
                   <span className="text-cyan-200/80">{t('room.isTyping')}</span>
                   <span className="inline-flex items-center gap-0.5">
@@ -2090,6 +2186,28 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 </p>
                 {!castInfo.isAi && castInfo.player && castInfo.player !== castInfo.characterName ? (
                   <p className="mt-1 truncate text-[10px] text-slate-500">{castInfo.player}</p>
+                ) : null}
+                {castInfo.autoPilot ? (
+                  <div className="mt-3 rounded-xl border border-amber-400/30 bg-amber-500/10 p-2.5">
+                    <p className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-200">
+                      <Bot className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t('room.autoPilotBadge') || 'Auto-pilot'}
+                      <span aria-hidden="true">*</span>
+                    </p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-amber-50/90">
+                      {t('room.autoPilotDetails') || 'The AI writes this character s lines until the player takes over.'}
+                    </p>
+                    {castInfo.isMine && room.status === 'live' ? (
+                      <button
+                        type="button"
+                        onClick={() => { setShowCastInfo(false); handleToggleAutoPilot(false); }}
+                        disabled={autopilotBusy}
+                        className="mt-2 inline-flex min-h-9 items-center rounded-lg bg-amber-500 px-3 text-[11px] font-bold text-black hover:bg-amber-400 disabled:opacity-50"
+                      >
+                        {t('room.autoPilotTakeOver') || 'Take over'}
+                      </button>
+                    ) : null}
+                  </div>
                 ) : null}
               </div>
               <button

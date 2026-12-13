@@ -39,7 +39,7 @@ import { getWorldArtUrl } from './lib/art';
 import { startVisitTracking } from './lib/visitTracking';
 import { GENRES } from './lib/genres.js';
 import { storyCopy } from './i18n/storyCopy.js';
-import { defaultRoleGender, roleGenderLabel } from './lib/roleGender.js';
+import { defaultRoleGender, fixedRoleGender, roleGenderLabel } from './lib/roleGender.js';
 import { roomDisplayTitle } from './lib/roomTitle.js';
 
 // Sentinel in the story-theme picker that opens the theme creator instead.
@@ -1087,9 +1087,20 @@ export default function App() {
                       <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
                         {selectedThemeForCast.roles.map((role, index) => {
                           const selectedGender = effectiveRoleGenders[index];
+                          // A role whose own words fix the gender (bride, driver,
+                          // pandit) is not neutral: the switch is hidden for it.
+                          const fixedGender = fixedRoleGender(role);
                           return (
                             <div key={`${role.role || role.name}-${index}`} className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/30 px-2 py-1.5">
                               <span className="min-w-0 truncate text-[11px] font-medium text-slate-200">{role.role || role.name}</span>
+                              {fixedGender ? (
+                                <span
+                                  className="shrink-0 rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-[10px] font-semibold text-slate-300"
+                                  title={t('studio.castGenderFixed') || 'This role has a fixed gender, so it cannot switch.'}
+                                >
+                                  {t(`studio.gender_${fixedGender}`)}
+                                </span>
+                              ) : (
                               <div className="flex shrink-0 overflow-hidden rounded-md border border-white/10">
                                 {['female', 'male'].map((gender) => (
                                   <button
@@ -1110,6 +1121,7 @@ export default function App() {
                                   </button>
                                 ))}
                               </div>
+                              )}
                             </div>
                           );
                         })}

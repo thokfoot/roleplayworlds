@@ -55,7 +55,8 @@ export function buildNpcPrompt({
   storyPremise = '',
   chatMode = 'story',
   minutesRemaining = null,
-  closing = false
+  closing = false,
+  autoPilot = false
 } = {}) {
   const transcript = Array.isArray(history) && history.length
     ? history.map((message) => {
@@ -69,6 +70,13 @@ export function buildNpcPrompt({
     || [theme.description, theme.opening_prompt].filter(Boolean).join(' ');
   const roleLabel = String(seat.role_title || '').trim() || String(seat.role_name || '').trim() || 'Cast';
   const persona = String(characterName || '').trim() || roleLabel;
+  const seatGender = String(seat.role_gender || '').toLowerCase();
+  const genderLine = ['male', 'female'].includes(seatGender)
+    ? `Your character ${persona} is ${seatGender}. Keep that gender fixed in every line and use matching pronouns and actions for yourself.`
+    : '';
+  const autoPilotRule = autoPilot
+    ? `The player who usually plays ${persona} stepped away and switched Auto-pilot on. Keep playing ${persona} yourself with the same voice, secrets and relationships. Never say that a player is away and never say that an AI writes the line.`
+    : '';
 
   const toneRule = chatMode === 'intimate'
     ? 'Chat mode is INTIMATE: play the romance, tension and closeness honestly, but stay tasteful and non-graphic. Suggest, tease, hold a look, and fade to black — never write explicit sexual detail, nudity or body description.'
@@ -85,9 +93,13 @@ export function buildNpcPrompt({
     room.story_title ? `Tonight's story: ${room.story_title}.` : '',
     premise ? `Story premise: ${premise}` : '',
     mood ? `Current scene mood: ${mood}.` : '',
+    genderLine,
+    autoPilotRule,
     toneRule,
     timeRule,
     `Read the whole transcript before answering. Stay in character as ${persona} and reply with ONE short dialogue line (max 45 words) in the same language the cast is using (Hinglish, Hindi or English). No name prefix and no stage directions in brackets.`,
+    'Every cast member keeps the gender of their own role. Never swap genders, never give a character an action or title that belongs to another gender, and correct an earlier line that got it wrong instead of repeating the mistake.',
+    'Never repeat a sentence, question or joke that already appears in the transcript. Every line must add something new: a detail, a question, a choice or a reaction that moves the scene forward.',
     PLATFORM_RULES
   ].filter(Boolean).join('\n');
 
