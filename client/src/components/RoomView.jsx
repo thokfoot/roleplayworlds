@@ -1186,7 +1186,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                       className="h-7 w-7 rounded-full"
                       ring={ringStyle}
                     />
-                    {isSeatMaster && (
+                    {isSeatMaster && room.primary_genre === 'discussion' && (
                       <span className="absolute -right-1 -bottom-0.5 rounded-full bg-amber-400 p-0.5 text-black shadow" title={t('room.storyMasterTitle')}>
                         <Crown className="h-2.5 w-2.5" />
                       </span>
@@ -1587,6 +1587,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               const isSystem = m.sender_type === 'system';
               const isAiMsg = m.sender_type === 'ai_npc';
               const isMasterMsg = m.sender_type === 'master';
+              // A story room has no host identity: its owner speaks as a character.
+              const showHostMark = isMasterMsg && (room.primary_genre || 'roleplay') === 'discussion';
               const isMe = currentUser && m.sender_user_id === currentUser.id;
               const translation = translatedMessages[`${targetLanguage}:${m.id}`];
               const showOriginal = !autoTranslate || originalMessageIds.has(m.id) || !translation;
@@ -1602,7 +1604,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 );
               }
 
-              const avatarRing = isMasterMsg
+              const avatarRing = showHostMark
                 ? 'ring-2 ring-amber-400/70'
                 : isAiMsg
                 ? 'ring-2 ring-cyan-400/70'
@@ -1610,7 +1612,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
               const bubbleClass = isMe
                 ? 'bg-fuchsia-600/25 border border-fuchsia-400/40 text-white'
-                : isMasterMsg
+                : showHostMark
                 ? 'bg-amber-500/15 border border-amber-400/35 text-amber-50'
                 : isAiMsg
                 ? 'bg-cyan-500/15 border border-cyan-400/35 text-cyan-50'
@@ -1631,7 +1633,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                       className="h-8 w-8 rounded-full"
                       ring={avatarRing}
                     />
-                    {isMasterMsg && (
+                    {showHostMark && (
                       <span className="absolute -right-0.5 -bottom-0.5 rounded-full bg-amber-400 p-0.5 text-black shadow">
                         <Crown className="h-2.5 w-2.5" />
                       </span>
@@ -1646,7 +1648,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                       {!isAiMsg && (
                         <span
                           className={`rounded-md border px-1.5 py-0.5 text-[9px] font-semibold ${
-                            isMasterMsg
+                            showHostMark
                               ? 'border-amber-400/35 bg-amber-500/15 text-amber-200'
                               : 'border-white/10 bg-white/10 text-fuchsia-200'
                           }`}

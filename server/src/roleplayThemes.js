@@ -43,11 +43,12 @@ export function characterSlug(name) {
 }
 
 function cast(themeSlug, rows) {
-  return rows.map(([name, role, description]) => ({
+  return rows.map(([name, role, description, avatar]) => ({
     name,
     role,
     description,
-    avatar: `/generated/themes/${themeSlug}/${characterSlug(name)}.jpg?v=1`
+    // A curated portrait when the theme ships one, else its generated path.
+    avatar: avatar || `/generated/themes/${themeSlug}/${characterSlug(name)}.jpg?v=1`
   }));
 }
 
@@ -83,7 +84,8 @@ export const ROLEPLAY_THEMES = [
       ['Ramesh Yadav', 'TTE Officer', 'Twenty-two years on this route; knows exactly who boarded at which station.'],
       ['Bhola', 'Chaiwala', 'Hears every corridor conversation and sells gossip with the tea.'],
       ['Naina Qureshi', 'Mystery Stranger', 'Books this coupe every monsoon and never gives a straight answer.'],
-      ['Kabir Sethi', 'Runaway Groom', 'Wedding in six hours, no phone, no explanation.']
+      ['Kabir Sethi', 'Runaway Groom', 'Wedding in six hours, no phone, no explanation.'],
+      ['Devika Raut', 'Sleeper-Berth Neighbour', 'Wakes only when the train stops, and remembers the station that is not on the timetable.', '/avatars/role-lead-stranger.jpg?v=1']
     ]
   }),
   theme({
@@ -105,7 +107,8 @@ export const ROLEPLAY_THEMES = [
       ['Salim Bhai', 'Driver', 'Thirty years of night shifts; remembers every passenger who never paid.'],
       ['Aditya Rao', 'Ex-Flame', 'Got in at the last second and has not stopped staring.'],
       ['Meenakshi Iyer', 'Corporate Boss', 'On a call that never ends, hiding a folder in her bag.'],
-      ['Faisal Khan', 'Backseat Journalist', 'Recording everything and claiming it is for a story.']
+      ['Faisal Khan', 'Backseat Journalist', 'Recording everything and claiming it is for a story.'],
+      ['Aditi Sharma', 'Late-Shift Nurse', 'Going home after eighteen hours and holding the only charged phone.', '/avatars/role-confidant.jpg?v=1']
     ]
   }),
   theme({
@@ -127,7 +130,8 @@ export const ROLEPLAY_THEMES = [
       ['Ananya Bose', 'New Intern', 'Has the file everyone wants and no idea why.'],
       ['Grace Mathew', 'Night Receptionist', 'Knows which rooms were booked under fake names.'],
       ['Dev Saxena', 'Tech Genius', 'Can open the lift, cannot explain the deleted emails.'],
-      ['Harpal Singh', 'Night Security', 'Nineteen years of night logs, one page missing.']
+      ['Harpal Singh', 'Night Security', 'Nineteen years of night logs, one page missing.'],
+      ['Ritu Malhotra', 'Cleaning Supervisor', 'Has keys to every floor and knows who really works after midnight.', '/avatars/role-wildcard-guest.jpg?v=1']
     ]
   }),
   theme({
@@ -149,7 +153,8 @@ export const ROLEPLAY_THEMES = [
       ['Simran Ahuja', "Bride's Best Friend", 'Runs the games and the group chat.'],
       ['Nikhil Rastogi', 'Uninvited Ex', 'Brought a photo and no invitation.'],
       ['Tanya Bhatt', 'Wedding Planner', 'Has a clipboard and one crisis per page.'],
-      ['Aryan Mehta', 'NRI Cousin', 'Flew in from Toronto, knows nothing, asks everything.']
+      ['Aryan Mehta', 'NRI Cousin', 'Flew in from Toronto, knows nothing, asks everything.'],
+      ['Pandit Joshi', 'Family Priest', 'Has the muhurat timing and an unpaid bill.', '/avatars/role-confidant.jpg?v=1']
     ]
   }),
   theme({
@@ -171,7 +176,8 @@ export const ROLEPLAY_THEMES = [
       ['Leela Menon', 'Solo Traveller', 'Missed her connection and lost her luggage on purpose.'],
       ['Arjun Kaul', 'Heartbroken Artist', 'Sketching everyone and hiding the one sketch that matters.'],
       ['Priya Nair', 'Blind Date', 'Waiting for someone who is not coming.'],
-      ['Sameer Ali', 'Old Flame', 'Came in for shelter, stayed for the person he left.']
+      ['Sameer Ali', 'Old Flame', 'Came in for shelter, stayed for the person he left.'],
+      ['Rekha Salvi', 'Café Owner', 'Closing the shop for good next week and telling nobody.', '/avatars/role-secret-admirer.jpg?v=1']
     ]
   }),
   theme({
@@ -193,7 +199,8 @@ export const ROLEPLAY_THEMES = [
       ['Dr. Rukmini Shah', 'Folk Historian', 'Came to document, staying because she heard her own name.'],
       ['Vivaan Bhatia', 'Guest', 'Booked Room 13 by accident, or so he says.'],
       ['Sister Anjali', "Priest's Apprentice", 'Carries salt, camphor, and doubts.'],
-      ['Farah Sheikh', 'Documentary Filmmaker', 'Footage she cannot explain is still recording.']
+      ['Farah Sheikh', 'Documentary Filmmaker', 'Footage she cannot explain is still recording.'],
+      ['Baba Keshav', 'Night Priest', 'Walks the courtyard with a lamp and never crosses the thirteenth door.', '/avatars/role-mystery-stranger.jpg?v=1']
     ]
   }),
   theme({
@@ -215,7 +222,8 @@ export const ROLEPLAY_THEMES = [
       ['Yusuf Merchant', 'Night Desk Agent', 'Has one seat left and a rule about favouritism.'],
       ['Bela Roy', 'Bus Commuter', 'Missed the last bus and refuses to call home.'],
       ['Karan Gill', 'Off-Duty Pilot', 'Grounded, unrecognised, relieved.'],
-      ['Mrs. Fernandes', 'Tea Stall Owner', 'Has seen a thousand farewells and remembers the good ones.']
+      ['Mrs. Fernandes', 'Tea Stall Owner', 'Has seen a thousand farewells and remembers the good ones.'],
+      ['Nikhil Bhatt', 'Rebooking Clerk', 'Holds the last seat and a rule against favours.', '/avatars/role-tte-officer.jpg?v=1']
     ]
   }),
   theme({
@@ -237,7 +245,8 @@ export const ROLEPLAY_THEMES = [
       ['Arnav Deshpande', 'Topper', 'Arrived late, left early, came back.'],
       ['Shreya Pillai', 'Dropout', 'Invited by mistake, staying on purpose.'],
       ['Rohan Bhatt', 'Gym Friend', 'Still calls everyone by their hostel nicknames.'],
-      ['Prof. Das', 'Former Warden', 'Knows which rooms were raided and which records were changed.']
+      ['Prof. Das', 'Former Warden', 'Knows which rooms were raided and which records were changed.'],
+      ['Sunita Maushi', 'Canteen Owner', 'Fed the batch for four years and remembers who paid.', '/avatars/role-confidant.jpg?v=1']
     ]
   }),
   theme({
@@ -259,7 +268,8 @@ export const ROLEPLAY_THEMES = [
       ['Neel Kapadia', 'Guest', "Booked under his brother's name."],
       ['Meghna Rai', 'Botanist', 'Studying the estate, avoiding why.'],
       ['Bipin Chettri', 'Caretaker', 'Walks the property line every night with a torch.'],
-      ['Zoya Ansari', 'Travel Writer', 'Here for a review, staying for the story.']
+      ['Zoya Ansari', 'Travel Writer', 'Here for a review, staying for the story.'],
+      ['Prakash Chettri', 'Hill Taxi Driver', 'Drives the last road in any weather and knows who came up.', '/avatars/role-cab-driver.jpg?v=1']
     ]
   }),
   theme({
@@ -281,7 +291,8 @@ export const ROLEPLAY_THEMES = [
       ['Rudra Nair', 'Lead Actor', 'Punctual, prepared, unbearable.'],
       ['Bunny Sethi', 'Director', 'Has shot the same scene eleven times.'],
       ['Manoj Da', 'Makeup Artist', 'Hears every confession under the lights.'],
-      ["Kiara D'Souza", 'Script Supervisor', 'The only person who read draft seven.']
+      ["Kiara D'Souza", 'Script Supervisor', 'The only person who read draft seven.'],
+      ['Chotu', 'Spot Boy', 'Holds the umbrella and hears every fight under it.', '/avatars/role-wildcard-guest.jpg?v=1']
     ]
   }),
   theme({
@@ -303,7 +314,8 @@ export const ROLEPLAY_THEMES = [
       ['Ishaan Vora', 'Regular', 'Buys books he never reads to leave notes.'],
       ['Ritu Chawla', 'Restorer', 'Finds things inside old pages, including money and apologies.'],
       ['Dhruv Pandit', "Landlord's Son", "Measuring the shop for someone else's future."],
-      ['Miss Lobo', 'Neighbour', 'Has watched everyone walk in and out for thirty years.']
+      ['Miss Lobo', 'Neighbour', 'Has watched everyone walk in and out for thirty years.'],
+      ['Salim Khan', 'Book Delivery Man', 'Drops parcels at the back door and reads the first page of each.', '/avatars/role-co-passenger.jpg?v=1']
     ]
   }),
   theme({
@@ -325,7 +337,8 @@ export const ROLEPLAY_THEMES = [
       ['Sana Merchant', 'Cruise Director', 'Knows every request and every complaint.'],
       ["Joel D'Souza", 'Bartender', "Poured the missing passenger's last drink."],
       ['Ira Bhatnagar', 'Passenger', 'Honeymooning alone.'],
-      ['Ranjit Kale', 'Security Officer', 'Found the coat, lost the footage.']
+      ['Ranjit Kale', 'Security Officer', 'Found the coat, lost the footage.'],
+      ['Dr. Nair', 'Ship Doctor', 'Signed the missing passenger fit to travel hours before the fall.', '/avatars/role-confidant.jpg?v=1']
     ]
   }),
   theme({
@@ -347,7 +360,8 @@ export const ROLEPLAY_THEMES = [
       ['Prince Aldric', 'Reluctant Heir', 'Third in line, first to be blamed.'],
       ['Magister Orin', 'Court Mage', 'Reads the ash and lies about what it says.'],
       ['Sera of the Hollow', 'Rebel Envoy', 'Came to negotiate, stayed to watch the court eat itself.'],
-      ['Healer Wen', 'Royal Physician', 'Signed two death certificates that were premature.']
+      ['Healer Wen', 'Royal Physician', 'Signed two death certificates that were premature.'],
+      ['Ser Rodrik', 'Captain of the Guard', 'Obeys the crown, not the person wearing it.', '/avatars/role-night-guard.jpg?v=1']
     ]
   }),
   theme({
@@ -369,7 +383,8 @@ export const ROLEPLAY_THEMES = [
       ['Tomas Rybak', 'Engineer', 'Can fix the reactor or the comms, not both.'],
       ['NIX', 'Systems Technician', 'Talks to the station more than to people.'],
       ['Jae-min Park', 'Medic', 'Trained for injuries, not for this.'],
-      ['Captain Voss', 'Visiting Auditor', 'Inspecting the station that is falling.']
+      ['Captain Voss', 'Visiting Auditor', 'Inspecting the station that is falling.'],
+      ['Ashwin Dey', 'Shuttle Pilot', 'One seat booked, orders to stay docked.', '/avatars/role-cab-driver.jpg?v=1']
     ]
   }),
   theme({
@@ -391,7 +406,8 @@ export const ROLEPLAY_THEMES = [
       ['Vikram Singh', 'Senapati', "Controls the gates and the guard's loyalty."],
       ['Pandit Shastri', 'Court Scholar', 'Wrote the treaty and knows which clause is a trap.'],
       ['Gulbadan', 'Court Singer', 'Hears what ministers say when they think music covers it.'],
-      ['Edward Hale', 'Foreign Envoy', 'Polite, patient, holding a second draft.']
+      ['Edward Hale', 'Foreign Envoy', 'Polite, patient, holding a second draft.'],
+      ['Bano', 'Maid of the Zenana', 'Carries messages between wings and remembers all of them.', '/avatars/role-bride-bestie.jpg?v=1']
     ]
   }),
   theme({
@@ -413,7 +429,8 @@ export const ROLEPLAY_THEMES = [
       ['Masterji Raghunath', 'Schoolteacher', 'Records folk stories and doubts them publicly.'],
       ['Naina', 'Returning Daughter', 'Left at eighteen, back for the funeral.'],
       ['Pandit Tiwari', 'Temple Priest', 'The only one who will not go near the tree.'],
-      ['Imran', 'Local Reporter', 'Here for a viral story, staying because of the second voice.']
+      ['Imran', 'Local Reporter', 'Here for a viral story, staying because of the second voice.'],
+      ['Champa', 'Village Midwife', 'Delivered half the village and buries its secrets.', '/avatars/role-confidant.jpg?v=1']
     ]
   }),
   theme({
@@ -435,7 +452,8 @@ export const ROLEPLAY_THEMES = [
       ['Bikram Thapa', 'Local Guide', 'Knows the valley better than the map does.'],
       ['Elise Moreau', 'Photographer', 'Commissioned by someone who did not come.'],
       ['Sameer Qureshi', 'Rival Explorer', 'Arrived first, lost two porters.'],
-      ['Mr. Batra', 'Funder', 'Wants one artefact, not the truth.']
+      ['Mr. Batra', 'Funder', 'Wants one artefact, not the truth.'],
+      ['Karma Sherpa', 'Porter', 'Carries the bags and the map nobody trusts.', '/avatars/role-co-passenger.jpg?v=1']
     ]
   }),
   theme({
@@ -457,7 +475,8 @@ export const ROLEPLAY_THEMES = [
       ['Anil Kumar', 'Inside Man', 'Bank employee with a clean record and a second phone.'],
       ['Mira', 'Safecracker', 'Retired until last Tuesday.'],
       ['Bunty', 'Getaway Driver', 'Has the van, not the nerve.'],
-      ['Adv. Sengupta', 'Negotiator', 'On the phone, already cutting a deal.']
+      ['Adv. Sengupta', 'Negotiator', 'On the phone, already cutting a deal.'],
+      ['Constable Rathi', 'Beat Constable', 'Walks past the bank every hour and noticed the lights.', '/avatars/role-night-guard.jpg?v=1']
     ]
   }),
   theme({
@@ -479,7 +498,8 @@ export const ROLEPLAY_THEMES = [
       ['Megha Pillai', 'Hostel Prefect', 'Enforces rules she helped break last year.'],
       ['Bittu', 'Mess Worker', 'Trades extra parathas for information.'],
       ['Aarav Iyer', 'Rank Holder', 'Slept through the leak and knows nothing.'],
-      ['Kaka', 'Night Watchman', 'Has seen everything and files nothing.']
+      ['Kaka', 'Night Watchman', 'Has seen everything and files nothing.'],
+      ['Dr. Shukla', 'Warden', 'Does rounds at midnight and checks the geyser first.', '/avatars/role-corporate-boss.jpg?v=1']
     ]
   }),
   theme({
@@ -501,7 +521,8 @@ export const ROLEPLAY_THEMES = [
       ['Ramesh Pawar', 'Coach', 'Has not won a final in eleven years.'],
       ['Gopi', 'Defender', 'The only one who can stop their star raider.'],
       ['Jassi', 'Substitute', 'Warmed up for six matches, never sent on.'],
-      ['Neha', 'Local Journalist', 'Asked one question nobody wanted answered.']
+      ['Neha', 'Local Journalist', 'Asked one question nobody wanted answered.'],
+      ['Pinky', 'Team Physio', "Tapes the captain's ankle and tells nobody.", '/avatars/role-confidant.jpg?v=1']
     ]
   })
 ];

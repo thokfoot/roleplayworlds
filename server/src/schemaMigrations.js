@@ -829,6 +829,22 @@ export const SCHEMA_MIGRATIONS = [
     }
   },
   {
+    version: 22,
+    name: 'six-character-story-casts',
+    up: (db) => {
+      // Every curated story grows a sixth character. Re-applying the catalogue
+      // rewrites each theme's cast, so an existing database matches the code.
+      const hasTable = (name) => Boolean(
+        db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?").get(name)
+      );
+      if (!hasTable('themes') || !hasTable('theme_assets')) return;
+      // A fresh database is seeded by seedInitialData, which runs after the
+      // migrations. Only an install that already has themes is refreshed here.
+      const themeCount = db.prepare('SELECT COUNT(*) AS count FROM themes').get().count;
+      if (themeCount > 0) applyCatalogue(db);
+    }
+  },
+  {
     version: 21,
     name: 'usage-tracking',
     up: (db) => {

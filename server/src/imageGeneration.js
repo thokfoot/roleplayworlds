@@ -176,7 +176,7 @@ export function planThemeAssets(theme = {}) {
     { kind: 'thumbnail', key: '', width: 1024, height: 576, prompt: buildVisualPrompt(theme) },
     { kind: 'background', key: '', width: 1024, height: 576, prompt: buildBackgroundPrompt(theme) }
   ];
-  roles.slice(0, 5).forEach((role, idx) => {
+  roles.slice(0, 6).forEach((role, idx) => {
     // A catalogue role carries a character name plus a story part; the name is
     // what the artwork and the stored asset key must follow.
     const roleName = typeof role === 'string'

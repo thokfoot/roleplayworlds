@@ -243,11 +243,11 @@ export function createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }
     const ambientLabel = String(req.body.ambient_label || 'Atmospheric Mood').trim().slice(0, 50);
     const backdropGradient = String(req.body.backdrop_gradient || 'linear-gradient(135deg, #2e1065 0%, #831843 55%, #0f172a 100%)');
     const openingPrompt = String(req.body.opening_prompt || '').trim().slice(0, 400);
-    const rolesInput = Array.isArray(req.body.roles) ? req.body.roles.slice(0, 5) : [];
+    const rolesInput = Array.isArray(req.body.roles) ? req.body.roles.slice(0, 6) : [];
     const pollsInput = Array.isArray(req.body.polls) ? req.body.polls.slice(0, 3) : [];
 
-    if (!title || !description || !openingPrompt || rolesInput.length !== 5) {
-      return res.status(400).json({ error: 'Title, description, opening prompt, and exactly 5 unique roles are required.' });
+    if (!title || !description || !openingPrompt || rolesInput.length < 5 || rolesInput.length > 6) {
+      return res.status(400).json({ error: 'Title, description, opening prompt, and 5 or 6 unique roles are required.' });
     }
 
     const roleFallbackPool = ROLE_AVATAR_FALLBACKS;

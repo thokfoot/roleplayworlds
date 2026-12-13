@@ -357,8 +357,10 @@ export default function App() {
   useEffect(() => {
     const roles = selectedThemeForCast?.roles || [];
     setRoleGenders(roles.map((role, index) => defaultRoleGender(role, index)));
-    setMasterRoleChoice('');
-    setMasterCharName('');
+    // A story room has no narrator: its owner plays one of the story characters.
+    const firstRole = roles[0]?.name || '';
+    setMasterRoleChoice(firstRole);
+    setMasterCharName(firstRole);
   }, [selectedThemeForCast?.id]);
 
   // The lobby, the room list and the studio follow the chosen experience, so a
@@ -495,7 +497,7 @@ export default function App() {
   async function handleCreateCustomTheme(e) {
     e.preventDefault();
     try {
-      const roles = customRolesCsv.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 5);
+      const roles = customRolesCsv.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 6);
       const res = await apiFetch('/api/themes', {
         method: 'POST',
         body: JSON.stringify({
@@ -1120,17 +1122,17 @@ export default function App() {
                       <label className="rw-label" htmlFor="studio-master-role">{t('studio.masterRoleLabel')}</label>
                       <select
                         id="studio-master-role"
+                        required
                         value={masterRoleChoice}
                         onChange={(e) => {
                           const nextRole = e.target.value;
                           setMasterRoleChoice(nextRole);
                           // The seat name is the character's name in this story, not
-                          // the role label. The Master may still edit it below.
+                          // the role label. The player may still edit it below.
                           setMasterCharName(nextRole);
                         }}
                         className="rw-field"
                       >
-                        <option value="">{t('studio.masterRoleHost')}</option>
                         {selectedThemeForCast.roles.map((role, index) => {
                           const roleName = role.name || role.role || `Role ${index + 1}`;
                           const roleTitle = role.role || role.name || '';
@@ -1246,19 +1248,21 @@ export default function App() {
                         <option value="scheduled">{t('studio.roomTypeScheduled')}</option>
                       </select>
                     </div>
-                    <div>
-                      <label className="rw-label" htmlFor="studio-capacity">{t('studio.capacityLabel')}</label>
-                      <select
-                        id="studio-capacity"
-                        value={roomCapacity}
-                        onChange={(e) => setRoomCapacity(Number(e.target.value))}
-                        className="rw-field px-2"
-                      >
-                        {[2, 3, 4, 5, 6].map((size) => (
-                          <option key={size} value={size}>{t('studio.capacityOption', { seats: size, cast: size - 1 })}</option>
-                        ))}
-                      </select>
-                    </div>
+                    {roomCategory === 'discussion' ? (
+                      <div>
+                        <label className="rw-label" htmlFor="studio-capacity">{t('studio.capacityLabel')}</label>
+                        <select
+                          id="studio-capacity"
+                          value={roomCapacity}
+                          onChange={(e) => setRoomCapacity(Number(e.target.value))}
+                          className="rw-field px-2"
+                        >
+                          {[2, 3, 4, 5, 6].map((size) => (
+                            <option key={size} value={size}>{t('studio.capacityOption', { seats: size, cast: size - 1 })}</option>
+                          ))}
+                        </select>
+                      </div>
+                    ) : null}
                     <div>
                       <label className="rw-label" htmlFor="studio-start">{t('studio.startTimeLabel')}</label>
                       <input

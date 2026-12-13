@@ -337,10 +337,10 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     let resolvedRoles = [];
     if (primaryGenre === 'roleplay') {
       const themeRoles = JSON.parse(theme.roles_json || '[]');
-      const customRoles = Array.isArray(req.body.roles) && req.body.roles.length === 5 ? req.body.roles : themeRoles;
+      const customRoles = Array.isArray(req.body.roles) && [5, 6].includes(req.body.roles.length) ? req.body.roles : themeRoles;
       const requestedRoleGenders = Array.isArray(req.body.role_genders) ? req.body.role_genders : [];
-      if (customRoles.length !== 5) {
-        return res.status(400).json({ error: 'Exactly 5 unique participant roles are required.' });
+      if (customRoles.length < 5 || customRoles.length > 6) {
+        return res.status(400).json({ error: 'A story needs 5 or 6 unique participant roles.' });
       }
       resolvedRoles = customRoles.map((role, idx) => {
         const rawGender = (typeof role === 'object' && role ? role.gender : undefined) ?? requestedRoleGenders[idx];
@@ -361,13 +361,14 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         };
       });
       const normalizedRoleNames = resolvedRoles.map((role) => role.name.toLowerCase());
-      if (resolvedRoles.some((role) => !role.name) || new Set(normalizedRoleNames).size !== 5) {
-        return res.status(400).json({ error: 'Exactly 5 unique participant roles are required.' });
+      if (resolvedRoles.some((role) => !role.name) || new Set(normalizedRoleNames).size !== resolvedRoles.length) {
+        return res.status(400).json({ error: 'A story needs 5 or 6 unique participant roles.' });
       }
     }
 
-    // The Master may play one of the story's roles instead of narrating. That role
-    // then sits on seat 1 and leaves the cast, so no seat repeats it.
+    // A story room has no narrator and no host: the room owner is one of the
+    // story's characters. That role sits on seat 1 and leaves the cast, so no
+    // seat repeats it. An older client that sends no role plays the first one.
     let masterRole = null;
     if (primaryGenre === 'roleplay') {
       const requestedMasterRole = String(req.body.master_role || '').trim().toLowerCase();
@@ -376,9 +377,14 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
           role.name.toLowerCase() === requestedMasterRole || role.title.toLowerCase() === requestedMasterRole
         )) || null;
       }
+      if (!masterRole) masterRole = resolvedRoles[0] || null;
     }
-    const castRoles = masterRole ? resolvedRoles.filter((role) => role !== masterRole) : resolvedRoles;
-    const roomCapacity = masterRole ? 1 + castRoles.length : capacity;
+    // A story room is the owner's character plus the other cast characters, all
+    // of them equal. Capacity stays the room's hard limit: a smaller room trims
+    // the cast instead of adding a seat nobody could take.
+    const castRoles = (masterRole ? resolvedRoles.filter((role) => role !== masterRole) : resolvedRoles)
+      .slice(0, Math.max(1, capacity - 1));
+    const roomCapacity = capacity;
 
     // Every run under the same title opens differently: the AI writes a fresh
     // opening beat, shown the previous openings of this title (all its stories)
@@ -534,9 +540,13 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       const fallbackMasterChatAvatar = req.user.username === 'master_kabir'
         ? '/avatars/master-kabir.jpg?v=1'
         : '/avatars/master-meera.jpg?v=1';
-      const masterChatAvatar = (masterChar && masterChar.avatar_url && !masterChar.avatar_url.startsWith('/api/auth/profile-image/') && masterChar.avatar_url !== req.user.avatar_url)
-        ? masterChar.avatar_url
-        : fallbackMasterChatAvatar;
+      // The seat belongs to a story character, so it wears that character's
+      // portrait, never the account's personal photo.
+      const masterChatAvatar = masterRole && masterRole.avatar
+        ? masterRole.avatar
+        : (masterChar && masterChar.avatar_url && !masterChar.avatar_url.startsWith('/api/auth/profile-image/') && masterChar.avatar_url !== req.user.avatar_url)
+          ? masterChar.avatar_url
+          : fallbackMasterChatAvatar;
 
       // A talk room is hosted, not narrated: its top seat reads "Host".
       const hostSeatName = primaryGenre === 'discussion'

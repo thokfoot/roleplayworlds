@@ -1124,13 +1124,14 @@ function seedInitialData(db) {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     insertSeat.run(1, 1, 'Story Master', '/avatars/master-meera.jpg?v=1', 'master', 2, 3, 'Meera (Story Host)', '/avatars/master-meera.jpg?v=1', new Date().toISOString());
-    midnight.roles.forEach((role, idx) => {
+    // A demo room seats the owner plus five cast roles, so it stays six seats.
+    midnight.roles.slice(0, 5).forEach((role, idx) => {
       const occupant = idx === 1 ? 'ai_npc' : 'empty';
       insertSeat.run(1, idx + 2, role.name, role.avatar, occupant, null, null, idx === 1 ? 'Sumit' : '', idx === 1 ? role.avatar : '', idx === 1 ? new Date().toISOString() : null);
     });
 
     insertSeat.run(2, 1, 'Story Master', '/avatars/master-kabir.jpg?v=1', 'master', 3, 4, 'Kabir (Director)', '/avatars/master-kabir.jpg?v=1', new Date().toISOString());
-    cab.roles.forEach((role, idx) => {
+    cab.roles.slice(0, 5).forEach((role, idx) => {
       insertSeat.run(2, idx + 2, role.name, role.avatar, 'empty', null, null, '', '', null);
     });
 
