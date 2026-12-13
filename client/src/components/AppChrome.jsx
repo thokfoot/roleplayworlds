@@ -9,12 +9,12 @@ import { useI18n } from '../i18n/I18nProvider.jsx';
 function Brand({ onClick, compact = false, logoOnly = false }) {
   const { t } = useI18n();
   return (
-    <button onClick={onClick} className="group flex min-w-0 items-center gap-3 text-left">
+    <button onClick={onClick} className="group flex min-w-0 items-center gap-2 text-left lg:gap-3">
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-fuchsia-500 via-purple-600 to-indigo-600 shadow-lg shadow-fuchsia-600/25 ring-1 ring-white/20 transition group-hover:scale-105">
         <Theater className="h-5 w-5 text-white" aria-hidden="true" />
       </span>
       <span className={logoOnly ? 'hidden' : 'min-w-0'}>
-        <span className={`block truncate font-extrabold uppercase text-ivory ${compact ? 'text-[10px] tracking-[0.02em]' : 'text-[12px] tracking-[0.16em]'}`}>
+        <span className={`block font-extrabold uppercase text-ivory ${compact ? 'whitespace-normal break-words text-[9px] leading-[1.15] tracking-[0.03em]' : 'truncate text-[11px] tracking-[0.1em] xl:text-[12px] xl:tracking-[0.16em]'}`}>
           {t('app.name')}
         </span>
         {!compact ? (
