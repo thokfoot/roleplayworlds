@@ -17,7 +17,7 @@ import { PageHeader } from './components/ui';
 import { DesktopTopNav, MobileTopBar } from './components/AppChrome';
 import { getWorldArtUrl } from './lib/art';
 import { startVisitTracking } from './lib/visitTracking';
-import { GENRES } from './lib/genres.js';
+import { GENRES, genreLabel } from './lib/genres.js';
 import { storyCopy } from './i18n/storyCopy.js';
 import { defaultRoleGender, fixedRoleGender, roleGenderLabel } from './lib/roleGender.js';
 import { roomDisplayTitle } from './lib/roomTitle.js';
