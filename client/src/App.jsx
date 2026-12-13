@@ -686,9 +686,21 @@ export default function App() {
             themes={themes}
             onOpenRooms={() => { setActiveRoomId(null); setNav('rooms'); }}
             onOpenRoom={openRoom}
-            onOpenStudio={() => {
+            onOpenStudio={(prefill) => {
               if (!currentUser) { setAuthOpen(true); return; }
               setActiveRoomId(null);
+              // A story idea from the home board opens the studio with its name
+              // already in the custom-theme title. The idea is never joined.
+              if (prefill?.title) {
+                const firstGenre = String(prefill.genre || '').split('·')[0].trim().toLowerCase();
+                setRoomCategory('roleplay');
+                setCustomThemeTitle(prefill.title);
+                if (GENRES.some((genre) => genre.slug === firstGenre)) setCustomThemeGenre(firstGenre);
+                setShowThemeCreator(true);
+                setTimeout(() => {
+                  document.getElementById('studio-theme-creator')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                }, 300);
+              }
               setNav('studio');
             }}
             onExploreAll={() => { setActiveRoomId(null); setNav('explore'); }}

@@ -42,17 +42,20 @@ function LiveRow({ room, kind, appLanguage, onOpenRoom, labels }) {
         <span className="block truncate text-[13.5px] font-semibold text-ivory">{title}</span>
         <span className="mt-0.5 flex items-center gap-x-1.5 text-[11.5px] text-slate-400">
           {world ? <span className="min-w-0 truncate">{world}</span> : null}
-          {isSample ? (
-            <span className="shrink-0 rounded-full border border-emerald-300/30 bg-emerald-500/10 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-emerald-100">
-              {labels.free}
-            </span>
-          ) : null}
+
         </span>
       </span>
 
       <span className="flex shrink-0 flex-col items-end gap-1 text-[11px] font-semibold">
         {/* Seats are a status, not a score: a full room says so. 5/6 reads
             "1 seat left", and 6/6 reads "Full". */}
+        {isSample ? (
+          // An idea is not a room: it can only be started as a new room.
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300/30 bg-emerald-500/10 px-2 py-0.5 text-emerald-100">
+            <Plus className="h-3 w-3" aria-hidden="true" />
+            {labels.newRoom}
+          </span>
+        ) : (
         <span
           className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 tabular-nums ${
             humans >= capacity
@@ -68,7 +71,8 @@ function LiveRow({ room, kind, appLanguage, onOpenRoom, labels }) {
               ? t('discuss.seatsLeftOne')
               : t('discuss.seatsLeft', { count: capacity - humans })}
         </span>
-        {ai > 0 ? (
+        )}
+        {!isSample && ai > 0 ? (
           <span
             className="inline-flex items-center gap-1 rounded-full border border-fuchsia-300/25 bg-fuchsia-500/10 px-2 py-0.5 tabular-nums text-fuchsia-100"
             title={labels.aiTitle}
@@ -123,12 +127,23 @@ export function LiveNowBoard({
     occupied_participant_seats: 5
   })), [t]);
 
-  // A slow turn of the story pair. It only runs while these stand-in rooms
-  // fill the list, so real rooms never move.
+  // A new idea every 1-2 minutes, picked at random. It only runs while these
+  // stand-in rooms fill the list, so real rooms never move.
   useEffect(() => {
     if (roleplayRooms.length) return undefined;
-    const timer = setInterval(() => setShift((value) => (value + 2) % storyPool.length), 9000);
-    return () => clearInterval(timer);
+    let timer = null;
+    const scheduleNext = () => {
+      const waitMs = 60_000 + Math.random() * 60_000;
+      timer = setTimeout(() => {
+        setShift((value) => {
+          const step = 1 + Math.floor(Math.random() * Math.max(1, storyPool.length - 1));
+          return (value + step) % storyPool.length;
+        });
+        scheduleNext();
+      }, waitMs);
+    };
+    scheduleNext();
+    return () => clearTimeout(timer);
   }, [roleplayRooms.length, storyPool.length]);
 
   const storySamples = useMemo(() => [0, 1].map((offset) => storyPool[(shift + offset) % storyPool.length]), [shift, storyPool]);
@@ -140,7 +155,8 @@ export function LiveNowBoard({
   const labels = {
     humansTitle: t('liveNow.humansTitle'),
     aiTitle: t('liveNow.aiTitle'),
-    free: t('liveNow.free')
+    free: t('liveNow.free'),
+    newRoom: t('liveNow.newRoom') || 'New room'
   };
 
   const KindIcon = isGroup ? Radio : Play;
@@ -184,7 +200,9 @@ export function LiveNowBoard({
               room={room}
               kind={kind}
               appLanguage={appLanguage}
-              onOpenRoom={String(room.id).startsWith('sample-') ? () => onStartRoom?.() : onOpenRoom}
+              onOpenRoom={String(room.id).startsWith('sample-')
+                ? () => onStartRoom?.({ title: room.story_title || room.topic || '', genre: room.theme?.title || '' })
+                : onOpenRoom}
               labels={labels}
             />
           ))}
