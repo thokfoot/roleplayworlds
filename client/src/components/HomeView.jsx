@@ -93,7 +93,6 @@ const STORY_RIFFLE_MAX = 5;
 const STORY_RIFFLE_START_MS = 120;
 const STORY_TURN_MS = 2200;
 const STORY_SETTLE_MS = 60;
-const INDEX_FLIP_MS = 650;
 const BOOK_CLOSE_MS = 460;
 const STORY_SOLO_MS = 900;
 const STORY_SOLO_OUT_MS = 520;
@@ -970,7 +969,6 @@ export function HomeView({
   const [heroIndex, setHeroIndex] = useState(0);
   const [allWorldGenres, setAllWorldGenres] = useState(false);
   const [storyPageIndex, setStoryPageIndex] = useState(null);
-  const [indexFlip, setIndexFlip] = useState(null);
   // The row picked in the index stays marked until its pages have turned.
   const [indexSelected, setIndexSelected] = useState(null);
   const [pendingStorySlug, setPendingStorySlug] = useState(() => sessionStorage.getItem('rw_storySlug'));
@@ -1126,14 +1124,11 @@ export function HomeView({
     setWorldLanguage(ALL_LANGUAGES);
   };
 
-  // A story clicked in the index folds the index page away like any other page
-  // turn, then the book opens on that story.
-  // A story picked in the index is marked first; a short beat later the index
-  // folds away and the book opens, so the tap reads as one page turn.
+  // A story clicked in the index opens its book at once. The old folded-card
+  // delay looked like a dead tap when timers or animation frames were slow.
   const pickStory = (idx) => {
-    if (indexFlip !== null) return;
     setIndexSelected(idx);
-    window.setTimeout(() => openStory(idx), 240);
+    openStory(idx);
   };
 
   // A live card opens the same story book; a story outside the current index
@@ -1144,23 +1139,13 @@ export function HomeView({
   };
 
   const openStory = (idx) => {
-    if (indexFlip !== null) return;
+    const chosen = filteredThemes[idx];
+    if (!chosen) return;
     setRestoredBook(false);
-    const slug = filteredThemes[idx]?.slug || filteredThemes[idx]?.id;
+    const slug = chosen.slug || chosen.id;
     if (slug != null) sessionStorage.setItem('rw_storySlug', String(slug));
-    const reduced = typeof window !== 'undefined'
-      && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
-      setStoryPageIndex(idx);
-      window.requestAnimationFrame(() => scrollPastChrome(indexCardRef.current));
-      return;
-    }
-    setIndexFlip(idx);
-    window.setTimeout(() => {
-      setStoryPageIndex(idx);
-      setIndexFlip(null);
-      window.requestAnimationFrame(() => scrollPastChrome(indexCardRef.current));
-    }, INDEX_FLIP_MS);
+    setStoryPageIndex(idx);
+    window.requestAnimationFrame(() => scrollPastChrome(indexCardRef.current));
   };
 
   // Closing the book zooms the book out, then zooms the index back in.
@@ -1340,7 +1325,7 @@ export function HomeView({
               ) : null}
             </div>
           ) : (
-            <div className={`overflow-hidden${indexFlip !== null ? ' rw-index-folding' : ''}${indexOpening ? ' rw-index-opening' : ''}`} ref={indexCardRef}>
+            <div className={`overflow-hidden${indexOpening ? ' rw-index-opening' : ''}`} ref={indexCardRef}>
               {storyPageIndex === null ? (
                 <IndexBook
                   themes={filteredThemes}
