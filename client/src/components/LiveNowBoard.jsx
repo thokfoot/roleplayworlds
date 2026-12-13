@@ -101,6 +101,7 @@ export function LiveNowBoard({
   discussionRooms = [],
   onOpenRoom,
   onStartRoom,
+  onSampleTap,
   showStart = true,
   defaultTab = 'roleplay',
   className = ''
@@ -202,9 +203,7 @@ export function LiveNowBoard({
               room={room}
               kind={kind}
               appLanguage={appLanguage}
-              onOpenRoom={String(room.id).startsWith('sample-')
-                ? () => onStartRoom?.({ title: room.story_title || room.topic || '', genre: room.theme?.title || '' })
-                : onOpenRoom}
+              onOpenRoom={String(room.id).startsWith('sample-') ? () => onSampleTap?.() : onOpenRoom}
               labels={labels}
             />
           ))}

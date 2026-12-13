@@ -954,6 +954,7 @@ export function HomeView({
   themes = [],
   onOpenRoom,
   onOpenStudio,
+  onNotice,
   onExploreAll,
   onOpenWorld,
   onOpenSafety,
@@ -1298,6 +1299,8 @@ export function HomeView({
         discussionRooms={discussionRooms}
         onOpenRoom={onOpenRoom}
         onStartRoom={onOpenStudio}
+        // A full stand-in room says so and opens nothing.
+        onSampleTap={() => onNotice?.(t('liveNow.roomFullNotice'))}
         defaultTab="roleplay"
         className="pt-4 lg:pt-6"
       />
