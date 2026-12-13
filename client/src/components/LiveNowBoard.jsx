@@ -50,10 +50,13 @@ function LiveRow({ room, kind, appLanguage, onOpenRoom, labels }) {
         {/* Seats are a status, not a score: a full room says so. 5/6 reads
             "1 seat left", and 6/6 reads "Full". */}
         {isSample ? (
-          // An idea is not a room: it can only be started as a new room.
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300/30 bg-emerald-500/10 px-2 py-0.5 text-emerald-100">
-            <Plus className="h-3 w-3" aria-hidden="true" />
-            {labels.newRoom}
+          // An idea shows a full room, so nobody reads it as joinable.
+          <span
+            className="inline-flex items-center gap-1 rounded-full border border-rose-300/30 bg-rose-500/10 px-2 py-0.5 tabular-nums text-rose-100"
+            title={labels.humansTitle}
+          >
+            <Users className="h-3 w-3" aria-hidden="true" />
+            {capacity}/{capacity}
           </span>
         ) : (
         <span
@@ -155,8 +158,7 @@ export function LiveNowBoard({
   const labels = {
     humansTitle: t('liveNow.humansTitle'),
     aiTitle: t('liveNow.aiTitle'),
-    free: t('liveNow.free'),
-    newRoom: t('liveNow.newRoom') || 'New room'
+    free: t('liveNow.free')
   };
 
   const KindIcon = isGroup ? Radio : Play;
