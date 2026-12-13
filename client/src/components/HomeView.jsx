@@ -1381,13 +1381,7 @@ export function HomeView({
       <section className="rw-section-rule scroll-mt-24 pb-6 pt-6 lg:py-12">
         <div className="rw-panel flex flex-col items-start justify-between gap-5 p-5 sm:flex-row sm:items-center sm:p-8">
           <div className="min-w-0">
-            <p className="rw-eyebrow">
-              <span className="rw-eyebrow-rule" aria-hidden="true" />
-              {t('landing.hostingToday')}
-            </p>
-            <h2 className="rw-display mt-2 text-[clamp(1.6rem,3vw,2.3rem)] text-ivory">{t('landing.hostTitle')}</h2>
-            <p className="mt-1.5 max-w-md text-[14px] leading-relaxed text-slate-300">{t('landing.hostBody')}</p>
-            <p className="mt-2 text-[12px] font-semibold uppercase tracking-[0.1em] text-fuchsia-200/85">{t('landing.hostTrust')}</p>
+            <h2 className="rw-display text-[clamp(1.35rem,2.6vw,2rem)] text-ivory">{t('landing.hostTitle')}</h2>
           </div>
           <button type="button" onClick={onOpenStudio} className="rw-btn rw-btn-primary min-h-12 w-full shrink-0 px-6 text-[14px] sm:w-auto">
             <Plus className="h-4 w-4" aria-hidden="true" />
