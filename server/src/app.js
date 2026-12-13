@@ -197,7 +197,19 @@ export function createApp({
       // The service worker decides which build a browser keeps, so a cached
       // copy of it held an old build alive for hours after a deploy.
       setHeaders: (res, filePath) => {
-        if (filePath.endsWith('sw.js')) res.setHeader('Cache-Control', 'no-store');
+        const name = path.basename(filePath).toLowerCase();
+        // The shell and the service worker must always be re-fetched, so a new
+        // deploy is picked up at once. Files under /assets carry a content hash,
+        // so they can be cached for good.
+        if (name === 'sw.js' || name === 'index.html') {
+          res.setHeader('Cache-Control', 'no-store');
+          return;
+        }
+        if (filePath.split(path.sep).includes('assets')) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          return;
+        }
+        res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
       }
     }));
     app.get('*', (req, res, next) => {
@@ -208,6 +220,7 @@ export function createApp({
       if (!servesSpaShell(req.path)) {
         return res.status(404).json({ error: 'Not found.' });
       }
+      res.setHeader('Cache-Control', 'no-store');
       return res.sendFile(path.join(clientDist, 'index.html'));
     });
   }

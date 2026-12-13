@@ -19,6 +19,11 @@
   </head>
   <body class="bg-[#08060d] text-[#f7f3ea] antialiased selection:bg-fuchsia-500/30">
     <div id="root"></div>
+    <div id="rw-boot-fallback" hidden style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font:16px/1.5 system-ui,sans-serif;background:#08060d;color:#f7f3ea;z-index:9999">
+      <p style="margin:0">The page is taking too long to load.</p>
+      <a href="" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#f7f3ea;color:#08060d;font-weight:600;text-decoration:none">Retry</a>
+    </div>
+    <script src="/boot-guard.js" defer></script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

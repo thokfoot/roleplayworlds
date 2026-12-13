@@ -1,4 +1,4 @@
-const CACHE_NAME = 'connecting-rooms-v101';
+const CACHE_NAME = 'connecting-rooms-v102';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -45,20 +45,19 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static assets: cache-first with background refresh (stale-while-revalidate).
+  // Static files: network-first, cached copy only as an offline fallback. The
+  // build uses hashed names, so a cached file is never out of date. An earlier
+  // cache-first version answered a dropped mobile download with nothing, which
+  // left the first visit on a black screen until the page was refreshed.
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const network = fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
-          }
-          return response;
-        })
-        .catch(() => cached);
-
-      return cached || network;
-    })
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.status === 200 && response.type === 'basic') {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request).then((cached) => cached || Response.error()))
   );
 });

@@ -21,3 +21,9 @@ createRoot(document.getElementById('root')).render(
     <I18nProvider><App /></I18nProvider>
   </StrictMode>
 );
+
+// Tell the boot guard in index.html that the app started, and drop its retry
+// screen if it was already shown.
+window.__rwBooted = true;
+const bootFallback = document.getElementById('rw-boot-fallback');
+if (bootFallback) bootFallback.remove();
