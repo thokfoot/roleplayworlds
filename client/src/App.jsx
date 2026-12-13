@@ -37,7 +37,7 @@ import { GenresView } from './components/GenresView';
 import { AvatarStudioModal } from './components/AvatarStudioModal';
 import { getWorldArtUrl } from './lib/art';
 import { startVisitTracking } from './lib/visitTracking';
-import { GENRES, genreLabel } from './lib/genres.js';
+import { GENRES } from './lib/genres.js';
 import { storyCopy } from './i18n/storyCopy.js';
 import { defaultRoleGender, roleGenderLabel } from './lib/roleGender.js';
 import { roomDisplayTitle } from './lib/roomTitle.js';
@@ -176,7 +176,6 @@ export default function App() {
   // Room creation form
   const [selectedThemeId, setSelectedThemeId] = useState('');
   const [masterCharName, setMasterCharName] = useState('');
-  const [roomTitle, setRoomTitle] = useState('');
   const [roomDuration, setRoomDuration] = useState(30);
   // Two top-level categories: 1) Role plays 2) Discussion groups.
   const [roomCategory, setRoomCategory] = useState('roleplay');
@@ -190,7 +189,6 @@ export default function App() {
   const [masterRoleChoice, setMasterRoleChoice] = useState('');
   const [spectatorPrice, setSpectatorPrice] = useState(19);
   const [spectatorAccess, setSpectatorAccess] = useState('open_preview');
-  const [roomGenre, setRoomGenre] = useState('');
   const [roomTopic, setRoomTopic] = useState('');
   const [roomType, setRoomType] = useState('live');
   const [roomCapacity, setRoomCapacity] = useState(6);
@@ -360,6 +358,7 @@ export default function App() {
     const roles = selectedThemeForCast?.roles || [];
     setRoleGenders(roles.map((role, index) => defaultRoleGender(role, index)));
     setMasterRoleChoice('');
+    setMasterCharName('');
   }, [selectedThemeForCast?.id]);
 
   // The lobby, the room list and the studio follow the chosen experience, so a
@@ -446,14 +445,13 @@ export default function App() {
           chat_mode: roomCategory === 'roleplay' ? roomChatMode : 'story',
           theme_id: roomCategory === 'roleplay' ? Number(selectedThemeId) : undefined,
           master_character_name: masterCharName.trim() || undefined,
-          title: roomTitle || undefined,
           topic: roomTopic.trim() || undefined,
           duration_minutes: Number(roomDuration),
           cast_price_inr: Number(castPrice),
           master_role: roomCategory === 'roleplay' && masterRoleChoice ? masterRoleChoice : undefined,
           // AI cast starts empty: the Master picks AI seats inside the room. A
           // group discussion opens with one AI co-host so the talk never stalls.
-          ai_seat_numbers: roomCategory === 'roleplay' ? [] : [2],
+          ai_seat_numbers: roomCategory === 'roleplay' ? [2, 3, 4, 5, 6] : [2],
           spectator_price_inr: Number(spectatorPrice),
           spectator_access: spectatorAccess,
           room_type: roomType,
@@ -464,7 +462,6 @@ export default function App() {
         })
       });
       flash(t('studio.roomStartedToast'));
-      setRoomTitle('');
       setRoomTopic('');
       await loadPublic();
       openRoom(res.room.id);
@@ -515,10 +512,6 @@ export default function App() {
       setCustomThemeDesc('');
       setCustomThemePrompt('');
       await loadPublic();
-      // The picker filters by genre, so only move the filter when it would
-      // hide the theme that was just written.
-      const createdGenre = res.theme?.genre || '';
-      setRoomGenre((current) => (current && current !== createdGenre ? '' : current));
       setSelectedThemeId(String(res.theme.id));
       flash(t('studio.themeAddedToast'));
       requestAnimationFrame(() => {
@@ -602,7 +595,6 @@ export default function App() {
       return;
     }
     setRoomCategory('discussion');
-    setRoomTitle('');
     setRoomTopic(topic);
     setActiveRoomId(null);
     setNav('studio');
@@ -1054,25 +1046,6 @@ export default function App() {
 
                   <div className={`grid gap-4 ${roomCategory === 'discussion' ? 'hidden' : ''}`}>
                     <div>
-                      <label className="rw-label" htmlFor="studio-genre">{t('studio.genreLabel')}</label>
-                      <select
-                        id="studio-genre"
-                        value={roomGenre}
-                        onChange={(e) => {
-                          const nextGenre = e.target.value;
-                          setRoomGenre(nextGenre);
-                          const match = themes.find((th) => !nextGenre || (th.genre || 'general') === nextGenre);
-                          if (match) setSelectedThemeId(String(match.id));
-                        }}
-                        className="rw-field"
-                      >
-                        <option value="">{t('studio.allGenres')}</option>
-                        {GENRES.map((genre) => (
-                          <option key={genre.slug} value={genre.slug}>{genreLabel(genre.slug, appLanguage)}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
                       <label className="rw-label" htmlFor="studio-theme">{t('studio.storyThemeLabel')}</label>
                       <select
                         id="studio-theme"
@@ -1087,9 +1060,7 @@ export default function App() {
                         }}
                         className="rw-field"
                       >
-                        {studioThemes
-                          .filter((th) => !roomGenre || (th.genre || 'general') === roomGenre)
-                          .map((th) => (
+                        {studioThemes.map((th) => (
                             <option key={th.id} value={th.id}>{storyCopy(th.slug, appLanguage)?.title || th.title}</option>
                           ))}
                         <option value={NEW_THEME_OPTION}>{t('studio.newThemeOption')}</option>
@@ -1150,14 +1121,24 @@ export default function App() {
                       <select
                         id="studio-master-role"
                         value={masterRoleChoice}
-                        onChange={(e) => setMasterRoleChoice(e.target.value)}
+                        onChange={(e) => {
+                          const nextRole = e.target.value;
+                          setMasterRoleChoice(nextRole);
+                          // The seat name is the character's name in this story, not
+                          // the role label. The Master may still edit it below.
+                          setMasterCharName(nextRole);
+                        }}
                         className="rw-field"
                       >
                         <option value="">{t('studio.masterRoleHost')}</option>
                         {selectedThemeForCast.roles.map((role, index) => {
-                          const label = role.role || role.name || `Role ${index + 1}`;
+                          const roleName = role.name || role.role || `Role ${index + 1}`;
+                          const roleTitle = role.role || role.name || '';
+                          const label = roleTitle && roleTitle !== roleName
+                            ? `${roleName} — ${roleTitle}`
+                            : roleName;
                           return (
-                            <option key={`master-role-${label}-${index}`} value={label}>{label}</option>
+                            <option key={`master-role-${roleName}-${index}`} value={roleName}>{label}</option>
                           );
                         })}
                       </select>
@@ -1190,17 +1171,6 @@ export default function App() {
                       onChange={(e) => setMasterCharName(e.target.value)}
                       maxLength={40}
                       placeholder={characters[0]?.name || currentUser.display_name || t('studio.masterNamePlaceholder')}
-                      className="rw-field"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="rw-label" htmlFor="studio-title">{t('studio.episodeTitleLabel')}</label>
-                    <input
-                      id="studio-title"
-                      value={roomTitle}
-                      onChange={(e) => setRoomTitle(e.target.value)}
-                      placeholder={t('studio.roomTitlePlaceholder')}
                       className="rw-field"
                     />
                   </div>
