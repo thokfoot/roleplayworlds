@@ -179,7 +179,9 @@ export function RoomsView({ rooms = [], mode = 'roleplay', publicStatus = 'ready
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <Users className="h-3.5 w-3.5 text-fuchsia-300" aria-hidden="true" />
-                      {t('roomsPage.castSeats', { occupied, capacity: room.cast_capacity || 5 })}
+                      {discussing && occupied >= (room.cast_capacity || 5)
+                        ? t('discuss.full')
+                        : t('roomsPage.castSeats', { occupied, capacity: room.cast_capacity || 5 })}
                     </span>
                     {room.room_type === 'scheduled' && room.has_started === false ? (
                       <span className="inline-flex items-center gap-1 text-amber-200">

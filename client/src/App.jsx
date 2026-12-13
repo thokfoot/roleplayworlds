@@ -224,6 +224,8 @@ export default function App() {
   const paymentsEnabled = systemStatus.payment_mode !== 'disabled';
   const mediaUploadsEnabled = Boolean(systemStatus.media_uploads_enabled);
   const mobileBottomNavVisible = !activeRoomId;
+  // The discussion side wears a light, social shell; role play keeps the stage.
+  const socialChrome = isDiscussion(experience);
 
   const loadPublic = useCallback(async () => {
     setPublicStatus('loading');
@@ -605,7 +607,7 @@ export default function App() {
   }
 
   return (
-    <div className={`min-h-screen overflow-x-clip text-ivory ${mobileBottomNavVisible ? 'pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-0' : 'pb-0'}`}>
+    <div className={`min-h-screen overflow-x-clip text-ivory ${socialChrome && !activeRoomId ? 'rw-social' : ''} ${mobileBottomNavVisible ? 'pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-0' : 'pb-0'}`}>
       <DesktopTopNav
         nav={nav}
         onNavigate={(id) => { setActiveRoomId(null); setNav(id); if (id === 'lobby') setHomeNonce((n) => n + 1); }}
@@ -1642,13 +1644,15 @@ export default function App() {
       {mobileBottomNavVisible && (
         <nav aria-label={t('nav.home')} className="fixed inset-x-0 bottom-0 z-30 lg:hidden">
           <div className="mx-auto max-w-md px-3 pb-[calc(20px+env(safe-area-inset-bottom))]">
-            <div className="relative flex h-[72px] items-center justify-between overflow-visible rounded-[1.4rem] border border-white/10 bg-[#0c0916]/85 px-1.5 shadow-[0_-10px_40px_-14px_rgba(0,0,0,0.95)] backdrop-blur-xl">
-              {(isDiscussion(experience)
+            <div className={`relative flex h-[72px] items-center justify-between overflow-visible rounded-[1.4rem] border px-1.5 backdrop-blur-xl ${socialChrome
+              ? 'border-slate-200 bg-white/95 shadow-[0_-10px_40px_-18px_rgba(49,26,94,0.35)]'
+              : 'border-white/10 bg-[#0c0916]/85 shadow-[0_-10px_40px_-14px_rgba(0,0,0,0.95)]'}`}>
+              {(socialChrome
                 ? [
                   { id: 'lobby', label: t('nav.home'), Icon: Home },
-                  { id: 'rooms', label: t('discuss.groupsShort'), Icon: Compass },
-                  { id: 'communities', label: t('nav.communities'), Icon: Users },
-                  { id: 'games', label: t('nav.games'), Icon: Trophy },
+                  { id: 'rooms', label: t('nav.discover'), Icon: Compass },
+                  { id: 'studio', label: t('nav.startGroupShort'), Icon: Plus, center: true, auth: true },
+                  { id: 'live', label: t('nav.liveGroupsShort'), Icon: Radio },
                   { id: 'myspace', label: t('nav.mySpace'), Icon: User, auth: true }
                 ]
                 : [
@@ -1664,13 +1668,26 @@ export default function App() {
                   onClick={() => {
                     if (item.auth && !currentUser) { setAuthOpen(true); return; }
                     setActiveRoomId(null);
+                    if (item.id === 'live') {
+                      // Jump to the live talk strip on the discussion home.
+                      setNav('lobby');
+                      setHomeNonce((n) => n + 1);
+                      requestAnimationFrame(() => {
+                        document.getElementById('live-groups')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                      });
+                      return;
+                    }
                     setNav(item.id);
                   }}
-                  aria-current={nav === item.id ? 'page' : undefined}
-                  className={`flex h-full flex-1 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium transition ${nav === item.id ? 'bg-white/[0.06] text-fuchsia-300' : 'text-slate-300'}`}
+                  aria-current={nav === item.id && !item.center ? 'page' : undefined}
+                  className={`flex h-full flex-1 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium transition ${item.center
+                    ? '-mt-5 h-12 w-12 flex-none rounded-full bg-violet-600 text-white shadow-[0_10px_20px_-8px_rgba(124,58,237,0.9)]'
+                    : socialChrome
+                      ? (nav === item.id ? 'text-violet-700' : 'text-slate-500')
+                      : (nav === item.id ? 'bg-white/[0.06] text-fuchsia-300' : 'text-slate-300')}`}
                 >
-                  <item.Icon className="h-[22px] w-[22px]" aria-hidden="true" />
-                  {item.label}
+                  <item.Icon className={item.center ? 'h-5 w-5' : 'h-[22px] w-[22px]'} aria-hidden="true" />
+                  {item.center ? <span className="sr-only">{item.label}</span> : item.label}
                 </button>
               ))}
             </div>

@@ -17,6 +17,7 @@ export function roomOccupancy(room) {
 }
 
 function LiveRow({ room, kind, appLanguage, onOpenRoom, labels }) {
+  const { t } = useI18n();
   const isSample = String(room.id).startsWith('sample-');
   const { humans, ai, capacity } = roomOccupancy(room);
   const isGroup = kind === 'discussion';
@@ -50,13 +51,22 @@ function LiveRow({ room, kind, appLanguage, onOpenRoom, labels }) {
       </span>
 
       <span className="flex shrink-0 flex-col items-end gap-1 text-[11px] font-semibold">
-        {/* People first: 2/6 means two of six seats are taken by humans. */}
+        {/* Seats are a status, not a score: a full room says so. 5/6 reads
+            "1 seat left", and 6/6 reads "Full". */}
         <span
-          className="inline-flex items-center gap-1 rounded-full border border-cyan-300/25 bg-cyan-500/10 px-2 py-0.5 tabular-nums text-cyan-100"
+          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 tabular-nums ${
+            humans >= capacity
+              ? 'border-rose-300/30 bg-rose-500/10 text-rose-100'
+              : 'border-cyan-300/25 bg-cyan-500/10 text-cyan-100'
+          }`}
           title={labels.humansTitle}
         >
           <Users className="h-3 w-3" aria-hidden="true" />
-          {humans}/{capacity}
+          {humans >= capacity
+            ? t('discuss.full')
+            : humans + 1 >= capacity
+              ? t('discuss.seatsLeftOne')
+              : t('discuss.seatsLeft', { count: capacity - humans })}
         </span>
         {ai > 0 ? (
           <span

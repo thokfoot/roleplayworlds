@@ -1521,3 +1521,10 @@
     box-shadow: 0 0 0 9px rgba(217, 70, 239, 0.16), 0 0 54px rgba(217, 70, 239, 0.85);
   }
 }
+
+/* The discussion side is a light, people-first lounge. It keeps its own
+   calm lavender ground, so it never reads as the dark story stage. */
+.rw-social {
+  background-color: #f7f4ff;
+  background-image: linear-gradient(180deg, #fbf8ff 0%, #f6f2ff 45%, #f8f5fc 100%);
+}

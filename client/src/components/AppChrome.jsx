@@ -6,15 +6,15 @@ import {
 import { resolveMediaUrl } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 
-function Brand({ onClick, compact = false, logoOnly = false }) {
+function Brand({ onClick, compact = false, logoOnly = false, social = false }) {
   const { t } = useI18n();
   return (
     <button onClick={onClick} className="group flex min-w-0 items-center gap-2 text-left lg:gap-3">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-fuchsia-500 via-purple-600 to-indigo-600 shadow-lg shadow-fuchsia-600/25 ring-1 ring-white/20 transition group-hover:scale-105">
+      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br shadow-lg ring-1 ring-white/20 transition group-hover:scale-105 ${social ? 'from-violet-500 via-purple-500 to-fuchsia-500 shadow-violet-500/25' : 'from-fuchsia-500 via-purple-600 to-indigo-600 shadow-fuchsia-600/25'}`}>
         <Theater className="h-5 w-5 text-white" aria-hidden="true" />
       </span>
       <span className={logoOnly ? 'hidden' : 'min-w-0'}>
-        <span className={`block font-extrabold uppercase text-ivory ${compact ? 'whitespace-normal break-words text-[9px] leading-[1.15] tracking-[0.03em]' : 'truncate text-[11px] tracking-[0.1em] xl:text-[12px] xl:tracking-[0.16em]'}`}>
+        <span className={`block font-extrabold uppercase ${social ? 'text-[#221B3A]' : 'text-ivory'} ${compact ? 'whitespace-normal break-words text-[9px] leading-[1.15] tracking-[0.03em]' : 'truncate text-[11px] tracking-[0.1em] xl:text-[12px] xl:tracking-[0.16em]'}`}>
           {t('app.name')}
         </span>
         {!compact ? (
@@ -40,7 +40,7 @@ export function ExperienceSwitch({ experience = 'roleplay', onChange, compact = 
       role="group"
       data-tour="experience-switch"
       aria-label={t('experience.switchAria')}
-      className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-white/15 bg-[#0c0816] p-0.5 shadow-[inset_0_1px_3px_rgba(0,0,0,0.7)]"
+      className={`inline-flex shrink-0 items-center gap-0.5 rounded-full border p-0.5 ${experience === 'discussion' ? 'border-violet-200 bg-white shadow-[0_2px_8px_-4px_rgba(49,26,94,0.35)]' : 'border-white/15 bg-[#0c0816] shadow-[inset_0_1px_3px_rgba(0,0,0,0.7)]'}`}
     >
       {items.map(({ id, Icon, labelKey, fullKey }) => {
         const active = experience === id;
@@ -54,8 +54,12 @@ export function ExperienceSwitch({ experience = 'roleplay', onChange, compact = 
             aria-label={t(fullKey)}
             className={`inline-flex items-center gap-1.5 rounded-full text-[11px] font-semibold transition ${compact ? 'min-h-10 px-2.5' : 'min-h-8 px-2 xl:px-2.5'} ${
               active
-                ? 'bg-gradient-to-br from-teal-500 to-emerald-600 text-white shadow-[0_2px_10px_-2px_rgba(20,184,166,0.7)] ring-1 ring-white/25'
-                : 'bg-white/[0.07] text-slate-300 ring-1 ring-white/10 hover:bg-white/[0.12] hover:text-white'
+                ? (experience === 'discussion'
+                  ? 'bg-violet-600 text-white shadow-[0_2px_10px_-4px_rgba(124,58,237,0.8)]'
+                  : 'bg-gradient-to-br from-teal-500 to-emerald-600 text-white shadow-[0_2px_10px_-2px_rgba(20,184,166,0.7)] ring-1 ring-white/25')
+                : (experience === 'discussion'
+                  ? 'bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-700'
+                  : 'bg-white/[0.07] text-slate-300 ring-1 ring-white/10 hover:bg-white/[0.12] hover:text-white')
             }`}
           >
             <Icon className={compact ? 'h-4 w-4' : 'h-3.5 w-3.5'} aria-hidden="true" />
@@ -95,7 +99,7 @@ function RailItem({ icon: Icon, label, active, onClick, tone = 'default' }) {
   );
 }
 
-function LanguageMenu({ compact = false }) {
+function LanguageMenu({ compact = false, light = false }) {
   const { t, appLanguage, setAppLanguage, registry, messages } = useI18n();
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
@@ -128,9 +132,9 @@ function LanguageMenu({ compact = false }) {
         aria-expanded={open}
         aria-label={`${t('nav.language')}: ${current.label}`}
         title={current.label}
-        className={`flex min-h-9 items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] font-bold text-slate-300 transition hover:bg-white/[0.07] hover:text-white ${compact ? 'px-2 text-[10px]' : 'px-2.5 text-[10px] uppercase'}`}
+        className={`flex min-h-9 items-center gap-1.5 rounded-full border font-bold transition ${light ? 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-800' : 'border-white/[0.08] bg-white/[0.03] text-slate-300 hover:bg-white/[0.07] hover:text-white'} ${compact ? 'px-2 text-[10px]' : 'px-2.5 text-[10px] uppercase'}`}
       >
-        <Globe className="h-3 w-3 text-fuchsia-300" aria-hidden="true" />
+        <Globe className={`h-3 w-3 ${light ? 'text-violet-500' : 'text-fuchsia-300'}`} aria-hidden="true" />
         {/* The phone header needs the width for the mode switch, so the menu
             shows the globe alone there; its label still names the language. */}
         {compact ? null : <span>{current.code.split('-')[0].toUpperCase()}</span>}
@@ -369,7 +373,6 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
     ? [
       { id: 'lobby', label: t('nav.home'), action: () => onNavigate('lobby') },
       { id: 'rooms', label: t('discuss.liveTitle'), action: () => onNavigate('rooms') },
-      { id: 'communities', label: t('nav.communities'), action: () => onNavigate('communities') },
       { id: 'flow', label: t('nav.howItWorks'), action: () => onNavigate('flow') }
     ]
     : [
@@ -381,13 +384,14 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
     ];
 
   const menuItem = 'min-h-10 w-full rounded-lg px-3 py-2 text-left transition hover:bg-white/[0.06]';
+  const socialBar = experience === 'discussion';
 
   return (
-    <header className="sticky top-0 z-40 hidden border-b border-white/[0.07] bg-[#08060d]/80 backdrop-blur-2xl lg:block">
+    <header className={`sticky top-0 z-40 hidden border-b backdrop-blur-2xl lg:block ${socialBar ? 'border-slate-200 bg-white/85' : 'border-white/[0.07] bg-[#08060d]/80'}`}>
       <div className="mx-auto flex h-16 w-full max-w-[1216px] items-center gap-5 px-4 sm:px-6 lg:px-8">
         {/* The name stays next to the mark at every width. A lone square read
             like a broken logo on medium screens. */}
-        <Brand onClick={() => onNavigate('lobby')} />
+        <Brand onClick={() => onNavigate('lobby')} social={socialBar} />
 
         <ExperienceSwitch experience={experience} onChange={onSwitchExperience} />
 
@@ -402,8 +406,8 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
                 item.id === 'live' || item.id === 'flow' ? 'hidden xl:inline-block' : ''
               } ${
                 nav === item.id
-                  ? 'bg-white/[0.08] text-ivory shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]'
-                  : 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
+                  ? (socialBar ? 'bg-violet-100 text-violet-700' : 'bg-white/[0.08] text-ivory shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]')
+                  : (socialBar ? 'text-slate-600 hover:bg-violet-50 hover:text-violet-700' : 'text-slate-300 hover:bg-white/[0.05] hover:text-white')
               }`}
             >
               {item.label}
@@ -434,12 +438,12 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
               type="button"
               onClick={() => onNavigate('notifications')}
               aria-label={t('menu.notifications')}
-              className="grid h-9 w-9 place-items-center rounded-full border border-white/[0.08] bg-white/[0.03] text-slate-300 transition hover:bg-white/[0.07] hover:text-white"
+              className={`grid h-9 w-9 place-items-center rounded-full border transition ${socialBar ? 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-800' : 'border-white/[0.08] bg-white/[0.03] text-slate-300 hover:bg-white/[0.07] hover:text-white'}`}
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
             </button>
           ) : null}
-          <LanguageMenu />
+          <LanguageMenu light={socialBar} />
 
           {currentUser ? (
             <div className="relative" ref={menuRef}>
@@ -513,7 +517,9 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
             </div>
           ) : (
             <div className="flex items-center gap-1.5">
-              <button onClick={onOpenAuth} className="rw-btn rw-btn-ghost min-h-9 whitespace-nowrap px-3 text-[11px] text-slate-200">
+              <button onClick={onOpenAuth} className={socialBar
+                ? 'inline-flex min-h-9 items-center justify-center whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-[11px] font-semibold text-slate-700 transition hover:border-violet-300 hover:text-violet-700'
+                : 'rw-btn rw-btn-ghost min-h-9 whitespace-nowrap px-3 text-[11px] text-slate-200'}>
                 {t('nav.login')}
               </button>
               <button onClick={onOpenAuth} className="rw-btn rw-btn-primary min-h-9 whitespace-nowrap px-4 text-[11px]">
@@ -579,12 +585,12 @@ export function MobileTopBar({ currentUser, onNavigate, onOpenAuth, involvedStor
   const { t, appLanguage, setAppLanguage, registry, messages } = useI18n();
   return (
     <>
-    <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#08060d]/65 backdrop-blur-xl lg:hidden">
+    <header className={`sticky top-0 z-40 border-b backdrop-blur-xl lg:hidden ${experience === 'discussion' ? 'border-slate-200 bg-white/90' : 'border-white/[0.07] bg-[#08060d]/65'}`}>
       <div className="flex items-center justify-between gap-2 px-4 py-2.5">
-        <Brand onClick={() => onNavigate('lobby')} compact />
+        <Brand onClick={() => onNavigate('lobby')} compact social={experience === 'discussion'} />
         <div className="flex shrink-0 items-center gap-1.5">
           <ExperienceSwitch experience={experience} onChange={onSwitchExperience} compact />
-          <LanguageMenu compact />
+          <LanguageMenu compact light={experience === 'discussion'} />
           {currentUser ? (
             <button onClick={() => onNavigate('profile')} className="rounded-full p-0.5 ring-1 ring-white/15">
               <img

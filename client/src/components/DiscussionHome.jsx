@@ -1,27 +1,29 @@
 import { useMemo, useState } from 'react';
 import {
-  ArrowRight, Brain, Briefcase, Clapperboard, Clock, Cpu, Gamepad2, GraduationCap,
-  Heart, MessagesSquare, Music, Plane, Plus, Radio, Rocket, Search, Sparkles,
-  Trophy, UtensilsCrossed, Users, X
+  ArrowRight, Brain, Briefcase, Clapperboard, Compass, Cpu, Gamepad2, GraduationCap,
+  Heart, MessagesSquare, Music, Plane, Plus, Rocket, Search, Sparkles, Trophy,
+  UtensilsCrossed, Users, Wallet, X, Coffee
 } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { DISCUSSION_TOPICS, roomMatchesTopic } from '../lib/experience.js';
-import { LiveNowBoard } from './LiveNowBoard';
 
-// One icon per topic, so a topic card reads before the label does.
-const TOPIC_ICONS = {
-  movies: Clapperboard,
-  cricket: Trophy,
-  career: Briefcase,
-  startups: Rocket,
-  relationships: Heart,
-  college: GraduationCap,
-  travel: Plane,
-  music: Music,
-  gaming: Gamepad2,
-  food: UtensilsCrossed,
-  tech: Cpu,
-  health: Brain
+// One icon and one soft colour per topic, so a topic tile reads before the
+// label does. This is a lounge, not a story shelf: no dark art, no posters.
+const TOPIC_STYLE = {
+  movies: { Icon: Clapperboard, tint: 'bg-[#EDE9FE]', ink: 'text-[#6D28D9]' },
+  cricket: { Icon: Trophy, tint: 'bg-[#DCFCE7]', ink: 'text-[#15803D]' },
+  career: { Icon: Briefcase, tint: 'bg-[#E0F2FE]', ink: 'text-[#0369A1]' },
+  startups: { Icon: Rocket, tint: 'bg-[#FFE4E6]', ink: 'text-[#BE123C]' },
+  money: { Icon: Wallet, tint: 'bg-[#FEF3C7]', ink: 'text-[#B45309]' },
+  relationships: { Icon: Heart, tint: 'bg-[#FCE7F3]', ink: 'text-[#BE185D]' },
+  college: { Icon: GraduationCap, tint: 'bg-[#E0E7FF]', ink: 'text-[#4338CA]' },
+  travel: { Icon: Plane, tint: 'bg-[#CCFBF1]', ink: 'text-[#0F766E]' },
+  music: { Icon: Music, tint: 'bg-[#F3E8FF]', ink: 'text-[#7E22CE]' },
+  gaming: { Icon: Gamepad2, tint: 'bg-[#DBEAFE]', ink: 'text-[#1D4ED8]' },
+  food: { Icon: UtensilsCrossed, tint: 'bg-[#FFEDD5]', ink: 'text-[#C2410C]' },
+  tech: { Icon: Cpu, tint: 'bg-[#E2E8F0]', ink: 'text-[#334155]' },
+  daily: { Icon: Coffee, tint: 'bg-[#FFE4E6]', ink: 'text-[#9F1239]' },
+  health: { Icon: Brain, tint: 'bg-[#DCFCE7]', ink: 'text-[#166534]' }
 };
 
 function GroupCard({ room, onOpenRoom }) {
@@ -30,43 +32,50 @@ function GroupCard({ room, onOpenRoom }) {
   const occupied = Number(room.occupied_participant_seats || 0);
   const capacity = Math.max(1, Number(room.cast_capacity || 5));
   const left = Math.max(0, capacity - occupied);
-  const full = left === 0;
+  const style = TOPIC_STYLE[room.topic_id] || { Icon: MessagesSquare, tint: 'bg-[#EDE9FE]', ink: 'text-[#6D28D9]' };
+  const Icon = style.Icon;
 
   return (
-    <article className="rw-card rw-card-lift flex flex-col gap-3 p-4">
-      <div className="flex items-start justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/35 bg-emerald-600/25 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-emerald-100">
-          <Radio className="h-3 w-3" aria-hidden="true" />
-          {t('common.live')}
+    <article className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_10px_30px_-24px_rgba(49,26,94,0.45)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-24px_rgba(49,26,94,0.45)]">
+      <div className="flex items-center gap-2">
+        <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl ${style.tint} ${style.ink}`}>
+          <Icon className="h-4 w-4" aria-hidden="true" />
         </span>
-        <span className="inline-flex items-center gap-1 text-[11px] text-slate-300">
-          <Clock className="h-3.5 w-3.5 text-ember" aria-hidden="true" />
-          {t('rooms.durationShort', { mins: room.duration_minutes })}
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEE2E2] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-[#B91C1C]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#EF4444]" aria-hidden="true" />
+          {t('discuss.liveShort')}
+        </span>
+        <span className="ml-auto text-[11px] font-medium text-slate-500">
+          {t('discuss.peopleIn', { count: Math.max(occupied, 1) })}
         </span>
       </div>
 
       <div className="min-w-0">
-        <h3 className="rw-display line-clamp-2 text-[1.2rem] leading-tight text-ivory">{title}</h3>
+        <h3 className="line-clamp-2 text-[15px] font-bold leading-snug text-[#221B3A]">{title}</h3>
         {room.description && room.description !== title ? (
-          <p className="mt-1 line-clamp-2 text-[12.5px] leading-relaxed text-slate-300">{room.description}</p>
+          <p className="mt-1 line-clamp-2 text-[12.5px] leading-relaxed text-slate-500">{room.description}</p>
         ) : null}
       </div>
 
-      <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-300">
+      <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-slate-600">
         <span className="inline-flex items-center gap-1">
-          <MessagesSquare className="h-3.5 w-3.5 text-fuchsia-300" aria-hidden="true" />
-          {t('discuss.host', { name: room.master?.display_name || room.master?.username || t('rooms.storyMasterPill') })}
+          <MessagesSquare className="h-3.5 w-3.5 text-violet-500" aria-hidden="true" />
+          {t('discuss.masterName', { name: room.master?.display_name || room.master?.username || t('rooms.storyMasterPill') })}
         </span>
-        <span className="inline-flex items-center gap-1">
-          <Users className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
-          {full ? t('discuss.full') : t('discuss.seatsLeft', { count: left })}
+        <span className={`inline-flex items-center gap-1 ${left === 0 ? 'text-slate-400' : 'text-emerald-700'}`}>
+          <Users className="h-3.5 w-3.5" aria-hidden="true" />
+          {left === 0
+            ? t('discuss.full')
+            : left === 1
+              ? t('discuss.seatsLeftOne')
+              : t('discuss.seatsLeft', { count: left })}
         </span>
       </div>
 
       <button
         type="button"
         onClick={() => onOpenRoom(room.id)}
-        className="rw-btn rw-btn-primary min-h-10 w-full justify-center px-4 text-xs"
+        className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-violet-600 px-4 text-[12.5px] font-semibold text-white transition hover:bg-violet-700"
       >
         {t('discuss.join')}
         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -77,11 +86,11 @@ function GroupCard({ room, onOpenRoom }) {
 
 function SkeletonCard() {
   return (
-    <div className="rw-card animate-pulse p-4" aria-hidden="true">
-      <div className="h-3 w-16 rounded bg-white/10" />
-      <div className="mt-3 h-5 w-3/4 rounded bg-white/10" />
-      <div className="mt-2 h-3 w-full rounded bg-white/[0.07]" />
-      <div className="mt-5 h-10 w-full rounded bg-white/10" />
+    <div className="animate-pulse rounded-2xl border border-slate-200/70 bg-white p-4" aria-hidden="true">
+      <div className="h-8 w-8 rounded-xl bg-slate-100" />
+      <div className="mt-3 h-4 w-3/4 rounded bg-slate-100" />
+      <div className="mt-2 h-3 w-full rounded bg-slate-100" />
+      <div className="mt-5 h-10 w-full rounded bg-slate-100" />
     </div>
   );
 }
@@ -89,7 +98,6 @@ function SkeletonCard() {
 export function DiscussionHome({
   currentUser,
   rooms = [],
-  roleplayRooms = [],
   loading = false,
   onOpenRoom,
   onStartGroup,
@@ -101,7 +109,6 @@ export function DiscussionHome({
   const [query, setQuery] = useState('');
   const topicLabel = topic ? t(DISCUSSION_TOPICS.find((item) => item.id === topic)?.labelKey) : '';
 
-  // A topic card shows its live count, so the page reads before a tap.
   const stats = useMemo(() => {
     const out = {};
     for (const item of DISCUSSION_TOPICS) {
@@ -125,7 +132,6 @@ export function DiscussionHome({
     return rooms.filter((room) => roomMatchesTopic(room, topicLabel));
   }, [rooms, topicLabel]);
 
-  const talking = rooms.reduce((sum, room) => sum + Number(room.occupied_participant_seats || 0), 0);
   const showSkeleton = loading && rooms.length === 0;
 
   function start(topicText) {
@@ -137,34 +143,34 @@ export function DiscussionHome({
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5">
-      {/* Hero: the choice is the topic, not a story. */}
-      <section className="rw-card relative overflow-hidden p-5 sm:p-8">
+    <div className="mx-auto w-full max-w-5xl space-y-4 pb-2">
+      {/* Hero: a welcome, not a poster. One clear pick: the topic. */}
+      <section className="relative overflow-hidden rounded-[1.75rem] border border-white/70 bg-white px-5 py-6 shadow-[0_20px_60px_-40px_rgba(49,26,94,0.5)] sm:px-8 sm:py-9">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-70"
+          className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'radial-gradient(120% 90% at 85% 0%, rgba(56,189,248,0.20) 0%, transparent 60%), radial-gradient(90% 90% at 10% 100%, rgba(217,70,239,0.20) 0%, transparent 65%)'
+              'radial-gradient(90% 120% at 88% -10%, rgba(196,181,253,0.55) 0%, transparent 60%), radial-gradient(80% 110% at 0% 110%, rgba(253,186,196,0.42) 0%, transparent 62%), radial-gradient(60% 90% at 60% 110%, rgba(167,243,208,0.35) 0%, transparent 60%)'
           }}
         />
-        <div className="relative max-w-2xl">
-          <p className="rw-eyebrow">
-            <span className="rw-eyebrow-rule" aria-hidden="true" />
+        <div className="relative max-w-xl">
+          <p className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-white/80 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-violet-700">
+            <span className="h-1.5 w-1.5 rounded-full bg-violet-500" aria-hidden="true" />
             {t('discuss.eyebrow')}
           </p>
-          <h1 className="rw-display mt-2.5 text-[1.7rem] leading-[1.08] text-ivory sm:text-5xl">
+          <h1 className="mt-3 text-[1.7rem] font-extrabold leading-[1.14] tracking-[-0.01em] text-[#221B3A] sm:text-[2.45rem]">
             {t('discuss.heroTitle')}
           </h1>
-          <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-slate-300 sm:mt-3 sm:text-base">
+          <p className="mt-2 text-[13.5px] leading-relaxed text-[#4B4563] sm:text-[15px]">
             {t('discuss.heroCopy')}
           </p>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2.5 sm:mt-6">
+          <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center">
             <button
               type="button"
               onClick={() => start('')}
-              className="rw-btn rw-btn-primary min-h-11 w-full justify-center px-5 text-xs sm:w-auto"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-violet-600 px-5 text-[13px] font-semibold text-white shadow-[0_12px_24px_-14px_rgba(124,58,237,0.9)] transition hover:bg-violet-700"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               {t('discuss.startGroup')}
@@ -172,82 +178,36 @@ export function DiscussionHome({
             <button
               type="button"
               onClick={onBrowseAll}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl px-4 text-[12.5px] font-semibold text-slate-300 transition hover:text-fuchsia-200 sm:w-auto"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white/80 px-5 text-[13px] font-semibold text-[#4B4563] transition hover:border-violet-300 hover:text-violet-700"
             >
               {t('discuss.browseGroups')}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
 
-          {/* The count badge shows only when a group is really live. An empty
-              "be the first" chip sat next to a board that shows live groups. */}
           {rooms.length > 0 ? (
-            <div className="mt-4 flex flex-wrap items-center gap-2 text-[11px] font-semibold">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1.5 text-emerald-200">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-                {t('discuss.liveCount', { count: rooms.length })}
-              </span>
-              {talking > 0 ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-slate-300">
-                  <Users className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
-                  {t('discuss.peopleTalking', { count: formatNumber(talking) })}
-                </span>
-              ) : null}
-            </div>
+            <p className="mt-4 inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-emerald-700">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+              {t('discuss.liveCount', { count: formatNumber(rooms.length) })}
+            </p>
           ) : null}
         </div>
       </section>
 
-      {/* The board carries the live group count. Its start button is left out
-          here, because the hero above already starts a group. */}
-      <LiveNowBoard
-        roleplayRooms={roleplayRooms}
-        discussionRooms={rooms}
-        onOpenRoom={onOpenRoom}
-        onStartRoom={() => onStartGroup?.('')}
-        showStart={false}
-        defaultTab="discussion"
-      />
-
-      {/* Picked topic stays in view while the page scrolls. */}
-      {topicLabel ? (
-        <div className="sticky top-[4.25rem] z-20 flex items-center justify-between gap-2 rounded-xl border border-fuchsia-400/40 bg-[#160b26]/95 px-3 py-2 shadow-[0_10px_30px_-18px_rgba(0,0,0,1)] backdrop-blur lg:top-[4.75rem]">
-          <span className="inline-flex min-w-0 items-center gap-2 text-[12px] font-semibold text-ivory">
-            <Radio className="h-3.5 w-3.5 shrink-0 text-fuchsia-300" aria-hidden="true" />
-            <span className="truncate">{topicLabel}</span>
-            {stats[topic]?.count ? (
-              <span className="shrink-0 text-slate-400">· {formatNumber(stats[topic].count)}</span>
-            ) : null}
-          </span>
-          <button
-            type="button"
-            onClick={() => setTopic('')}
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-fuchsia-200 transition hover:bg-white/10"
-          >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-            {t('discuss.topicAll')}
-          </button>
-        </div>
-      ) : null}
-
-      {/* Live groups sit above the topics, and only while one is really live.
-          The old empty card said "no group is live" just under a board that
-          listed three. */}
-      {showSkeleton || liveGroups.length > 0 ? (
-      <section>
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-          <h2 className="rw-display text-xl text-ivory sm:text-2xl">
-            {topicLabel
-              ? `${t('discuss.liveTitle')} · ${topicLabel}`
-              : rooms.length > 0
-                ? t('discuss.liveNow')
-                : t('discuss.liveTitle')}
-          </h2>
+      {/* Live talks: real rooms only. No sample cards and no fake counts. */}
+      <section id="live-groups" className="scroll-mt-24">
+        <div className="mb-3 flex items-end justify-between gap-3">
+          <div>
+            <h2 className="text-[1.15rem] font-extrabold text-[#221B3A] sm:text-[1.35rem]">
+              {topicLabel ? `${t('discuss.liveTitle')} · ${topicLabel}` : t('discuss.liveSection')}
+            </h2>
+            <p className="mt-0.5 text-[12px] text-slate-500">{t('discuss.liveHint')}</p>
+          </div>
           {rooms.length > 0 ? (
             <button
               type="button"
               onClick={onBrowseAll}
-              className="text-[11px] font-semibold text-fuchsia-300 transition hover:text-fuchsia-200"
+              className="shrink-0 text-[12px] font-semibold text-violet-700 transition hover:text-violet-900"
             >
               {t('discuss.seeAll')} →
             </button>
@@ -261,44 +221,53 @@ export function DiscussionHome({
             <SkeletonCard />
             <SkeletonCard />
           </div>
-        ) : (
+        ) : liveGroups.length > 0 ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {liveGroups.slice(0, 6).map((room) => (
               <GroupCard key={room.id} room={room} onOpenRoom={onOpenRoom} />
             ))}
           </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-violet-200 bg-white/70 px-5 py-6 text-center">
+            <p className="text-[13.5px] font-bold text-[#221B3A]">
+              {topicLabel ? t('discuss.emptyFilteredTitle') : t('discuss.emptyTitle')}
+            </p>
+            <p className="mt-1 text-[12px] text-slate-500">
+              {topicLabel ? t('discuss.emptyFilteredBody') : t('discuss.emptyBody')}
+            </p>
+            <button
+              type="button"
+              onClick={() => start(topicLabel)}
+              className="mt-3 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-violet-600 px-4 text-[12.5px] font-semibold text-white transition hover:bg-violet-700"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              {topicLabel ? t('discuss.startTopic') : t('discuss.startGroup')}
+            </button>
+          </div>
         )}
       </section>
-      ) : null}
 
-      {/* Popular topics: one tap filters the live list above. */}
-      <section>
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="rw-display text-xl text-ivory sm:text-2xl">{t('discuss.topicsTitle')}</h2>
-            <p className="mt-0.5 text-[11.5px] text-slate-400">{t('discuss.topicsHint')}</p>
-          </div>
-        </div>
+      {/* Topic discovery: friendly tiles, one tap to filter. */}
+      <section className="rounded-[1.5rem] border border-slate-200/70 bg-[#FBF8FF] p-4 sm:p-6">
+        <h2 className="text-[1.15rem] font-extrabold text-[#221B3A] sm:text-[1.35rem]">{t('discuss.topicsTitle')}</h2>
+        <p className="mt-0.5 text-[12px] text-slate-500">{t('discuss.topicsHint')}</p>
 
         <div className="relative mt-3">
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-            aria-hidden="true"
-          />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t('discuss.searchTopics')}
             aria-label={t('discuss.searchTopics')}
-            className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2.5 pl-9 pr-9 text-[13px] text-ivory placeholder:text-slate-500 focus:border-fuchsia-400/60 focus:outline-none"
+            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-9 text-[13px] text-[#221B3A] placeholder:text-slate-400 focus:border-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-200"
           />
           {query ? (
             <button
               type="button"
               onClick={() => setQuery('')}
               aria-label={t('discuss.clearSearch')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 transition hover:text-ivory"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 transition hover:text-[#221B3A]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -307,108 +276,92 @@ export function DiscussionHome({
 
         <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
           {shownTopics.map((item) => {
-            const Icon = TOPIC_ICONS[item.id] || MessagesSquare;
+            const style = TOPIC_STYLE[item.id] || { Icon: MessagesSquare, tint: 'bg-[#EDE9FE]', ink: 'text-[#6D28D9]' };
+            const Icon = style.Icon;
             const active = topic === item.id;
             const count = stats[item.id]?.count || 0;
-            const topicTalking = stats[item.id]?.talking || 0;
             return (
-              <div
+              <button
                 key={item.id}
-                className={`group relative overflow-hidden rounded-xl border bg-[#120a22] transition ${
+                type="button"
+                onClick={() => setTopic(active ? '' : item.id)}
+                aria-pressed={active}
+                className={`flex items-center gap-2.5 rounded-2xl border bg-white p-2.5 text-left transition ${
                   active
-                    ? 'border-fuchsia-400/70 shadow-[0_0_0_1px_rgba(232,121,249,0.4)]'
-                    : 'border-white/10 hover:-translate-y-0.5 hover:border-white/30 hover:shadow-[0_18px_40px_-24px_rgba(0,0,0,0.9)]'
+                    ? 'border-violet-400 shadow-[0_0_0_2px_rgba(167,139,250,0.35)]'
+                    : 'border-slate-200/80 hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-[0_14px_30px_-22px_rgba(49,26,94,0.5)]'
                 }`}
               >
-                <button
-                  type="button"
-                  onClick={() => setTopic(active ? '' : item.id)}
-                  aria-pressed={active}
-                  className="block w-full text-left"
-                >
-                  <span className="relative block aspect-square overflow-hidden sm:aspect-[4/3]">
-                    <img
-                      src={item.image}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      className="absolute inset-0 h-full w-full object-cover opacity-90 transition duration-500 group-hover:scale-[1.04] group-hover:opacity-100"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-0"
-                      style={{
-                        background:
-                          'linear-gradient(180deg, rgba(9,6,17,0.15) 0%, rgba(9,6,17,0.50) 50%, rgba(9,6,17,0.96) 100%)'
-                      }}
-                    />
-                    <span className="absolute left-2 top-2 grid h-7 w-7 place-items-center rounded-lg border border-white/25 bg-black/60 text-white backdrop-blur">
-                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                    </span>
-                    {count > 0 ? (
-                      <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full border border-emerald-300/40 bg-black/70 px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.08em] text-emerald-100">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-                        {t('discuss.liveCount', { count })}
-                      </span>
-                    ) : null}
-                    <span className="absolute inset-x-0 bottom-0 block p-2.5 pb-3 pr-9">
-                      <span className="rw-display block truncate text-[13px] leading-tight text-ivory drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)] sm:text-base">
-                        {t(item.labelKey)}
-                      </span>
-                      {topicTalking > 0 ? (
-                        <span className="mt-0.5 block truncate text-[10px] text-slate-200/90">
-                          {t('discuss.peopleTalking', { count: topicTalking })}
-                        </span>
-                      ) : null}
-                    </span>
-                  </span>
-                </button>
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute bottom-2 right-2 grid h-6 w-6 place-items-center rounded-full border border-white/25 bg-black/55 text-white opacity-0 transition group-hover:opacity-100"
-                >
-                  <ArrowRight className="h-3 w-3" />
+                <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${style.tint} ${style.ink}`}>
+                  <Icon className="h-[19px] w-[19px]" aria-hidden="true" />
                 </span>
-              </div>
+                <span className="min-w-0">
+                  <span className="line-clamp-2 text-[12px] font-bold leading-tight text-[#221B3A]">{t(item.labelKey)}</span>
+                  <span className={`mt-0.5 block truncate text-[10px] ${count > 0 ? 'font-semibold text-emerald-700' : 'text-slate-400'}`}>
+                    {count > 0 ? t('discuss.liveCount', { count }) : t('discuss.startsAnyTime')}
+                  </span>
+                </span>
+              </button>
             );
           })}
         </div>
 
         {shownTopics.length === 0 ? (
-          <p className="mt-3 text-[12px] text-slate-400">
-            {t('discuss.noTopicMatch', { query: query.trim() })}
-          </p>
+          <p className="mt-3 text-[12px] text-slate-500">{t('discuss.noTopicMatch', { query: query.trim() })}</p>
+        ) : null}
+
+        {topicLabel ? (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="text-[11.5px] text-slate-500">{t('discuss.topicSelected', { topic: topicLabel })}</span>
+            <button
+              type="button"
+              onClick={() => setTopic('')}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 transition hover:text-violet-700"
+            >
+              <X className="h-3 w-3" aria-hidden="true" />
+              {t('discuss.topicAll')}
+            </button>
+          </div>
         ) : null}
       </section>
 
-      {/* How a group runs. */}
-      <section className="rw-card p-5 sm:p-6">
-        <h2 className="rw-display text-xl text-ivory">{t('discuss.howTitle')}</h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+      {/* How a talk runs: four plain steps. */}
+      <section>
+        <h2 className="text-[1.15rem] font-extrabold text-[#221B3A] sm:text-[1.35rem]">{t('discuss.howTitle')}</h2>
+        <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { n: 1, titleKey: 'discuss.how1Title', copyKey: 'discuss.how1Copy', Icon: MessagesSquare },
-            { n: 2, titleKey: 'discuss.how2Title', copyKey: 'discuss.how2Copy', Icon: Users },
-            { n: 3, titleKey: 'discuss.how3Title', copyKey: 'discuss.how3Copy', Icon: Sparkles }
+            { n: '01', titleKey: 'discuss.how1Title', copyKey: 'discuss.how1Copy', Icon: Compass },
+            { n: '02', titleKey: 'discuss.how2Title', copyKey: 'discuss.how2Copy', Icon: Users },
+            { n: '03', titleKey: 'discuss.how3Title', copyKey: 'discuss.how3Copy', Icon: MessagesSquare },
+            { n: '04', titleKey: 'discuss.how4Title', copyKey: 'discuss.how4Copy', Icon: Sparkles }
           ].map(({ n, titleKey, copyKey, Icon }) => (
-            <div key={n} className="rw-card-inset flex gap-3 p-4">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-fuchsia-500/25 to-cyan-500/20 text-fuchsia-100">
-                <Icon className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[12.5px] font-bold text-ivory">{t(titleKey)}</p>
-                <p className="mt-1 text-[11.5px] leading-relaxed text-slate-400">{t(copyKey)}</p>
+            <div key={n} className="rounded-2xl border border-slate-200/80 bg-white p-4">
+              <div className="flex items-center justify-between">
+                <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#EDE9FE] text-violet-700">
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span className="text-[11px] font-bold tracking-[0.16em] text-slate-300">{n}</span>
               </div>
+              <p className="mt-2.5 text-[12.5px] font-bold text-[#221B3A]">{t(titleKey)}</p>
+              <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">{t(copyKey)}</p>
             </div>
           ))}
         </div>
+      </section>
+
+      {/* Closing call to action. */}
+      <section className="rounded-[1.5rem] border border-violet-200 bg-gradient-to-br from-[#EDE9FE] via-[#FDF2F8] to-[#ECFDF5] px-5 py-7 text-center sm:px-8">
+        <h2 className="text-[1.2rem] font-extrabold text-[#221B3A] sm:text-[1.5rem]">{t('discuss.finalTitle')}</h2>
+        <p className="mx-auto mt-1.5 max-w-md text-[12.5px] leading-relaxed text-[#4B4563] sm:text-[13.5px]">
+          {t('discuss.finalCopy')}
+        </p>
         <button
           type="button"
           onClick={() => start('')}
-          className="mt-4 inline-flex items-center gap-1.5 text-[12px] font-semibold text-fuchsia-300 transition hover:text-fuchsia-200"
+          className="mt-4 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-violet-600 px-5 text-[13px] font-semibold text-white shadow-[0_12px_24px_-14px_rgba(124,58,237,0.9)] transition hover:bg-violet-700"
         >
-          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-          {t('discuss.startGroup')}
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          {t('discuss.startMyGroup')}
         </button>
       </section>
     </div>

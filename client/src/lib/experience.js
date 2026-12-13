@@ -34,6 +34,7 @@ export const DISCUSSION_TOPICS = [
   { id: 'cricket', labelKey: 'discuss.topic.cricket', image: '/topics/cricket.jpg' },
   { id: 'career', labelKey: 'discuss.topic.career', image: '/topics/career.jpg' },
   { id: 'startups', labelKey: 'discuss.topic.startups', image: '/topics/startups.jpg' },
+  { id: 'money', labelKey: 'discuss.topic.money', image: '/topics/startups.jpg' },
   { id: 'relationships', labelKey: 'discuss.topic.relationships', image: '/topics/relationships.jpg' },
   { id: 'college', labelKey: 'discuss.topic.college', image: '/topics/college.jpg' },
   { id: 'travel', labelKey: 'discuss.topic.travel', image: '/topics/travel.jpg' },
@@ -41,6 +42,7 @@ export const DISCUSSION_TOPICS = [
   { id: 'gaming', labelKey: 'discuss.topic.gaming', image: '/topics/gaming.jpg' },
   { id: 'food', labelKey: 'discuss.topic.food', image: '/topics/food.jpg' },
   { id: 'tech', labelKey: 'discuss.topic.tech', image: '/topics/tech.jpg' },
+  { id: 'daily', labelKey: 'discuss.topic.daily', image: '/topics/health.jpg' },
   { id: 'health', labelKey: 'discuss.topic.health', image: '/topics/health.jpg' }
 ];
 
