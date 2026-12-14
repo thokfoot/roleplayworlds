@@ -1,10 +1,12 @@
 import { Crown, Headphones, MessageSquareText, Sparkles, Users, Vote, X } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
-import { getWorldArtUrl } from '../App.jsx';
+import { storyCopy, storyOpening } from '../i18n/storyCopy.js';
+import { getWorldArtUrl } from '../lib/art';
 import { useDialogA11y } from '../hooks/useDialogA11y.js';
 
 export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme, onRequireAuth, onViewDetail }) {
-  const { t } = useI18n();
+  const { t, appLanguage } = useI18n();
+  const localized = theme ? storyCopy(theme.slug, appLanguage) : null;
   const dialogRef = useDialogA11y(Boolean(theme), onClose);
   if (!theme) return null;
 
@@ -16,7 +18,7 @@ export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme
         aria-modal="true"
         aria-labelledby="theme-preview-title"
         tabIndex={-1}
-        className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0e091b] shadow-2xl"
+        className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0e091b]/85 shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] backdrop-blur-2xl"
       >
         {/* Banner */}
         <div
@@ -26,8 +28,8 @@ export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme
           {theme.slug && (
             <>
               <img
-                src={getWorldArtUrl(theme.slug)}
-                alt={theme.title}
+                src={theme.thumbnail_url || getWorldArtUrl(theme.slug)}
+                alt=""
                 onError={(e) => { e.currentTarget.style.display = 'none'; }}
                 className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55"
               />
@@ -53,10 +55,10 @@ export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme
           </div>
 
           <h3 id="theme-preview-title" className="relative mt-3 text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-            {theme.title}
+            {localized?.title || theme.title}
           </h3>
           <p className="relative mt-1.5 text-xs sm:text-sm text-white/85 max-w-xl leading-relaxed">
-            {theme.description}
+            {localized?.tagline || theme.description}
           </p>
         </div>
 
@@ -67,26 +69,26 @@ export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme
             <div className="flex items-center gap-1.5 font-semibold text-fuchsia-300">
               <MessageSquareText className="h-4 w-4" /> {t('theme.openingScene')}
             </div>
-            <p className="text-slate-200 leading-relaxed italic">"{theme.opening_prompt}"</p>
+            <p className="text-slate-200 leading-relaxed italic">"{storyOpening(theme.slug, appLanguage) || theme.opening_prompt}"</p>
           </div>
 
-          {/* 5 Unique Roles */}
+          {/* Unique roles */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 font-semibold text-white">
-                <Users className="h-4 w-4 text-indigo-400" /> {t('theme.rolesTitle')}
+                <Users className="h-4 w-4 text-indigo-400" /> {t('theme.rolesTitle', { count: (theme.roles || []).length })}
               </div>
-              <span className="text-[11px] text-slate-400">{t('theme.oneRoleOneChar')}</span>
+              <span className="text-[11px] text-slate-300">{t('theme.oneRoleOneChar')}</span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <div className="flex flex-wrap justify-center gap-2">
               {(theme.roles || []).map((r, idx) => (
                 <div
                   key={idx}
-                  className="flex flex-col items-center rounded-xl border border-white/10 bg-white/[0.03] p-2.5 text-center"
+                  className="flex w-[calc(33.333%-6px)] min-w-[80px] flex-col items-center rounded-xl border border-white/10 bg-white/[0.03] p-2.5 text-center sm:w-auto sm:flex-1"
                 >
                   <img
                     src={r.avatar}
-                    alt={r.role}
+                    alt=""
                     className="h-11 w-11 rounded-full bg-slate-800 border border-white/15"
                   />
                   <span className="mt-1.5 font-medium text-white text-[11px] leading-tight">
@@ -105,9 +107,9 @@ export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme
               </div>
               <div className="grid gap-2 sm:grid-cols-3">
                 {theme.polls.map((p, idx) => (
-                  <div key={idx} className="rounded-xl border border-white/10 bg-slate-950/70 p-3 space-y-1">
-                    <div className="font-medium text-slate-100">{p.question}</div>
-                    <div className="text-[10px] text-slate-400">
+                  <div key={idx} className="rounded-xl border border-white/10 bg-[#090612]/70 p-3 space-y-1">
+                    <div className="font-medium text-ivory">{p.question}</div>
+                    <div className="text-[10px] text-slate-300">
                       {p.options?.join(' • ')}
                     </div>
                   </div>
@@ -118,8 +120,8 @@ export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme
         </div>
 
         {/* Footer CTA */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-slate-950/80 px-5 py-4">
-          <div className="text-[11px] text-slate-400">{t('theme.durationNote')}</div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#090612]/80 px-5 py-4">
+          <div className="text-[11px] text-slate-300">{t('theme.durationNote')}</div>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {onViewDetail && (
               <button onClick={() => onViewDetail(theme)} className="min-h-11 rounded-xl border border-fuchsia-500/30 bg-fuchsia-500/10 px-4 py-2 text-xs font-semibold text-fuchsia-200 hover:bg-fuchsia-500/20">

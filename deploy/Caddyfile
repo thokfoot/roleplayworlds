@@ -1,0 +1,42 @@
+# Caddy config for the VPS deployment.
+# Certificates come from the DNS-01 challenge, so ports 80/443 do not need
+# to be reachable from the internet and renewal still works when the
+# Cloudflare proxy is switched on (orange cloud). CLOUDFLARE_API_TOKEN must
+# be set in the caddy service env.
+
+{$DOMAIN} {
+	tls {
+		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+		resolvers 1.1.1.1 1.0.0.1
+	}
+
+	# One line per request, so an intermittent failure leaves evidence.
+	log {
+		output stdout
+		format console
+	}
+
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		-Server
+	}
+	reverse_proxy app:4000
+}
+
+www.{$DOMAIN} {
+	tls {
+		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+		resolvers 1.1.1.1 1.0.0.1
+	}
+
+	log {
+		output stdout
+		format console
+	}
+
+	redir https://{$DOMAIN}{uri} permanent
+}

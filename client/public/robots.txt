@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+
+# These paths are for the app, not for search crawlers.
+Disallow: /api/
+Disallow: /admin
+Disallow: /ws

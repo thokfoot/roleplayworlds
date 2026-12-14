@@ -1,17 +1,39 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "Plus Jakarta Sans", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Instrument Serif", "Iowan Old Style", Georgia, "Times New Roman", serif;
+
+  --color-ink: #08060d;
+  --color-ink-soft: #0c0916;
+  --color-ink-card: #100b1c;
+  --color-line: rgba(255, 255, 255, 0.08);
+  --color-ivory: #f7f3ea;
+  --color-brand: #d946ef;
+  --color-brand-deep: #7c3aed;
+  --color-ember: #f5b544;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
-    background-color: #07040f;
+    background-color: #08060d;
     background-image:
-      radial-gradient(ellipse 80% 50% at 15% -10%, rgba(192, 38, 211, 0.14), transparent 60%),
-      radial-gradient(ellipse 70% 45% at 88% 5%, rgba(79, 70, 229, 0.16), transparent 60%);
-    color: #f8fafc;
-    font-family: "Plus Jakarta Sans", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      radial-gradient(60rem 42rem at 10% -12%, rgba(192, 38, 211, 0.18), transparent 62%),
+      radial-gradient(56rem 38rem at 92% -4%, rgba(79, 70, 229, 0.22), transparent 64%),
+      radial-gradient(48rem 34rem at 50% 120%, rgba(245, 181, 68, 0.07), transparent 60%);
+    background-attachment: fixed;
+    color: #f7f3ea;
+    font-family: var(--font-sans);
+  }
+
+  ::selection {
+    background: rgba(217, 70, 239, 0.32);
+    color: #fff;
   }
 
   :where(button, a[href], select, summary, [role="button"], [role="link"], [role="menuitem"], [role="tab"]):not(:disabled):not([aria-disabled="true"]),
@@ -61,6 +83,1320 @@
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+
+  /* The book page turn is the only cue that the pages moved. Keep it, short. */
+  .rw-book-leaf,
+  .rw-book-leaf-shade {
+    animation-duration: 260ms !important;
+  }
+}
+
+@layer components {
+  /* ---------- Typography ---------- */
+  .rw-display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    line-height: 0.98;
+  }
+
+  .rw-display-italic {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 400;
+  }
+
+  .rw-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #d8c7ff;
+  }
+
+  .rw-eyebrow-rule {
+    display: inline-block;
+    height: 1px;
+    width: 1.75rem;
+    flex-shrink: 0;
+    background: linear-gradient(90deg, #e879f9, rgba(232, 121, 249, 0));
+  }
+
+  /* Home sections end on a hairline that fades at both ends. A flat border was
+     too dim to see, so the book and the sections under it read as one long
+     scroll with no gap between them. */
+  .rw-section-rule {
+    position: relative;
+  }
+
+  .rw-section-rule::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      rgba(226, 181, 118, 0) 0%,
+      rgba(226, 181, 118, 0.5) 16%,
+      rgba(247, 243, 234, 0.42) 50%,
+      rgba(226, 181, 118, 0.5) 84%,
+      rgba(226, 181, 118, 0) 100%
+    );
+  }
+
+  .rw-numeral {
+    font-family: var(--font-display);
+    line-height: 0.8;
+    color: rgba(247, 243, 234, 0.16);
+  }
+
+  /* ---------- Glass surfaces ---------- */
+  .rw-glass {
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background:
+      linear-gradient(150deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03) 38%, rgba(255, 255, 255, 0.055));
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    backdrop-filter: blur(22px) saturate(150%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.3),
+      0 30px 80px -50px rgba(0, 0, 0, 0.95);
+  }
+
+  .rw-glass-deep {
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background:
+      linear-gradient(160deg, rgba(26, 17, 44, 0.74), rgba(10, 7, 19, 0.66)),
+      radial-gradient(ellipse at 18% 0%, rgba(192, 38, 211, 0.18), transparent 55%);
+    -webkit-backdrop-filter: blur(26px) saturate(150%);
+    backdrop-filter: blur(26px) saturate(150%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      0 30px 80px -46px rgba(0, 0, 0, 0.95);
+  }
+
+  .rw-glass-bar {
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    background: linear-gradient(180deg, rgba(16, 11, 26, 0.74), rgba(9, 6, 16, 0.9));
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    backdrop-filter: blur(24px) saturate(150%);
+    box-shadow: 0 -18px 50px -32px rgba(0, 0, 0, 0.9);
+  }
+
+  .rw-glass-inset {
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    background: rgba(255, 255, 255, 0.035);
+    -webkit-backdrop-filter: blur(12px) saturate(135%);
+    backdrop-filter: blur(12px) saturate(135%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  /* ---------- Surfaces ---------- */
+  .rw-card {
+    position: relative;
+    border-radius: 1.25rem;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015) 46%),
+      rgba(16, 11, 28, 0.68);
+    -webkit-backdrop-filter: blur(16px) saturate(135%);
+    backdrop-filter: blur(16px) saturate(135%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.09),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+      0 24px 60px -44px rgba(0, 0, 0, 0.95);
+  }
+
+  .rw-card-inset {
+    position: relative;
+    border-radius: 1.1rem;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    background-color: rgba(7, 5, 13, 0.62);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+
+  .rw-card-lift {
+    transition:
+      transform 0.35s cubic-bezier(0.2, 0.7, 0.3, 1),
+      border-color 0.25s ease,
+      box-shadow 0.35s ease,
+      background-color 0.25s ease;
+  }
+
+  @media (hover: hover) {
+    .rw-card-lift:hover {
+      transform: translateY(-4px);
+      border-color: rgba(232, 121, 249, 0.38);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.1),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.2),
+        0 34px 70px -42px rgba(192, 38, 211, 0.6);
+    }
+
+    .rw-card-lift:hover .rw-arrow {
+      transform: translateX(3px);
+    }
+  }
+
+  .rw-arrow {
+    transition: transform 0.25s ease;
+  }
+
+  .rw-panel {
+    position: relative;
+    border-radius: 1.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background:
+      radial-gradient(ellipse at top left, rgba(192, 38, 211, 0.16), transparent 52%),
+      radial-gradient(ellipse at bottom right, rgba(79, 70, 229, 0.18), transparent 55%),
+      rgba(10, 7, 19, 0.72);
+    -webkit-backdrop-filter: blur(24px) saturate(145%);
+    backdrop-filter: blur(24px) saturate(145%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 40px 100px -60px rgba(0, 0, 0, 0.95);
+  }
+
+  /* Sweeping light on hover — apply to tiles, hero art, room stage */
+  .rw-sheen {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .rw-sheen::after {
+    content: "";
+    position: absolute;
+    inset: -60% -30%;
+    background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.14) 50%, transparent 60%);
+    transform: translateX(-70%);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.3, 1), opacity 0.35s ease;
+  }
+
+  @media (hover: hover) {
+    .rw-sheen:hover::after,
+    .rw-sheen:focus-visible::after {
+      transform: translateX(55%);
+      opacity: 1;
+    }
+  }
+
+  .rw-glow {
+    box-shadow:
+      0 0 34px -10px rgba(217, 70, 239, 0.45),
+      0 0 80px -32px rgba(99, 102, 241, 0.5);
+  }
+
+  .rw-live-dot {
+    position: relative;
+    display: inline-flex;
+    height: 0.5rem;
+    width: 0.5rem;
+    border-radius: 999px;
+    background: #34d399;
+    box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.18);
+  }
+
+  .rw-live-dot::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: inherit;
+    border: 1px solid rgba(52, 211, 153, 0.6);
+    animation: rw-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+
+  @keyframes rw-ping {
+    0% {
+      transform: scale(0.9);
+      opacity: 0.9;
+    }
+    70%,
+    100% {
+      transform: scale(2.1);
+      opacity: 0;
+    }
+  }
+
+  /* ---------- Story book ---------- */
+  .rw-book {
+    position: relative;
+    /* The cover hugs the paper. Without this the cover stretches to the page
+       width and leaves a wide empty band on both sides of a narrower page. */
+    width: 100%;
+    /* Chrome above and below the book: the header, the gap under it, the cover
+       padding, the counter bar and the swipe hint. Below 1024px a fixed bottom
+       nav bar also covers the page, so it comes off the height too. */
+    --book-chrome: 190px;
+    /* The book takes the width the page gives it. The paper below caps its own
+       height to the window, so a wide, short window gets a wider book instead of
+       a small one with wide empty sides. The 3.2 limit stops the pages turning
+       into thin strips in a very short window. */
+    max-width: min(1180px, calc((100dvh - var(--book-chrome)) * 3.2 + 48px));
+    margin-inline: auto;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 1.15rem;
+    padding: 10px;
+    background:
+      radial-gradient(120% 90% at 50% -10%, rgba(168, 85, 247, 0.16), transparent 62%),
+      linear-gradient(180deg, #1b1428 0%, #0d0916 55%, #140e20 100%);
+    box-shadow:
+      0 30px 70px -40px rgba(0, 0, 0, 0.95),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+  }
+
+  @media (max-width: 1023px) {
+    .rw-book { --book-chrome: 268px; }
+  }
+
+  .rw-book-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    max-width: none;
+    margin: 0 auto;
+    padding: 0 2px 8px;
+  }
+
+  .rw-book-index {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    background: linear-gradient(135deg, #e935c1 0%, #c026d3 55%, #9333ea 100%);
+    padding: 8px 16px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 6px 18px -6px rgba(192, 38, 211, 0.85), 0 0 0 3px rgba(232, 121, 249, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    transition: background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  /* Leaving a story is not the main action, so the bar keeps a quiet way out. */
+  .rw-book-index-sm {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 34px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.05);
+    font-size: 12px;
+    font-weight: 700;
+    color: rgba(244, 236, 255, 0.88);
+    transition: border-color 0.18s ease, color 0.18s ease;
+  }
+
+  .rw-book-index-sm:hover {
+    border-color: rgba(232, 121, 249, 0.5);
+    color: #ffffff;
+  }
+
+  /* A slow pulse tells the reader this button is the way out of the book. */
+  .rw-book-index-attn {
+    animation: rw-book-attn 1900ms ease-in-out infinite;
+  }
+
+  @keyframes rw-book-attn {
+    0%, 100% {
+      transform: scale(1);
+      box-shadow: 0 6px 18px -6px rgba(192, 38, 211, 0.85), 0 0 0 3px rgba(232, 121, 249, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+    50% {
+      transform: scale(1.07);
+      box-shadow: 0 10px 26px -4px rgba(217, 70, 239, 0.95), 0 0 0 7px rgba(232, 121, 249, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rw-book-index-attn { animation: none; }
+  }
+
+  .rw-book-index:hover {
+    background: linear-gradient(135deg, #f052d0 0%, #d02ee5 55%, #a855f7 100%);
+    box-shadow: 0 8px 22px -6px rgba(217, 70, 239, 0.95), 0 0 0 4px rgba(232, 121, 249, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    transform: translateY(-1px);
+  }
+
+  /* Closing the book zooms it out, then the index zooms back in. */
+  .rw-book-closing {
+    pointer-events: none;
+    animation: rw-book-close 460ms cubic-bezier(0.45, 0.05, 0.25, 1) both;
+  }
+
+  @keyframes rw-book-close {
+    0% {
+      transform: perspective(1600px) scale(1) rotateX(0deg);
+      opacity: 1;
+    }
+    100% {
+      transform: perspective(1600px) scale(0.9) rotateX(-8deg);
+      opacity: 0;
+    }
+  }
+
+  .rw-index-opening {
+    animation: rw-index-open 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes rw-index-open {
+    0% {
+      transform: scale(0.92);
+      opacity: 0;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  /* The index list is the first page: a clicked story folds it away before the
+     book opens, so the change reads as a page turn and not a hard swap. */
+  .rw-index-folding {
+    transform-origin: left center;
+    animation: rw-index-fold 650ms cubic-bezier(0.45, 0.05, 0.25, 1) both;
+  }
+
+  @keyframes rw-index-fold {
+    0% {
+      transform: perspective(2000px) rotateY(0deg);
+      opacity: 1;
+    }
+    100% {
+      transform: perspective(2000px) rotateY(-95deg);
+      opacity: 0;
+    }
+  }
+
+  .rw-book-counter {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: rgba(244, 236, 255, 0.75);
+    font-variant-numeric: tabular-nums;
+    /* "1 / 4" must keep this order in right-to-left languages too. */
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  /* How far the reader is through the story list, without a second control. */
+  .rw-book-progress {
+    height: 3px;
+    margin: -4px 0 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.09);
+    overflow: hidden;
+  }
+
+  .rw-book-progress > span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #e935c1, #a855f7);
+    transition: width 260ms cubic-bezier(0.22, 0.8, 0.24, 1);
+  }
+
+  .rw-book-deck {
+    position: relative;
+    max-width: none;
+    margin: 0 auto;
+    padding: 0 14px;
+  }
+
+  /* Turned leaves pile up on the left, unread ones wait on the right. */
+  .rw-book-stack {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    z-index: 1;
+    border-radius: 3px;
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.18) 0 1px,
+      rgba(0, 0, 0, 0.55) 1px 3px
+    );
+    box-shadow: 0 12px 22px -12px rgba(0, 0, 0, 0.9);
+    transition: width 0.35s ease;
+  }
+
+  /* The stacks sit against the pages and grow outwards, so the gap between a
+     page edge and its stack never changes with the page count. */
+  .rw-book-stack-left {
+    left: 14px;
+    transform: translateX(-100%);
+  }
+
+  .rw-book-stack-right {
+    right: 14px;
+    transform: translateX(100%);
+  }
+
+  .rw-book-pages {
+    position: relative;
+    z-index: 2;
+    perspective: 2200px;
+    overflow: hidden;
+    border-radius: 4px;
+    touch-action: pan-y;
+    background: #0b0714;
+    box-shadow:
+      0 22px 40px -26px rgba(0, 0, 0, 0.95),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  }
+
+  .rw-book-spread {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    width: 100%;
+    grid-template-columns: 1fr 1fr;
+    /* 1.4 is the book shape. On a short screen the height stops at the window
+       edge, so the pages get wider and the book still fits whole. */
+    aspect-ratio: 1.4;
+    max-height: calc(100dvh - var(--book-chrome));
+    background: #0b0714;
+    cursor: pointer;
+  }
+
+  /* A printed page: paper margin, the front page inside it, folio in the margin. */
+  .rw-book-page {
+    position: relative;
+    overflow: hidden;
+    padding: 11px;
+    background:
+      radial-gradient(120% 90% at 50% 0%, rgba(255, 244, 226, 0.08), transparent 62%),
+      linear-gradient(160deg, #1a1324 0%, #100b1a 100%);
+  }
+
+  .rw-book-page-blank {
+    background:
+      radial-gradient(120% 90% at 50% 0%, rgba(255, 244, 226, 0.07), transparent 60%),
+      linear-gradient(160deg, #171020 0%, #0d0916 100%);
+  }
+
+  .rw-book-page-art {
+    position: absolute;
+    top: 11px;
+    left: 11px;
+    width: calc(100% - 22px);
+    height: calc(100% - 22px);
+    /* The story art keeps its own shape. Stretching a 1024px file across a
+       wide page made it soft; the blur below fills the rest of the page. */
+    object-fit: contain;
+    border-radius: 2px;
+  }
+
+  .rw-book-page-art-blur {
+    position: absolute;
+    inset: 11px;
+    border-radius: 2px;
+    background-position: center;
+    background-size: cover;
+    filter: blur(20px) saturate(1.05) brightness(0.55);
+    transform: scale(1.04);
+  }
+
+  .rw-book-page-wash {
+    position: absolute;
+    inset: 11px;
+    border-radius: 2px;
+    background: linear-gradient(
+      180deg,
+      rgba(8, 5, 14, 0.05) 0%,
+      rgba(8, 5, 14, 0.1) 52%,
+      rgba(8, 5, 14, 0.86) 100%
+    );
+  }
+
+  .rw-book-page-frame {
+    position: absolute;
+    inset: 7px;
+    z-index: 3;
+    border: 1px solid rgba(255, 244, 226, 0.2);
+    border-radius: 2px;
+    pointer-events: none;
+  }
+
+  .rw-book-page-chosen .rw-book-page-frame {
+    border-color: rgba(244, 194, 255, 0.62);
+    box-shadow: inset 0 0 24px rgba(217, 70, 239, 0.22);
+  }
+
+  /* Heading and the run/version counts share one block over the art. */
+  .rw-book-page-caption {
+    position: absolute;
+    left: 18px;
+    right: 18px;
+    bottom: 22px;
+    z-index: 4;
+  }
+
+  .rw-book-page-stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 12px;
+    margin-top: 6px;
+    font-size: clamp(11px, 1.1vw, 12.5px);
+    font-weight: 600;
+    color: rgba(253, 247, 236, 0.86);
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+  }
+
+  .rw-book-page-title {
+    font-size: clamp(13px, 1.5vw, 18px);
+    font-weight: 600;
+    line-height: 1.25;
+    color: #fdf7ec;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* The folio lives in the paper margin under the front page, never over it. */
+  .rw-book-folio {
+    position: absolute;
+    bottom: 2px;
+    z-index: 4;
+    font-size: clamp(8px, 0.8vw, 9px);
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    color: rgba(253, 247, 236, 0.45);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rw-book-page-left .rw-book-folio {
+    left: 18px;
+  }
+
+  .rw-book-page-right .rw-book-folio {
+    right: 18px;
+  }
+
+  .rw-book-ribbon {
+    position: absolute;
+    top: 0;
+    right: 16px;
+    z-index: 4;
+    width: 10px;
+    height: 26px;
+    background: linear-gradient(180deg, #f0abfc, #a21caf);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+    box-shadow: 0 6px 12px -4px rgba(217, 70, 239, 0.7);
+  }
+
+  .rw-book-live {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 4;
+    display: flex;
+    height: 8px;
+    width: 8px;
+  }
+
+  .rw-book-live-ping {
+    position: absolute;
+    inline-size: 100%;
+    block-size: 100%;
+    border-radius: 999px;
+    background: #34d399;
+    opacity: 0.6;
+    animation: ping 1.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+
+  .rw-book-live-dot {
+    position: relative;
+    display: inline-flex;
+    height: 8px;
+    width: 8px;
+    border-radius: 999px;
+    background: #34d399;
+  }
+
+  /* The spine: a soft shadow down the middle of the open book. */
+  .rw-book-gutter {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent calc(50% - 16px),
+      rgba(0, 0, 0, 0.55) 50%,
+      transparent calc(50% + 16px)
+    );
+  }
+
+  /* The right page, hinged on the spine, folding over onto the left. */
+  .rw-book-leaf {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 20;
+    width: 50%;
+    height: 100%;
+    transform-origin: left center;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  .rw-book-leaf-face {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: #100b1a;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  .rw-book-leaf-face > .rw-book-page,
+  .rw-book-solo > .rw-book-page {
+    height: 100%;
+  }
+
+  .rw-book-leaf-back {
+    transform: rotateY(180deg);
+  }
+
+  .rw-book-leaf-shade {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.62),
+      rgba(0, 0, 0, 0.05) 55%,
+      rgba(255, 255, 255, 0.07)
+    );
+    animation: rw-book-shade 1s ease-in both;
+  }
+
+  .rw-book-leaf-next {
+    animation: rw-book-fold 1s cubic-bezier(0.45, 0.05, 0.25, 1) both;
+  }
+
+  .rw-book-leaf-prev {
+    animation: rw-book-unfold 1s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+  }
+
+  @keyframes rw-book-fold {
+    0% {
+      transform: rotateY(0deg);
+    }
+    100% {
+      transform: rotateY(-180deg);
+    }
+  }
+
+  @keyframes rw-book-unfold {
+    0% {
+      transform: rotateY(-180deg);
+    }
+    100% {
+      transform: rotateY(0deg);
+    }
+  }
+
+  @keyframes rw-book-shade {
+    0% {
+      opacity: 0;
+    }
+    35% {
+      opacity: 0.85;
+    }
+    100% {
+      opacity: 0.25;
+    }
+  }
+
+  /* The chosen page opens out of its half of the spread to the whole book. */
+  .rw-book-solo {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 8;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 4px;
+    touch-action: pan-y;
+    cursor: pointer;
+    animation: rw-book-solo-in 0.9s cubic-bezier(0.22, 0.8, 0.24, 1) both;
+  }
+
+  .rw-book-solo-out {
+    animation: rw-book-solo-out 0.52s cubic-bezier(0.4, 0, 0.6, 1) both;
+  }
+
+  @keyframes rw-book-solo-in {
+    0% {
+      width: 50%;
+      opacity: 0.9;
+    }
+    100% {
+      width: 100%;
+      opacity: 1;
+    }
+  }
+
+  @keyframes rw-book-solo-out {
+    0% {
+      width: 100%;
+      opacity: 1;
+    }
+    100% {
+      width: 50%;
+      opacity: 0.65;
+    }
+  }
+
+  .rw-book-page-solo .rw-book-page-title {
+    font-size: clamp(15px, 2vw, 24px);
+  }
+
+  .rw-book-page-solo .rw-book-folio {
+    right: 18px;
+  }
+
+  .rw-book-hint {
+    margin: 10px 0 0;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(244, 236, 255, 0.55);
+  }
+
+  /* A mouse has the arrow buttons, so the swipe line is for touch screens only. */
+  @media (min-width: 1024px) {
+    .rw-book-hint { display: none; }
+  }
+
+  /* ---------- Story slider: the phone opens stories as slides ---------- */
+  /* A sideways swipe moves the track by one slide; no 3D fold. */
+  .rw-slider {
+    position: relative;
+    overflow: hidden;
+    border-radius: 4px;
+    background: #0b0714;
+    /* A tall card left a wide empty band above the art; a squarer page keeps
+       the picture and the caption close together. */
+    aspect-ratio: 0.95;
+    max-height: calc(100dvh - var(--book-chrome));
+    touch-action: pan-y;
+    box-shadow:
+      0 22px 40px -26px rgba(0, 0, 0, 0.95),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  }
+
+  .rw-slider-track {
+    display: flex;
+    height: 100%;
+    transition: transform 280ms cubic-bezier(0.22, 0.8, 0.24, 1);
+    will-change: transform;
+  }
+
+  .rw-slide {
+    position: relative;
+    flex: 0 0 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .rw-slide > .rw-book-page {
+    height: 100%;
+    background: #0b0813;
+  }
+
+  /* The phone slide shows the whole story art, never a cropped middle. */
+  .rw-slide .rw-book-page-art {
+    object-fit: contain;
+    /* The art starts at the top of the page, so its caption sits under it
+       instead of on top of a band of empty paper. */
+    object-position: center top;
+  }
+
+  /* The strip fades at the edge it can still scroll to, so a half chip reads
+     as "more here" instead of a broken row. */
+  .rw-chip-strip {
+    scroll-snap-type: x proximity;
+  }
+
+  .rw-chip-strip > * {
+    scroll-snap-align: start;
+  }
+
+  .rw-chip-strip-fade {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+  }
+
+  .rw-chip-strip-fade:dir(rtl) {
+    -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent 100%);
+  }
+
+  /* Big arrows on the paper tell the reader which way the slides move. */
+  .rw-slide-nav {
+    position: absolute;
+    top: 50%;
+    z-index: 6;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    min-height: 0;
+    padding: 0;
+    transform: translateY(-50%);
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.42);
+    background: rgba(12, 8, 20, 0.66);
+    color: #f7f3ea;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.95);
+  }
+
+  .rw-slide-nav-left { left: 14px; }
+
+  .rw-slide-nav-right { right: 14px; }
+
+  .rw-slide-nav:disabled { opacity: 0.28; }
+
+  .rw-slide-nav:active { background: rgba(40, 20, 52, 0.9); }
+
+  /* A slide still moves under reduced motion. Without the move a swipe looks
+     like a jump cut to another page. */
+  @media (prefers-reduced-motion: reduce) {
+    .rw-slider-track { transition-duration: 280ms !important; }
+  }
+
+  /* ---------- Index: book pages of the same size as a story page ---------- */
+  /* A bound cover in deep plum with a warm gilt rim, cream paper inside. */
+  .rw-index-book {
+    background:
+      radial-gradient(120% 90% at 50% -10%, rgba(255, 208, 158, 0.16), transparent 62%),
+      linear-gradient(180deg, #251730 0%, #120c19 58%, #1b1022 100%);
+    border-color: rgba(226, 181, 118, 0.24);
+    box-shadow:
+      0 30px 70px -40px rgba(0, 0, 0, 0.95),
+      inset 0 1px 0 rgba(255, 232, 190, 0.14),
+      inset 0 0 0 1px rgba(0, 0, 0, 0.45),
+      inset 0 -18px 30px -26px rgba(226, 181, 118, 0.35);
+  }
+
+  .rw-index-book .rw-book-counter {
+    color: rgba(246, 226, 190, 0.7);
+  }
+
+  /* The thread that holds the sheet to the spine. */
+  .rw-index-book .rw-book-spread {
+    box-shadow:
+      0 18px 30px -24px rgba(0, 0, 0, 0.95),
+      inset 0 0 0 1px rgba(60, 42, 22, 0.35);
+  }
+
+  .rw-book-spread-single {
+    grid-template-columns: 1fr;
+  }
+
+  /* The index page is paper: warm cream sheet, dark ink, dark spine line. */
+  .rw-index-single {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    padding: 11px 13px 9px;
+    background:
+      radial-gradient(130% 100% at 50% -10%, rgba(255, 255, 255, 0.5), transparent 58%),
+      linear-gradient(165deg, #f6efe1 0%, #ecdfcd 62%, #e2d3ba 100%);
+    box-shadow:
+      inset 16px 0 26px -20px rgba(86, 61, 33, 0.6),
+      inset -10px 0 22px -20px rgba(86, 61, 33, 0.45),
+      inset 0 0 0 1px rgba(120, 91, 54, 0.22),
+      /* Two thin lines under the sheet read as the pages beneath it. */
+      inset 0 -6px 0 -5px rgba(186, 161, 124, 0.8),
+      inset 0 -10px 0 -9px rgba(186, 161, 124, 0.45);
+  }
+
+  /* A printed page carries its number in the corner. */
+  .rw-index-folio {
+    position: absolute;
+    right: 0;
+    bottom: -2px;
+    z-index: 4;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    font-variant-numeric: tabular-nums;
+    color: rgba(92, 67, 40, 0.5);
+  }
+
+  .rw-index-single .rw-book-page-frame {
+    border-color: rgba(124, 92, 52, 0.3);
+    box-shadow: none;
+  }
+
+  .rw-index-single .rw-index-page {
+    position: relative;
+    z-index: 4;
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .rw-index-page {
+    animation: rw-index-page-in 300ms ease-out;
+  }
+
+  .rw-index-page-prev {
+    animation-name: rw-index-page-in-prev;
+  }
+
+  @keyframes rw-index-page-in {
+    from { opacity: 0; transform: translateX(8px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes rw-index-page-in-prev {
+    from { opacity: 0; transform: translateX(-8px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rw-index-page { animation: none; }
+  }
+
+  .rw-index-heading {
+    margin: 0 0 6px;
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: rgba(92, 67, 40, 0.62);
+  }
+
+  .rw-index-list {
+    display: grid;
+    flex: 1;
+    min-height: 0;
+    align-content: start;
+    gap: 1px;
+  }
+
+  .rw-index-list > li {
+    display: flex;
+    /* Let a long title shrink inside its column instead of widening the grid
+       past the paper edge. */
+    min-width: 0;
+    /* The row box is as tall as the row button. A smaller box let the button
+       spill into the next row and clip at the paper edge. */
+    min-height: 28px;
+  }
+
+  .rw-index-row {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    flex: 1;
+    align-items: center;
+    gap: 7px;
+    /* A 22px row is hard to hit with a thumb. Seven rows still fit the phone
+       page at this height. */
+    min-height: 28px;
+    border-radius: 5px;
+    padding: 4px 5px;
+    text-align: left;
+    transition: background 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  .rw-index-row:hover { background: rgba(96, 70, 40, 0.09); }
+
+  /* The picked story is marked before its pages turn. */
+  .rw-index-row-chosen {
+    background: rgba(196, 141, 43, 0.22);
+    box-shadow: inset 0 0 0 1px rgba(150, 105, 30, 0.55), 0 8px 16px -14px rgba(60, 40, 15, 0.9);
+  }
+
+  .rw-index-row-no {
+    width: 15px;
+    flex: none;
+    font-size: 9px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: rgba(92, 67, 40, 0.7);
+  }
+
+  .rw-index-live {
+    width: 5px;
+    height: 5px;
+    flex: none;
+    border-radius: 999px;
+    background: #15803d;
+    box-shadow: 0 0 7px 1px rgba(21, 128, 61, 0.45);
+  }
+
+  /* One line per title keeps every row the same height, so the grid can count
+     how many rows fit the sheet. The full name is in the title attribute. */
+  .rw-index-row-title {
+    min-width: 0;
+    flex: 1;
+    font-size: 12px;
+    line-height: 1.3;
+    font-weight: 500;
+    color: #33261a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .rw-index-row-chosen .rw-index-row-title {
+    font-weight: 700;
+    color: #241a10;
+  }
+
+  /* The page is narrow on a phone, so the arrow shows only on wider screens. */
+  .rw-index-row-go {
+    display: none;
+    width: 14px;
+    height: 14px;
+    flex: none;
+    color: rgba(92, 67, 40, 0.5);
+  }
+
+  .rw-index-row-chosen .rw-index-row-go { color: rgba(120, 78, 18, 0.9); }
+
+  @media (min-width: 640px) {
+    .rw-index-single { padding: 16px 20px 12px; }
+    .rw-index-heading { margin-bottom: 12px; font-size: 10px; }
+    /* A wide page holds the whole index; the rows keep their own height and
+       start under the heading instead of stretching apart. */
+    .rw-index-list { grid-template-columns: 1fr 1fr; grid-auto-rows: auto; align-content: start; gap: 2px 24px; }
+    .rw-index-row { gap: 9px; padding: 6px 8px; }
+    /* The paper width follows the window height, so the title size does too. */
+    .rw-index-row-title { font-size: clamp(12px, 1.8vh, 15px); }
+    .rw-index-row-no { width: 20px; font-size: 10px; }
+    .rw-index-folio { font-size: 9px; bottom: 0; }
+    .rw-index-live { width: 6px; height: 6px; }
+    .rw-index-row-go { display: block; }
+  }
+
+  /* A wide page holds ten rows a side. Taller rows fill the sheet instead of
+     leaving the lower half blank. (After the 640px block, or it would win.) */
+  @media (min-width: 1024px) {
+    .rw-index-row { padding: 9px 8px; }
+  }
+
+  /* When the whole index fits one sheet, the rows share the paper height, so a
+     big screen fills the page instead of leaving the lower half blank. */
+  @media (min-width: 640px) {
+    .rw-index-list-fill { grid-auto-rows: 1fr; }
+    .rw-index-list-fill > li { align-items: center; }
+    .rw-index-list-fill .rw-index-row { max-height: 76px; }
+    .rw-index-list-fill .rw-index-row-title { font-size: clamp(12px, 1.9vh, 16px); }
+  }
+
+  /* ---------- Buttons ---------- */
+  .rw-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    border-radius: 999px;
+    padding: 0.6rem 1.2rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    transition:
+      transform 0.18s ease,
+      filter 0.18s ease,
+      box-shadow 0.25s ease,
+      background-color 0.18s ease,
+      border-color 0.18s ease,
+      color 0.18s ease;
+  }
+
+  .rw-btn:active {
+    transform: scale(0.985);
+  }
+
+  .rw-btn:disabled,
+  .rw-btn[aria-disabled="true"] {
+    opacity: 0.45;
+  }
+
+  .rw-btn-primary {
+    background-image: linear-gradient(120deg, #f0abfc, #d946ef 32%, #7c3aed 68%, #4f46e5);
+    color: #fff;
+    box-shadow:
+      0 18px 40px -22px rgba(217, 70, 239, 0.9),
+      inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  }
+
+  .rw-btn-ember {
+    background-image: linear-gradient(135deg, #fcd34d, #f59e0b);
+    color: #1b1204;
+    box-shadow:
+      0 18px 40px -24px rgba(245, 158, 11, 0.85),
+      inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  }
+
+  @media (hover: hover) {
+    .rw-btn-primary:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.1);
+      box-shadow:
+        0 24px 50px -20px rgba(217, 70, 239, 1),
+        inset 0 1px 0 rgba(255, 255, 255, 0.38);
+    }
+
+    .rw-btn-ember:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.07);
+      box-shadow:
+        0 24px 48px -22px rgba(245, 158, 11, 0.95),
+        inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    }
+  }
+
+  .rw-btn-quiet {
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background-color: rgba(255, 255, 255, 0.05);
+    color: #f7f3ea;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  .rw-btn-quiet:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-color: rgba(232, 121, 249, 0.35);
+  }
+
+  .rw-btn-ghost {
+    color: #cbd5e1;
+  }
+
+  .rw-btn-ghost:hover {
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.06);
+  }
+
+  /* ---------- Chips, pills, fields ---------- */
+  .rw-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    flex-shrink: 0;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background-color: rgba(255, 255, 255, 0.1);
+    padding: 0.45rem 1rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #cbd5e1;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease,
+      border-color 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  @media (hover: hover) {
+    .rw-chip:hover {
+      border-color: rgba(232, 121, 249, 0.45);
+      background-color: rgba(255, 255, 255, 0.15);
+      color: #fff;
+    }
+  }
+
+  .rw-chip[aria-pressed="true"] {
+    border-color: transparent;
+    background-color: #f7f3ea;
+    color: #0b0714;
+    box-shadow: 0 10px 26px -18px rgba(247, 243, 234, 0.9);
+  }
+
+  .rw-field {
+    width: 100%;
+    min-height: 2.75rem;
+    border-radius: 0.9rem;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background-color: rgba(9, 6, 18, 0.75);
+    padding: 0.6rem 0.85rem;
+    font-size: 0.8125rem;
+    color: #f7f3ea;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease,
+      background-color 0.2s ease;
+  }
+
+  .rw-field::placeholder {
+    color: #6b7280;
+  }
+
+  .rw-field:hover {
+    border-color: rgba(255, 255, 255, 0.18);
+  }
+
+  .rw-field:focus {
+    outline: none;
+    background-color: rgba(9, 6, 18, 0.92);
+    border-color: rgba(232, 121, 249, 0.55);
+    box-shadow: 0 0 0 3px rgba(232, 121, 249, 0.16);
+  }
+
+  .rw-label {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #8b93a7;
+  }
+
+  .rw-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    border-radius: 999px;
+    padding: 0.15rem 0.55rem;
+    font-size: 0.625rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .rw-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
+  }
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -88,5 +1424,127 @@
     box-shadow:
       0 0 0 2px rgba(251, 191, 36, 0.45),
       0 12px 30px rgba(245, 158, 11, 0.18);
+  }
+
+  .art-fade {
+    mask-image: linear-gradient(180deg, #000 0%, #000 58%, transparent 100%);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 58%, transparent 100%);
+  }
+
+  .rw-mask-fade {
+    mask-image: linear-gradient(to right, #000 82%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 82%, transparent 100%);
+  }
+
+  .rw-skeleton {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    background: rgba(255, 255, 255, 0.045);
+  }
+
+  .rw-skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.1) 50%, transparent 80%);
+    transform: translateX(-100%);
+    animation: rw-shimmer 1.6s ease-in-out infinite;
+  }
+
+  @keyframes rw-shimmer {
+    100% {
+      transform: translateX(100%);
+    }
+  }
+}
+
+/* Devanagari, Bengali, Tamil, Arabic and Urdu glyphs carry marks above the cap
+   height, so the display font's Latin line box (~0.98em) shaves them off —
+   most visibly on the gradient hero text, where the background-clip is the
+   only paint. Give those scripts a taller line box. */
+:is(html[lang='hi'], html[lang='bn'], html[lang='ta'], html[lang='ar'], html[lang='ur']) .rw-display {
+  line-height: 1.16;
+}
+
+/* The brand Latin font supplies the space glyph, which is narrower than the
+   fallback Devanagari/Bengali/Tamil/Arabic faces that paint the scripts — so
+   mixed runs such as "1 मास्टर" or "AI कास्ट" read as one glued word. Nudge the
+   word space so it matches the script font's own metrics. */
+:is(html[lang='hi'], html[lang='bn'], html[lang='ta'], html[lang='ar'], html[lang='ur']) body {
+  word-spacing: 0.06em;
+}
+
+/* Clipped display text (truncation and line-clamp) cuts the tops of Indic and
+   Arabic marks, because overflow is cut at the padding box while the ink sits
+   above the line box. A little padding lifts the cut above the glyphs. */
+:is(html[lang='hi'], html[lang='bn'], html[lang='ta'], html[lang='ar'], html[lang='ur'])
+  :is(.rw-display.truncate, .rw-display[class*='line-clamp']) {
+  padding-block: 0.14em;
+}
+
+/* Windows renders a light grey native scrollbar, which reads as a bright bar
+   inside dark cards and chat panels. Keep scrollers theme-coloured and thin. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.32) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.32);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.5);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+@keyframes rw-tour-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 4px rgba(217, 70, 239, 0.26), 0 0 30px rgba(217, 70, 239, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 9px rgba(217, 70, 239, 0.16), 0 0 54px rgba(217, 70, 239, 0.85);
+  }
+}
+
+/* The discussion side is a light, people-first lounge. It keeps its own
+   calm lavender ground, so it never reads as the dark story stage. */
+.rw-social {
+  background-color: #f7f4ff;
+  background-image: linear-gradient(180deg, #fbf8ff 0%, #f6f2ff 45%, #f8f5fc 100%);
+}
+
+/* A topic slider keeps its scroll, but not the bar that crowds the tiles. */
+.rw-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.rw-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Phones zoom the whole page when a field under 16px gets the caret, and the
+   page stays zoomed after the text is sent. Keep every field at 16px on small
+   screens so the view never jumps. */
+@media (max-width: 767px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
   }
 }

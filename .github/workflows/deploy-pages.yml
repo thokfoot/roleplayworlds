@@ -1,8 +1,10 @@
 name: Deploy PWA to Cloudflare Pages
 
+# The live site is the Docker stack on the VPS (see DEPLOYMENT.md, option A),
+# so a push to main does not publish it. This workflow stays for a Cloudflare
+# Pages front end: it needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID,
+# which are not set, so it is run by hand only.
 on:
-  push:
-    branches: [ main ]
   workflow_dispatch:
 
 jobs:

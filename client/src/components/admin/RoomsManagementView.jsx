@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { DoorOpen, Search, Settings2, X } from 'lucide-react';
 import { apiFetch } from '../../api';
 import { useDialogA11y } from '../../hooks/useDialogA11y.js';
+import { tStatic } from '../../i18n/index';
 
 export function RoomsManagementView({ adminRooms, showEnded = false, onReload, onNotice, onError }) {
   const [query, setQuery] = useState('');
@@ -34,38 +35,38 @@ export function RoomsManagementView({ adminRooms, showEnded = false, onReload, o
 
   return (
     <div className="space-y-4 text-xs">
-      <div className="rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-3">
+      <div className="rounded-2xl border border-white/10 bg-[#0f0b1a] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 font-bold text-white text-sm">
             <DoorOpen className="h-4 w-4 text-fuchsia-300" />
-            {showEnded ? 'Room History' : 'Live Room Queue'}
+            {showEnded ? tStatic('admin.roo.roomHistory') : tStatic('admin.roo.liveRoomQueue')}
           </div>
         <div className="relative w-full sm:w-56">
-            <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-2" />
+            <Search className="h-3.5 w-3.5 text-slate-300 absolute left-3 top-2" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search code, title, master..."
-            className="min-h-11 w-full rounded-xl border border-white/10 bg-slate-950 pl-8 pr-3 py-1.5 text-white"
+              placeholder={tStatic('admin.roo.search-code-title-master')}
+            className="min-h-11 w-full rounded-xl border border-white/10 bg-[#090612] pl-8 pr-3 py-1.5 text-white"
             />
           </div>
         </div>
 
         {visibleRooms.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/10 bg-slate-950/60 p-6 text-center text-slate-400">
-            {showEnded ? 'No ended rooms recorded.' : 'No rooms are currently live.'}
+          <div className="rounded-xl border border-dashed border-white/10 bg-[#090612]/60 p-6 text-center text-slate-300">
+            {showEnded ? tStatic('admin.roo.no-ended-rooms-recorded') : tStatic('admin.roo.no-rooms-are-currently-live')}
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full min-w-[680px] text-left border-collapse">
               <thead>
-                <tr className="border-b border-white/10 text-[11px] text-slate-400">
-                  <th className="py-2 pr-3 font-medium">Room ID & Title</th>
-                  <th className="py-2 pr-3 font-medium">Master</th>
-                  <th className="py-2 pr-3 font-medium">Status</th>
-                  <th className="py-2 pr-3 font-medium">Cast Seats</th>
-                  <th className="py-2 pr-3 font-medium">Spectators</th>
-                  <th className="py-2 text-right font-medium">Actions</th>
+                <tr className="border-b border-white/10 text-[11px] text-slate-300">
+                  <th className="py-2 pr-3 font-medium">{tStatic('admin.roo.room-id-title')}</th>
+                  <th className="py-2 pr-3 font-medium">{tStatic('admin.roo.master')}</th>
+                  <th className="py-2 pr-3 font-medium">{tStatic('admin.roo.status')}</th>
+                  <th className="py-2 pr-3 font-medium">{tStatic('admin.roo.cast-seats')}</th>
+                  <th className="py-2 pr-3 font-medium">{tStatic('admin.roo.spectators')}</th>
+                  <th className="py-2 text-right font-medium">{tStatic('admin.roo.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
@@ -80,9 +81,9 @@ export function RoomsManagementView({ adminRooms, showEnded = false, onReload, o
                     <td className="py-2.5 pr-3 text-slate-300">@{rm.master_username}</td>
                     <td className="py-2.5 pr-3">
                       <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
-                        rm.status === 'live' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-800 text-slate-400'
+                        rm.status === 'live' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-800 text-slate-300'
                       }`}>
-                        {rm.status}
+                        {rm.status === 'live' ? tStatic('admin.roomStatus.live') : tStatic('admin.roomStatus.ended')}
                       </span>
                     </td>
                     <td className="py-2.5 pr-3 tabular-nums text-slate-200">{rm.occupied_seats}/5</td>
@@ -93,7 +94,7 @@ export function RoomsManagementView({ adminRooms, showEnded = false, onReload, o
                         onClick={() => openRoomDrawer(rm)}
                         className="min-h-10 inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-white/[0.1]"
                       >
-                        <Settings2 className="h-3 w-3" /> Manage
+                        <Settings2 className="h-3 w-3" /> {tStatic('admin.roo.manage')}
                       </button>
                     </td>
                   </tr>
@@ -113,57 +114,57 @@ export function RoomsManagementView({ adminRooms, showEnded = false, onReload, o
             aria-modal="true"
             aria-labelledby="admin-room-drawer-title"
             tabIndex={-1}
-            className="h-full max-h-dvh w-full max-w-lg bg-slate-950 border-l border-white/10 p-5 overflow-y-auto space-y-5 shadow-2xl"
+            className="h-full max-h-dvh w-full max-w-lg bg-[#090612] border-l border-white/10 p-5 overflow-y-auto space-y-5 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-2 border-b border-white/10 pb-3">
               <div>
                 <div className="font-mono text-xs text-fuchsia-300">{selectedRoom.code}</div>
                 <h3 id="admin-room-drawer-title" className="text-base font-bold text-white">{selectedRoom.title}</h3>
-                <div className="text-[11px] text-slate-400">
-                  Master @{selectedRoom.master_username} • Status: {selectedRoom.status}
+                <div className="text-[11px] text-slate-300">
+                  Master @{selectedRoom.master_username} • {tStatic('admin.roo.status')}: {selectedRoom.status === 'live' ? tStatic('admin.roomStatus.live') : tStatic('admin.roomStatus.ended')}
                 </div>
               </div>
-              <button type="button" data-dialog-initial-focus onClick={() => setSelectedRoomId(null)} aria-label="Close room details" className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white">
+              <button type="button" data-dialog-initial-focus onClick={() => setSelectedRoomId(null)} aria-label={tStatic('admin.roo.close-room-details')} className="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white">
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             {/* Room Pricing & Access Settings */}
-            <div className="rounded-xl border border-white/10 bg-slate-900 p-4 space-y-3">
-              <div className="font-semibold text-white">Room Pricing & Access Settings</div>
+            <div className="rounded-xl border border-white/10 bg-[#0f0b1a] p-4 space-y-3">
+              <div className="font-semibold text-white">{tStatic('admin.roo.room-pricing-access-settings')}</div>
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[10px] text-slate-400 mb-1">Cast ₹</label>
+                  <label className="block text-[10px] text-slate-300 mb-1">{tStatic('admin.roo.cast')}</label>
                   <input
                     type="number"
                     min={0}
                     max={999}
                     value={draft.cast_price_inr}
                     onChange={(e) => setDraft((d) => ({ ...d, cast_price_inr: Number(e.target.value) }))}
-                    className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-1.5 text-white"
+                    className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-1.5 text-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-slate-400 mb-1">Spectator ₹</label>
+                  <label className="block text-[10px] text-slate-300 mb-1">{tStatic('admin.roo.spectator')}</label>
                   <input
                     type="number"
                     min={0}
                     max={499}
                     value={draft.spectator_price_inr}
                     onChange={(e) => setDraft((d) => ({ ...d, spectator_price_inr: Number(e.target.value) }))}
-                    className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-1.5 text-white"
+                    className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-1.5 text-white"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-[10px] text-slate-400 mb-1">Access Mode</label>
+                <label className="block text-[10px] text-slate-300 mb-1">{tStatic('admin.roo.access-mode')}</label>
                 <select
                   value={draft.spectator_access}
                   onChange={(e) => setDraft((d) => ({ ...d, spectator_access: e.target.value }))}
-                  className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white"
+                  className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2 text-white"
                 >
                   <option value="open_preview">5-Min Free Preview</option>
-                  <option value="approval_only">Approval Only</option>
+                  <option value="approval_only">{tStatic('admin.roo.approval-only')}</option>
                 </select>
               </div>
               <button
@@ -173,19 +174,19 @@ export function RoomsManagementView({ adminRooms, showEnded = false, onReload, o
                   .catch((err) => onError(err.message))}
                 className="w-full rounded-xl bg-indigo-600 py-2 font-semibold text-white hover:bg-indigo-500"
               >
-                Save Room Settings
+                {tStatic('admin.roo.save-room-settings')}
               </button>
             </div>
 
             {/* Seat Management */}
-            <div className="rounded-xl border border-white/10 bg-slate-900 p-4 space-y-2.5">
-              <div className="font-semibold text-white">Seat Management</div>
+            <div className="rounded-xl border border-white/10 bg-[#0f0b1a] p-4 space-y-2.5">
+              <div className="font-semibold text-white">{tStatic('admin.roo.seat-management')}</div>
               <div className="space-y-1.5">
                 {selectedRoom.seats?.filter((s) => s.seat_number > 1).map((s) => (
-                  <div key={s.id} className="flex items-center justify-between rounded-xl border border-white/10 bg-slate-950 px-3 py-2">
+                  <div key={s.id} className="flex items-center justify-between rounded-xl border border-white/10 bg-[#090612] px-3 py-2">
                     <div>
                       <div className="font-medium text-white">#{s.seat_number} {s.role_name}</div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="text-[11px] text-slate-300">
                         {s.character_name_snapshot || s.occupant_type}
                       </div>
                     </div>
@@ -197,7 +198,7 @@ export function RoomsManagementView({ adminRooms, showEnded = false, onReload, o
                           .catch((err) => onError(err.message))}
                         className="rounded-lg bg-rose-500/20 px-2.5 py-1 text-[11px] font-medium text-rose-200 hover:bg-rose-500/35"
                       >
-                        Clear Seat
+                        {tStatic('admin.roo.clear-seat')}
                       </button>
                     )}
                   </div>
@@ -213,7 +214,7 @@ export function RoomsManagementView({ adminRooms, showEnded = false, onReload, o
                   .catch((err) => onError(err.message))}
                 className="w-full rounded-xl bg-rose-600/85 py-2.5 font-semibold text-white hover:bg-rose-600"
               >
-                Force Close Room
+                {tStatic('admin.roo.force-close-room')}
               </button>
             )}
           </div>

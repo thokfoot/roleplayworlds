@@ -1,6 +1,8 @@
 import { translate } from './i18n/index.js';
+import { localizeServerMessage } from './i18n/serverMessages.js';
 
 const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '');
+const REQUEST_TIMEOUT_MS = 20000;
 
 export function getStoredToken() {
   return localStorage.getItem('rw_token') || '';
@@ -30,10 +32,35 @@ export async function apiFetch(path, options = {}) {
     headers.set('Content-Type', 'application/json');
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers
-  });
+  // A stalled connection used to leave the request pending forever, so the
+  // page kept its spinner for good. Give up after 20 s, and tell the user.
+  // A caller can pass a shorter wait with options.timeoutMs.
+  const waitMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : REQUEST_TIMEOUT_MS;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), waitMs);
+  if (options.signal) {
+    if (options.signal.aborted) controller.abort();
+    else options.signal.addEventListener('abort', () => controller.abort(), { once: true });
+  }
+  let res;
+  try {
+    const { timeoutMs, ...fetchOptions } = options;
+    res = await fetch(`${API_BASE}${path}`, {
+      ...fetchOptions,
+      headers,
+      signal: controller.signal
+    });
+  } catch (error) {
+    clearTimeout(timer);
+    if (controller.signal.aborted && !options.signal?.aborted) {
+      const err = new Error('The connection is too slow. Check your network and try again.');
+      err.status = 0;
+      err.timeout = true;
+      throw err;
+    }
+    throw error;
+  }
+  clearTimeout(timer);
 
   const contentType = res.headers.get('content-type') || '';
   const data = contentType.includes('application/json') ? await res.json() : await res.text();
@@ -41,7 +68,7 @@ export async function apiFetch(path, options = {}) {
     const language = localStorage.getItem('rw_app_language') || 'en';
     const fallbackMessage = translate(language, 'common.requestFailed', { status: res.status }).text
       || `Request failed (${res.status})`;
-    const err = new Error(data?.error || fallbackMessage);
+    const err = new Error(localizeServerMessage(data?.error, language) || fallbackMessage);
     err.status = res.status;
     err.data = data;
     throw err;
@@ -49,22 +76,19 @@ export async function apiFetch(path, options = {}) {
   return data;
 }
 
-export function connectRoomSocket(roomId, onEvent) {
-  let wsBase;
-  if (API_BASE) {
-    wsBase = API_BASE.replace(/^http/, 'ws');
-  } else {
-    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    wsBase = `${proto}//${window.location.host}`;
-  }
+function resolveWsBase() {
+  if (API_BASE) return API_BASE.replace(/^http/, 'ws');
+  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${proto}//${window.location.host}`;
+}
 
+function connectTicketSocket({ ticketPath, query, onEvent, errorMessage }) {
   let ws = null;
   let closed = false;
-  apiFetch(`/api/rooms/${encodeURIComponent(roomId)}/ws-ticket`, { method: 'POST' })
+  apiFetch(ticketPath, { method: 'POST' })
     .then(({ ticket }) => {
       if (closed) return;
-      const url = `${wsBase}/ws?roomId=${encodeURIComponent(roomId)}`;
-      ws = new WebSocket(url, ['rw-ticket', `rw-ticket.${ticket}`]);
+      ws = new WebSocket(`${resolveWsBase()}/ws?${query}`, ['rw-ticket', `rw-ticket.${ticket}`]);
 
       ws.onmessage = (evt) => {
         try {
@@ -73,7 +97,12 @@ export function connectRoomSocket(roomId, onEvent) {
           // Ignore malformed server packets.
         }
       };
-      ws.onerror = () => onEvent({ type: 'connection_error', payload: { error: 'Room connection failed.' } });
+      ws.onerror = () => onEvent({ type: 'connection_error', payload: { error: errorMessage } });
+      // The server closes a socket when room access changes (for example a
+      // kicked seat). Let the screen refresh instead of freezing on old data.
+      ws.onclose = () => {
+        if (!closed) onEvent({ type: 'socket_closed' });
+      };
     })
     .catch((err) => {
       if (!closed) onEvent({ type: 'connection_error', payload: { error: err.message } });
@@ -85,4 +114,22 @@ export function connectRoomSocket(roomId, onEvent) {
       if (ws && ws.readyState < WebSocket.CLOSING) ws.close();
     }
   };
+}
+
+export function connectRoomSocket(roomId, onEvent) {
+  return connectTicketSocket({
+    ticketPath: `/api/rooms/${encodeURIComponent(roomId)}/ws-ticket`,
+    query: `roomId=${encodeURIComponent(roomId)}`,
+    onEvent,
+    errorMessage: 'Room connection failed.'
+  });
+}
+
+export function connectSessionSocket(sessionId, onEvent) {
+  return connectTicketSocket({
+    ticketPath: `/api/communities/sessions/${encodeURIComponent(sessionId)}/ws-ticket`,
+    query: `sessionId=${encodeURIComponent(sessionId)}`,
+    onEvent,
+    errorMessage: 'Session connection failed.'
+  });
 }

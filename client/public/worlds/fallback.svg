@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-label="Atmospheric placeholder artwork">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#4c1d95"/>
+      <stop offset="55%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#08060d"/>
+    </radialGradient>
+    <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d946ef" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#glow)"/>
+  <rect width="1600" height="1000" fill="url(#haze)"/>
+  <g fill="none" stroke="#a78bfa" stroke-opacity="0.18">
+    <circle cx="800" cy="380" r="180"/>
+    <circle cx="800" cy="380" r="260"/>
+    <circle cx="800" cy="380" r="340"/>
+  </g>
+  <path d="M0 760 Q 400 690 800 750 T 1600 720 V 1000 H 0 Z" fill="#07050c" fill-opacity="0.85"/>
+</svg>

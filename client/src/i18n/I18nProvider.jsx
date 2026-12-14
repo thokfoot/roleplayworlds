@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { LOCALE_REGISTRY, getLocaleMeta, messages, translate } from './index';
+import { LOCALE_REGISTRY, getLocaleMeta, messages, translate, setActiveLanguage, isLocaleRegistered, loadLocale } from './index';
 
 const I18nContext = createContext(null);
 const STORAGE_KEY = 'rw_app_language';
@@ -7,23 +7,38 @@ const STORAGE_KEY = 'rw_app_language';
 export function I18nProvider({ children }) {
   const [appLanguage, setAppLanguageState] = useState(() => {
     const saved = localStorage.getItem(STORAGE_KEY) || 'en';
-    return messages[saved]?._meta?.complete ? saved : 'en';
+    return isLocaleRegistered(saved) ? saved : 'en';
   });
 
+  // Raised when a language file finishes downloading, so the page re-renders
+  // with the new strings.
+  const [languageVersion, setLanguageVersion] = useState(0);
+
   const setAppLanguage = useCallback((code) => {
-    const safe = messages[code]?._meta?.complete ? code : 'en';
+    const safe = isLocaleRegistered(code) ? code : 'en';
     setAppLanguageState(safe);
     localStorage.setItem(STORAGE_KEY, safe);
+    if (!messages[safe]) {
+      loadLocale(safe).then(() => setLanguageVersion((v) => v + 1));
+    }
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+    if (!messages[appLanguage]) {
+      loadLocale(appLanguage).then(() => {
+        if (!cancelled) setLanguageVersion((v) => v + 1);
+      });
+    }
     const meta = getLocaleMeta(appLanguage);
+    setActiveLanguage(appLanguage);
     document.documentElement.lang = appLanguage;
     document.documentElement.dir = meta.dir || 'ltr';
     const title = translate(appLanguage, 'app.documentTitle').text
       || translate(appLanguage, 'app.name').text;
     if (title) document.title = title;
-  }, [appLanguage]);
+    return () => { cancelled = true; };
+  }, [appLanguage, languageVersion]);
 
   const locale = getLocaleMeta(appLanguage);
   const intlTag = locale.intl || appLanguage;
@@ -32,7 +47,7 @@ export function I18nProvider({ children }) {
   const t = useCallback((key, vars) => {
     const res = translate(appLanguage, key, vars);
     return res.missing ? '' : res.text;
-  }, [appLanguage]);
+  }, [appLanguage, languageVersion]);
 
   const formatNumber = useCallback((value) => {
     const num = Number(value);
@@ -86,7 +101,7 @@ export function I18nProvider({ children }) {
     formatDate,
     formatTime,
     formatDateTime
-  }), [appLanguage, setAppLanguage, t, locale, isComplete, formatNumber, formatCurrency, formatDate, formatTime, formatDateTime]);
+  }), [appLanguage, setAppLanguage, t, locale, isComplete, languageVersion, formatNumber, formatCurrency, formatDate, formatTime, formatDateTime]);
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

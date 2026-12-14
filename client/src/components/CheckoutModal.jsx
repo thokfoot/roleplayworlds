@@ -78,7 +78,7 @@ export function CheckoutModal({ checkoutInfo, characters, onClose, onSuccess }) 
         aria-modal="true"
         aria-labelledby="checkout-modal-title"
         tabIndex={-1}
-        className="max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-2xl"
+        className="max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-3xl border border-white/12 bg-[#0f0b1a]/80 p-5 shadow-[0_40px_100px_-40px_rgba(0,0,0,0.95)] backdrop-blur-2xl"
       >
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2 text-fuchsia-400">
@@ -87,7 +87,7 @@ export function CheckoutModal({ checkoutInfo, characters, onClose, onSuccess }) 
               {isCast ? t('checkout.castUnlock', { role: checkoutInfo.roleName }) : t('checkout.spectatorUnlock')}
             </h3>
           </div>
-          <button data-dialog-initial-focus onClick={onClose} aria-label={t('common.close')} className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white">
+          <button data-dialog-initial-focus onClick={onClose} aria-label={t('common.close')} className="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -97,15 +97,15 @@ export function CheckoutModal({ checkoutInfo, characters, onClose, onSuccess }) 
             <div className="space-y-3">
               <div>
                 <label htmlFor="checkout-character-name" className="mb-1 block text-xs font-medium text-slate-300">
-                  Your Name in this Story
+                  {t('room.yourNameInStory')}
                 </label>
                 <input
                   id="checkout-character-name"
                   value={customCharName}
                   onChange={(e) => setCustomCharName(e.target.value)}
                   maxLength={40}
-                  placeholder="Enter roleplay name..."
-                  className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-sm text-white"
+                  placeholder={t('room.roleplayNameExample')}
+                  className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2 text-sm text-white"
                 />
               </div>
               <div>
@@ -119,7 +119,7 @@ export function CheckoutModal({ checkoutInfo, characters, onClose, onSuccess }) 
                       className={`flex cursor-pointer items-center gap-3 rounded-xl border p-2.5 transition ${
                         Number(selectedCharId) === c.id
                           ? 'border-fuchsia-500 bg-fuchsia-500/15'
-                          : 'border-white/10 bg-slate-950/60 hover:border-white/25'
+                          : 'border-white/10 bg-[#090612]/60 hover:border-white/25'
                       }`}
                     >
                       <input
@@ -135,7 +135,7 @@ export function CheckoutModal({ checkoutInfo, characters, onClose, onSuccess }) 
                       <img src={c.avatar_url} alt={c.name} className="h-9 w-9 rounded-full object-cover bg-slate-800" />
                       <div className="min-w-0 flex-1">
                         <div className="font-medium text-white truncate">{c.name}</div>
-                        <div className="text-[11px] text-slate-400 truncate">{c.personality || c.bio}</div>
+                        <div className="text-[11px] text-slate-300 truncate">{c.personality || c.bio}</div>
                       </div>
                     </label>
                   ))}
@@ -144,12 +144,12 @@ export function CheckoutModal({ checkoutInfo, characters, onClose, onSuccess }) 
             </div>
           )}
 
-          <div className="rounded-xl border border-white/10 bg-slate-950 p-3 text-xs space-y-1.5">
+          <div className="rounded-xl border border-white/10 bg-[#090612] p-3 text-xs space-y-1.5">
             <div className="flex justify-between text-slate-300">
               <span>{isCast ? t('checkout.castTicket') : t('checkout.spectatorPass')}</span>
               <span className="font-semibold text-white">{formatCurrency(gross, 'INR', 2)}</span>
             </div>
-            <div className="flex justify-between text-slate-400">
+            <div className="flex justify-between text-slate-300">
               <span>{t('checkout.includesGst')}</span>
               <span>{formatCurrency(gst, 'INR', 2)}</span>
             </div>

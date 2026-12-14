@@ -142,6 +142,33 @@ test('Google Translation helper batches text and decodes returned entities', asy
   assert.deepEqual(result, ['नमस्ते & स्वागत है']);
 });
 
+test('A production database without demo users reopens without re-seeding themes', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rw-reseed-'));
+  const dbPath = path.join(tmpDir, 'reseed.sqlite');
+  let db = getDb(dbPath);
+  try {
+    const themeCount = db.prepare('SELECT COUNT(*) AS c FROM themes').get().c;
+    assert.ok(themeCount > 0, 'curated themes are seeded on first boot');
+
+    // Production seeds no demo accounts, so `users` stays empty there. Simulate
+    // that and reopen the same file: the second boot must not seed again.
+    db.exec('PRAGMA foreign_keys = OFF;');
+    db.exec('DELETE FROM users;');
+    db.close();
+
+    db = getDb(dbPath);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM themes').get().c, themeCount);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM users').get().c, 0);
+  } finally {
+    try {
+      db.close();
+    } catch {
+      // already closed
+    }
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 test('Production config validation rejects unsafe defaults and accepts safe values', () => {
   const unsafe = validateProductionConfig({
     isProduction: true,
@@ -154,7 +181,10 @@ test('Production config validation rejects unsafe defaults and accepts safe valu
     mediaScannerMode: 'local_heuristic',
     backupEncryptionKey: ''
   });
+  // Production now also requires a real WebAuthn RP ID (passkeys cannot work
+  // against localhost in production), so the unsafe set has one more error.
   assert.equal(unsafe.length, 6);
+  assert.ok(unsafe.some((error) => error.includes('WEBAUTHN_RP_ID')));
   const missingWebhook = validateProductionConfig({
     isProduction: true,
     demoOtpMode: false,
@@ -164,9 +194,10 @@ test('Production config validation rejects unsafe defaults and accepts safe valu
     paymentMode: 'disabled',
     mediaUploadsEnabled: false,
     mediaScannerMode: 'local_heuristic',
-    backupEncryptionKey: 'a'.repeat(64)
+    backupEncryptionKey: 'a'.repeat(64),
+    webauthnRpId: 'beta.roleplayworlds.in'
   });
-  assert.deepEqual(missingWebhook, ['OTP_WEBHOOK_URL is required when DEMO_OTP_MODE=false in production.']);
+  assert.deepEqual(missingWebhook, ['OTP delivery is not configured: set TELEGRAM_BOT_TOKEN, OTP_WEBHOOK_URL, or RESEND_API_KEY + OTP_EMAIL_FROM when DEMO_OTP_MODE=false in production.']);
   assert.throws(() => assertProductionConfig({
     isProduction: true,
     demoOtpMode: true,
@@ -187,9 +218,25 @@ test('Production config validation rejects unsafe defaults and accepts safe valu
     paymentMode: 'disabled',
     mediaUploadsEnabled: false,
     mediaScannerMode: 'local_heuristic',
-    backupEncryptionKey: 'a'.repeat(64)
+    backupEncryptionKey: 'a'.repeat(64),
+    webauthnRpId: 'example.com'
   });
   assert.deepEqual(safe, []);
+
+  const insecureWebauthnOrigin = validateProductionConfig({
+    isProduction: true,
+    authMode: 'otp_webhook',
+    demoOtpMode: false,
+    otpWebhookUrl: 'https://sms.example.com/send',
+    jwtSecret: 'a'.repeat(64),
+    clientOrigin: 'https://example.com',
+    paymentMode: 'disabled',
+    mediaUploadsEnabled: false,
+    backupEncryptionKey: 'a'.repeat(64),
+    webauthnRpId: 'example.com',
+    webauthnOrigins: ['http://example.com']
+  });
+  assert.ok(insecureWebauthnOrigin.some((error) => error.includes('WEBAUTHN_ORIGINS must list HTTPS')));
   assert.deepEqual(validateProductionConfig({ isProduction: false }), []);
   const unsupportedPaymentMode = validateProductionConfig({
     isProduction: true,
@@ -200,7 +247,8 @@ test('Production config validation rejects unsafe defaults and accepts safe valu
     clientOrigin: 'https://example.com',
     paymentMode: 'razorpay',
     mediaUploadsEnabled: false,
-    backupEncryptionKey: 'd'.repeat(64)
+    backupEncryptionKey: 'd'.repeat(64),
+    webauthnRpId: 'example.com'
   });
   assert.ok(unsupportedPaymentMode.some((error) => error.includes('PAYMENT_MODE must be disabled')));
   const insecureBackupEndpoint = validateProductionConfig({
@@ -216,7 +264,8 @@ test('Production config validation rejects unsafe defaults and accepts safe valu
     backupS3Endpoint: 'http://backup.example.com',
     backupS3Bucket: 'backups',
     backupS3AccessKeyId: 'key',
-    backupS3SecretAccessKey: 'secret'
+    backupS3SecretAccessKey: 'secret',
+    webauthnRpId: 'example.com'
   });
   assert.ok(insecureBackupEndpoint.some((error) => error.includes('BACKUP_S3_ENDPOINT must use HTTPS')));
 });
@@ -255,9 +304,13 @@ test('OTP request fails closed when demo mode is off and no webhook is configure
   const srv = await startTestServer();
   const originalDemo = config.demoOtpMode;
   const originalUrl = config.otpWebhookUrl;
+  const originalTelegramToken = config.telegramBotToken;
+  const originalResendKey = config.resendApiKey;
   try {
     config.demoOtpMode = false;
     config.otpWebhookUrl = '';
+    config.telegramBotToken = '';
+    config.resendApiKey = '';
     const response = await api(srv.baseUrl, '/api/auth/request-otp', {
       method: 'POST',
       body: { phone: '9876543210' }
@@ -266,6 +319,8 @@ test('OTP request fails closed when demo mode is off and no webhook is configure
   } finally {
     config.demoOtpMode = originalDemo;
     config.otpWebhookUrl = originalUrl;
+    config.telegramBotToken = originalTelegramToken;
+    config.resendApiKey = originalResendKey;
     await srv.close();
   }
 });
@@ -315,6 +370,25 @@ test('OTP request delivers through the webhook and the delivered code verifies',
     });
     assert.equal(verify.status, 200);
     assert.ok(verify.data.token);
+
+    // Public phone OTP must never create or sign in an Admin account
+    const adminPhone = '9876543212';
+    const adminReq = await api(srv.baseUrl, '/api/auth/request-otp', { method: 'POST', body: { phone: adminPhone } });
+    assert.equal(adminReq.status, 200);
+    const adminCode = payloads[payloads.length - 1].code;
+    const adminVerify = await api(srv.baseUrl, '/api/auth/verify-otp', {
+      method: 'POST',
+      body: {
+        phone: adminPhone,
+        code: adminCode,
+        username: 'fake_admin',
+        display_name: 'Fake Admin',
+        dob_declared: '1990-01-01',
+        guidelines_accepted: true,
+        role: 'admin'
+      }
+    });
+    assert.equal(adminVerify.status, 403);
   } finally {
     config.demoOtpMode = originalDemo;
     config.otpWebhookUrl = originalUrl;
@@ -441,7 +515,7 @@ test('Temporary suspension/mute stores an expiry and auto-lifts when it passes',
   }
 });
 
-test('End-to-end Roleplay Worlds API: auth, 6-seat room, masking + silent alert, media moderation, reporting & admin RBAC', async () => {
+test('End-to-end Connecting Rooms API: auth, 6-seat room, masking + silent alert, media moderation, reporting & admin RBAC', async () => {
   const srv = await startTestServer();
   const prevPaymentMode = config.paymentMode;
   const prevMediaUploads = config.mediaUploadsEnabled;
@@ -628,11 +702,18 @@ test('End-to-end Roleplay Worlds API: auth, 6-seat room, masking + silent alert,
     const viewRestored = await api(srv.baseUrl, `/api/media/${approvedUpload.data.media.id}/view`, { token: userToken });
     assert.equal(viewRestored.status, 200);
 
-    // 9. Room extension limited to once (+10 min)
+    // 9. Room extension is capped at 30 extra minutes, not at a single request
     const ext1 = await api(srv.baseUrl, '/api/rooms/1/extend', { method: 'POST', token: masterToken, body: { minutes: 10 } });
     assert.equal(ext1.status, 200);
+    assert.equal(ext1.data.extension_minutes, 10);
     const ext2 = await api(srv.baseUrl, '/api/rooms/1/extend', { method: 'POST', token: masterToken, body: { minutes: 10 } });
-    assert.equal(ext2.status, 400);
+    assert.equal(ext2.status, 200);
+    assert.equal(ext2.data.extension_minutes, 20);
+    const ext3 = await api(srv.baseUrl, '/api/rooms/1/extend', { method: 'POST', token: masterToken, body: { minutes: 10 } });
+    assert.equal(ext3.status, 200);
+    assert.equal(ext3.data.extension_minutes, 30);
+    const ext4 = await api(srv.baseUrl, '/api/rooms/1/extend', { method: 'POST', token: masterToken, body: { minutes: 10 } });
+    assert.equal(ext4.status, 400);
   } finally {
     config.paymentMode = prevPaymentMode;
     config.mediaUploadsEnabled = prevMediaUploads;
@@ -676,6 +757,13 @@ test('Admin Console backend: bypass logins, complimentary room passes, room mana
     });
     assert.equal(createBypass.status, 201);
     assert.ok(createBypass.data.raw_token.startsWith('rwbp_'));
+
+    // Admin sign-in needs an Admin-owned code; a participant code is rejected without being consumed
+    const adminMismatch = await api(srv.baseUrl, '/api/auth/bypass-login', {
+      method: 'POST',
+      body: { bypass_token: createBypass.data.raw_token, as_role: 'admin' }
+    });
+    assert.equal(adminMismatch.status, 403);
 
     // Bypass login must still work even when DEMO_OTP_MODE is false
     config.demoOtpMode = false;
@@ -1094,6 +1182,59 @@ test('Room creation and cast seating remain unique under concurrent requests', a
   }
 });
 
+test('Story and episode language codes are stored, exposed and never inferred', async () => {
+  const srv = await startTestServer();
+  try {
+    const themes = await api(srv.baseUrl, '/api/themes');
+    assert.equal(themes.status, 200);
+    const seeded = themes.data.themes.find((theme) => theme.slug === 'midnight-train');
+    assert.ok(seeded, 'seeded theme should exist');
+    assert.equal(seeded.language_code, 'hi');
+
+    const master = await api(srv.baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'master_meera' } });
+    srv.db.prepare("UPDATE rooms SET status = 'ended' WHERE id = 1").run();
+
+    const inherited = await api(srv.baseUrl, '/api/rooms', {
+      method: 'POST',
+      token: master.data.token,
+      body: { theme_id: seeded.id, duration_minutes: 20 }
+    });
+    assert.equal(inherited.status, 201);
+    assert.equal(inherited.data.room.language_code, 'hi');
+    assert.equal(srv.db.prepare('SELECT language_code FROM rooms WHERE id = ?').get(inherited.data.room.id).language_code, 'hi');
+
+    srv.db.prepare("UPDATE rooms SET status = 'ended' WHERE id = ?").run(inherited.data.room.id);
+    const explicit = await api(srv.baseUrl, '/api/rooms', {
+      method: 'POST',
+      token: master.data.token,
+      body: { theme_id: seeded.id, duration_minutes: 20, language_code: 'en' }
+    });
+    assert.equal(explicit.status, 201);
+    assert.equal(explicit.data.room.language_code, 'en');
+    assert.equal(srv.db.prepare('SELECT language_code FROM rooms WHERE id = ?').get(explicit.data.room.id).language_code, 'en');
+
+    srv.db.prepare("UPDATE rooms SET status = 'ended' WHERE id = ?").run(explicit.data.room.id);
+    const invalid = await api(srv.baseUrl, '/api/rooms', {
+      method: 'POST',
+      token: master.data.token,
+      body: { theme_id: seeded.id, duration_minutes: 20, language_code: 'not a code' }
+    });
+    assert.equal(invalid.status, 400);
+
+    srv.db.prepare('UPDATE themes SET language_code = NULL WHERE id = ?').run(seeded.id);
+    const unknown = await api(srv.baseUrl, '/api/rooms', {
+      method: 'POST',
+      token: master.data.token,
+      body: { theme_id: seeded.id, duration_minutes: 20 }
+    });
+    assert.equal(unknown.status, 201);
+    assert.equal(unknown.data.room.language_code, null);
+    assert.equal(unknown.data.room.theme.language_code, null);
+  } finally {
+    await srv.close();
+  }
+});
+
 test('Room creation rolls back if inserting any seat fails', async () => {
   const srv = await startTestServer();
   try {
@@ -1346,9 +1487,16 @@ test('Room translation requires authorized access and sends only visible masked 
   const previousApiKey = config.googleTranslateApiKey;
   const originalFetch = globalThis.fetch;
   const providerRequests = [];
+  const publicRequests = [];
   let providerFailure = false;
   globalThis.fetch = async (input, options) => {
     const url = new URL(input);
+    if (url.hostname === 'clients5.google.com') {
+      const params = new URLSearchParams(String(options.body || ''));
+      const texts = params.getAll('q');
+      publicRequests.push(texts);
+      return new Response(JSON.stringify(texts.map((text) => [`public:${text}`, 'en'])), { status: 200 });
+    }
     if (url.hostname === 'translation.googleapis.com') {
       const request = { url, body: JSON.parse(options.body) };
       providerRequests.push(request);
@@ -1401,15 +1549,19 @@ test('Room translation requires authorized access and sends only visible masked 
     assert.equal((await api(srv.baseUrl, path, {
       method: 'POST',
       token: master.data.token,
-      body: { message_ids: [visibleId], target_language: 'fr' }
+      body: { message_ids: [visibleId], target_language: 'zz' }
     })).status, 400);
 
+    // Without a key the server uses the keyless public translator instead of failing.
     config.googleTranslateApiKey = '';
-    assert.equal((await api(srv.baseUrl, path, {
+    const keyless = await api(srv.baseUrl, path, {
       method: 'POST',
       token: master.data.token,
       body: { message_ids: [visibleId], target_language: 'hi' }
-    })).status, 503);
+    });
+    assert.equal(keyless.status, 200);
+    assert.deepEqual(keyless.data.translations, [{ message_id: visibleId, content: 'public:safe masked text' }]);
+    assert.deepEqual(publicRequests, [['safe masked text']]);
 
     config.googleTranslateApiKey = 'translation-test-secret';
     const preview = await api(srv.baseUrl, '/api/rooms/1/spectate', {
@@ -1445,13 +1597,20 @@ test('Room translation requires authorized access and sends only visible masked 
     assert.equal(providerRequests[0].url.searchParams.has('key'), false);
     assert.equal(JSON.stringify(providerRequests[0].body).includes('private unmasked secret'), false);
 
+    // A failing keyed provider falls back to the public translator, so a room
+    // keeps its translations instead of showing an error.
     providerFailure = true;
     const failed = await api(srv.baseUrl, path, {
       method: 'POST',
       token: master.data.token,
       body: { message_ids: [visibleId], target_language: 'hi' }
     });
-    assert.equal(failed.status, 502);
+    assert.equal(failed.status, 200);
+    assert.deepEqual(failed.data.translations, [{
+      message_id: visibleId,
+      content: 'public:safe masked text'
+    }]);
+    assert.deepEqual(publicRequests.at(-1), ['safe masked text']);
     assert.equal(JSON.stringify(failed.data).includes('translation-test-secret'), false);
     assert.equal(JSON.stringify(failed.data).includes('provider response includes'), false);
   } finally {
@@ -1728,7 +1887,8 @@ test('INVITE_ONLY production config validation permits webhook-free invite mode 
     paymentMode: 'disabled',
     mediaUploadsEnabled: false,
     mediaScannerMode: 'local_heuristic',
-    backupEncryptionKey: 'b'.repeat(64)
+    backupEncryptionKey: 'b'.repeat(64),
+    webauthnRpId: 'beta.roleplayworlds.in'
   });
   assert.deepEqual(validInviteOnly, []);
 
@@ -1746,7 +1906,8 @@ test('INVITE_ONLY production config validation permits webhook-free invite mode 
     backupS3Bucket: 'rw-backups',
     backupS3AccessKeyId: 'ak',
     backupS3SecretAccessKey: 'sk',
-    backupEncryptionKey: ''
+    backupEncryptionKey: '',
+    webauthnRpId: 'beta.roleplayworlds.in'
   });
   assert.ok(missingBackupKey.some((e) => e.includes('BACKUP_ENCRYPTION_KEY')));
 });
@@ -2060,8 +2221,18 @@ test('AI NPC characters display * label, emit typing indicator, and reply with h
 
   const prevMin = config.aiTypingMinMs;
   const prevMax = config.aiTypingMaxMs;
+  const prevSendPause = config.aiSendPauseMs;
+  const prevProvider = config.aiChatProvider;
   config.aiTypingMinMs = 80;
   config.aiTypingMaxMs = 140;
+  // The send beat after the last typed character is a human touch, not part of
+  // the typing window this test measures.
+  config.aiSendPauseMs = 0;
+  // This test checks the local read-and-type clock. With a live provider on,
+  // the "stopped typing" beat also waits for that provider's network reply, so
+  // the delay measured here would be the provider's and not the clock's. Pin
+  // the scripted line path, as the timing overrides above already do.
+  config.aiChatProvider = 'off';
 
   const events = [];
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rw-ai-'));
@@ -2072,56 +2243,6 @@ test('AI NPC characters display * label, emit typing indicator, and reply with h
     broadcastToRoom: (roomId, eventType, payload) => events.push({ roomId, eventType, payload })
   });
 
-  test('AI NPC callbacks never type or write after logical room expiry', async () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rw-ai-expiry-'));
-    const db = getDb(path.join(tmpDir, 'test.sqlite'));
-    const events = [];
-    try {
-      const futureEnd = new Date(Date.now() + 60_000).toISOString();
-      db.prepare("UPDATE rooms SET status = 'live', ends_at = ? WHERE id = 2").run(futureEnd);
-      db.prepare(`
-        UPDATE room_seats
-        SET occupant_type = 'ai_npc', user_id = NULL, character_id = NULL,
-            character_name_snapshot = 'Sumit'
-        WHERE room_id = 2 AND seat_number = 3
-      `).run();
-      const aiMessageCount = () => db.prepare("SELECT COUNT(*) AS count FROM room_messages WHERE room_id = 2 AND sender_type = 'ai_npc'").get().count;
-      const before = aiMessageCount();
-      const broadcastToRoom = (roomId, eventType, payload) => events.push({ roomId, eventType, payload });
-
-      scheduleAiNpcReply({
-        db,
-        roomId: 2,
-        preferredSeatNumber: 3,
-        broadcastToRoom,
-        cfg: { aiTypingMinMs: 180, aiTypingMaxMs: 180 }
-      });
-      await new Promise((resolve) => setTimeout(resolve, 5));
-      db.prepare("UPDATE rooms SET ends_at = ? WHERE id = 2").run(new Date(Date.now() - 1).toISOString());
-      await new Promise((resolve) => setTimeout(resolve, 220));
-      assert.equal(aiMessageCount(), before);
-      assert.equal(events.some((event) => event.eventType === 'ai_typing' && event.payload?.is_typing === true), false);
-
-      events.length = 0;
-      db.prepare("UPDATE rooms SET ends_at = ? WHERE id = 2").run(new Date(Date.now() + 60_000).toISOString());
-      scheduleAiNpcReply({
-        db,
-        roomId: 2,
-        preferredSeatNumber: 3,
-        broadcastToRoom,
-        cfg: { aiTypingMinMs: 180, aiTypingMaxMs: 180 }
-      });
-      await new Promise((resolve) => setTimeout(resolve, 60));
-      assert.equal(events.some((event) => event.eventType === 'ai_typing' && event.payload?.is_typing === true), true);
-      db.prepare("UPDATE rooms SET ends_at = ? WHERE id = 2").run(new Date(Date.now() - 1).toISOString());
-      await new Promise((resolve) => setTimeout(resolve, 180));
-      assert.equal(aiMessageCount(), before);
-    } finally {
-      clearAiTimersForRoom(2);
-      db.close();
-      fs.rmSync(tmpDir, { recursive: true, force: true });
-    }
-  });
   const server = http.createServer(app);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -2134,11 +2255,14 @@ test('AI NPC characters display * label, emit typing indicator, and reply with h
     const toggleOn = await api(baseUrl, '/api/rooms/2/seats/3/ai-npc', { method: 'POST', token: kabirToken });
     assert.equal(toggleOn.status, 200);
 
+    const seat3Row = db.prepare('SELECT role_name, role_title FROM room_seats WHERE room_id = 2 AND seat_number = 3').get();
+    const seat3Role = seat3Row.role_name;
+    const seat3Title = seat3Row.role_title || seat3Role;
     const immediateRoom = await api(baseUrl, '/api/rooms/2', { token: kabirToken });
     const aiSeat = immediateRoom.data.room.seats.find((s) => s.seat_number === 3);
     assert.equal(aiSeat.occupant_type, 'ai_npc');
-    assert.equal(aiSeat.character_name_snapshot, 'Karan');
-    assert.equal(aiSeat.role_name, 'Charming Driver');
+    assert.equal(aiSeat.character_name_snapshot, seat3Role);
+    assert.equal(aiSeat.role_name, seat3Role);
     assert.ok(!/\bAI\b/.test(aiSeat.character_name_snapshot));
     assert.equal(immediateRoom.data.messages.filter((m) => m.sender_type === 'ai_npc').length, 0);
 
@@ -2148,10 +2272,14 @@ test('AI NPC characters display * label, emit typing indicator, and reply with h
     assert.ok(events.some((e) => e.eventType === 'ai_typing' && e.payload?.is_typing === false));
 
     const roomAfterIntro = await api(baseUrl, '/api/rooms/2', { token: kabirToken });
+    // The entrance line is a prompt, not a story beat: it is kept out of the
+    // main feed (is_hidden) and surfaced as an ai_nudge popup instead.
     const aiIntroMsgs = roomAfterIntro.data.messages.filter((m) => m.sender_type === 'ai_npc');
-    assert.equal(aiIntroMsgs.length, 1);
-    assert.equal(aiIntroMsgs[0].character_name_snapshot, 'Karan');
-    assert.equal(aiIntroMsgs[0].role_name_snapshot, 'Charming Driver');
+    assert.equal(aiIntroMsgs.length, 0);
+    assert.ok(events.some((e) => e.eventType === 'ai_nudge' && e.payload?.text));
+    const hiddenIntro = db.prepare("SELECT character_name_snapshot, role_name_snapshot FROM room_messages WHERE room_id = 2 AND sender_type = 'ai_npc' AND is_hidden = 1").get();
+    assert.equal(hiddenIntro?.character_name_snapshot, seat3Role);
+    assert.equal(hiddenIntro?.role_name_snapshot, seat3Title);
 
     // 2. End Room 2, launch custom-named Room with master_character_name "Neha", and join as user "Arjun"
     await api(baseUrl, '/api/rooms/2/end', { method: 'POST', token: kabirToken, body: {} });
@@ -2189,22 +2317,115 @@ test('AI NPC characters display * label, emit typing indicator, and reply with h
     assert.equal(sendRes.status, 201);
 
     const rightAfterSend = await api(baseUrl, `/api/rooms/${customRoom.data.room.id}`, { token: kabirToken });
-    assert.equal(rightAfterSend.data.messages.filter((m) => m.sender_type === 'ai_npc').length, 1);
+    // The entrance line is hidden from the main feed; only the reply (below) is visible.
+    assert.equal(rightAfterSend.data.messages.filter((m) => m.sender_type === 'ai_npc').length, 0);
 
     await new Promise((r) => setTimeout(r, 260));
     assert.ok(events.some((e) => e.eventType === 'ai_typing' && e.payload?.is_typing === true));
     const roomAfterReply = await api(baseUrl, `/api/rooms/${customRoom.data.room.id}`, { token: kabirToken });
     const aiReplies = roomAfterReply.data.messages.filter((m) => m.sender_type === 'ai_npc');
-    assert.equal(aiReplies.length, 2);
-    assert.equal(aiReplies[1].character_name_snapshot, 'Sumit');
-    assert.notEqual(aiReplies[1].content, aiReplies[0].content);
+    // Only the reply is visible; the entrance line is hidden from the feed.
+    assert.equal(aiReplies.length, 1);
+    assert.equal(aiReplies[0].character_name_snapshot, 'Sumit');
   } finally {
     clearAiTimersForRoom(2);
     clearAiTimersForRoom(3);
     config.aiTypingMinMs = prevMin;
     config.aiTypingMaxMs = prevMax;
+    config.aiSendPauseMs = prevSendPause;
+    config.aiChatProvider = prevProvider;
     await new Promise((resClose) => server.close(resClose));
     db.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('AI NPC callbacks never type or write after logical room expiry', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rw-ai-expiry-'));
+  const db = getDb(path.join(tmpDir, 'test.sqlite'));
+  const events = [];
+  try {
+    const futureEnd = new Date(Date.now() + 60_000).toISOString();
+    db.prepare("UPDATE rooms SET status = 'live', ends_at = ? WHERE id = 2").run(futureEnd);
+    db.prepare(`
+      UPDATE room_seats
+      SET occupant_type = 'ai_npc', user_id = NULL, character_id = NULL,
+          character_name_snapshot = 'Sumit'
+      WHERE room_id = 2 AND seat_number = 3
+    `).run();
+    const aiMessageCount = () => db.prepare("SELECT COUNT(*) AS count FROM room_messages WHERE room_id = 2 AND sender_type = 'ai_npc'").get().count;
+    const before = aiMessageCount();
+    const broadcastToRoom = (roomId, eventType, payload) => events.push({ roomId, eventType, payload });
+
+    scheduleAiNpcReply({
+      db,
+      roomId: 2,
+      preferredSeatNumber: 3,
+      broadcastToRoom,
+      cfg: { aiTypingMinMs: 180, aiTypingMaxMs: 180 }
+    });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    db.prepare("UPDATE rooms SET ends_at = ? WHERE id = 2").run(new Date(Date.now() - 1).toISOString());
+    await new Promise((resolve) => setTimeout(resolve, 220));
+    assert.equal(aiMessageCount(), before);
+    assert.equal(events.some((event) => event.eventType === 'ai_typing' && event.payload?.is_typing === true), false);
+
+    events.length = 0;
+    db.prepare("UPDATE rooms SET ends_at = ? WHERE id = 2").run(new Date(Date.now() + 60_000).toISOString());
+    scheduleAiNpcReply({
+      db,
+      roomId: 2,
+      preferredSeatNumber: 3,
+      broadcastToRoom,
+      cfg: { aiTypingMinMs: 180, aiTypingMaxMs: 180 }
+    });
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    assert.equal(events.some((event) => event.eventType === 'ai_typing' && event.payload?.is_typing === true), true);
+    db.prepare("UPDATE rooms SET ends_at = ? WHERE id = 2").run(new Date(Date.now() - 1).toISOString());
+    await new Promise((resolve) => setTimeout(resolve, 180));
+    assert.equal(aiMessageCount(), before);
+
+    // A reply that is cancelled while its typing bubble is on must switch the
+    // bubble off, or the room shows "typing" for a line that never arrives.
+    events.length = 0;
+    db.prepare("UPDATE rooms SET ends_at = ? WHERE id = 2").run(new Date(Date.now() + 60_000).toISOString());
+    scheduleAiNpcReply({
+      db,
+      roomId: 2,
+      preferredSeatNumber: 3,
+      broadcastToRoom,
+      cfg: { aiTypingMinMs: 180, aiTypingMaxMs: 180, aiSendPauseMs: 5_000 }
+    });
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    assert.equal(events.some((event) => event.eventType === 'ai_typing' && event.payload?.is_typing === true), true);
+    clearAiTimersForRoom(2, 3);
+    assert.equal(
+      events.some((event) => event.eventType === 'ai_typing' && event.payload?.is_typing === false && event.payload?.seat_number === 3),
+      true
+    );
+  } finally {
+    clearAiTimersForRoom(2);
+    db.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+
+test('production seeding creates story content but no demo accounts or rooms', async () => {
+  // A fresh production database must never contain the seeded demo logins
+  // (including the default Admin phone) or the demo live rooms.
+  const previous = config.isProduction;
+  config.isProduction = true;
+  try {
+    const prodDb = getDb(':memory:');
+    const count = (sql) => prodDb.prepare(sql).get().n;
+    assert.equal(count('SELECT COUNT(*) AS n FROM users'), 0);
+    assert.equal(count("SELECT COUNT(*) AS n FROM users WHERE role = 'admin'"), 0);
+    assert.equal(count('SELECT COUNT(*) AS n FROM rooms'), 0);
+    assert.ok(count('SELECT COUNT(*) AS n FROM themes') > 0);
+    assert.ok(count('SELECT COUNT(*) AS n FROM word_dictionary') > 0);
+    prodDb.close();
+  } finally {
+    config.isProduction = previous;
   }
 });

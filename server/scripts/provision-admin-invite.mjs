@@ -7,7 +7,13 @@ import { pathToFileURL } from 'node:url';
 import { config } from '../src/config.js';
 import { createUserWithStarterCharacter, getDb, logAdminAudit } from '../src/db.js';
 
-export function provisionInitialAdminInvite(db, { username = 'admin_arya', phone = '', displayName = 'Platform Owner', expiresInHours = 1 } = {}) {
+export function provisionInitialAdminInvite(db, {
+  username = 'admin_arya',
+  phone = '',
+  email = '',
+  displayName = 'Platform Owner',
+  expiresInHours = 1
+} = {}) {
   const cleanUsername = String(username || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20);
   if (!cleanUsername) {
     throw new Error('Valid admin username is required.');
@@ -16,12 +22,18 @@ export function provisionInitialAdminInvite(db, { username = 'admin_arya', phone
   let adminUser = db.prepare('SELECT * FROM users WHERE username = ?').get(cleanUsername);
   if (!adminUser) {
     const cleanPhone = String(phone || '').replace(/\D/g, '').slice(-10);
-    if (cleanPhone.length !== 10) {
-      throw new Error(`Admin "${cleanUsername}" not found. Pass --phone <10-digits> to create initial admin.`);
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    // A Root Admin can be provisioned with an email alone; no phone number is
+    // required or invented for a phone-free deployment.
+    if (cleanPhone.length !== 10 && !cleanEmail) {
+      throw new Error(`Admin "${cleanUsername}" not found. Pass --email <address> (or --phone) to create the initial Root Admin.`);
     }
-    const existingPhone = db.prepare('SELECT * FROM users WHERE phone = ?').get(cleanPhone);
-    adminUser = existingPhone || createUserWithStarterCharacter(db, {
+    const existingAccount = cleanPhone.length === 10
+      ? db.prepare('SELECT * FROM users WHERE phone = ?').get(cleanPhone)
+      : db.prepare('SELECT * FROM users WHERE lower(email) = ?').get(cleanEmail);
+    adminUser = existingAccount || createUserWithStarterCharacter(db, {
       phone: cleanPhone,
+      email: cleanEmail,
       username: cleanUsername,
       displayName: displayName || cleanUsername,
       role: 'admin'
@@ -29,7 +41,9 @@ export function provisionInitialAdminInvite(db, { username = 'admin_arya', phone
   }
 
   if (adminUser.role !== 'admin') {
-    db.prepare("UPDATE users SET role = 'admin', account_status = 'active' WHERE id = ?").run(adminUser.id);
+    // Operator provisioning always creates a Root Admin; ADMIN_PASS recipients
+    // stay 'delegated' with an explicit permission list.
+    db.prepare("UPDATE users SET role = 'admin', admin_tier = 'root', admin_permissions_json = '[]', account_status = 'active' WHERE id = ?").run(adminUser.id);
     adminUser = db.prepare('SELECT * FROM users WHERE id = ?').get(adminUser.id);
   }
 
@@ -56,7 +70,8 @@ export function provisionInitialAdminInvite(db, { username = 'admin_arya', phone
     adminUsername: adminUser.username,
     tokenPrefix,
     rawToken,
-    loginPath: `/?bypass_token=${rawToken}`,
+    // Access codes are never embedded in a URL; the operator pastes the code manually.
+    loginPath: '/',
     expiresAt
   };
 }
@@ -81,6 +96,7 @@ if (isMain) {
     const res = provisionInitialAdminInvite(db, {
       username: args.username || 'admin_arya',
       phone: args.phone || '',
+      email: args.email || '',
       displayName: args['display-name'] || 'Platform Admin',
       expiresInHours: Number(args.hours || 1)
     });
@@ -88,8 +104,12 @@ if (isMain) {
       ? config.clientOrigin.replace(/\/+$/, '')
       : `http://localhost:${config.port}`;
     console.log(`Initial 1-time Admin invite created for @${res.adminUsername} (${res.tokenPrefix}, expires ${res.expiresAt}).`);
-    console.log('Open this URL once on the operator browser (do NOT commit or share publicly):');
-    console.log(`${baseUrl}${res.loginPath}`);
+    console.log('');
+    console.log('Admin login URL (contains no access code, safe to bookmark):');
+    console.log(`  ${baseUrl}${res.loginPath}`);
+    console.log('');
+    console.log('One-time access code (paste it into the Admin login modal; shown only once):');
+    console.log(`  ${res.rawToken}`);
   } finally {
     db.close();
   }

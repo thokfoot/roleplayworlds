@@ -1,52 +1,171 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, Bell, Bot, ChevronDown, ChevronLeft, ChevronRight, Clock, Globe,
-  Compass, Crown, Eye, Flag, Headphones, LayoutGrid, LogOut, MoreHorizontal, Shield,
-  ShieldCheck, Sparkles, Theater, Users, Wallet
+  Compass, Crown, Eye, Flag, Headphones, Home, LayoutGrid, LogOut, MoreHorizontal, Play, Plus, Radio, Shield,
+  ShieldCheck, Sparkles, Theater, Trophy, User, Users, Wallet
 } from 'lucide-react';
 import { apiFetch, getStoredToken, resolveMediaUrl, setStoredToken } from './api';
 import { useI18n } from './i18n/I18nProvider.jsx';
-import { AuthModal } from './components/AuthModal';
-import { RoomView } from './components/RoomView';
-import { ReportModal } from './components/ReportModal';
-import { AdminPanel } from './components/AdminPanel';
-import { NotificationPreferences } from './components/NotificationPreferences';
-import { ReferralAffiliate } from './components/ReferralAffiliate';
-import { ThemePreviewModal } from './components/ThemePreviewModal';
-import { ProfileView } from './components/ProfileView';
+import { OnboardingModal, isOnboarded } from './components/OnboardingModal';
+import { DiscussionHome } from './components/DiscussionHome';
+import { ExperienceGate } from './components/ExperienceGate';
+import { LanguageWelcome, isWelcomeDone } from './components/LanguageWelcome';
+import { getExperience, saveExperience, isDiscussion } from './lib/experience';
+import { STORY_LANGUAGES } from './lib/discoveryFilters';
+import { HomeView } from './components/HomeView';
+import { PageHeader } from './components/ui';
+import { DesktopTopNav, MobileTopBar } from './components/AppChrome';
+import { getWorldArtUrl } from './lib/art';
+import { startVisitTracking } from './lib/visitTracking';
+import { GENRES, genreLabel } from './lib/genres.js';
+import { storyCopy } from './i18n/storyCopy.js';
+import { defaultRoleGender, fixedRoleGender, roleGenderLabel } from './lib/roleGender.js';
+import { roomDisplayTitle } from './lib/roomTitle.js';
 
-const AI_WORLD_SLUGS = new Set([
-  'midnight-train', 'late-night-cab', 'office-overtime', 'wedding-guest',
-  'monsoon-cafe', 'haunted-haveli', 'hotel-reception', 'college-reunion',
-  'airport-encounter', 'mountain-resort', 'rainy-bus-stop', 'rooftop-party',
-  'film-set-backstage', 'bookstore-crush', 'cruise-deck', 'cozy-homestay'
-]);
-export function getWorldArtUrl(slug) {
-  if (!slug) return '';
-  return `/worlds/${slug}.${AI_WORLD_SLUGS.has(slug) ? 'jpg' : 'svg'}?v=7`;
+// Deep screens are not needed for the first paint. Each one is its own file,
+// so the first page stays small and quick on slow mobile networks.
+const lazyNamed = (load, name) => lazy(() => load().then((m) => ({ default: m[name] })));
+const AuthModal = lazyNamed(() => import('./components/AuthModal'), 'AuthModal');
+const LegalModal = lazyNamed(() => import('./components/LegalModal'), 'LegalModal');
+const RoomView = lazyNamed(() => import('./components/RoomView'), 'RoomView');
+const ReportModal = lazyNamed(() => import('./components/ReportModal'), 'ReportModal');
+const AdminPanel = lazyNamed(() => import('./components/AdminPanel'), 'AdminPanel');
+const NotificationPreferences = lazyNamed(() => import('./components/NotificationPreferences'), 'NotificationPreferences');
+const ReferralAffiliate = lazyNamed(() => import('./components/ReferralAffiliate'), 'ReferralAffiliate');
+const ThemePreviewModal = lazyNamed(() => import('./components/ThemePreviewModal'), 'ThemePreviewModal');
+const ProfileView = lazyNamed(() => import('./components/ProfileView'), 'ProfileView');
+const FlowView = lazyNamed(() => import('./components/FlowView'), 'FlowView');
+const ExploreView = lazyNamed(() => import('./components/ExploreView'), 'ExploreView');
+const CommunitiesView = lazyNamed(() => import('./components/CommunitiesView'), 'CommunitiesView');
+const CommunityView = lazyNamed(() => import('./components/CommunityView'), 'CommunityView');
+const MyCommunitiesView = lazyNamed(() => import('./components/MyCommunitiesView'), 'MyCommunitiesView');
+const OwnerDashboardView = lazyNamed(() => import('./components/OwnerDashboardView'), 'OwnerDashboardView');
+const GamesView = lazyNamed(() => import('./components/GamesView'), 'GamesView');
+const MySpaceView = lazyNamed(() => import('./components/MySpaceView'), 'MySpaceView');
+const RoomsView = lazyNamed(() => import('./components/RoomsView'), 'RoomsView');
+const GenresView = lazyNamed(() => import('./components/GenresView'), 'GenresView');
+const AvatarStudioModal = lazyNamed(() => import('./components/AvatarStudioModal'), 'AvatarStudioModal');
+
+// Sentinel in the story-theme picker that opens the theme creator instead.
+const NEW_THEME_OPTION = '__new_theme__';
+
+// The server answers these paths with the app shell, so a bookmark or a shared
+// link must open the section the path names. Without this map the URL was
+// ignored and the page kept on the device won, so /safety could show Home.
+const PATH_SECTIONS = {
+  '/genres': 'genres',
+  '/rooms': 'rooms',
+  '/explore': 'explore',
+  '/worlds': 'explore',
+  '/stories': 'explore',
+  '/story': 'explore',
+  '/communities': 'communities',
+  '/community': 'communities',
+  '/how-it-works': 'flow',
+  '/safety': 'safety',
+  '/my-space': 'myspace',
+  '/admin': 'admin'
+};
+
+// The address to show for a section, so a refresh lands on the same page.
+const SECTION_PATHS = {
+  genres: '/genres',
+  rooms: '/rooms',
+  explore: '/explore',
+  communities: '/communities',
+  flow: '/how-it-works',
+  safety: '/safety',
+  myspace: '/my-space',
+  admin: '/admin'
+};
+
+function sectionFromPath(pathname) {
+  const parts = String(pathname || '').split('/').filter(Boolean);
+  if (!parts.length) return null;
+  const clean = '/' + parts.join('/').toLowerCase();
+  if (PATH_SECTIONS[clean]) return PATH_SECTIONS[clean];
+  return PATH_SECTIONS['/' + parts[0].toLowerCase()] || null;
 }
 
+function legalDocFromPath(pathname) {
+  const parts = String(pathname || '').split('/').filter(Boolean);
+  const clean = '/' + parts.join('/').toLowerCase();
+  if (clean === '/privacy') return 'privacy';
+  if (clean === '/terms') return 'terms';
+  return null;
+}
+
+
 export default function App() {
-  const [nav, setNav] = useState('lobby'); // lobby | characters | studio | safety | admin | notifications | referrals | theme-detail
-  const [selectedThemeIdRoute, setSelectedThemeIdRoute] = useState(null);
-  const [roomSearchQuery, setRoomSearchQuery] = useState('');
+  // lobby | flow | explore | communities | community | games | myspace | profile |
+  // characters | studio | safety | admin | notifications | referrals | theme-detail
+  const [nav, setNav] = useState(() => sectionFromPath(window.location.pathname) || sessionStorage.getItem('rw_nav') || 'lobby');
+  // Two ways into the site: a story room (role play) or a talk room (group
+  // discussion). The pick is stored on the device and can change at any time.
+  const [experience, setExperienceState] = useState(() => getExperience() || 'roleplay');
+  const [experienceGateOpen, setExperienceGateOpen] = useState(() => !getExperience());
+  // A new visitor picks a language and sees two short tips first.
+  const [welcomeDone, setWelcomeDone] = useState(() => isWelcomeDone());
+  const [homeNonce, setHomeNonce] = useState(0);
+  const [roomsNonce, setRoomsNonce] = useState(0);
+  const [selectedThemeIdRoute, setSelectedThemeIdRoute] = useState(() => {
+    const saved = sessionStorage.getItem('rw_themeRoute');
+    return saved ? saved : null;
+  });
+  // The page a story detail was opened from, so its back link returns there.
+  const [themeBackTo, setThemeBackTo] = useState(() => sessionStorage.getItem('rw_themeBack') || 'explore');
   const {
     t, appLanguage, setAppLanguage, isComplete, registry, messages,
     formatCurrency, formatNumber, formatDateTime
   } = useI18n();
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
+  // True once the saved sign-in has been checked (found, missing or expired).
+  const [accountChecked, setAccountChecked] = useState(false);
   const [characters, setCharacters] = useState([]);
   const [rooms, setRooms] = useState([]);
   const [endedRooms, setEndedRooms] = useState([]);
+
+  const involvedStories = useMemo(() => {
+    if (!currentUser?.id) return [];
+    const uid = Number(currentUser.id);
+    const seen = new Set();
+    const out = [];
+    for (const room of rooms || []) {
+      if (room.status && room.status !== 'live') continue;
+      const isMaster = Number(room.master_user_id ?? room.master?.id) === uid;
+      const isParticipant = Array.isArray(room.seats) && room.seats.some((s) => Number(s.user_id) === uid);
+      if (!isMaster && !isParticipant) continue;
+      if (seen.has(room.id)) continue;
+      seen.add(room.id);
+      const name = roomDisplayTitle(room, appLanguage);
+      if (!name) continue;
+      out.push({ id: room.id, name });
+    }
+    return out;
+  }, [rooms, currentUser, appLanguage]);
   const [themes, setThemes] = useState([]);
+  // A master's own themes stay out of the public catalogue but must be hostable.
+  const [myThemes, setMyThemes] = useState([]);
+  const [communities, setCommunities] = useState([]);
+  const [myCommunities, setMyCommunities] = useState([]);
+  const [upcomingEvents, setUpcomingEvents] = useState([]);
+  const [activityTemplates, setActivityTemplates] = useState([]);
+  const [selectedCommunityId, setSelectedCommunityId] = useState(null);
+  const [selectedOwnerCommunityId, setSelectedOwnerCommunityId] = useState(null);
+  const [preferences, setPreferences] = useState(null);
+  const [interests, setInterests] = useState([]);
+  const [deletionRequest, setDeletionRequest] = useState(null);
   const [publicStatus, setPublicStatus] = useState('loading');
   const [activeRoomId, setActiveRoomId] = useState(null);
   const roomReturnScrollYRef = useRef(0);
   const roomReturnPendingRef = useRef(false);
   const previousRoomIdRef = useRef(null);
   const [authOpen, setAuthOpen] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [legalDoc, setLegalDoc] = useState(() => legalDocFromPath(window.location.pathname));
   const [reportTarget, setReportTarget] = useState(null);
+  const [communitiesCreateOpen, setCommunitiesCreateOpen] = useState(false);
   const [previewTheme, setPreviewTheme] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const [myReports, setMyReports] = useState([]);
@@ -54,12 +173,39 @@ export default function App() {
   const [systemStatus, setSystemStatus] = useState({ payment_mode: 'disabled', media_uploads_enabled: false });
   const [toast, setToast] = useState('');
 
-  // Discovery controls
-  const [activeLobbySection, setActiveLobbySection] = useState('rooms');
-  const [roomCategoryFilter, setRoomCategoryFilter] = useState('All');
-  const [worldCategoryFilter, setWorldCategoryFilter] = useState('All');
-  const [showAllThemesGrid, setShowAllThemesGrid] = useState(false);
-  const worldsCarouselRef = useRef(null);
+  useEffect(() => startVisitTracking(), []);
+
+  // Keep the current page across a hard refresh so a reload on a story detail
+  // page does not bounce the user back to the home page.
+  useEffect(() => { sessionStorage.setItem('rw_nav', nav); }, [nav]);
+
+  // Pages that need a signed-in user render nothing without one. Send a
+  // visitor who is not signed in home and open the sign-in form instead. Waits
+  // for the stored sign-in check, so a signed-in user who reloads one of these
+  // pages is not sent away.
+  useEffect(() => {
+    const accountOnly = ['myspace', 'profile', 'characters', 'studio', 'admin', 'notifications', 'referrals', 'community'];
+    if (!accountOnly.includes(nav)) return;
+    // Some of these pages also need a chosen item or the admin role.
+    const needsPick = nav === 'community' && selectedCommunityId == null;
+    const allowed = nav === 'admin' ? currentUser?.role === 'admin' : !!currentUser;
+    if (allowed && !needsPick) return;
+    // Signed in but not allowed here (a normal user opening the admin page):
+    // go home, no sign-in prompt needed.
+    if (currentUser) { setNav('lobby'); return; }
+    const goHome = () => { setNav('lobby'); setAuthOpen(true); };
+    // No saved sign-in at all: nothing can appear here, so leave at once.
+    if (!getStoredToken() || accountChecked) { goHome(); return; }
+    // Saved sign-in still being checked: give it a moment, then leave anyway so
+    // a slow account call cannot leave a blank page.
+    const timer = setTimeout(goHome, 4000);
+    return () => clearTimeout(timer);
+  }, [nav, currentUser, accountChecked, selectedCommunityId]);
+  useEffect(() => {
+    if (selectedThemeIdRoute != null) sessionStorage.setItem('rw_themeRoute', String(selectedThemeIdRoute));
+    else sessionStorage.removeItem('rw_themeRoute');
+  }, [selectedThemeIdRoute]);
+  useEffect(() => { sessionStorage.setItem('rw_themeBack', themeBackTo); }, [themeBackTo]);
 
   useEffect(() => {
     if (activeRoomId && !previousRoomIdRef.current) {
@@ -81,6 +227,23 @@ export default function App() {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [nav]);
 
+  // A hard refresh always lands at the top of the page.
+  useEffect(() => {
+    if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, []);
+
+  // Apply saved accessibility and language preferences for signed-in users.
+  // Text scaling is rem-based, and the locale provider owns text direction.
+  useEffect(() => {
+    const root = document.documentElement;
+    const scale = preferences?.text_scale === 'xlarge' ? '20px'
+      : preferences?.text_scale === 'large' ? '18px' : '16px';
+    root.style.fontSize = scale;
+    const language = preferences?.interface_language;
+    if (language) setAppLanguage(language);
+  }, [preferences, messages, setAppLanguage]);
+
   // Character form
   const [newCharName, setNewCharName] = useState('');
   const [newCharBio, setNewCharBio] = useState('');
@@ -89,16 +252,37 @@ export default function App() {
   // Room creation form
   const [selectedThemeId, setSelectedThemeId] = useState('');
   const [masterCharName, setMasterCharName] = useState('');
-  const [roomTitle, setRoomTitle] = useState('');
   const [roomDuration, setRoomDuration] = useState(30);
+  // Two top-level categories: 1) Role plays 2) Discussion groups.
+  const [roomCategory, setRoomCategory] = useState('roleplay');
+  // Set before the story starts: normal story chat, or intimate/romantic chat.
+  const [roomChatMode, setRoomChatMode] = useState('story');
+  // The setup form stays short. Extra controls sit behind this switch.
+  const [showAdvancedForm, setShowAdvancedForm] = useState(false);
   const [castPrice, setCastPrice] = useState(49);
+  // The role the Master plays. Empty means the Story Master, who narrates.
+  // AI seats are picked inside the live room, not in this form.
+  const [masterRoleChoice, setMasterRoleChoice] = useState('');
   const [spectatorPrice, setSpectatorPrice] = useState(19);
   const [spectatorAccess, setSpectatorAccess] = useState('open_preview');
+  const [roomTopic, setRoomTopic] = useState('');
+  const [roomType, setRoomType] = useState('live');
+  const [roomCapacity, setRoomCapacity] = useState(6);
+  const [roleGenders, setRoleGenders] = useState([]);
+  const [scheduledStart, setScheduledStart] = useState('');
+  const [avatarStudioChar, setAvatarStudioChar] = useState(null);
 
   // Custom theme form
   const [showThemeCreator, setShowThemeCreator] = useState(false);
   const [customThemeTitle, setCustomThemeTitle] = useState('');
+  // New rooms open in the language the Master is reading the studio in, not in
+  // the story's authored language. The story language stays one choice away.
+  const [roomLanguage, setRoomLanguage] = useState(() => {
+    const codes = STORY_LANGUAGES.map((lang) => lang.code);
+    return codes.includes(appLanguage) ? appLanguage : 'en';
+  });
   const [customThemeCategory, setCustomThemeCategory] = useState(() => t('studio.defaultThemeCategory'));
+  const [customThemeGenre, setCustomThemeGenre] = useState('fantasy');
   const [customThemeDesc, setCustomThemeDesc] = useState('');
   const [customThemePrompt, setCustomThemePrompt] = useState('');
   const [customRolesCsv, setCustomRolesCsv] = useState(() => t('studio.defaultThemeRoles'));
@@ -115,20 +299,44 @@ export default function App() {
 
   const paymentsEnabled = systemStatus.payment_mode !== 'disabled';
   const mediaUploadsEnabled = Boolean(systemStatus.media_uploads_enabled);
-  const mobileBottomNavVisible = !activeRoomId && nav === 'lobby';
+  const mobileBottomNavVisible = !activeRoomId;
+  // The discussion side wears a light, social shell; role play keeps the stage.
+  const socialChrome = isDiscussion(experience);
+
+  // A slow or stalled public call must not keep the lobby on its loading cards:
+  // after 6 s, switch to the normal empty/error text. A later success still
+  // switches the page to the loaded content.
+  useEffect(() => {
+    if (publicStatus !== 'loading') return undefined;
+    const timer = setTimeout(() => setPublicStatus((s) => (s === 'loading' ? 'error' : s)), 6000);
+    return () => clearTimeout(timer);
+  }, [publicStatus]);
 
   const loadPublic = useCallback(async () => {
-    setPublicStatus('loading');
+    const fetchPublic = () => Promise.all([
+      apiFetch('/api/rooms?status=live'),
+      apiFetch('/api/rooms?status=ended'),
+      apiFetch('/api/themes'),
+      apiFetch('/api/communities?limit=6').catch(() => ({ communities: [] })),
+      apiFetch('/api/activities').catch(() => ({ templates: [] })),
+      apiFetch('/api/health').catch(() => null)
+    ]);
     try {
-      const [liveRes, endedRes, themesRes, healthRes] = await Promise.all([
-        apiFetch('/api/rooms?status=live'),
-        apiFetch('/api/rooms?status=ended'),
-        apiFetch('/api/themes'),
-        apiFetch('/api/health').catch(() => null)
-      ]);
+      // One quiet retry: a phone on a weak link often fails the first attempt
+      // and succeeds on the second.
+      let results;
+      try {
+        results = await fetchPublic();
+      } catch {
+        results = await fetchPublic();
+      }
+      const [liveRes, endedRes, themesRes, communitiesRes, activitiesRes, healthRes] = results;
       setRooms(liveRes.rooms || []);
       setEndedRooms(endedRes.rooms || []);
       setThemes(themesRes.themes || []);
+      setMyThemes(themesRes.my_themes || []);
+      setCommunities(communitiesRes.communities || []);
+      setActivityTemplates(activitiesRes.templates || []);
       if (healthRes) setSystemStatus(healthRes);
       setSelectedThemeId((current) => current || (themesRes.themes?.length ? String(themesRes.themes[0].id) : ''));
       setPublicStatus('ready');
@@ -138,21 +346,11 @@ export default function App() {
     }
   }, []);
 
-  useEffect(() => {
-    const updateActiveLobbySection = () => {
-      const worldsSection = document.getElementById('story-worlds');
-      const nextSection = worldsSection && worldsSection.getBoundingClientRect().top <= 140 ? 'worlds' : 'rooms';
-      setActiveLobbySection((current) => current === nextSection ? current : nextSection);
-    };
-    window.addEventListener('scroll', updateActiveLobbySection, { passive: true });
-    updateActiveLobbySection();
-    return () => window.removeEventListener('scroll', updateActiveLobbySection);
-  }, []);
-
   const loadAccount = useCallback(async () => {
     if (!getStoredToken()) {
       setCurrentUser(null);
       setCharacters([]);
+      setAccountChecked(true);
       return;
     }
     try {
@@ -167,133 +365,142 @@ export default function App() {
       setNotifications(notifRes.notifications || []);
       setMyReports(rptRes.reports || []);
 
+      const [mineRes, eventsRes] = await Promise.all([
+        apiFetch('/api/communities/mine').catch(() => ({ communities: [] })),
+        apiFetch('/api/communities/events/upcoming').catch(() => ({ events: [] }))
+      ]);
+      setMyCommunities(mineRes.communities || []);
+      setUpcomingEvents(eventsRes.events || []);
+
+      try {
+        const prefRes = await apiFetch('/api/me/preferences');
+        setPreferences(prefRes.preferences || null);
+        setInterests(prefRes.interests || []);
+        setDeletionRequest(prefRes.deletion_request || null);
+      } catch {
+        // Preferences are optional: keep safe defaults when unavailable.
+      }
+
       if (meRes.user.role === 'master' || meRes.user.role === 'admin') {
         const ledRes = await apiFetch('/api/payments/creator-ledger');
         setLedger(ledRes);
       }
+      setAccountChecked(true);
     } catch {
       setStoredToken('');
       setCurrentUser(null);
+      setAccountChecked(true);
     }
   }, []);
 
+  // After sign-in (or on a returning session) ask once where the person wants
+  // to start, then let them pick a genre. Admins skip it.
+  useEffect(() => {
+    if (!currentUser) {
+      setOnboardingOpen(false);
+      return;
+    }
+    if (currentUser.role === 'admin') return;
+    if (!isOnboarded(currentUser)) setOnboardingOpen(true);
+  }, [currentUser]);
+
   useEffect(() => {
     loadPublic();
+    // Access codes are never redeemed from a URL query string. Legacy links are stripped
+    // from the address bar and the code must be pasted into the Admin login modal.
     const params = new URLSearchParams(window.location.search);
-    const bypassToken = params.get('bypass_token');
-    if (bypassToken) {
+    if (params.has('bypass_token')) {
       params.delete('bypass_token');
       const nextSearch = params.toString();
       const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
       window.history.replaceState({}, '', nextUrl);
-      apiFetch('/api/auth/bypass-login', {
-        method: 'POST',
-        body: JSON.stringify({ bypass_token: bypassToken })
-      })
-        .then((res) => {
-          setStoredToken(res.token);
-          flash(res.bypass_label ? `Signed in: ${res.bypass_label}` : 'Signed in via bypass link');
-          return loadAccount();
-        })
-        .catch((err) => {
-          flash(err.message || 'Bypass login failed');
-          loadAccount();
-        });
-    } else {
-      loadAccount();
+      flash('Access codes are not accepted from links. Paste your code in the Admin login modal.');
     }
+    // A shared link can point at one room: open it straight away.
+    const linkedRoom = params.get('room');
+    if (linkedRoom && /^\d+$/.test(linkedRoom)) setActiveRoomId(Number(linkedRoom));
+    loadAccount();
   }, [loadPublic, loadAccount]);
-
-  const roomCategories = useMemo(() => {
-    const cats = new Set(rooms.map((r) => r.theme?.category).filter(Boolean));
-    return ['All', ...cats];
-  }, [rooms]);
-
-  const filteredRooms = useMemo(() => {
-    const q = roomSearchQuery.trim().toLowerCase();
-    return rooms.filter((r) => {
-      const matchesCategory = roomCategoryFilter === 'All' || r.theme?.category === roomCategoryFilter;
-      if (!matchesCategory) return false;
-      if (!q) return true;
-      const haystack = [
-        r.title, r.code, r.description, r.theme?.title, r.theme?.category, r.master?.display_name, r.master?.username
-      ].filter(Boolean).join(' ').toLowerCase();
-      return haystack.includes(q);
-    });
-  }, [rooms, roomCategoryFilter, roomSearchQuery]);
 
   const selectedThemeRoute = useMemo(
     () => themes.find((th) => String(th.id) === String(selectedThemeIdRoute)) || null,
     [themes, selectedThemeIdRoute]
   );
 
-  const worldCategories = useMemo(() => {
-    const cats = new Set(themes.map((th) => th.category).filter(Boolean));
-    return ['All', ...cats];
-  }, [themes]);
+  // If a persisted theme-detail page can no longer be resolved (e.g. the
+  // theme was removed), fall back to home instead of hanging on the loader.
+  // A failed public load counts too: there is nothing left to resolve.
+  useEffect(() => {
+    if (nav === 'theme-detail' && publicStatus !== 'loading' && !selectedThemeRoute) {
+      setNav('lobby');
+      setSelectedThemeIdRoute(null);
+      sessionStorage.removeItem('rw_nav');
+      sessionStorage.removeItem('rw_themeRoute');
+    }
+  }, [nav, publicStatus, selectedThemeRoute]);
 
-  const filteredThemes = useMemo(() => {
-    if (worldCategoryFilter === 'All') return themes;
-    return themes.filter((th) => th.category === worldCategoryFilter);
-  }, [themes, worldCategoryFilter]);
+  // Keep the address bar on the section that is open, so a refresh or a copied
+  // link returns to the same page. The search string is kept for ?room= links.
+  useEffect(() => {
+    if (legalDoc) return;
+    const target = SECTION_PATHS[nav];
+    if (!target) return;
+    if (window.location.pathname === target) return;
+    window.history.replaceState({}, '', `${target}${window.location.search}${window.location.hash}`);
+  }, [nav, legalDoc]);
 
-  const liveThemeSlugs = useMemo(
-    () => new Set(rooms.map((r) => r.theme?.slug).filter(Boolean)),
+
+  // The Studio hosts with the catalogue plus the master's own unlisted themes.
+  const studioThemes = useMemo(() => {
+    const seen = new Set(themes.map((th) => String(th.id)));
+    return [...themes, ...myThemes.filter((th) => !seen.has(String(th.id)))];
+  }, [themes, myThemes]);
+
+  const selectedThemeForCast = useMemo(
+    () => studioThemes.find((th) => String(th.id) === String(selectedThemeId)) || null,
+    [studioThemes, selectedThemeId]
+  );
+
+  useEffect(() => {
+    const roles = selectedThemeForCast?.roles || [];
+    setRoleGenders(roles.map((role, index) => defaultRoleGender(role, index)));
+    // A story room has no narrator: its owner plays one of the story characters.
+    const firstRole = roles[0]?.name || '';
+    setMasterRoleChoice(firstRole);
+    setMasterCharName(firstRole);
+  }, [selectedThemeForCast?.id]);
+
+  // The lobby, the room list and the studio follow the chosen experience, so a
+  // discussion visitor never sees story indexes or books.
+  const discussionRooms = useMemo(
+    () => rooms.filter((room) => (room.primary_genre || 'roleplay') === 'discussion'),
+    [rooms]
+  );
+  const roleplayRooms = useMemo(
+    () => rooms.filter((room) => (room.primary_genre || 'roleplay') !== 'discussion'),
     [rooms]
   );
 
-  const visibleThemes = useMemo(() => {
-    if (showAllThemesGrid) return filteredThemes;
-    if (worldCategoryFilter === 'All' && liveThemeSlugs.size > 0) {
-      const nonLive = filteredThemes.filter((th) => !liveThemeSlugs.has(th.slug));
-      const live = filteredThemes.filter((th) => liveThemeSlugs.has(th.slug));
-      return [...nonLive, ...live].slice(0, 6);
+  useEffect(() => {
+    if (nav === 'studio' && isDiscussion(experience)) setRoomCategory('discussion');
+  }, [nav, experience]);
+
+  // Talking is free by default: a discussion group opens at zero, and the Master
+  // can still set a price. Story rooms keep the usual ticket defaults.
+  useEffect(() => {
+    if (roomCategory === 'discussion') {
+      setCastPrice(0);
+      setSpectatorPrice(0);
+    } else {
+      setCastPrice(49);
+      setSpectatorPrice(19);
     }
-    return filteredThemes.slice(0, 6);
-  }, [filteredThemes, showAllThemesGrid, worldCategoryFilter, liveThemeSlugs]);
+  }, [roomCategory]);
 
-  const featuredMasters = useMemo(() => {
-    const map = new Map();
-    for (const r of rooms) {
-      if (r.master && !map.has(r.master.id)) {
-        map.set(r.master.id, { ...r.master, activeRoom: r });
-      }
-    }
-    return [...map.values()];
-  }, [rooms]);
-
-  const spotlightRoom = rooms[0] || null;
-
-  const liveGridRooms = useMemo(() => {
-    if (!roomSearchQuery.trim() && roomCategoryFilter === 'All' && spotlightRoom) {
-      return filteredRooms.filter((r) => r.id !== spotlightRoom.id);
-    }
-    return filteredRooms;
-  }, [filteredRooms, spotlightRoom, roomSearchQuery, roomCategoryFilter]);
-
-  const uniqueEndedRooms = useMemo(() => {
-    const seen = new Set();
-    const deduped = [];
-    for (const r of endedRooms) {
-      const key = r.theme?.slug || (r.title || '').trim().toLowerCase() || String(r.id);
-      if (!seen.has(key)) {
-        seen.add(key);
-        deduped.push(r);
-      }
-    }
-    const nonLive = deduped.filter((r) => !liveThemeSlugs.has(r.theme?.slug));
-    const live = deduped.filter((r) => liveThemeSlugs.has(r.theme?.slug));
-    return [...nonLive, ...live].slice(0, 6);
-  }, [endedRooms, liveThemeSlugs]);
-
-  function scrollToSection(sectionId) {
-    setActiveRoomId(null);
-    setNav('lobby');
-    setActiveLobbySection(sectionId === 'story-worlds' ? 'worlds' : 'rooms');
-    setTimeout(() => {
-      document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 60);
-  }
+  const effectiveRoleGenders = useMemo(
+    () => (selectedThemeForCast?.roles || []).map((role, index) => roleGenders[index] || defaultRoleGender(role, index)),
+    [selectedThemeForCast, roleGenders]
+  );
 
   function openRoom(roomId) {
     roomReturnScrollYRef.current = window.scrollY;
@@ -301,12 +508,19 @@ export default function App() {
     setActiveRoomId(roomId);
   }
 
-  function scrollCarousel(direction) {
-    const el = worldsCarouselRef.current;
-    if (!el) return;
-    const step = Math.max(300, el.clientWidth * 0.78);
-    el.scrollBy({ left: direction === 'next' ? step : -step, behavior: 'smooth' });
-  }
+  // The open room stays in the address bar, so a reload or a pasted link
+  // lands in the same room.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (activeRoomId) params.set('room', String(activeRoomId));
+    else params.delete('room');
+    const query = params.toString();
+    window.history.replaceState(
+      {},
+      '',
+      `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
+    );
+  }, [activeRoomId]);
 
   async function handleCreateCharacter(e) {
     e.preventDefault();
@@ -327,21 +541,37 @@ export default function App() {
 
   async function handleCreateRoom(e) {
     e.preventDefault();
+    // A group is its topic: the server refuses a discussion room without one.
+    if (roomCategory === 'discussion' && !roomTopic.trim()) {
+      flash(t('studio.topicRequiredDiscussion'));
+      return;
+    }
     try {
       const res = await apiFetch('/api/rooms', {
         method: 'POST',
         body: JSON.stringify({
-          theme_id: Number(selectedThemeId),
+          primary_genre: roomCategory,
+          chat_mode: roomCategory === 'roleplay' ? roomChatMode : 'story',
+          theme_id: roomCategory === 'roleplay' ? Number(selectedThemeId) : undefined,
           master_character_name: masterCharName.trim() || undefined,
-          title: roomTitle || undefined,
+          topic: roomTopic.trim() || undefined,
           duration_minutes: Number(roomDuration),
           cast_price_inr: Number(castPrice),
+          master_role: roomCategory === 'roleplay' && masterRoleChoice ? masterRoleChoice : undefined,
+          // Every cast seat opens with an AI character, so the full cast is in
+          // the story from the first line. A discussion group gets one AI co-host.
+          ai_seat_numbers: roomCategory === 'roleplay' ? [2, 3, 4, 5, 6] : [2],
           spectator_price_inr: Number(spectatorPrice),
-          spectator_access: spectatorAccess
+          spectator_access: spectatorAccess,
+          room_type: roomType,
+          capacity: Number(roomCapacity),
+          role_genders: effectiveRoleGenders,
+          scheduled_start_at: roomType === 'scheduled' ? new Date(scheduledStart).toISOString() : undefined,
+          language_code: roomLanguage || undefined
         })
       });
       flash(t('studio.roomStartedToast'));
-      setRoomTitle('');
+      setRoomTopic('');
       await loadPublic();
       openRoom(res.room.id);
     } catch (err) {
@@ -349,15 +579,38 @@ export default function App() {
     }
   }
 
+  async function handleRegenerateThemeVisuals(themeId) {
+    try {
+      flash('Generating AI visuals…');
+      const res = await apiFetch(`/api/themes/${themeId}/visuals`, {
+        method: 'POST',
+        body: JSON.stringify({ regenerate: true })
+      });
+      await loadPublic();
+      flash(`Visuals regenerated with ${res.provider} in ${Math.round((res.duration_ms || 0) / 1000)}s`);
+    } catch (err) {
+      flash(err.message);
+    }
+  }
+
+  // The theme creator opens from the theme picker as well as the header button.
+  function openThemeCreator() {
+    setShowThemeCreator(true);
+    requestAnimationFrame(() => {
+      document.getElementById('studio-theme-creator')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+  }
+
   async function handleCreateCustomTheme(e) {
     e.preventDefault();
     try {
-      const roles = customRolesCsv.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 5);
+      const roles = customRolesCsv.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 6);
       const res = await apiFetch('/api/themes', {
         method: 'POST',
         body: JSON.stringify({
           title: customThemeTitle,
           category: customThemeCategory,
+          genre: customThemeGenre,
           description: customThemeDesc,
           opening_prompt: customThemePrompt,
           roles
@@ -370,6 +623,9 @@ export default function App() {
       await loadPublic();
       setSelectedThemeId(String(res.theme.id));
       flash(t('studio.themeAddedToast'));
+      requestAnimationFrame(() => {
+        document.getElementById('studio-theme')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      });
     } catch (err) {
       flash(err.message);
     }
@@ -395,128 +651,108 @@ export default function App() {
     setCurrentUser(null);
     setCharacters([]);
     setLedger(null);
+    setPreferences(null);
+    setInterests([]);
+    setDeletionRequest(null);
+    setSelectedCommunityId(null);
+    setSelectedOwnerCommunityId(null);
+    setMyCommunities([]);
+    setUpcomingEvents([]);
     setActiveRoomId(null);
     setNav('lobby');
   }
 
+  // Audience and owner are modes, not account types: switching persists the
+  // choice and moves the person to the matching surface. Neither is a lock-in.
+  const switchMode = useCallback(async (mode) => {
+    if (!currentUser) {
+      setAuthOpen(true);
+      return;
+    }
+    setActiveRoomId(null);
+    setNav(mode === 'owner' ? 'owner-dashboard' : 'communities');
+    flash(mode === 'owner' ? t('menu.modeOwnerToast') : t('menu.modeAudienceToast'));
+    try {
+      const res = await apiFetch('/api/me/preferences', {
+        method: 'PATCH',
+        body: JSON.stringify({ primary_mode: mode })
+      });
+      setPreferences(res.preferences || null);
+    } catch (err) {
+      flash(err.message);
+    }
+  }, [currentUser, t]);
+
+  // Role play and group discussion are two homes over the same account. A switch
+  // lands on the lobby of the chosen side and closes any open room.
+  const switchExperience = useCallback((next) => {
+    const picked = next === 'discussion' ? 'discussion' : 'roleplay';
+    setExperienceState(picked);
+    saveExperience(picked);
+    setExperienceGateOpen(false);
+    setActiveRoomId(null);
+    setNav('lobby');
+    setHomeNonce((n) => n + 1);
+    flash(t(picked === 'discussion' ? 'experience.nowDiscussion' : 'experience.nowRoleplay'));
+  }, [t]);
+
+  // "Start a group" from the discussion home opens the Studio already set to a
+  // discussion room, with the picked topic filled in.
+  function startDiscussionGroup(topic = '') {
+    if (!currentUser) {
+      setAuthOpen(true);
+      return;
+    }
+    setRoomCategory('discussion');
+    setRoomTopic(topic);
+    setActiveRoomId(null);
+    setNav('studio');
+  }
+
   return (
-    <div className={`min-h-screen overflow-x-clip text-slate-100 ${mobileBottomNavVisible ? 'pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0' : 'pb-0'}`}>
-      {/* Polished Glassmorphic Header */}
-      <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#07040f]/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 py-3.5">
-          <button
-            onClick={() => { setActiveRoomId(null); setNav('lobby'); setActiveLobbySection('rooms'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-            className="flex items-center gap-3 text-left group"
-          >
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-fuchsia-600 via-purple-600 to-indigo-600 shadow-lg shadow-fuchsia-600/25 ring-1 ring-white/20 transition group-hover:scale-105">
-              <Theater className="h-5 w-5 text-white" />
-            </div>
-            <div className="text-base font-extrabold tracking-tight text-white">{t('app.name')}</div>
-          </button>
+    <div className={`min-h-screen overflow-x-clip text-ivory ${socialChrome && !activeRoomId ? 'rw-social' : ''} ${mobileBottomNavVisible ? 'pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-0' : 'pb-0'}`}>
+      <DesktopTopNav
+        nav={nav}
+        onNavigate={(id) => { setActiveRoomId(null); setNav(id); if (id === 'lobby') setHomeNonce((n) => n + 1); }}
+        onGoLive={() => {
+          setActiveRoomId(null);
+          setNav('rooms');
+          setRoomsNonce((n) => n + 1);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        involvedStories={involvedStories}
+        onOpenRoom={openRoom}
+        currentUser={currentUser}
+        rooms={rooms}
+        onOpenAuth={() => setAuthOpen(true)}
+        onLogout={logout}
+        onSwitchMode={switchMode}
+        primaryMode={preferences?.primary_mode || 'audience'}
+        experience={experience}
+        onSwitchExperience={switchExperience}
+      />
 
-          {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.03] p-1 text-xs">
-            <button
-              onClick={() => { setActiveRoomId(null); setNav('lobby'); scrollToSection('live-rooms'); }}
-              aria-current={nav === 'lobby' && !activeRoomId && activeLobbySection === 'rooms' ? 'location' : undefined}
-              className={`rounded-full px-3.5 py-1.5 font-semibold transition ${nav === 'lobby' && !activeRoomId && activeLobbySection === 'rooms' ? 'bg-gradient-to-r from-fuchsia-600 to-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'}`}
-            >
-              {t('nav.liveRooms')}
-            </button>
-            <button
-              onClick={() => { setActiveRoomId(null); setNav('lobby'); scrollToSection('story-worlds'); }}
-              aria-current={nav === 'lobby' && !activeRoomId && activeLobbySection === 'worlds' ? 'location' : undefined}
-              className={`rounded-full px-3.5 py-1.5 font-semibold transition ${nav === 'lobby' && !activeRoomId && activeLobbySection === 'worlds' ? 'bg-gradient-to-r from-fuchsia-600 to-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'}`}
-            >
-              {t('nav.exploreWorlds')}
-            </button>
-            <label
-              className="ml-1 inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.02] px-2.5 py-1 text-slate-300"
-              title={!isComplete ? t('lang.incomplete') : t('lang.complete')}
-            >
-              <Globe className="h-3.5 w-3.5 text-fuchsia-300" />
-              <select
-                aria-label={t('nav.language')}
-                value={appLanguage}
-                onChange={(e) => setAppLanguage(e.target.value)}
-                className="bg-transparent text-xs text-slate-200 outline-none max-w-[10.5rem]"
-              >
-                {registry.map((l) => {
-                  const complete = Boolean(messages[l.code]?._meta?.complete);
-                  return (
-                    <option
-                      key={l.code}
-                      value={l.code}
-                      disabled={!complete}
-                      className="bg-slate-900 text-slate-200 disabled:text-slate-500"
-                    >
-                      {complete ? l.label : `${l.label} (${t('lang.comingSoonShort')})`}
-                    </option>
-                  );
-                })}
-              </select>
-            </label>
-          </nav>
+      <div>
+        <MobileTopBar
+          currentUser={currentUser}
+          onNavigate={(id) => { setActiveRoomId(null); setNav(id); if (id === 'lobby') setHomeNonce((n) => n + 1); }}
+          onOpenAuth={() => setAuthOpen(true)}
+          involvedStories={activeRoomId ? [] : involvedStories}
+          onOpenRoom={openRoom}
+          experience={experience}
+          onSwitchExperience={switchExperience}
+        />
 
-          {/* Right Auth Action / Profile */}
-          <div className="flex items-center gap-2.5 relative">
-            {currentUser ? (
-              <div className="relative">
-                <button
-                  onClick={() => setProfileMenuOpen((v) => !v)}
-                  className="flex items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.04] pl-3 pr-2 py-1 hover:bg-white/[0.08] transition"
-                >
-                  <div className="hidden lg:block text-right">
-                    <div className="text-xs font-semibold text-white">@{currentUser.username}</div>
-                    <div className="text-[10px] font-medium uppercase tracking-wider text-fuchsia-300">{currentUser.role}</div>
-                  </div>
-                  <img src={resolveMediaUrl(currentUser.avatar_url)} alt="" className="h-8 w-8 rounded-full object-cover bg-slate-800 ring-1 ring-white/20" />
-                  <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
-                </button>
-                {profileMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-white/10 bg-[#120a20]/95 backdrop-blur-xl shadow-2xl p-2 z-50 text-xs">
-                    <div className="px-3 py-2 border-b border-white/10 mb-1">
-                      <div className="font-semibold text-white">@{currentUser.username}</div>
-                      <div className="text-[11px] text-slate-400 capitalize">{t('menu.account', { role: currentUser.role })}</div>
-                    </div>
-                    <button onClick={() => { setActiveRoomId(null); setNav('profile'); setProfileMenuOpen(false); }} className="min-h-10 w-full text-left rounded-lg px-3 py-2 font-medium text-fuchsia-200 hover:bg-fuchsia-500/10">My Profile & Photo</button>
-                    <button onClick={() => { setActiveRoomId(null); setNav('characters'); setProfileMenuOpen(false); }} className="min-h-10 w-full text-left rounded-lg px-3 py-2 text-slate-200 hover:bg-white/[0.06]">{t('menu.characters')}</button>
-                    <button onClick={() => { setActiveRoomId(null); setNav('studio'); setProfileMenuOpen(false); }} className="min-h-10 w-full text-left rounded-lg px-3 py-2 text-slate-200 hover:bg-white/[0.06]">{t('menu.masterStudio')}</button>
-                    {currentUser.role === 'admin' && (
-                      <button onClick={() => { setActiveRoomId(null); setNav('admin'); setProfileMenuOpen(false); }} className="min-h-10 w-full text-left rounded-lg px-3 py-2 text-amber-200 hover:bg-amber-500/10">{t('menu.adminPanel')}</button>
-                    )}
-                    <button onClick={() => { setActiveRoomId(null); setNav('notifications'); setProfileMenuOpen(false); }} className="min-h-10 w-full text-left rounded-lg px-3 py-2 text-slate-200 hover:bg-white/[0.06]">{t('menu.notifications')}</button>
-                    <button onClick={() => { setActiveRoomId(null); setNav('referrals'); setProfileMenuOpen(false); }} className="min-h-10 w-full text-left rounded-lg px-3 py-2 text-slate-200 hover:bg-white/[0.06]">{t('menu.referrals')}</button>
-                    <button onClick={() => { setActiveRoomId(null); setNav('safety'); setProfileMenuOpen(false); }} className="min-h-10 w-full text-left rounded-lg px-3 py-2 text-slate-200 hover:bg-white/[0.06]">{t('menu.safety')}</button>
-                    <button onClick={() => { setProfileMenuOpen(false); logout(); }} className="min-h-10 w-full text-left rounded-lg px-3 py-2 text-rose-300 hover:bg-rose-500/10 mt-1">{t('menu.signOut')}</button>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <button
-                onClick={() => setAuthOpen(true)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-fuchsia-600/25 ring-1 ring-white/15 transition hover:brightness-110 active:scale-[0.98]"
-              >
-                {t('nav.loginJoin')}
-              </button>
-            )}
-          </div>
-        </div>
-        {!isComplete && (
-          <div className="border-t border-white/[0.06] bg-amber-500/10 px-4 py-1 text-center text-[11px] text-amber-200">
-            {t('lang.incomplete')}
-          </div>
-        )}
-      </header>
 
       {toast && (
-        <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-6 right-4 z-50 rounded-xl border border-fuchsia-500/40 bg-slate-900/95 px-4 py-2.5 text-xs font-medium text-white shadow-2xl backdrop-blur-md">
+        <div role="status" className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-50 rounded-xl border border-fuchsia-500/40 bg-[#0f0b1a]/95 px-4 py-2.5 text-xs font-medium text-ivory shadow-2xl backdrop-blur-md md:bottom-6">
           {toast}
         </div>
       )}
 
       {/* Main Container */}
-      <main className={`mx-auto w-full max-w-7xl min-w-0 px-4 sm:px-6 lg:px-8 ${activeRoomId ? 'pt-2 pb-0' : 'pt-6 sm:pt-8 pb-12'}`}>
+      <main className={`mx-auto w-full min-w-0 max-w-[1280px] px-4 sm:px-6 lg:px-8 ${activeRoomId ? 'pt-2 pb-0' : 'pb-28 pt-3 lg:pb-12 lg:pt-8'}`}>
+        <Suspense fallback={<div className="flex min-h-[45vh] items-center justify-center"><span className="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-fuchsia-400" /></div>}>
         {activeRoomId ? (
           <RoomView
             roomId={activeRoomId}
@@ -531,833 +767,168 @@ export default function App() {
             onOpenReport={(target) => setReportTarget(target)}
             onRequireAuth={() => setAuthOpen(true)}
           />
+        ) : nav === 'flow' ? (
+          <FlowView
+            currentUser={currentUser}
+            onRequireAuth={() => setAuthOpen(true)}
+            onOpenStudio={() => { setActiveRoomId(null); setNav('studio'); }}
+            onBackHome={() => { setActiveRoomId(null); setNav('lobby'); }}
+            onOpenRooms={() => { setActiveRoomId(null); setNav('rooms'); }}
+          />
+        ) : nav === 'lobby' && isDiscussion(experience) ? (
+          <DiscussionHome
+            currentUser={currentUser}
+            rooms={discussionRooms}
+            roleplayRooms={roleplayRooms}
+            loading={publicStatus === 'loading'}
+            onOpenRoom={openRoom}
+            onStartGroup={startDiscussionGroup}
+            onBrowseAll={() => { setActiveRoomId(null); setNav('rooms'); }}
+            onRequireAuth={() => setAuthOpen(true)}
+          />
         ) : nav === 'lobby' ? (
-          <div className="min-w-0">
-            {/* 1. OPEN CINEMATIC STAGE HERO + FEATURED LIVE ROOM */}
-            <section className="relative isolate -mx-4 sm:-mx-6 lg:-mx-8 -mt-6 sm:-mt-8 px-4 sm:px-6 lg:px-8 pt-10 pb-14 sm:pt-14 sm:pb-16 overflow-hidden border-b border-white/[0.08] bg-[#090514]">
-              <div className="absolute inset-0 -z-10">
-                <img
-                  src={getWorldArtUrl(spotlightRoom?.theme?.slug || 'midnight-train')}
-                  alt=""
-                  onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                  className="h-full w-full object-cover opacity-[0.28] scale-[1.03]"
-                />
-                <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(192,38,211,0.28),_transparent_48%),radial-gradient(ellipse_at_bottom_right,_rgba(79,70,229,0.34),_transparent_52%)]" />
-                <div className="absolute inset-0 bg-gradient-to-r from-[#07040f]/95 via-[#07040f]/72 to-[#07040f]/55" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#07040f] via-transparent to-[#07040f]/35" />
-              </div>
-              <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 lg:grid-cols-12">
-                {/* Hero Copy */}
-                <div className="min-w-0 lg:col-span-6 space-y-6">
-                  <div className="inline-flex items-center gap-2 rounded-full border border-fuchsia-400/30 bg-fuchsia-500/15 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-fuchsia-200">
-                    <span className="h-1.5 w-1.5 rounded-full bg-fuchsia-400 animate-pulse" />
-                    {t('landing.liveTag')}
-                  </div>
-
-                  <div className="space-y-4">
-                    <h1 className="max-w-3xl text-4xl sm:text-5xl lg:text-[4rem] font-extrabold tracking-tight text-white leading-[1.02] [text-shadow:0_8px_30px_rgba(0,0,0,0.45)]">
-                      {t('hero.title1')}
-                    </h1>
-                    <p className="max-w-xl text-base sm:text-lg text-slate-200/90 leading-relaxed">
-                      {t('hero.desc')}
-                    </p>
-                    <div className="inline-flex flex-wrap items-center gap-2.5 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-2 backdrop-blur-sm">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-950 shadow-sm">
-                        <Clock className="h-3 w-3 shrink-0" />
-                        {t('hero.freeBadge')}
-                      </span>
-                      <span className="text-xs sm:text-sm font-semibold text-emerald-100">
-                        {t('hero.freePreviewBanner')}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Primary + Secondary CTAs */}
-                  <div className="flex flex-wrap items-center gap-3 pt-1">
-                    <button
-                      onClick={() => {
-                        if (!currentUser) {
-                          setAuthOpen(true);
-                        } else if (spotlightRoom) {
-                          openRoom(spotlightRoom.id);
-                        } else {
-                          scrollToSection('live-rooms');
-                        }
-                      }}
-                      className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-6 py-3.5 text-sm font-bold text-white shadow-xl shadow-fuchsia-600/30 ring-1 ring-white/25 transition hover:brightness-110 active:scale-[0.98]"
-                    >
-                      {t('hero.start')}
-                      <ArrowRight className="h-4 w-4" />
-                    </button>
-                    <button
-                      onClick={() => scrollToSection('story-worlds')}
-                      className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.05] px-5 py-3.5 text-sm font-semibold text-slate-100 transition hover:bg-white/[0.1] hover:border-white/25"
-                    >
-                      <Compass className="h-4 w-4 text-fuchsia-300" />
-                      {t('hero.explore')}
-                    </button>
-                  </div>
-
-                  {/* Clean Inline Feature Strip */}
-                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 pt-5 mt-1 border-t border-white/15 text-xs font-medium text-slate-200">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Clock className="h-3.5 w-3.5 text-amber-300 shrink-0" /> {t('hero.h0')}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Users className="h-3.5 w-3.5 text-fuchsia-300 shrink-0" /> {t('hero.h1')}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <ShieldCheck className="h-3.5 w-3.5 text-emerald-300 shrink-0" /> {t('hero.h3')}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Right Spotlight Stage Card (Distinct Elevated Frame) */}
-                <div className="min-w-0 lg:col-span-6">
-                  {publicStatus === 'error' ? (
-                    <div role="alert" className="rounded-2xl border border-rose-400/25 bg-rose-950/30 p-6 text-center">
-                      <p className="text-sm font-semibold text-rose-100">{t('landing.loadError')}</p>
-                      <button
-                        onClick={loadPublic}
-                        className="mt-4 rounded-lg border border-white/15 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/10"
-                      >
-                        {t('common.refresh')}
-                      </button>
-                    </div>
-                  ) : spotlightRoom ? (
-                    <div className="cinematic-surface overflow-hidden rounded-[1.75rem] border border-fuchsia-300/30 bg-[#120b21]/90 backdrop-blur-sm ring-1 ring-white/10">
-                      <div
-                        className="relative h-64 sm:h-72 overflow-hidden border-b border-white/10"
-                        style={{ background: spotlightRoom.theme?.backdrop_gradient }}
-                      >
-                        {spotlightRoom.theme?.slug && (
-                          <img
-                            src={getWorldArtUrl(spotlightRoom.theme.slug)}
-                            alt=""
-                            onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                            className="h-full w-full object-cover scale-[1.01]"
-                          />
-                        )}
-                        <div className="absolute inset-0 cinematic-vignette" />
-                        <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#120b21] via-[#120b21]/55 to-transparent" />
-
-                        <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4 sm:p-5 text-[11px]">
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-300/40 px-3 py-1 font-semibold text-emerald-50 backdrop-blur-md shadow-lg shadow-emerald-950/30">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 animate-pulse" />
-                            {t('landing.featured')}
-                          </span>
-                          <span className="inline-flex items-center gap-1 rounded-full bg-black/45 border border-white/20 px-3 py-1 font-mono text-white backdrop-blur-md">
-                            <Clock className="h-3 w-3 text-amber-300" />
-                            {t('rooms.durationMinUpper', { mins: spotlightRoom.duration_minutes })}
-                          </span>
-                        </div>
-
-                        <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
-                          <h3 className="max-w-lg text-xl sm:text-2xl font-extrabold text-white leading-snug [text-shadow:0_6px_24px_rgba(0,0,0,0.5)]">
-                            {spotlightRoom.title}
-                          </h3>
-                          <p className="mt-1 text-xs sm:text-sm text-slate-100/90">
-                            {t('landing.featuredTagline')}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="p-5 space-y-4 bg-gradient-to-b from-[#120b21] to-[#0d0919]">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          <div className="flex items-center gap-2 sm:gap-2.5 py-0.5">
-                            {spotlightRoom.seats?.map((s) => {
-                              const isEmpty = s.occupant_type === 'empty';
-                              const isAi = s.occupant_type === 'ai_npc';
-                              const avatar = s.character_avatar_snapshot || s.role_avatar;
-                              return (
-                                <div key={s.id} className="relative shrink-0" title={isAi ? `${s.character_name_snapshot || 'Sumit'} (*${s.role_name})` : `${s.character_name_snapshot ? `${s.character_name_snapshot} (${s.role_name})` : `${s.role_name}${isEmpty ? ` (${t('common.open')})` : ''}`}`}>
-                                  <img
-                                    src={avatar}
-                                    alt=""
-                                    className={`h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-slate-800 ring-2 object-cover ${
-                                      isEmpty
-                                        ? 'ring-emerald-400/60'
-                                        : s.occupant_type === 'master'
-                                        ? 'ring-amber-300 portrait-frame'
-                                        : isAi
-                                        ? 'ring-cyan-400'
-                                        : 'ring-fuchsia-400'
-                                    }`}
-                                  />
-                                  {isEmpty && (
-                                    <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#120b21]" />
-                                  )}
-                                  {s.occupant_type === 'master' && (
-                                    <span className="absolute -right-0.5 -top-0.5 rounded-full bg-amber-400 p-0.5 text-black shadow-md">
-                                      <Crown className="h-2.5 w-2.5" />
-                                    </span>
-                                  )}
-                                  {isAi && (
-                                    <span
-                                      title={`${s.role_name} *`}
-                                      className="absolute -right-1 -top-1 inline-flex h-4 w-4 items-center justify-center rounded-full bg-cyan-400 text-[11px] font-black leading-none text-black shadow-md"
-                                    >
-                                      *
-                                    </span>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                          <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-fuchsia-500/15 border border-fuchsia-400/30 px-3 py-1.5 text-[11px] font-semibold text-fuchsia-100">
-                            <Users className="h-3 w-3 text-fuchsia-300" />
-                            {t('landing.rolesOpenOf5', { count: 5 - spotlightRoom.occupied_participant_seats })}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center justify-between border-t border-white/10 pt-4 text-xs">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <img
-                              src={spotlightRoom.master?.avatar_url}
-                              alt=""
-                              className="h-10 w-10 shrink-0 rounded-full bg-slate-800 ring-2 ring-amber-300 portrait-frame object-cover"
-                            />
-                            <div className="min-w-0">
-                              <div className="font-semibold text-white truncate">{spotlightRoom.master?.display_name}</div>
-                              <div className="text-[11px] text-amber-300/90 font-medium truncate">
-                                {t('rooms.storyMasterPill')}
-                              </div>
-                            </div>
-                          </div>
-
-                          <button
-                            onClick={() => openRoom(spotlightRoom.id)}
-                            className="min-h-11 shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-white text-slate-950 px-5 py-2.5 text-xs font-bold shadow-lg shadow-fuchsia-950/20 transition hover:bg-fuchsia-100 active:scale-[0.98]"
-                          >
-                            {t('rooms.joinBtn')} <ArrowRight className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ) : publicStatus === 'loading' ? (
-                    <div role="status" aria-live="polite" className="rounded-2xl border border-white/10 bg-slate-950/60 p-6 text-center text-xs text-slate-400">
-                      {t('landing.loadingFeatured')}
-                    </div>
-                  ) : (
-                    <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-6 text-center">
-                      <p className="text-sm font-semibold text-white">{t('landing.noFeatured')}</p>
-                      <p className="mt-2 text-xs text-slate-400">{t('landing.noFeaturedDesc')}</p>
-                      <button
-                        onClick={() => scrollToSection('story-worlds')}
-                        className="mt-4 rounded-lg border border-fuchsia-400/30 bg-fuchsia-500/10 px-3.5 py-2 text-xs font-semibold text-fuchsia-100 hover:bg-fuchsia-500/20"
-                      >
-                        {t('hero.explore')}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </section>
-
-            {/* 2. LIVE NOW (Distinct dark-obsidian band with visual seat indicators) */}
-            <section
-              id="live-rooms"
-              className="relative scroll-mt-24 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-12 sm:py-14 border-b border-white/[0.08] bg-[#090713] overflow-hidden"
-            >
-              <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top,_rgba(88,28,135,0.18),_transparent_55%),linear-gradient(180deg,rgba(255,255,255,0.02),transparent_30%)]" />
-              <div className="relative mx-auto max-w-7xl space-y-7">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                    <h2 className="text-2xl font-extrabold tracking-tight text-white">
-                      {t('rooms.headingLiveNow')}
-                    </h2>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      aria-label={t('rooms.search')}
-                      value={roomSearchQuery}
-                      onChange={(e) => setRoomSearchQuery(e.target.value)}
-                      placeholder={t('rooms.search')}
-                      className="min-h-11 w-full sm:w-52 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs text-white placeholder-slate-400 focus:border-fuchsia-400/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400/70"
-                    />
-                    {roomCategories.map((cat) => (
-                      <button
-                        key={cat}
-                        onClick={() => setRoomCategoryFilter(cat)}
-                        className={`min-h-10 rounded-full px-3 py-2 text-[11px] font-semibold transition ${
-                          roomCategoryFilter === cat
-                            ? 'bg-fuchsia-600 text-white shadow-sm'
-                            : 'border border-white/10 bg-white/[0.03] text-slate-300 hover:bg-white/[0.08]'
-                        }`}
-                      >
-                        {cat === 'All' ? t('rooms.filterAll') : cat}
-                      </button>
-                    ))}
-                    <button
-                      onClick={loadPublic}
-                      disabled={publicStatus === 'loading'}
-                      className="min-h-10 rounded-full border border-white/10 px-3 py-2 text-[11px] font-medium text-fuchsia-300 hover:bg-white/[0.06] disabled:cursor-wait disabled:opacity-50"
-                    >
-                      {t('common.refresh')}
-                    </button>
-                  </div>
-                </div>
-
-                {publicStatus === 'loading' && rooms.length === 0 ? (
-                  <div role="status" aria-live="polite" className="rounded-2xl border border-white/10 bg-[#0e091b]/90 p-8 text-center text-xs text-slate-400">
-                    {t('landing.loadingFeatured')}
-                  </div>
-                ) : publicStatus === 'error' ? (
-                  <div role="alert" className="rounded-2xl border border-rose-400/25 bg-rose-950/30 p-8 text-center text-sm text-rose-100 space-y-3">
-                    <p>{t('landing.loadError')}</p>
-                    <button
-                      onClick={loadPublic}
-                      className="rounded-lg border border-white/15 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/10"
-                    >
-                      {t('common.refresh')}
-                    </button>
-                  </div>
-                ) : liveGridRooms.length === 0 ? (
-                  <div className="rounded-2xl border border-white/10 bg-[#0e091b]/90 p-8 text-center text-xs text-slate-400 space-y-2">
-                    <div>
-                      {roomCategoryFilter !== 'All' || roomSearchQuery.trim()
-                        ? t('rooms.noMatch')
-                        : t('rooms.noLiveRooms')}
-                    </div>
-                    {(roomCategoryFilter !== 'All' || roomSearchQuery.trim()) ? (
-                      <button
-                        onClick={() => { setRoomCategoryFilter('All'); setRoomSearchQuery(''); }}
-                        className="text-fuchsia-300 hover:underline font-semibold"
-                      >
-                        {t('rooms.clearFilters')}
-                      </button>
-                    ) : (
-                      <button
-                        onClick={() => scrollToSection('story-worlds')}
-                        className="text-fuchsia-300 hover:underline font-semibold"
-                      >
-                        {t('hero.explore')}
-                      </button>
-                    )}
-                  </div>
-                ) : liveGridRooms.length === 1 ? (
-                  (() => {
-                    const r = liveGridRooms[0];
-                    const openSeats = 5 - r.occupied_participant_seats;
-                    const participantSeats = (r.seats || []).filter((s) => s.seat_number > 1);
-                    return (
-                      <article className="group grid md:grid-cols-12 overflow-hidden rounded-3xl border border-white/10 bg-[#120d22]/95 cinematic-surface transition duration-300 hover:border-fuchsia-500/45 hover:-translate-y-0.5">
-                        <div
-                          className="relative md:col-span-5 min-h-[260px] overflow-hidden"
-                          style={{ background: r.theme?.backdrop_gradient }}
-                        >
-                          {r.theme?.slug && (
-                            <img
-                              src={getWorldArtUrl(r.theme.slug)}
-                              alt=""
-                              onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                              className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
-                            />
-                          )}
-                          <div className="absolute inset-0 cinematic-vignette" />
-                          <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-2 p-4 text-[11px]">
-                            <span className="rounded-full bg-black/55 px-3 py-0.5 font-semibold text-fuchsia-200 border border-white/15 backdrop-blur-md">
-                              {r.theme?.category}
-                            </span>
-                            <div className="flex items-center gap-1.5">
-                              <span className="inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-0.5 text-slate-100 backdrop-blur-md">
-                                <Clock className="h-3 w-3 text-amber-300" /> {t('rooms.durationShort', { mins: r.duration_minutes })}
-                              </span>
-                              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/25 border border-emerald-400/40 px-2.5 py-0.5 font-bold text-emerald-100 backdrop-blur-md">
-                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                                {t('common.live')}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="md:col-span-7 p-5 sm:p-7 flex flex-col justify-between gap-5">
-                          <div className="space-y-4">
-                            <div className="flex items-start justify-between gap-3">
-                              <h3 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
-                                {r.title}
-                              </h3>
-                              <div className="shrink-0 flex items-center gap-2 rounded-full bg-emerald-500/10 border border-emerald-400/25 px-3 py-1">
-                                <div className="flex items-center gap-1" aria-hidden="true">
-                                  {participantSeats.map((s) => (
-                                    <span
-                                      key={s.id}
-                                      className={`h-2 w-2 rounded-full ${
-                                        s.occupant_type === 'empty'
-                                          ? 'bg-emerald-400'
-                                          : 'bg-white/25'
-                                      }`}
-                                    />
-                                  ))}
-                                </div>
-                                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-200">
-                                  <Users className="h-3.5 w-3.5" />
-                                  {t('rooms.openCount', { count: openSeats })}
-                                </span>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-1.5 sm:gap-2 py-0.5">
-                              {r.seats?.map((s) => {
-                                const empty = s.occupant_type === 'empty';
-                                const isAi = s.occupant_type === 'ai_npc';
-                                const avatar = s.character_avatar_snapshot || s.role_avatar;
-                                return (
-                                  <div key={s.id} className="relative shrink-0" title={isAi ? `${s.character_name_snapshot || 'Sumit'} (*${s.role_name})` : `${s.character_name_snapshot ? `${s.character_name_snapshot} (${s.role_name})` : `${s.role_name}${empty ? ` (${t('common.open')})` : ''}`}`}>
-                                    <img
-                                      src={avatar}
-                                      alt=""
-                                      className={`h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-slate-800 ring-2 ${
-                                        empty
-                                          ? 'ring-emerald-400/55'
-                                          : s.occupant_type === 'master'
-                                          ? 'ring-amber-400'
-                                          : isAi
-                                          ? 'ring-cyan-400'
-                                          : 'ring-fuchsia-400'
-                                      }`}
-                                    />
-                                    {empty && (
-                                      <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#120d22]" />
-                                    )}
-                                    {s.occupant_type === 'master' && (
-                                      <span className="absolute -right-0.5 -top-0.5 rounded-full bg-amber-400 p-0.5 text-black">
-                                        <Crown className="h-2.5 w-2.5" />
-                                      </span>
-                                    )}
-                                    {isAi && (
-                                      <span
-                                        title={`${s.role_name} *`}
-                                        className="absolute -right-1 -top-1 inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-cyan-400 text-[10px] font-black leading-none text-black"
-                                      >
-                                        *
-                                      </span>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-
-                          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-4">
-                            <div className="flex items-center gap-3 min-w-0">
-                              <img
-                                src={r.master?.avatar_url}
-                                alt=""
-                                className="h-11 w-11 shrink-0 rounded-full bg-slate-800 ring-2 ring-amber-400/65"
-                              />
-                              <div className="min-w-0">
-                                <div className="text-sm font-bold text-white truncate">{r.master?.display_name}</div>
-                                <div className="text-xs text-amber-300/90 font-medium truncate">
-                                  {t('rooms.storyMasterPill')}
-                                </div>
-                              </div>
-                            </div>
-
-                            <button
-                              onClick={() => openRoom(r.id)}
-                              className="min-h-11 shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-fuchsia-600/25 transition hover:brightness-110 active:scale-[0.98]"
-                            >
-                              {t('rooms.joinBtn')}
-                              <ArrowRight className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  })()
-                ) : (
-                  <div className="grid gap-6 md:grid-cols-2">
-                    {liveGridRooms.map((r) => {
-                      const openSeats = 5 - r.occupied_participant_seats;
-                      const participantSeats = (r.seats || []).filter((s) => s.seat_number > 1);
-                      return (
-                        <article
-                          key={r.id}
-                          className="group overflow-hidden rounded-2xl border border-white/10 bg-[#120d22]/95 cinematic-surface transition duration-300 hover:-translate-y-1 hover:border-fuchsia-500/45"
-                        >
-                          <div
-                            className="relative h-48 overflow-hidden border-b border-white/10"
-                            style={{ background: r.theme?.backdrop_gradient }}
-                          >
-                            {r.theme?.slug && (
-                              <img
-                                src={getWorldArtUrl(r.theme.slug)}
-                                alt=""
-                                onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                                className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
-                              />
-                            )}
-                            <div className="absolute inset-0 cinematic-vignette" />
-                            <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-2 p-3.5 text-[11px]">
-                              <span className="rounded-full bg-black/55 px-3 py-0.5 font-semibold text-fuchsia-200 border border-white/15 backdrop-blur-md">
-                                {r.theme?.category}
-                              </span>
-                              <div className="flex items-center gap-1.5">
-                                <span className="inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-0.5 text-slate-100 backdrop-blur-md">
-                                  <Clock className="h-3 w-3 text-amber-300" /> {t('rooms.durationShort', { mins: r.duration_minutes })}
-                                </span>
-                                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/25 border border-emerald-400/40 px-2.5 py-0.5 font-bold text-emerald-100 backdrop-blur-md">
-                                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                                  {t('common.live')}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="p-5 space-y-4">
-                            <div className="flex items-start justify-between gap-3">
-                              <h3 className="text-lg font-bold text-white leading-snug">
-                                {r.title}
-                              </h3>
-                              <div className="shrink-0 flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-400/25 px-2.5 py-1">
-                                <div className="flex items-center gap-1" aria-hidden="true">
-                                  {participantSeats.map((s) => (
-                                    <span
-                                      key={s.id}
-                                      className={`h-1.5 w-1.5 rounded-full ${
-                                        s.occupant_type === 'empty' ? 'bg-emerald-400' : 'bg-white/25'
-                                      }`}
-                                    />
-                                  ))}
-                                </div>
-                                <span className="text-[11px] font-semibold text-emerald-200">
-                                  {t('rooms.openCount', { count: openSeats })}
-                                </span>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                              {r.seats?.map((s) => {
-                                const empty = s.occupant_type === 'empty';
-                                const avatar = s.character_avatar_snapshot || s.role_avatar;
-                                return (
-                                  <div key={s.id} className="relative shrink-0" title={s.role_name}>
-                                    <img
-                                      src={avatar}
-                                      alt=""
-                                      className={`h-9 w-9 rounded-full bg-slate-800 ring-2 ${
-                                        empty ? 'ring-emerald-400/55' : 'ring-fuchsia-400/75'
-                                      }`}
-                                    />
-                                    {empty && (
-                                      <span className="absolute bottom-0 right-0 h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-[#120d22]" />
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
-
-                            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/[0.08]">
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <img
-                                  src={r.master?.avatar_url}
-                                  alt=""
-                                  className="h-9 w-9 shrink-0 rounded-full bg-slate-800 ring-2 ring-amber-400/60"
-                                />
-                                <div className="min-w-0">
-                                  <div className="text-xs font-bold text-white truncate">{r.master?.display_name}</div>
-                                  <div className="text-[11px] text-amber-300/90 font-medium truncate">
-                                    {t('rooms.storyMasterPill')}
-                                  </div>
-                                </div>
-                              </div>
-
-                              <button
-                                onClick={() => openRoom(r.id)}
-                                className="min-h-11 shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-md transition hover:brightness-110 active:scale-[0.98]"
-                              >
-                                {t('rooms.joinBtn')}
-                                <ArrowRight className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </section>
-
-            {/* 3. DISCOVER WORLDS (Full-bleed indigo atmospheric band, 6 cinematic cards in balanced 3x2 grid) */}
-            <section
-              id="story-worlds"
-              className="relative scroll-mt-24 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-12 sm:py-14 border-b border-white/[0.08] bg-[#080b19] overflow-hidden"
-            >
-              <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top_right,_rgba(79,70,229,0.22),_transparent_48%),radial-gradient(ellipse_at_bottom_left,_rgba(192,38,211,0.12),_transparent_45%)]" />
-              <div className="relative mx-auto max-w-7xl space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <h2 className="text-2xl font-extrabold tracking-tight text-white">
-                    {t('worlds.title')}
-                  </h2>
-
-                  <button
-                    onClick={() => setShowAllThemesGrid((v) => !v)}
-                    className="self-start sm:self-auto inline-flex min-h-11 items-center gap-1.5 rounded-full border border-fuchsia-400/30 bg-fuchsia-500/15 px-4 py-1.5 text-xs font-semibold text-fuchsia-200 transition hover:bg-fuchsia-500/25"
-                  >
-                    <LayoutGrid className="h-3.5 w-3.5" />
-                    {showAllThemesGrid ? t('worlds.carouselView') : t('worlds.viewAllShort')}
-                  </button>
-                </div>
-
-                {/* Compact category filters */}
-                <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
-                  {worldCategories.map((cat) => (
-                    <button
-                      key={cat}
-                      onClick={() => setWorldCategoryFilter(cat)}
-                      className={`min-h-10 shrink-0 rounded-full px-3 py-2 text-[11px] font-semibold transition ${
-                        worldCategoryFilter === cat
-                          ? 'bg-indigo-600 text-white shadow-sm'
-                          : 'border border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.09]'
-                      }`}
-                    >
-                      {cat === 'All' ? t('rooms.filterAll') : cat}
-                    </button>
-                  ))}
-                </div>
-
-                <div
-                  ref={worldsCarouselRef}
-                  className={
-                    showAllThemesGrid
-                      ? 'grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
-                      : 'grid gap-5 sm:grid-cols-2 lg:grid-cols-3'
-                  }
-                >
-                  {visibleThemes.map((themeItem) => (
-                    <div
-                      key={themeItem.id}
-                      className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-[#0f0b1d]/95 cinematic-surface transition duration-300 hover:-translate-y-1 hover:border-fuchsia-400/55"
-                    >
-                      <div
-                        className="relative aspect-[16/10] overflow-hidden border-b border-white/10"
-                        style={{ background: themeItem.backdrop_gradient }}
-                      >
-                        {themeItem.slug && (
-                          <img
-                            src={getWorldArtUrl(themeItem.slug)}
-                            alt=""
-                            onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                            className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.05]"
-                          />
-                        )}
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#0f0b1d]/85 via-[#0f0b1d]/10 to-black/15" />
-                        <span className="absolute left-3.5 top-3 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-fuchsia-100 border border-white/15 backdrop-blur-md">
-                          {themeItem.category}
-                        </span>
-                      </div>
-
-                      <div className="p-4 flex flex-col justify-between flex-1 gap-3.5">
-                        <h3 className="text-base font-bold text-white leading-snug line-clamp-1">
-                          {themeItem.title}
-                        </h3>
-
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center -space-x-2">
-                            {(themeItem.roles || []).slice(0, 3).map((r, idx) => (
-                              <img
-                                key={idx}
-                                src={r.avatar}
-                                alt=""
-                                title={r.role}
-                                className="h-7 w-7 rounded-full bg-slate-800 ring-2 ring-[#0e0a1d]"
-                              />
-                            ))}
-                          </div>
-                          {(themeItem.roles || []).length > 3 && (
-                            <span className="rounded-full bg-fuchsia-500/15 border border-fuchsia-400/20 px-2.5 py-0.5 text-[11px] font-medium text-fuchsia-200">
-                              {t('worlds.moreRoles', { count: themeItem.roles.length - 3 })}
-                            </span>
-                          )}
-                        </div>
-
-                        <button
-                          onClick={() => { setSelectedThemeIdRoute(themeItem.id); setNav('theme-detail'); setActiveRoomId(null); }}
-                          className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] py-2 text-xs font-semibold text-white transition group-hover:border-fuchsia-500/50 group-hover:bg-fuchsia-600/25"
-                        >
-                          {t('worlds.exploreShort')} <ArrowRight className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </section>
-
-            {/* 4. FEATURED MASTERS (Distinct warm-obsidian section with prominent portraits) */}
-            {featuredMasters.length > 0 && (
-              <section className="relative -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-12 sm:py-14 border-b border-white/[0.08] bg-[#100a18] overflow-hidden">
-                <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top_left,_rgba(245,158,11,0.12),_transparent_45%),radial-gradient(ellipse_at_bottom_right,_rgba(192,38,211,0.12),_transparent_45%)]" />
-                <div className="relative mx-auto max-w-7xl space-y-6">
-                  <h2 className="text-2xl font-extrabold tracking-tight text-white">
-                    {t('landing.featuredMastersTitle')}
-                  </h2>
-
-                  <div className={`grid gap-5 ${featuredMasters.length === 1 ? 'sm:grid-cols-1 max-w-xl' : featuredMasters.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
-                    {featuredMasters.map((m) => (
-                      <div
-                        key={m.id}
-                        className="cinematic-surface flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-5 transition duration-300 hover:-translate-y-0.5 hover:border-amber-400/45 hover:bg-white/[0.06]"
-                      >
-                        <div className="flex items-center gap-4 min-w-0 flex-1">
-                          <div className="relative shrink-0">
-                            <img
-                              src={m.avatar_url}
-                              alt=""
-                              className="h-16 w-16 sm:h-[4.75rem] sm:w-[4.75rem] rounded-full bg-slate-800 portrait-frame object-cover"
-                            />
-                            <span className="absolute bottom-0.5 right-0.5 h-3.5 w-3.5 rounded-full bg-emerald-400 ring-2 ring-[#100a18]" />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="text-base font-bold text-white truncate">{m.display_name}</div>
-                            <div className="text-xs text-slate-400 truncate mt-0.5">
-                              {m.activeRoom.theme?.category
-                                ? `${m.activeRoom.theme.category} • ${t('rooms.storyMasterPill')}`
-                                : t('rooms.storyMasterPill')}
-                            </div>
-                          </div>
-                        </div>
-                        <button
-                          onClick={() => openRoom(m.activeRoom.id)}
-                          className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.07] px-4 py-2.5 text-xs font-semibold text-white hover:bg-fuchsia-600 hover:border-fuchsia-500 transition"
-                        >
-                          <Eye className="h-3.5 w-3.5" />
-                          {t('landing.watchBtn')}
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </section>
-            )}
-
-            {/* 5. THREE STEPS. ONE STORY. (Illustrated triptych band) */}
-            <section className="pt-12 sm:pt-14 pb-8">
-              <div className="cinematic-surface rounded-3xl border border-white/10 bg-[radial-gradient(ellipse_at_top,_rgba(192,38,211,0.12),_transparent_45%),linear-gradient(135deg,#170b2b_0%,#110e24_45%,#091726_100%)] p-6 sm:p-8 lg:p-10 space-y-7">
-                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-                  {t('landing.howSubtitle')}
-                </h2>
-
-                <div className="grid gap-5 sm:grid-cols-3">
-                  <div className="group flex flex-col items-center text-center rounded-2xl border border-white/10 bg-[#0b091d]/70 p-5 sm:p-6 space-y-4 transition duration-300 hover:border-fuchsia-400/35 hover:bg-[#120a24]/80">
-                    <div className="relative">
-                      <div className="absolute inset-0 rounded-3xl bg-fuchsia-500/20 blur-2xl opacity-60" />
-                      <img
-                        src="/steps/step-1-role.jpg?v=6"
-                        alt=""
-                        className="relative h-28 w-28 sm:h-32 sm:w-32 rounded-2xl object-cover ring-1 ring-fuchsia-400/35 shadow-2xl shadow-fuchsia-950/40"
-                      />
-                    </div>
-                    <div>
-                      <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-fuchsia-300">01</div>
-                      <h3 className="mt-1 text-sm sm:text-base font-bold text-white">{t('landing.how1Title')}</h3>
-                    </div>
-                  </div>
-
-                  <div className="group flex flex-col items-center text-center rounded-2xl border border-white/10 bg-[#0b091d]/70 p-5 sm:p-6 space-y-4 transition duration-300 hover:border-indigo-400/35 hover:bg-[#120a24]/80">
-                    <div className="relative">
-                      <div className="absolute inset-0 rounded-3xl bg-indigo-500/20 blur-2xl opacity-60" />
-                      <img
-                        src="/steps/step-2-watch.jpg?v=6"
-                        alt=""
-                        className="relative h-28 w-28 sm:h-32 sm:w-32 rounded-2xl object-cover ring-1 ring-indigo-400/35 shadow-2xl shadow-indigo-950/40"
-                      />
-                    </div>
-                    <div>
-                      <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-300">02</div>
-                      <h3 className="mt-1 text-sm sm:text-base font-bold text-white">{t('landing.how2Title')}</h3>
-                    </div>
-                  </div>
-
-                  <div className="group flex flex-col items-center text-center rounded-2xl border border-white/10 bg-[#0b091d]/70 p-5 sm:p-6 space-y-4 transition duration-300 hover:border-emerald-400/35 hover:bg-[#120a24]/80">
-                    <div className="relative">
-                      <div className="absolute inset-0 rounded-3xl bg-emerald-500/20 blur-2xl opacity-60" />
-                      <img
-                        src="/steps/step-3-story.jpg?v=3"
-                        alt=""
-                        className="relative h-28 w-28 sm:h-32 sm:w-32 rounded-2xl object-cover ring-1 ring-emerald-400/35 shadow-2xl shadow-emerald-950/40"
-                      />
-                    </div>
-                    <div>
-                      <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-300">03</div>
-                      <h3 className="mt-1 text-sm sm:text-base font-bold text-white">{t('landing.how3Title')}</h3>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* 6. RECENT COMPLETED EPISODES */}
-            {uniqueEndedRooms.length > 0 && (
-              <section className="py-8 sm:py-10 space-y-5">
-                <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-white">{t('landing.recentEpisodes')}</h2>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {uniqueEndedRooms.map((r) => (
-                    <div
-                      key={r.id}
-                      onClick={() => openRoom(r.id)}
-                      className="group cursor-pointer overflow-hidden rounded-2xl border border-white/10 bg-[#0e091b]/95 cinematic-surface transition duration-300 hover:-translate-y-0.5 hover:border-fuchsia-500/45"
-                    >
-                      <div className="relative h-28 overflow-hidden border-b border-white/10" style={{ background: r.theme?.backdrop_gradient }}>
-                        {r.theme?.slug && (
-                          <img
-                            src={getWorldArtUrl(r.theme.slug)}
-                            alt=""
-                            onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                            className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
-                          />
-                        )}
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#0e091b] via-[#0e091b]/20 to-transparent" />
-                        <div className="absolute left-3 top-3 text-[10px] font-semibold uppercase tracking-wider text-fuchsia-200 bg-black/40 border border-white/10 rounded-full px-2.5 py-1 backdrop-blur-md">
-                          {r.theme?.category} • {t('landing.recapTag')}
-                        </div>
-                      </div>
-                      <div className="p-4 space-y-1.5">
-                        <div className="font-bold text-sm text-white leading-snug">{r.title}</div>
-                        <div className="text-xs text-slate-400 line-clamp-2">{r.cliffhanger_text}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {/* 7. SAFETY TRUST STRIP + FOOTER */}
-            <footer className="border-t border-white/[0.08] pt-7 pb-4 space-y-6">
-              <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2.5 rounded-2xl border border-emerald-500/20 bg-emerald-950/20 px-5 py-3.5 text-xs font-semibold text-emerald-100">
-                <span className="inline-flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-emerald-400" /> {t('trust.nonExplicit')}
-                </span>
-                <span className="inline-flex items-center gap-2">
-                  <Flag className="h-4 w-4 text-amber-300" /> {t('trust.reportBlock')}
-                </span>
-                <span className="inline-flex items-center gap-2">
-                  <Shield className="h-4 w-4 text-cyan-300" /> {t('trust.moderated')}
-                </span>
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-400">
-                <div>
-                  <div className="font-bold text-white">{t('app.name')}</div>
-                  <p className="mt-0.5 text-[11px] text-slate-500">{t('footer.disclaimer')}</p>
-                </div>
-                <div className="flex flex-wrap items-center gap-4">
-                  <button onClick={() => scrollToSection('live-rooms')} className="hover:text-white">{t('nav.liveRooms')}</button>
-                  <button onClick={() => scrollToSection('story-worlds')} className="hover:text-white">{t('worlds.title')}</button>
-                  <button
-                    onClick={() => currentUser ? setNav('safety') : setAuthOpen(true)}
-                    className="hover:text-white"
-                  >
-                    {t('footer.safetyGuidelines')}
-                  </button>
-                </div>
-              </div>
-            </footer>
-          </div>
+          <HomeView
+            currentUser={currentUser}
+            rooms={roleplayRooms}
+            discussionRooms={discussionRooms}
+            themes={themes}
+            onOpenRooms={() => { setActiveRoomId(null); setNav('rooms'); }}
+            onOpenRoom={openRoom}
+            onOpenStudio={() => {
+              if (!currentUser) { setAuthOpen(true); return; }
+              setActiveRoomId(null);
+              setNav('studio');
+            }}
+            onNotice={flash}
+            onExploreAll={() => { setActiveRoomId(null); setNav('explore'); }}
+            onOpenWorld={(id) => { setActiveRoomId(null); setThemeBackTo('lobby'); setSelectedThemeIdRoute(id); setNav('theme-detail'); }}
+            onOpenLegal={setLegalDoc}
+            onOpenSafety={() => {
+              if (!currentUser) { setAuthOpen(true); return; }
+              setActiveRoomId(null);
+              setNav('safety');
+            }}
+            onOpenHowItWorks={() => { setActiveRoomId(null); setNav('flow'); }}
+            homeNonce={homeNonce}
+            loading={publicStatus === 'loading'}
+            loadFailed={publicStatus === 'error'}
+            onRetryLoad={loadPublic}
+          />
+        ) : nav === 'genres' ? (
+          <GenresView
+            themes={themes}
+            rooms={roleplayRooms}
+            onOpenWorld={(id) => { setActiveRoomId(null); setThemeBackTo('genres'); setSelectedThemeIdRoute(id); setNav('theme-detail'); }}
+            onOpenRoom={openRoom}
+            onOpenStudio={() => {
+              if (!currentUser) { setAuthOpen(true); return; }
+              setActiveRoomId(null);
+              setNav('studio');
+            }}
+          />
+        ) : nav === 'rooms' ? (
+          <RoomsView
+            rooms={isDiscussion(experience) ? discussionRooms : roleplayRooms}
+            mode={experience}
+            publicStatus={publicStatus}
+            currentUser={currentUser}
+            onStartGroup={() => startDiscussionGroup('')}
+            resetNonce={roomsNonce}
+            onOpenRoom={openRoom}
+            onOpenStudio={() => {
+              if (!currentUser) { setAuthOpen(true); return; }
+              setActiveRoomId(null);
+              setNav('studio');
+            }}
+            onExploreThemes={() => { setActiveRoomId(null); setNav('explore'); }}
+          />
+        ) : nav === 'explore' ? (
+          <ExploreView
+            rooms={roleplayRooms}
+            themes={themes}
+            publicStatus={publicStatus}
+            onOpenRoom={openRoom}
+            onOpenWorld={(id) => { setActiveRoomId(null); setThemeBackTo('explore'); setSelectedThemeIdRoute(id); setNav('theme-detail'); }}
+            onOpenStudio={() => {
+              if (!currentUser) { setAuthOpen(true); return; }
+              setActiveRoomId(null);
+              setNav('studio');
+            }}
+          />
+        ) : nav === 'communities' ? (
+          <CommunitiesView
+            currentUser={currentUser}
+            onOpenCommunity={(id) => { setActiveRoomId(null); setSelectedCommunityId(id); setNav('community'); }}
+            onRequireAuth={() => setAuthOpen(true)}
+            onToast={(msg) => flash(msg)}
+            openCreate={communitiesCreateOpen}
+            onConsumeOpenCreate={() => setCommunitiesCreateOpen(false)}
+          />
+        ) : nav === 'my-communities' ? (
+          <MyCommunitiesView
+            currentUser={currentUser}
+            onOpenCommunity={(id) => { setActiveRoomId(null); setSelectedCommunityId(id); setNav('community'); }}
+            onOpenDashboard={(id) => { setActiveRoomId(null); setSelectedOwnerCommunityId(id); setNav('owner-dashboard'); }}
+            onOpenDiscover={() => { setActiveRoomId(null); setNav('communities'); }}
+            onOpenCreate={() => {
+              if (!currentUser) { setAuthOpen(true); return; }
+              setActiveRoomId(null);
+              setCommunitiesCreateOpen(true);
+              setNav('communities');
+            }}
+            onRequireAuth={() => setAuthOpen(true)}
+            onToast={(msg) => flash(msg)}
+          />
+        ) : nav === 'owner-dashboard' ? (
+          <OwnerDashboardView
+            currentUser={currentUser}
+            initialCommunityId={selectedOwnerCommunityId}
+            onOpenCommunity={(id) => {
+              if (!id) return;
+              setActiveRoomId(null);
+              setSelectedCommunityId(id);
+              setNav('community');
+            }}
+            onRequireAuth={() => setAuthOpen(true)}
+            onToast={(msg) => flash(msg)}
+          />
+        ) : nav === 'community' && selectedCommunityId ? (
+          <CommunityView
+            communityId={selectedCommunityId}
+            currentUser={currentUser}
+            onBack={() => { setSelectedCommunityId(null); setNav('communities'); }}
+            onRequireAuth={() => setAuthOpen(true)}
+            onToast={(msg) => flash(msg)}
+            onManageCommunity={(id) => {
+              setActiveRoomId(null);
+              setSelectedOwnerCommunityId(id);
+              setNav('owner-dashboard');
+            }}
+          />
+        ) : nav === 'games' ? (
+          <GamesView
+            currentUser={currentUser}
+            onOpenCommunities={() => { setActiveRoomId(null); setNav('communities'); }}
+            onRequireAuth={() => setAuthOpen(true)}
+          />
+        ) : nav === 'myspace' && currentUser ? (
+          <MySpaceView
+            currentUser={currentUser}
+            preferences={preferences}
+            interests={interests}
+            deletionRequest={deletionRequest}
+            onPreferencesChange={(next) => {
+              setPreferences(next.preferences || null);
+              setInterests(next.interests || []);
+              setDeletionRequest(next.deletion_request || null);
+            }}
+            onUserUpdated={(updatedUser) => setCurrentUser(updatedUser)}
+            onNavigateProfile={() => setNav('profile')}
+            onOpenCommunity={(id) => { setActiveRoomId(null); setSelectedCommunityId(id); setNav('community'); }}
+            onToast={(msg) => flash(msg)}
+            onLogout={logout}
+            onBack={() => { setActiveRoomId(null); setNav('lobby'); }}
+          />
         ) : nav === 'profile' && currentUser ? (
           <ProfileView
             currentUser={currentUser}
@@ -1369,369 +940,810 @@ export default function App() {
             onToast={(msg) => flash(msg)}
           />
         ) : nav === 'characters' && currentUser ? (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-bold text-white">
-                {t('chars.headingWithLimit', { count: characters.length })}
-              </h2>
-              <button
-                onClick={() => setNav('profile')}
-                className="min-h-11 rounded-xl border border-white/15 bg-white/[0.05] px-3 py-1.5 text-xs font-medium text-fuchsia-200 hover:bg-white/[0.1]"
-              >
-                Edit Profile Photo
-              </button>
-            </div>
-            <p className="text-xs text-slate-400">Each passport has its own name, portrait, and bio. Your personal profile stays private in rooms.</p>
-            <div className="grid gap-3 sm:grid-cols-3">
-              {characters.map((c) => (
-                <div key={c.id} className="rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-2">
-                  <div className="flex items-center gap-3">
-                    <img src={c.avatar_url} alt={c.name} className="h-12 w-12 rounded-full object-cover bg-slate-800" />
-                    <div>
-                      <div className="font-bold text-white text-sm">{c.name}</div>
-                      <div className="text-[11px] text-fuchsia-300">
-                        {t('chars.episodesPlayed', { count: c.episodes_played })}
+          <div className="mx-auto max-w-6xl">
+            <PageHeader
+              eyebrow={t('chars.eyebrow')}
+              title={t('chars.headingWithLimit', { count: characters.length })}
+              subtitle={t('chars.subtitle')}
+              action={(
+                <button
+                  onClick={() => setNav('profile')}
+                  className="rw-btn rw-btn-quiet text-xs"
+                >
+                  {t('profilePage.changePhoto')}
+                </button>
+              )}
+            />
+
+            <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr] lg:items-start">
+              <div className="grid gap-4 sm:grid-cols-2">
+                {characters.map((c) => (
+                  <article key={c.id} className="rw-card flex flex-col gap-3 p-5">
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={c.avatar_url}
+                        alt={c.name}
+                        className="h-14 w-14 rounded-full bg-slate-800 object-cover ring-2 ring-fuchsia-400/30"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <div className="truncate text-sm font-bold text-ivory">{c.name}</div>
+                          {c.avatar_ai_generated ? (
+                            <span className="rw-badge border border-cyan-300/30 bg-cyan-500/10 text-cyan-200">{t('chars.aiPortraitBadge')}</span>
+                          ) : null}
+                        </div>
+                        <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-fuchsia-300">
+                          {t('chars.episodesPlayed', { count: c.episodes_played })}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <p className="text-xs text-slate-300">{c.bio || t('chars.noBio')}</p>
-                  <div className="flex flex-wrap gap-1">
-                    {c.badges?.map((b, i) => (
-                      <span key={i} className="rounded bg-white/10 px-2 py-0.5 text-[10px] text-amber-200">{b}</span>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
+                    <button
+                      type="button"
+                      onClick={() => setAvatarStudioChar(c)}
+                      className="rw-btn rw-btn-quiet min-h-9 justify-center px-3 text-[11px]"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t('chars.chooseImageBtn')}
+                    </button>
+                    <p className="line-clamp-4 text-xs leading-relaxed text-slate-300">
+                      {c.bio || t('chars.noBio')}
+                    </p>
+                    {c.badges?.length ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {c.badges.map((b, i) => (
+                          <span key={i} className="rw-badge border border-amber-400/25 bg-amber-500/10 text-amber-200">{b}</span>
+                        ))}
+                      </div>
+                    ) : null}
+                  </article>
+                ))}
 
-            {characters.length < 3 && (
-              <form onSubmit={handleCreateCharacter} className="rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-3 max-w-md text-xs">
-                <div className="font-semibold text-white text-sm">{t('chars.createNewTitle')}</div>
-                <input
-                  value={newCharName}
-                  onChange={(e) => setNewCharName(e.target.value)}
-                  placeholder={t('chars.namePlaceholder')}
-                  required
-                  className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white"
-                />
-                <input
-                  value={newCharPersonality}
-                  onChange={(e) => setNewCharPersonality(e.target.value)}
-                  placeholder={t('chars.personalityPlaceholder')}
-                  className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white"
-                />
-                <textarea
-                  rows={2}
-                  value={newCharBio}
-                  onChange={(e) => setNewCharBio(e.target.value)}
-                  placeholder={t('chars.bioPlaceholder')}
-                  className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white"
-                />
-                <button type="submit" className="rounded-xl bg-fuchsia-600 px-4 py-2 font-semibold text-white">
-                  {t('chars.saveBtn')}
-                </button>
-              </form>
-            )}
+                {characters.length === 0 ? (
+                  <div className="rw-card-inset p-8 text-center text-xs text-slate-300 sm:col-span-2">
+                    {t('chars.subtitle')}
+                  </div>
+                ) : null}
+              </div>
+
+              {characters.length < 3 ? (
+                <form onSubmit={handleCreateCharacter} className="rw-card space-y-4 p-5">
+                  <div>
+                    <p className="rw-eyebrow">
+                      <span className="rw-eyebrow-rule" aria-hidden="true" />
+                      {t('chars.newPassport')}
+                    </p>
+                    <h2 className="rw-display mt-1.5 text-2xl text-ivory">{t('chars.createNewTitle')}</h2>
+                  </div>
+                  <div>
+                    <label className="rw-label" htmlFor="char-name">{t('chars.nameLabel')}</label>
+                    <input
+                      id="char-name"
+                      value={newCharName}
+                      onChange={(e) => setNewCharName(e.target.value)}
+                      placeholder={t('chars.namePlaceholder')}
+                      required
+                      className="rw-field"
+                    />
+                  </div>
+                  <div>
+                    <label className="rw-label" htmlFor="char-personality">{t('chars.personalityLabel')}</label>
+                    <input
+                      id="char-personality"
+                      value={newCharPersonality}
+                      onChange={(e) => setNewCharPersonality(e.target.value)}
+                      placeholder={t('chars.personalityPlaceholder')}
+                      className="rw-field"
+                    />
+                  </div>
+                  <div>
+                    <label className="rw-label" htmlFor="char-bio">{t('chars.backstoryLabel')}</label>
+                    <textarea
+                      id="char-bio"
+                      rows={3}
+                      value={newCharBio}
+                      onChange={(e) => setNewCharBio(e.target.value)}
+                      placeholder={t('chars.bioPlaceholder')}
+                      className="rw-field resize-none"
+                    />
+                  </div>
+                  <button type="submit" className="rw-btn rw-btn-primary w-full text-xs">
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    {t('chars.saveBtn')}
+                  </button>
+                </form>
+              ) : (
+                <div className="rw-card-inset p-5 text-xs text-slate-300">{t('chars.headingWithLimit', { count: 3 })}</div>
+              )}
+            </div>
           </div>
         ) : nav === 'studio' && currentUser ? (
-          <div className="space-y-6">
+          <div className="mx-auto max-w-6xl">
+            <PageHeader
+              eyebrow={t('studio.eyebrow')}
+              title={t('menu.masterStudio')}
+              subtitle={t('studio.oneRoomRule')}
+              action={currentUser.role !== 'participant' ? (
+                <button onClick={() => setNav('profile')} className="rw-btn rw-btn-quiet text-xs">
+                  {t('profilePage.changePhoto')}
+                </button>
+              ) : null}
+            />
+
             {currentUser.role === 'participant' ? (
-              <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5 space-y-3">
-                <div className="flex items-center gap-2 text-amber-300 font-bold">
-                  <Crown className="h-5 w-5" /> {t('studio.becomeTitle')}
+              <div className="rw-panel max-w-2xl space-y-4 p-6 sm:p-8">
+                <div className="flex items-center gap-2 text-sm font-bold text-amber-300">
+                  <Crown className="h-5 w-5" aria-hidden="true" /> {t('studio.becomeTitle')}
                 </div>
-                <p className="text-xs text-slate-200">{t('studio.becomeDesc')}</p>
+                <p className="text-sm leading-relaxed text-slate-300">{t('studio.becomeDesc')}</p>
                 <button
                   onClick={() => apiFetch('/api/auth/become-master', { method: 'POST' }).then(() => { loadAccount(); flash(t('studio.unlockedToast')); })}
-                  className="rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-black"
+                  className="rw-btn rw-btn-ember text-xs"
                 >
                   {t('studio.upgradeBtn')}
                 </button>
               </div>
             ) : (
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-lg font-bold text-white">{t('menu.masterStudio')}</h2>
-                  <button
-                    onClick={() => setNav('profile')}
-                    className="rounded-xl border border-white/15 bg-white/[0.05] px-3 py-1.5 text-xs font-medium text-fuchsia-200 hover:bg-white/[0.1]"
-                  >
-                    Edit Profile Photo
-                  </button>
-                </div>
-                <div className="grid gap-6 lg:grid-cols-2">
-                <form onSubmit={handleCreateRoom} className="rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-3 text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="min-w-0 text-base font-bold text-white">{t('studio.startRoomTitle')}</h2>
-                    <button type="button" onClick={() => setShowThemeCreator((v) => !v)} className="min-h-11 shrink-0 whitespace-nowrap rounded-lg px-2 text-xs text-fuchsia-400 hover:underline">
+              <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
+                <form onSubmit={handleCreateRoom} className="rw-card space-y-4 p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <p className="rw-eyebrow">
+                        <span className="rw-eyebrow-rule" aria-hidden="true" />
+                        {t('studio.episodeSetup')}
+                      </p>
+                      <h2 className="rw-display mt-1.5 text-2xl text-ivory">{t('studio.startRoomTitle')}</h2>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => (showThemeCreator ? setShowThemeCreator(false) : openThemeCreator())}
+                      className="rw-btn rw-btn-ghost min-h-9 px-3 text-xs text-fuchsia-300"
+                    >
                       {t('studio.addCustomThemeBtn')}
                     </button>
                   </div>
-                  <p className="text-[11px] text-slate-400">{t('studio.oneRoomRule')}</p>
 
                   <div>
-                    <label className="mb-1 block text-slate-300">{t('studio.storyThemeLabel')}</label>
-                    <select value={selectedThemeId} onChange={(e) => setSelectedThemeId(e.target.value)} className="min-h-11 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white">
-                      {themes.map((th) => (
-                        <option key={th.id} value={th.id}>{th.title} ({th.category})</option>
+                    <p className="rw-label">{t('studio.categoryLabel')}</p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {[
+                        { slug: 'roleplay', title: t('studio.catRoleplayTitle'), hint: t('studio.catRoleplayHint') },
+                        { slug: 'discussion', title: t('studio.catDiscussionTitle'), hint: t('studio.catDiscussionHint') }
+                      ].map((category) => (
+                        <button
+                          key={category.slug}
+                          type="button"
+                          onClick={() => setRoomCategory(category.slug)}
+                          aria-pressed={roomCategory === category.slug}
+                          className={`rounded-xl border px-3 py-2 text-left transition ${
+                            roomCategory === category.slug
+                              ? 'border-fuchsia-400/60 bg-fuchsia-500/15'
+                              : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'
+                          }`}
+                        >
+                          <span className="block text-xs font-bold text-white">{category.title}</span>
+                          <span className="block text-[10px] leading-snug text-slate-400">{category.hint}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {roomCategory === 'roleplay' && (
+                    <div className={showAdvancedForm ? '' : 'hidden'}>
+                      <p className="rw-label mb-0">{t('studio.chatModeLabel')}</p>
+                      <p className="mb-1.5 text-[10px] leading-relaxed text-slate-400">
+                        {t('studio.chatModeHint')}
+                      </p>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {[
+                          { slug: 'story', title: t('studio.modeNormalTitle'), hint: t('studio.modeNormalHint') },
+                          { slug: 'intimate', title: t('studio.modeIntimateTitle'), hint: t('studio.modeIntimateHint') }
+                        ].map((mode) => (
+                          <button
+                            key={mode.slug}
+                            type="button"
+                            onClick={() => setRoomChatMode(mode.slug)}
+                            aria-pressed={roomChatMode === mode.slug}
+                            className={`rounded-xl border px-3 py-2 text-left transition ${
+                              roomChatMode === mode.slug
+                                ? 'border-rose-400/60 bg-rose-500/15'
+                                : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'
+                            }`}
+                          >
+                            <span className="block text-xs font-bold text-white">{mode.title}</span>
+                            <span className="block text-[10px] leading-snug text-slate-400">{mode.hint}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className={`grid gap-4 ${roomCategory === 'discussion' ? 'hidden' : ''}`}>
+                    <div>
+                      <label className="rw-label" htmlFor="studio-theme">{t('studio.storyThemeLabel')}</label>
+                      <select
+                        id="studio-theme"
+                        value={selectedThemeId}
+                        onChange={(e) => {
+                          // A master can write a new story theme without leaving the form.
+                          if (e.target.value === NEW_THEME_OPTION) {
+                            openThemeCreator();
+                            return;
+                          }
+                          setSelectedThemeId(e.target.value);
+                        }}
+                        className="rw-field"
+                      >
+                        {studioThemes.map((th) => (
+                            <option key={th.id} value={th.id}>{storyCopy(th.slug, appLanguage)?.title || th.title}</option>
+                          ))}
+                        <option value={NEW_THEME_OPTION}>{t('studio.newThemeOption')}</option>
+                      </select>
+                      {showThemeCreator ? (
+                        <p className="mt-1.5 text-[10px] leading-relaxed text-fuchsia-300">{t('studio.newThemeHint')}</p>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  {roomCategory === 'roleplay' && selectedThemeForCast?.roles?.length ? (
+                    <div className={`rounded-xl border border-white/10 bg-white/[0.03] p-3 ${showAdvancedForm ? '' : 'hidden'}`}>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="rw-label mb-0">{t('studio.castBalanceLabel')}</p>
+                        <span className="text-[10px] font-semibold text-cyan-200">
+                          {t('studio.girls', { count: effectiveRoleGenders.filter((gender) => gender === 'female').length })} · {t('studio.boys', { count: effectiveRoleGenders.filter((gender) => gender === 'male').length })}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[10px] leading-relaxed text-slate-400">
+                        {t('studio.castBalanceHint')}
+                      </p>
+                      <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+                        {selectedThemeForCast.roles.map((role, index) => {
+                          const selectedGender = effectiveRoleGenders[index];
+                          // A role whose own words fix the gender (bride, driver,
+                          // pandit) is not neutral: the switch is hidden for it.
+                          const fixedGender = fixedRoleGender(role);
+                          return (
+                            <div key={`${role.role || role.name}-${index}`} className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/30 px-2 py-1.5">
+                              <span className="min-w-0 truncate text-[11px] font-medium text-slate-200">{role.role || role.name}</span>
+                              {fixedGender ? (
+                                <span
+                                  className="shrink-0 rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-[10px] font-semibold text-slate-300"
+                                  title={t('studio.castGenderFixed') || 'This role has a fixed gender, so it cannot switch.'}
+                                >
+                                  {t(`studio.gender_${fixedGender}`)}
+                                </span>
+                              ) : (
+                              <div className="flex shrink-0 overflow-hidden rounded-md border border-white/10">
+                                {['female', 'male'].map((gender) => (
+                                  <button
+                                    key={gender}
+                                    type="button"
+                                    onClick={() => setRoleGenders((previous) => {
+                                      const next = (selectedThemeForCast?.roles || []).map((item, i) => previous[i] || defaultRoleGender(item, i));
+                                      next[index] = gender;
+                                      return next;
+                                    })}
+                                    className={`min-h-8 px-2.5 py-1 text-[10px] font-semibold transition ${
+                                      selectedGender === gender
+                                        ? 'bg-fuchsia-600 text-white'
+                                        : 'bg-white/[0.04] text-slate-300 hover:bg-white/10'
+                                    }`}
+                                  >
+                                    {t(`studio.gender_${gender}`)}
+                                  </button>
+                                ))}
+                              </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {roomCategory === 'roleplay' && selectedThemeForCast?.roles?.length ? (
+                    <div>
+                      <label className="rw-label" htmlFor="studio-master-role">{t('studio.masterRoleLabel')}</label>
+                      <select
+                        id="studio-master-role"
+                        required
+                        value={masterRoleChoice}
+                        onChange={(e) => {
+                          const nextRole = e.target.value;
+                          setMasterRoleChoice(nextRole);
+                          // The seat name is the character's name in this story, not
+                          // the role label. The player may still edit it below.
+                          setMasterCharName(nextRole);
+                        }}
+                        className="rw-field"
+                      >
+                        {selectedThemeForCast.roles.map((role, index) => {
+                          const roleName = role.name || role.role || `Role ${index + 1}`;
+                          const roleTitle = role.role || role.name || '';
+                          const label = roleTitle && roleTitle !== roleName
+                            ? `${roleName} — ${roleTitle}`
+                            : roleName;
+                          return (
+                            <option key={`master-role-${roleName}-${index}`} value={roleName}>{label}</option>
+                          );
+                        })}
+                      </select>
+                      <p className="mt-1 text-[10px] leading-relaxed text-slate-400">
+                        {t('studio.masterRoleHint')}
+                      </p>
+                    </div>
+                  ) : null}
+
+                  <div className={showAdvancedForm && roomCategory !== 'discussion' ? '' : 'hidden'}>
+                    <label className="rw-label" htmlFor="studio-language">{t('studio.roomLanguageLabel')}</label>
+                    <select
+                      id="studio-language"
+                      value={roomLanguage}
+                      onChange={(e) => setRoomLanguage(e.target.value)}
+                      className="rw-field"
+                    >
+                      <option value="">{t('studio.roomLanguageThemeDefault')}</option>
+                      {STORY_LANGUAGES.map((lang) => (
+                        <option key={lang.code} value={lang.code}>{lang.label}</option>
                       ))}
                     </select>
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-slate-300">Your Roleplay Name in this Story</label>
+                    <label className="rw-label" htmlFor="studio-name">{t('studio.masterNameLabel')}</label>
                     <input
+                      id="studio-name"
                       value={masterCharName}
                       onChange={(e) => setMasterCharName(e.target.value)}
                       maxLength={40}
-                      placeholder={characters[0]?.name || currentUser.display_name || 'e.g. Neha'}
-                      className="min-h-11 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white"
+                      placeholder={t('studio.masterNamePlaceholder')}
+                      className="rw-field"
                     />
                   </div>
 
-                  <input
-                    value={roomTitle}
-                    onChange={(e) => setRoomTitle(e.target.value)}
-                    placeholder={t('studio.roomTitlePlaceholder')}
-                    className="min-h-11 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white"
-                  />
+                  <div className={showAdvancedForm || roomCategory === 'discussion' ? '' : 'hidden'}>
+                    <label className="rw-label" htmlFor="studio-topic">{t('studio.topicLabel')}</label>
+                    <textarea
+                      id="studio-topic"
+                      rows={2}
+                      value={roomTopic}
+                      onChange={(e) => setRoomTopic(e.target.value)}
+                      maxLength={250}
+                      placeholder={roomCategory === 'discussion'
+                        ? t('studio.topicPlaceholderDiscussion')
+                        : t('studio.topicPlaceholderRoleplay')}
+                      className="rw-field resize-none"
+                    />
+                  </div>
 
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  <div className={`grid grid-cols-2 gap-3 sm:grid-cols-3 ${showAdvancedForm ? '' : 'hidden'}`}>
                     <div>
-                      <label className="mb-1 block text-slate-400">{t('studio.durationLabel')}</label>
-                      <select value={roomDuration} onChange={(e) => setRoomDuration(e.target.value)} className="min-h-11 w-full rounded-xl border border-white/10 bg-slate-950 px-2 py-2 text-white">
+                      <label className="rw-label" htmlFor="studio-duration">{t('studio.durationLabel')}</label>
+                      <select
+                        id="studio-duration"
+                        value={roomDuration}
+                        onChange={(e) => setRoomDuration(e.target.value)}
+                        className="rw-field px-2"
+                      >
                         <option value={20}>{t('studio.minutesOpt', { mins: 20 })}</option>
                         <option value={30}>{t('studio.minutesOpt', { mins: 30 })}</option>
                         <option value={40}>{t('studio.minutesOpt', { mins: 40 })}</option>
                       </select>
                     </div>
                     <div>
-                      <label className="mb-1 block text-slate-400">{t('studio.castPriceField')}</label>
-                      <input type="number" min={0} max={999} value={castPrice} onChange={(e) => setCastPrice(e.target.value)} className="min-h-11 w-full rounded-xl border border-white/10 bg-slate-950 px-2 py-2 text-white" />
+                      <label className="rw-label" htmlFor="studio-cast">{t('studio.castPriceField')}</label>
+                      <input
+                        id="studio-cast"
+                        type="number"
+                        min={0}
+                        max={999}
+                        value={castPrice}
+                        onChange={(e) => setCastPrice(e.target.value)}
+                        className="rw-field px-2"
+                      />
+                      <p className="mt-1 text-[9px] leading-tight text-emerald-200/90">
+                        {t('studio.verifiedGirlPriceHint', { price: formatCurrency(Math.round(Number(castPrice || 0) / 2)) })}
+                      </p>
                     </div>
                     <div>
-                      <label className="mb-1 block text-slate-400">{t('studio.spectatorPriceField')}</label>
-                      <input type="number" min={0} max={499} value={spectatorPrice} onChange={(e) => setSpectatorPrice(e.target.value)} className="min-h-11 w-full rounded-xl border border-white/10 bg-slate-950 px-2 py-2 text-white" />
+                      <label className="rw-label" htmlFor="studio-spec">{t('studio.spectatorPriceField')}</label>
+                      <input
+                        id="studio-spec"
+                        type="number"
+                        min={0}
+                        max={499}
+                        value={spectatorPrice}
+                        onChange={(e) => setSpectatorPrice(e.target.value)}
+                        className="rw-field px-2"
+                      />
                     </div>
                   </div>
 
-                  <div>
-                    <label className="mb-1 block text-slate-400">{t('studio.spectatorAccessLabel')}</label>
-                    <select value={spectatorAccess} onChange={(e) => setSpectatorAccess(e.target.value)} className="min-h-11 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white">
+                  <div className={`grid gap-3 sm:grid-cols-3 ${showAdvancedForm ? '' : 'hidden'}`}>
+                    <div>
+                      <label className="rw-label" htmlFor="studio-room-type">{t('studio.roomTypeLabel')}</label>
+                      <select
+                        id="studio-room-type"
+                        value={roomType}
+                        onChange={(e) => setRoomType(e.target.value)}
+                        className="rw-field px-2"
+                      >
+                        <option value="live">{t('studio.roomTypeLive')}</option>
+                        <option value="scheduled">{t('studio.roomTypeScheduled')}</option>
+                      </select>
+                    </div>
+                    {roomCategory === 'discussion' ? (
+                      <div>
+                        <label className="rw-label" htmlFor="studio-capacity">{t('studio.capacityLabel')}</label>
+                        <select
+                          id="studio-capacity"
+                          value={roomCapacity}
+                          onChange={(e) => setRoomCapacity(Number(e.target.value))}
+                          className="rw-field px-2"
+                        >
+                          {[2, 3, 4, 5, 6].map((size) => (
+                            <option key={size} value={size}>{t('studio.capacityOption', { seats: size, cast: size - 1 })}</option>
+                          ))}
+                        </select>
+                      </div>
+                    ) : null}
+                    <div>
+                      <label className="rw-label" htmlFor="studio-start">{t('studio.startTimeLabel')}</label>
+                      <input
+                        id="studio-start"
+                        type="datetime-local"
+                        value={scheduledStart}
+                        onChange={(e) => setScheduledStart(e.target.value)}
+                        disabled={roomType !== 'scheduled'}
+                        className="rw-field px-2 disabled:opacity-40"
+                      />
+                    </div>
+                  </div>
+                  <p className={`text-[11px] leading-relaxed text-slate-400 ${showAdvancedForm ? '' : 'hidden'}`}>
+                    {t('studio.capacityHint')}
+                  </p>
+
+                  <div className={showAdvancedForm ? '' : 'hidden'}>
+                    <label className="rw-label" htmlFor="studio-access">{t('studio.spectatorAccessLabel')}</label>
+                    <select
+                      id="studio-access"
+                      value={spectatorAccess}
+                      onChange={(e) => setSpectatorAccess(e.target.value)}
+                      className="rw-field"
+                    >
                       <option value="open_preview">{t('studio.accessOpenPreview')}</option>
                       <option value="approval_only">{t('studio.accessApprovalOnly')}</option>
                     </select>
                   </div>
 
-                  <button type="submit" className="min-h-11 w-full rounded-xl bg-fuchsia-600 py-2.5 font-semibold text-white hover:bg-fuchsia-500">
+                  <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+                    <button
+                      type="button"
+                      onClick={() => setShowAdvancedForm((value) => !value)}
+                      aria-expanded={showAdvancedForm}
+                      className="rw-btn rw-btn-quiet w-full text-xs"
+                    >
+                      {showAdvancedForm ? t('studio.advancedHide') : t('studio.advancedShow')}
+                    </button>
+                    <p className="mt-1.5 text-center text-[10px] leading-relaxed text-slate-400">
+                      {t('studio.advancedHint')}
+                    </p>
+                  </div>
+
+                  <button type="submit" className="rw-btn rw-btn-primary w-full">
                     {t('studio.launchRoomBtn')}
                   </button>
                 </form>
 
-                {/* Creator Earnings Ledger & KYC */}
-                <div className="space-y-4 text-xs">
-                  {ledger && (
-                    <div className="rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <h3 className="flex items-center gap-1.5 text-sm font-bold text-white">
-                          <Wallet className="h-4 w-4 text-emerald-400" /> {t('studio.ledgerTitle')}
+                <div className="space-y-4 lg:sticky lg:top-24">
+                  {ledger ? (
+                    <div className="rw-card space-y-4 p-5">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="flex items-center gap-2 text-sm font-bold text-ivory">
+                          <Wallet className="h-4 w-4 text-emerald-400" aria-hidden="true" /> {t('studio.ledgerTitle')}
                         </h3>
-                        <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] uppercase text-cyan-300">
-                          {t('studio.kycBadge', { status: ledger.payout_kyc_status })}
+                        <span className="rw-badge border border-cyan-400/25 bg-cyan-500/10 text-cyan-200">
+                          {t('studio.kycBadge', {
+                            status: t(`admin.kycStatus.${ledger.payout_kyc_status || 'not_started'}`)
+                          })}
                         </span>
                       </div>
                       <div className="grid grid-cols-3 gap-2">
-                        <div className="rounded-xl bg-slate-950 p-2.5">
-                          <div className="text-slate-400">{t('common.pending')}</div>
-                          <div className="text-sm font-bold text-amber-300">{formatCurrency(ledger.summary.pending_inr, 'INR', 2)}</div>
+                        <div className="rw-card-inset p-3">
+                          <div className="text-[10px] uppercase tracking-[0.12em] text-slate-500">{t('common.pending')}</div>
+                          <div className="mt-1 text-sm font-bold text-amber-300">{formatCurrency(ledger.summary.pending_inr, 'INR', 2)}</div>
                         </div>
-                        <div className="rounded-xl bg-slate-950 p-2.5">
-                          <div className="text-slate-400">{t('studio.available')}</div>
-                          <div className="text-sm font-bold text-emerald-300">{formatCurrency(ledger.summary.available_inr, 'INR', 2)}</div>
+                        <div className="rw-card-inset p-3">
+                          <div className="text-[10px] uppercase tracking-[0.12em] text-slate-500">{t('studio.available')}</div>
+                          <div className="mt-1 text-sm font-bold text-emerald-300">{formatCurrency(ledger.summary.available_inr, 'INR', 2)}</div>
                         </div>
-                        <div className="rounded-xl bg-slate-950 p-2.5">
-                          <div className="text-slate-400">{t('studio.paidOut')}</div>
-                          <div className="text-sm font-bold text-white">{formatCurrency(ledger.summary.paid_out_inr, 'INR', 2)}</div>
+                        <div className="rw-card-inset p-3">
+                          <div className="text-[10px] uppercase tracking-[0.12em] text-slate-500">{t('studio.paidOut')}</div>
+                          <div className="mt-1 text-sm font-bold text-ivory">{formatCurrency(ledger.summary.paid_out_inr, 'INR', 2)}</div>
                         </div>
                       </div>
                       {paymentsEnabled ? (
                         <button
                           onClick={() => apiFetch('/api/payments/payout-request', { method: 'POST' }).then((r) => { flash(t('studio.settledToast', { amount: formatCurrency(r.settled_inr, 'INR', 2) })); loadAccount(); }).catch((e) => flash(e.message))}
-                          className="w-full rounded-xl bg-emerald-600 py-2 font-semibold text-white hover:bg-emerald-500"
+                          className="rw-btn rw-btn-primary w-full text-xs"
                         >
                           {t('studio.requestPayoutBtn', { min: formatCurrency(100) })}
                         </button>
                       ) : (
-                        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200 text-center">
-                          Closed Beta: Payments and payouts are disabled until live bank transfer integration is enabled.
+                        <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-3 py-2.5 text-center text-[11px] leading-relaxed text-amber-200">
+                          {t('studio.closedBetaPayments')}
                         </div>
                       )}
                     </div>
-                  )}
+                  ) : null}
 
-                  {currentUser.payout_kyc_status !== 'approved' && (
-                    <form onSubmit={handleSubmitKyc} className="rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-2.5">
-                      <div className="font-bold text-white">{t('studio.kycFormTitle')}</div>
-                      <input value={kycPan} onChange={(e) => setKycPan(e.target.value)} placeholder={t('studio.panPlaceholder')} required className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white" />
-                      <div className="grid grid-cols-2 gap-2">
-                        <input value={kycBank} onChange={(e) => setKycBank(e.target.value)} placeholder={t('studio.bankPlaceholder')} required className="rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white" />
-                        <input value={kycIfsc} onChange={(e) => setKycIfsc(e.target.value)} placeholder={t('studio.ifscPlaceholder')} required className="rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white" />
+                  {currentUser.payout_kyc_status !== 'approved' ? (
+                    <form onSubmit={handleSubmitKyc} className="rw-card space-y-3 p-5">
+                      <h3 className="text-sm font-bold text-ivory">{t('studio.kycFormTitle')}</h3>
+                      <div>
+                        <label className="rw-label" htmlFor="kyc-pan">{t('studio.panLabel')}</label>
+                        <input id="kyc-pan" value={kycPan} onChange={(e) => setKycPan(e.target.value)} placeholder={t('studio.panPlaceholder')} required className="rw-field" />
                       </div>
-                      <button type="submit" className="w-full rounded-xl bg-indigo-600 py-2 font-semibold text-white">
+                      <div className="grid grid-cols-2 gap-2">
+                        <input value={kycBank} onChange={(e) => setKycBank(e.target.value)} placeholder={t('studio.bankPlaceholder')} required aria-label={t('studio.bankPlaceholder')} className="rw-field px-2" />
+                        <input value={kycIfsc} onChange={(e) => setKycIfsc(e.target.value)} placeholder={t('studio.ifscPlaceholder')} required aria-label={t('studio.ifscPlaceholder')} className="rw-field px-2" />
+                      </div>
+                      <button type="submit" className="rw-btn rw-btn-quiet w-full text-xs">
                         {t('studio.submitKycBtn')}
                       </button>
                     </form>
-                  )}
-
-                  {showThemeCreator && (
-                    <form onSubmit={handleCreateCustomTheme} className="rounded-2xl border border-fuchsia-500/30 bg-slate-900 p-4 space-y-2.5">
-                      <div className="font-bold text-fuchsia-300">{t('studio.customThemeTitle')}</div>
-                      <input value={customThemeTitle} onChange={(e) => setCustomThemeTitle(e.target.value)} placeholder={t('studio.themeTitlePlaceholder')} required className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white" />
-                      <input value={customThemeCategory} onChange={(e) => setCustomThemeCategory(e.target.value)} placeholder={t('studio.themeCategoryPlaceholder')} required className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white" />
-                      <input value={customThemeDesc} onChange={(e) => setCustomThemeDesc(e.target.value)} placeholder={t('studio.themeDescPlaceholder')} required className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white" />
-                      <textarea rows={2} value={customThemePrompt} onChange={(e) => setCustomThemePrompt(e.target.value)} placeholder={t('studio.themePromptPlaceholder')} required className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white" />
-                      <input value={customRolesCsv} onChange={(e) => setCustomRolesCsv(e.target.value)} placeholder={t('studio.themeRolesPlaceholder')} required className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-white" />
-                      <button type="submit" className="w-full rounded-xl bg-fuchsia-600 py-2 font-semibold text-white">{t('studio.saveThemeBtn')}</button>
-                    </form>
-                  )}
-                </div>
+                  ) : null}
                 </div>
               </div>
             )}
-          </div>
-        ) : nav === 'safety' && currentUser ? (
-          <div className="mx-auto max-w-3xl space-y-4">
-            <h1 className="text-xl font-bold text-white">{t('menu.safety')}</h1>
-            <section className="rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-3 text-xs">
-              <h2 className="flex items-center gap-2 text-sm font-bold text-white">
-                <Flag className="h-4 w-4 text-rose-400" /> {t('safety.myReportsTitle')}
-              </h2>
-              {myReports.length === 0 ? (
-                <p className="text-slate-400">{t('safety.noReports')}</p>
-              ) : (
-                <div className="space-y-2">
-                  {myReports.map((r) => (
-                    <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-slate-950 p-3">
-                      <div className="min-w-0">
-                        <div className="font-mono font-semibold text-white">{r.report_number}</div>
-                        <div className="text-slate-400">{r.report_category} ({r.reported_entity_type})</div>
-                      </div>
-                      <span className="shrink-0 uppercase font-semibold text-amber-300">{r.status}</span>
-                    </div>
-                  ))}
+
+            {showThemeCreator && currentUser.role !== 'participant' ? (
+              <form id="studio-theme-creator" onSubmit={handleCreateCustomTheme} className="rw-card mt-5 space-y-3 scroll-mt-24 p-5">
+                <div>
+                  <p className="rw-eyebrow">
+                    <span className="rw-eyebrow-rule" aria-hidden="true" />
+                    {t('studio.templateEyebrow')}
+                  </p>
+                  <h3 className="rw-display mt-1.5 text-2xl text-ivory">{t('studio.customThemeTitle')}</h3>
                 </div>
-              )}
-            </section>
-            <section className="rounded-2xl border border-white/10 bg-slate-900 p-4 text-xs text-slate-300">
-              <h2 className="font-semibold text-white">{t('safety.guidelinesAppealsTitle')}</h2>
-              <p className="mt-1 leading-relaxed">{t('safety.guidelinesAppealsBody')}</p>
-            </section>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <input value={customThemeTitle} onChange={(e) => setCustomThemeTitle(e.target.value)} placeholder={t('studio.themeTitlePlaceholder')} required aria-label={t('studio.themeTitlePlaceholder')} className="rw-field" />
+                  <input value={customThemeCategory} onChange={(e) => setCustomThemeCategory(e.target.value)} placeholder={t('studio.themeCategoryPlaceholder')} required aria-label={t('studio.themeCategoryPlaceholder')} className="rw-field" />
+                  <label className="block text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
+                    {t('studio.genreLabel')}
+                    <select value={customThemeGenre} onChange={(e) => setCustomThemeGenre(e.target.value)} className="rw-field mt-1.5 min-h-11 w-full text-[14px] font-semibold normal-case tracking-normal text-ivory">
+                      {GENRES.map((genre) => (
+                        <option key={genre.slug} value={genre.slug}>{genre.label}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <p className="text-[11px] leading-relaxed text-slate-400">
+                    {t('studio.themeVisualNote')}
+                  </p>
+                </div>
+                <input value={customThemeDesc} onChange={(e) => setCustomThemeDesc(e.target.value)} placeholder={t('studio.themeDescPlaceholder')} required aria-label={t('studio.themeDescPlaceholder')} className="rw-field" />
+                <textarea rows={2} value={customThemePrompt} onChange={(e) => setCustomThemePrompt(e.target.value)} placeholder={t('studio.themePromptPlaceholder')} required aria-label={t('studio.themePromptPlaceholder')} className="rw-field resize-none" />
+                <input value={customRolesCsv} onChange={(e) => setCustomRolesCsv(e.target.value)} placeholder={t('studio.themeRolesPlaceholder')} required aria-label={t('studio.themeRolesPlaceholder')} className="rw-field" />
+                <button type="submit" className="rw-btn rw-btn-primary w-full text-xs">{t('studio.saveThemeBtn')}</button>
+              </form>
+            ) : null}
+          </div>
+        ) : nav === 'safety' ? (
+          <div className="mx-auto max-w-4xl">
+            <PageHeader
+              eyebrow={t('safety.eyebrow')}
+              title={t('menu.safety')}
+              subtitle={t('safety.subtitle')}
+              backLabel={t('nav.home')}
+              onBack={() => setNav('lobby')}
+            />
+            <div className="grid gap-5 md:grid-cols-[1.15fr_0.85fr] md:items-start">
+              <section className="rw-card space-y-4 p-5">
+                <h2 className="flex items-center gap-2 text-sm font-bold text-ivory">
+                  <Flag className="h-4 w-4 text-rose-400" aria-hidden="true" /> {t('safety.myReportsTitle')}
+                </h2>
+                {!currentUser ? (
+                  <div className="rw-card-inset space-y-3 p-6 text-center">
+                    <button type="button" onClick={() => setAuthOpen(true)} className="rw-btn rw-btn-quiet min-h-10 px-4 text-xs">
+                      {t('nav.loginJoin')}
+                    </button>
+                  </div>
+                ) : myReports.length === 0 ? (
+                  <p className="rw-card-inset p-6 text-center text-xs text-slate-300">{t('safety.noReports')}</p>
+                ) : (
+                  <div className="space-y-2">
+                    {myReports.map((r) => (
+                      <div key={r.id} className="rw-card-inset flex flex-wrap items-center justify-between gap-2 p-3.5">
+                        <div className="min-w-0">
+                          <div className="font-mono text-xs font-semibold text-ivory">{r.report_number}</div>
+                          <div className="text-[11px] text-slate-300">{r.report_category} ({r.reported_entity_type})</div>
+                        </div>
+                        <span className="rw-badge shrink-0 border border-amber-400/25 bg-amber-500/10 text-amber-200">{r.status}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              <div className="space-y-5">
+                <section className="rw-card space-y-2 p-5">
+                  <h2 className="text-sm font-bold text-ivory">{t('safety.guidelinesAppealsTitle')}</h2>
+                  <p className="text-xs leading-relaxed text-slate-300">{t('safety.guidelinesAppealsBody')}</p>
+                </section>
+                {currentUser ? (
+                  <button
+                    onClick={() => setNav('notifications')}
+                    className="rw-card rw-card-lift flex w-full items-center justify-between gap-3 p-5 text-left"
+                  >
+                    <span className="text-sm font-semibold text-ivory">{t('menu.notifications')}</span>
+                    <ArrowRight className="h-4 w-4 text-fuchsia-300" aria-hidden="true" />
+                  </button>
+                ) : null}
+              </div>
+            </div>
           </div>
         ) : nav === 'notifications' && currentUser ? (
-          <div className="mx-auto max-w-3xl space-y-4">
-            <button onClick={() => setNav('safety')} className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs text-fuchsia-300 hover:underline">← {t('safety.backToSafety')}</button>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h1 className="text-xl font-bold text-white">{t('menu.notifications')}</h1>
-              {notifications.some((n) => !n.is_read) && (
+          <div className="mx-auto max-w-3xl">
+            <PageHeader
+              eyebrow={t('notif.eyebrow')}
+              title={t('menu.notifications')}
+              backLabel={t('safety.backToSafety')}
+              onBack={() => setNav('safety')}
+              action={notifications.some((n) => !n.is_read) ? (
                 <button
                   onClick={() => apiFetch('/api/auth/notifications/read-all', { method: 'POST' }).then(loadAccount).catch((err) => flash(err.message))}
-                  className="min-h-11 rounded-lg px-3 text-xs font-medium text-fuchsia-300 hover:bg-white/[0.06]"
+                  className="rw-btn rw-btn-quiet text-xs"
                 >
                   {t('safety.markAllRead')}
                 </button>
-              )}
-            </div>
-            <section className="rounded-2xl border border-white/10 bg-slate-900 p-4 space-y-2 text-xs">
+              ) : null}
+            />
+
+            <section className="mb-5 space-y-2">
               {notifications.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-white/10 bg-slate-950/60 p-6 text-center text-slate-400">{t('safety.noNotifications')}</p>
+                <p className="rw-card p-8 text-center text-xs text-slate-300">{t('safety.noNotifications')}</p>
               ) : (
                 notifications.map((n) => (
-                  <article key={n.id} className={`rounded-xl border p-3 ${n.is_read ? 'border-white/5 bg-slate-950/60 text-slate-400' : 'border-fuchsia-500/30 bg-fuchsia-500/10 text-white'}`}>
+                  <article
+                    key={n.id}
+                    className={`rounded-2xl border p-4 ${n.is_read ? 'border-white/[0.07] bg-white/[0.015] text-slate-300' : 'border-fuchsia-500/25 bg-fuchsia-500/[0.07] text-ivory'}`}
+                  >
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <h2 className="font-semibold">{n.title}</h2>
-                      {n.created_at && <time className="text-[10px] text-slate-500">{formatDateTime(n.created_at)}</time>}
+                      <h2 className="text-sm font-semibold">{n.title}</h2>
+                      {n.created_at ? <time className="text-[10px] uppercase tracking-[0.1em] text-slate-500">{formatDateTime(n.created_at)}</time> : null}
                     </div>
-                    <p className="mt-1 text-[11px] leading-relaxed">{n.body}</p>
+                    <p className="mt-1 text-xs leading-relaxed">{n.body}</p>
                   </article>
                 ))
               )}
             </section>
+
             <NotificationPreferences asPage onSave={() => flash(t('notif.savedToast'))} />
           </div>
         ) : nav === 'referrals' && currentUser ? (
-          <div className="mx-auto max-w-3xl space-y-4">
-            <button onClick={() => setNav('safety')} className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs text-fuchsia-300 hover:underline">← {t('safety.backToSafety')}</button>
+          <div className="mx-auto max-w-3xl">
+            <PageHeader
+              eyebrow={t('ref.eyebrow')}
+              title={t('menu.referrals')}
+              backLabel={t('safety.backToSafety')}
+              onBack={() => setNav('safety')}
+            />
             <ReferralAffiliate asPage user={currentUser} />
           </div>
+        ) : nav === 'theme-detail' && !selectedThemeRoute ? (
+          <div className="mx-auto max-w-5xl py-20 text-center text-sm text-slate-300">
+            {t('room.entering')}
+          </div>
         ) : nav === 'theme-detail' && selectedThemeRoute ? (
-          <div className="max-w-4xl mx-auto space-y-5">
-            <div className="flex items-center justify-between gap-3">
-              <button onClick={() => { setNav('lobby'); scrollToSection('story-worlds'); }} className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs text-fuchsia-300 hover:underline">
-                ← {t('theme.backToWorlds')}
-              </button>
-              <span className="rounded-full bg-fuchsia-500/15 border border-fuchsia-500/30 px-3 py-1 text-[11px] text-fuchsia-200">
-                {selectedThemeRoute.category}
-              </span>
-            </div>
-            <div className="overflow-hidden rounded-3xl border border-white/10 bg-slate-900 shadow-2xl">
+          <div className="mx-auto max-w-5xl">
+            <PageHeader
+              eyebrow={genreLabel(selectedThemeRoute.genre || selectedThemeRoute.subgenre || 'general', appLanguage)}
+              title={storyCopy(selectedThemeRoute.slug, appLanguage)?.title || selectedThemeRoute.title}
+              subtitle={storyCopy(selectedThemeRoute.slug, appLanguage)?.tagline || selectedThemeRoute.description}
+              backLabel={themeBackTo === 'lobby'
+                ? t('theme.backToHome')
+                : (themeBackTo === 'genres' ? t('nav.genresShort') : t('theme.backToWorlds'))}
+              onBack={() => setNav(themeBackTo === 'lobby' ? 'lobby' : (themeBackTo === 'genres' ? 'genres' : 'explore'))}
+            />
+
+            <div className="rw-card overflow-hidden">
               <div
-                className="relative overflow-hidden p-6 sm:p-8 border-b border-white/10"
+                className="relative min-h-[170px] overflow-hidden border-b border-line/70 p-5 sm:min-h-[230px] sm:p-7"
                 style={{ background: selectedThemeRoute.backdrop_gradient }}
               >
-                {selectedThemeRoute.slug && (
+                {selectedThemeRoute.slug ? (
                   <>
                     <img
-                      src={getWorldArtUrl(selectedThemeRoute.slug)}
-                      alt={selectedThemeRoute.title}
+                      src={selectedThemeRoute.thumbnail_url || getWorldArtUrl(selectedThemeRoute.slug)}
+                      alt=""
                       onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                      className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55"
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-70"
                     />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-black/25" />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0f0b1a] via-[#0f0b1a]/45 to-transparent" />
                   </>
-                )}
-                <div className="relative">
-                  <h1 className="text-2xl sm:text-4xl font-extrabold text-white">{selectedThemeRoute.title}</h1>
-                  <div className="mt-2 inline-flex items-center gap-1.5 text-xs text-white/80">
-                    <Headphones className="h-3.5 w-3.5" /> {selectedThemeRoute.ambient_label}
-                  </div>
+                ) : null}
+                <div className="relative flex h-full flex-wrap items-end gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/40 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md">
+                    <Headphones className="h-3.5 w-3.5" aria-hidden="true" /> {selectedThemeRoute.ambient_label}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/40 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md">
+                    <Clock className="h-3.5 w-3.5" aria-hidden="true" /> {t('theme.durationNote')}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-500/20 px-3 py-1.5 text-[11px] font-semibold text-amber-100 backdrop-blur-md">
+                    {t('hero.freePreview')}
+                  </span>
+                  {selectedThemeRoute.is_ai_generated ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-300/40 bg-cyan-600/35 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md">
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                      AI-generated world · {selectedThemeRoute.visual_provider || 'provider'}
+                    </span>
+                  ) : null}
                 </div>
               </div>
-              <div className="p-5 sm:p-7 space-y-5">
-                <p className="text-slate-300 leading-relaxed">{selectedThemeRoute.description}</p>
+
+              <div className="space-y-5 p-5 sm:p-6">
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">{t('theme.openingScene')}</div>
-                  <p className="rounded-2xl border border-white/10 bg-slate-950 p-4 text-sm text-slate-200 italic">
-                    "{selectedThemeRoute.opening_prompt}"
-                  </p>
-                </div>
-                <div>
-                  <div className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">{t('theme.rolesTitle')}</div>
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                  <h2 className="mb-3 text-[12px] font-bold uppercase tracking-[0.1em] text-slate-300">{t('theme.rolesTitle', { count: (selectedThemeRoute.roles || []).length })}</h2>
+                  <div className="flex flex-wrap justify-center gap-2.5">
                     {(selectedThemeRoute.roles || []).map((r, i) => (
-                      <div key={`${r.role}-${i}`} className="flex flex-col items-center rounded-xl border border-fuchsia-500/20 bg-fuchsia-500/5 p-3 text-center">
-                        <img src={r.avatar} alt={r.role} className="h-10 w-10 rounded-full bg-slate-800" />
-                        <span className="mt-1.5 text-xs font-medium text-fuchsia-100">{r.role}</span>
+                      <div key={`${r.role}-${i}`} className="rw-card-inset flex w-[calc(33.333%-7px)] min-w-[88px] flex-col items-center justify-center p-2.5 text-center sm:w-auto sm:flex-1">
+                        <img src={r.avatar} alt="" loading="lazy" className="h-10 w-10 rounded-full bg-slate-800 object-cover ring-2 ring-fuchsia-400/25" />
+                        <span className="mt-2 text-[12px] font-semibold text-ivory">{r.role}</span>
                       </div>
                     ))}
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <button
-                    onClick={() => {
-                      if (!currentUser) { setAuthOpen(true); return; }
-                      setSelectedThemeId(String(selectedThemeRoute.id));
-                      setNav('studio');
-                    }}
-                    className="min-h-11 rounded-xl bg-fuchsia-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-fuchsia-500"
-                  >
-                    {t('theme.hostWithTheme')}
-                  </button>
-                  <button
-                    onClick={() => setPreviewTheme(selectedThemeRoute)}
-                    className="min-h-11 rounded-xl border border-white/10 px-4 py-2.5 text-sm text-slate-200 hover:bg-white/[0.06]"
-                  >
-                    {t('theme.quickPreview')}
-                  </button>
+
+                <div className="flex flex-wrap gap-2 border-t border-line/70 pt-5">
+                  {currentUser?.role === 'admin' ? (
+                    <button
+                      type="button"
+                      onClick={() => handleRegenerateThemeVisuals(selectedThemeRoute.id)}
+                      className="rw-btn rw-btn-ghost min-h-11 px-4 text-[13px] text-cyan-200"
+                    >
+                      <Sparkles className="h-4 w-4" aria-hidden="true" />
+                      Regenerate AI visuals
+                    </button>
+                  ) : null}
+                  {(() => {
+                    const liveRoom = rooms.find((r) => r.theme?.slug && r.theme.slug === selectedThemeRoute.slug);
+                    return liveRoom ? (
+                      <>
+                        <button onClick={() => openRoom(liveRoom.id)} className="rw-btn rw-btn-primary min-h-11 flex-1 justify-center px-5 text-[13px] sm:flex-none">
+                          <Play className="h-4 w-4" aria-hidden="true" />
+                          {t('rooms.previewBtn')}
+                        </button>
+                        <button
+                          onClick={() => {
+                            if (!currentUser) { setAuthOpen(true); return; }
+                            setSelectedThemeId(String(selectedThemeRoute.id));
+                            setNav('studio');
+                          }}
+                          className="rw-btn rw-btn-quiet min-h-11 flex-1 justify-center px-4 text-[13px] sm:flex-none"
+                        >
+                          {t('theme.hostWithTheme')}
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => {
+                            if (!currentUser) { setAuthOpen(true); return; }
+                            setSelectedThemeId(String(selectedThemeRoute.id));
+                            setNav('studio');
+                          }}
+                          className="rw-btn rw-btn-primary min-h-11 flex-1 justify-center px-5 text-[13px] sm:flex-none"
+                        >
+                          {t('theme.hostWithTheme')}
+                        </button>
+                        <button
+                          onClick={() => setPreviewTheme(selectedThemeRoute)}
+                          className="rw-btn rw-btn-quiet min-h-11 flex-1 justify-center px-4 text-[13px] sm:flex-none"
+                        >
+                          {t('theme.quickPreview')}
+                        </button>
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
             </div>
@@ -1739,34 +1751,100 @@ export default function App() {
         ) : nav === 'admin' && currentUser?.role === 'admin' ? (
           <AdminPanel />
         ) : null}
+        </Suspense>
       </main>
+      </div>
 
-      {/* Mobile Bottom Nav */}
       {mobileBottomNavVisible && (
-        <nav className="fixed bottom-0 inset-x-0 z-30 flex md:hidden border-t border-white/10 bg-[#07040f]/95 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] text-[10px]">
-          <button
-            onClick={() => scrollToSection('live-rooms')}
-            aria-current={nav === 'lobby' && activeLobbySection === 'rooms' ? 'location' : undefined}
-            className={`flex-1 py-2.5 flex flex-col items-center gap-0.5 ${nav === 'lobby' && activeLobbySection === 'rooms' ? 'text-fuchsia-400' : 'text-slate-400'}`}
-          >
-            <Compass className="h-4 w-4" />{t('nav.rooms')}
-          </button>
-          <button
-            onClick={() => scrollToSection('story-worlds')}
-            aria-current={nav === 'lobby' && activeLobbySection === 'worlds' ? 'location' : undefined}
-            className={`flex-1 py-2.5 flex flex-col items-center gap-0.5 ${nav === 'lobby' && activeLobbySection === 'worlds' ? 'text-fuchsia-400' : 'text-slate-400'}`}
-          >
-            <LayoutGrid className="h-4 w-4" />{t('nav.worlds')}
-          </button>
-          <button onClick={() => currentUser ? setNav('notifications') : setAuthOpen(true)} className={`flex-1 py-2.5 flex flex-col items-center gap-0.5 ${nav === 'notifications' ? 'text-fuchsia-400' : 'text-slate-400'}`}><Bell className="h-4 w-4" />{t('nav.alerts')}</button>
-          <button onClick={() => currentUser ? setProfileMenuOpen((v) => !v) : setAuthOpen(true)} className={`flex-1 py-2.5 flex flex-col items-center gap-0.5 ${profileMenuOpen ? 'text-fuchsia-400' : 'text-slate-400'}`}><MoreHorizontal className="h-4 w-4" />{t('nav.more')}</button>
+        <nav aria-label={t('nav.home')} className="fixed inset-x-0 bottom-0 z-30 lg:hidden">
+          <div className="mx-auto max-w-md px-3 pb-[calc(20px+env(safe-area-inset-bottom))]">
+            <div className={`relative flex h-[72px] items-center justify-between overflow-visible rounded-[1.4rem] border px-1.5 backdrop-blur-xl ${socialChrome
+              ? 'border-slate-200 bg-white/95 shadow-[0_-10px_40px_-18px_rgba(49,26,94,0.35)]'
+              : 'border-white/10 bg-[#0c0916]/85 shadow-[0_-10px_40px_-14px_rgba(0,0,0,0.95)]'}`}>
+              {(socialChrome
+                ? [
+                  { id: 'lobby', label: t('nav.home'), Icon: Home },
+                  { id: 'rooms', label: t('nav.discover'), Icon: Compass },
+                  { id: 'studio', label: t('nav.startGroupShort'), Icon: Plus, center: true, auth: true },
+                  { id: 'live', label: t('nav.liveGroupsShort'), Icon: Radio },
+                  { id: 'myspace', label: t('nav.mySpace'), Icon: User, auth: true }
+                ]
+                : [
+                  { id: 'lobby', label: t('nav.home'), Icon: Home },
+                  { id: 'genres', label: t('nav.genresShort'), Icon: LayoutGrid },
+                  { id: 'rooms', label: t('nav.rooms'), Icon: Compass },
+                  { id: 'explore', label: t('nav.storyWorlds'), Icon: Sparkles },
+                  { id: 'games', label: t('nav.games'), Icon: Trophy },
+                  { id: 'myspace', label: t('nav.mySpace'), Icon: User, auth: true }
+                ]).map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => {
+                    if (item.auth && !currentUser) { setAuthOpen(true); return; }
+                    setActiveRoomId(null);
+                    if (item.id === 'live') {
+                      // Jump to the live talk strip on the discussion home.
+                      setNav('lobby');
+                      setHomeNonce((n) => n + 1);
+                      requestAnimationFrame(() => {
+                        document.getElementById('live-groups')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                      });
+                      return;
+                    }
+                    setNav(item.id);
+                  }}
+                  aria-current={nav === item.id && !item.center ? 'page' : undefined}
+                  className={`flex h-full flex-1 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium transition ${item.center
+                    ? '-mt-5 h-12 w-12 flex-none rounded-full bg-violet-600 text-white shadow-[0_10px_20px_-8px_rgba(124,58,237,0.9)]'
+                    : socialChrome
+                      ? (nav === item.id ? 'text-violet-700' : 'text-slate-500')
+                      : (nav === item.id ? 'bg-white/[0.06] text-fuchsia-300' : 'text-slate-300')}`}
+                >
+                  <item.Icon className={item.center ? 'h-5 w-5' : 'h-[22px] w-[22px]'} aria-hidden="true" />
+                  {item.center ? <span className="sr-only">{item.label}</span> : item.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </nav>
       )}
+
+      <Suspense fallback={null}>
+      <LegalModal doc={legalDoc} onClose={() => setLegalDoc(null)} />
+      <OnboardingModal
+        open={onboardingOpen && Boolean(currentUser)}
+        user={currentUser}
+        interests={interests}
+        initialExperience={getExperience() || ''}
+        onClose={() => setOnboardingOpen(false)}
+        onComplete={({ primary_mode, experience: chosen }) => {
+          if (chosen) {
+            setExperienceState(chosen);
+            saveExperience(chosen);
+            setExperienceGateOpen(false);
+          }
+          setActiveRoomId(null);
+          setNav(chosen === 'discussion' ? 'lobby' : (primary_mode === 'owner' ? 'studio' : 'communities'));
+          loadAccount();
+        }}
+      />
+
+      <LanguageWelcome open={!welcomeDone} onDone={() => setWelcomeDone(true)} />
+
+      <ExperienceGate
+        open={experienceGateOpen && !currentUser && !onboardingOpen && welcomeDone}
+        onPick={(picked) => {
+          setExperienceState(picked);
+          saveExperience(picked);
+          setExperienceGateOpen(false);
+          setNav('lobby');
+        }}
+        onClose={() => setExperienceGateOpen(false)}
+      />
 
       <AuthModal
         open={authOpen}
         inviteOnly={Boolean(systemStatus.invite_only)}
-        demoOtpMode={Boolean(systemStatus.demo_otp_mode)}
         onClose={() => setAuthOpen(false)}
         onSuccess={(user) => {
           setCurrentUser(user);
@@ -1780,18 +1858,35 @@ export default function App() {
         onClose={() => setReportTarget(null)}
       />
 
+      <AvatarStudioModal
+        character={avatarStudioChar}
+        themes={themes}
+        onClose={() => setAvatarStudioChar(null)}
+        onApplied={() => {
+          loadAccount();
+          flash('AI portrait applied to your character. Your profile photo is unchanged.');
+        }}
+      />
+
       <ThemePreviewModal
         theme={previewTheme}
         currentUser={currentUser}
         onClose={() => setPreviewTheme(null)}
         onRequireAuth={() => setAuthOpen(true)}
-        onViewDetail={(th) => { setPreviewTheme(null); setSelectedThemeIdRoute(th.id); setNav('theme-detail'); setActiveRoomId(null); }}
+        onViewDetail={(th) => {
+          setPreviewTheme(null);
+          setThemeBackTo(nav === 'lobby' ? 'lobby' : (nav === 'genres' ? 'genres' : 'explore'));
+          setSelectedThemeIdRoute(th.id);
+          setNav('theme-detail');
+          setActiveRoomId(null);
+        }}
         onHostWithTheme={(th) => {
           setPreviewTheme(null);
           setSelectedThemeId(String(th.id));
           setNav('studio');
         }}
       />
+      </Suspense>
     </div>
   );
 }

@@ -3,22 +3,93 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#07040f" />
-    <meta name="description" content="Roleplay Worlds — Creator-led live romantic & dramatic multiplayer roleplay stories." />
+    <meta name="theme-color" content="#08060d" />
+    <meta name="description" content="Connecting Rooms — Creator-led live romantic & dramatic multiplayer roleplay stories." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <!-- The web fonts load after the page is drawn. This link used to be
+         render-blocking: when a phone network or a filter stalled
+         fonts.googleapis.com, the script after it never ran and the visitor
+         sat on a blank screen with no spinner and no retry. The families are
+         declared in /fonts.css, which loads without blocking anything. -->
+    <link rel="stylesheet" href="/fonts.css" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="/fonts.css" /></noscript>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Roleplay Worlds" />
-    <title>Roleplay Worlds — Live Story Rooms</title>
+    <meta name="apple-mobile-web-app-title" content="Connecting Rooms" />
+    <link rel="canonical" href="https://connecting-rooms.online/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Connecting Rooms" />
+    <meta property="og:url" content="https://connecting-rooms.online/" />
+    <meta property="og:title" content="Connecting Rooms — Live Story Rooms" />
+    <meta property="og:description" content="Connecting Rooms is a live roleplay site. Pick an illustrated story world, open its book, and join a chat room with other players." />
+    <meta property="og:image" content="https://connecting-rooms.online/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A warm lit window at night, with the text Connecting Rooms — Step into the story." />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Connecting Rooms — Live Story Rooms" />
+    <meta name="twitter:description" content="Connecting Rooms is a live roleplay site. Pick an illustrated story world, open its book, and join a chat room with other players." />
+    <meta name="twitter:image" content="https://connecting-rooms.online/og-image.jpg" />
+    <meta name="twitter:image:alt" content="A warm lit window at night, with the text Connecting Rooms — Step into the story." />
+    <title>Connecting Rooms — Live Story Rooms</title>
   </head>
-  <body class="bg-[#07040f] text-slate-100 antialiased selection:bg-fuchsia-500/30">
+  <body class="bg-[#08060d] text-[#f7f3ea] antialiased selection:bg-fuchsia-500/30" style="margin:0;background:#08060d;color:#f7f3ea">
+    <noscript>
+      <div style="max-width:640px;margin:0 auto;padding:48px 24px;font:16px/1.6 system-ui,sans-serif;color:#f7f3ea;background:#08060d">
+        <h1 style="font-size:28px;margin:0 0 12px">Connecting Rooms</h1>
+        <p style="margin:0 0 12px">Connecting Rooms is a live roleplay site. Pick an illustrated story world, open its book, and join a chat room with other players.</p>
+        <p style="margin:0 0 12px">You need JavaScript to use the site. Turn it on in your browser and reload this page.</p>
+        <p style="margin:0"><a href="https://connecting-rooms.online/" style="color:#f0abfc">connecting-rooms.online</a></p>
+      </div>
+    </noscript>
     <div id="root"></div>
+    <!-- Shown only if the app has not started. An inline script below makes it
+         appear after 8 s (and after 15 s with a "connection is slow" line), so
+         a person never looks at an empty screen and wonder whether it works. -->
+    <div id="rw-boot-fallback" hidden style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font:16px/1.5 system-ui,sans-serif;background:#08060d;color:#f7f3ea;z-index:9999">
+      <span style="width:34px;height:34px;border-radius:50%;border:2px solid rgba(247,243,234,0.2);border-top-color:#e879f9;animation:rw-spin 0.9s linear infinite"></span>
+      <p id="rw-boot-message" style="margin:0">Loading Connecting Rooms…</p>
+      <a id="rw-boot-retry" href="" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#f7f3ea;color:#08060d;font-weight:600;text-decoration:none">Retry</a>
+    </div>
+    <style>@keyframes rw-spin{to{transform:rotate(360deg)}}</style>
+    <script>
+      // Runs before the bundle and does not depend on it. If the app has not
+      // drawn after 8 seconds, show a loading screen; after 15 seconds, say the
+      // network is slow and offer the retry link. A slow phone network now sees
+      // a clear message instead of a black page.
+      (function () {
+        var SHOW_MS = 8000;
+        var SLOW_MS = 15000;
+        function show() {
+          if (window.__rwBooted) return;
+          var el = document.getElementById('rw-boot-fallback');
+          if (!el || !el.hidden) return;
+          el.hidden = false;
+          setTimeout(function () {
+            if (window.__rwBooted) return;
+            var message = document.getElementById('rw-boot-message');
+            if (message) message.textContent = 'The connection is slow. You can wait, or tap Retry.';
+          }, SLOW_MS - SHOW_MS);
+        }
+        window.__rwBootGuard = { show: show };
+        window.addEventListener('load', function () {
+          setTimeout(show, SHOW_MS);
+        });
+        // The page itself may never finish loading on a stalled network, so the
+        // timer also starts straight away.
+        setTimeout(show, SHOW_MS + 2000);
+        window.addEventListener('error', function (event) {
+          var target = event && event.target;
+          if (target && target.tagName === 'SCRIPT') show();
+        }, true);
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

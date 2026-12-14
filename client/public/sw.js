@@ -1,4 +1,4 @@
-const CACHE_NAME = 'roleplay-worlds-v26';
+const CACHE_NAME = 'connecting-rooms-v104';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -45,20 +45,41 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static assets: cache-first with background refresh (stale-while-revalidate).
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const network = fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
-          }
-          return response;
-        })
-        .catch(() => cached);
+  // Pictures: show the stored copy at once and refresh it in the background.
+  // A room shows many of them, and waiting on the network for each one is what
+  // made the gallery feel slow. A new deploy bumps CACHE_NAME, so this never
+  // keeps an old picture for long.
+  if (event.request.destination === 'image') {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        const network = fetch(event.request)
+          .then((response) => {
+            if (response && response.status === 200 && response.type === 'basic') {
+              const clone = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+            }
+            return response;
+          })
+          .catch(() => cached || Response.error());
+        return cached || network;
+      })
+    );
+    return;
+  }
 
-      return cached || network;
-    })
+  // Static files: network-first, cached copy only as an offline fallback. The
+  // build uses hashed names, so a cached file is never out of date. An earlier
+  // cache-first version answered a dropped mobile download with nothing, which
+  // left the first visit on a black screen until the page was refreshed.
+  event.respondWith(
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.status === 200 && response.type === 'basic') {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request).then((cached) => cached || Response.error()))
   );
 });
