@@ -10,11 +10,27 @@ import { deleteMediaFiles, ensureStorageDirs, inspectProfileImageFile } from '..
 import { createRateLimiter, getClientIp } from '../rateLimit.js';
 import { deliverOtp, hasOtpDeliveryChannel, isTelegramConfigured } from '../otpDelivery.js';
 import { alertTimeLabel, notifyAdmin } from '../adminAlerts.js';
+import { LOGIN_METHODS, recordLoginEvent } from '../loginEvents.js';
 import { LINK_TTL_MINUTES } from './telegramRoutes.js';
 
 export function createAuthRoutes(db, { requireAuth }) {
   const router = express.Router();
   ensureStorageDirs();
+
+  // The sign-in history keeps a short hash of the address, never the address.
+  function ipHash(req) {
+    return crypto.createHash('sha256').update(String(getClientIp(req) || '')).digest('hex').slice(0, 32);
+  }
+
+  function logSignIn(req, user, method) {
+    recordLoginEvent(db, {
+      userId: user.id,
+      email: user.email || '',
+      method,
+      ipHash: ipHash(req),
+      userAgent: req.headers['user-agent'] || ''
+    });
+  }
 
   const profileUpload = multer({
     dest: config.tempUploadDir,
@@ -246,6 +262,7 @@ export function createAuthRoutes(db, { requireAuth }) {
     }
 
     const token = signToken(user);
+    logSignIn(req, user, LOGIN_METHODS.PHONE_OTP);
     return res.json({ token, user: sanitizeUser(user) });
   });
 
@@ -383,6 +400,7 @@ export function createAuthRoutes(db, { requireAuth }) {
       return res.status(403).json({ error: `Account is ${user.account_status}.` });
     }
     const token = signToken(user);
+    logSignIn(req, user, LOGIN_METHODS.ADMIN_PASSWORD);
     return res.json({ token, user: sanitizeUser(user) });
   });
 
@@ -431,6 +449,7 @@ export function createAuthRoutes(db, { requireAuth }) {
     }
 
     const token = signToken(user);
+    logSignIn(req, user, LOGIN_METHODS.ACCESS_CODE);
     return res.json({ token, user: sanitizeUser(user), bypass_label: row.label });
   });
 

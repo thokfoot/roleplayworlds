@@ -4,15 +4,37 @@ import { localizeServerMessage } from './i18n/serverMessages.js';
 const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '');
 const REQUEST_TIMEOUT_MS = 20000;
 
+const TOKEN_KEY = 'rw_token';
+
 export function getStoredToken() {
-  return localStorage.getItem('rw_token') || '';
+  try {
+    // A remembered sign-in lives in localStorage; a sign-in without "Remember
+    // me" lives in sessionStorage and ends with the browser window.
+    return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
 }
 
-export function setStoredToken(token) {
-  if (token) {
-    localStorage.setItem('rw_token', token);
-  } else {
-    localStorage.removeItem('rw_token');
+// remember = true (default): keep the sign-in on this device for a week.
+// remember = false: forget it when the browser window closes.
+// An empty token always signs out of both stores.
+export function setStoredToken(token, remember = true) {
+  try {
+    if (!token) {
+      localStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(TOKEN_KEY);
+      return;
+    }
+    if (remember) {
+      localStorage.setItem(TOKEN_KEY, token);
+      sessionStorage.removeItem(TOKEN_KEY);
+    } else {
+      sessionStorage.setItem(TOKEN_KEY, token);
+      localStorage.removeItem(TOKEN_KEY);
+    }
+  } catch {
+    // Private mode can refuse storage. The session still works on this page.
   }
 }
 

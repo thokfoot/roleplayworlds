@@ -14,6 +14,7 @@ import path from 'node:path';
 import { getDb, createUserWithStarterCharacter } from '../src/db.js';
 import { createApp } from '../src/app.js';
 import { hashPassword, passwordProblem, verifyPassword } from '../src/passwords.js';
+import { signToken } from '../src/auth.js';
 
 function startTestServer() {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rw-password-'));
@@ -273,6 +274,104 @@ test('Password login is rate limited and refuses a suspended account', async () 
       codes.push(res.status);
     }
     assert.ok(codes.includes(429), `per-address limit must stop guessing: ${codes.join(',')}`);
+  } finally {
+    await srv.close();
+  }
+});
+
+// ------------------------------------------------- remember me + sign-in report
+
+test('Remember me keeps the sign-in, and the owner report lists email, password state and time', async () => {
+  const srv = await startTestServer();
+  try {
+    const email = 'report.member@example.com';
+    const signup = await api(srv.baseUrl, '/api/auth/email/verify', {
+      method: 'POST',
+      body: {
+        email,
+        code: await requestEmailCode(srv.baseUrl, email),
+        password: PASSWORD,
+        username: 'report_member',
+        display_name: 'Report Member',
+        dob_declared: '1995-05-05',
+        guidelines_accepted: true
+      }
+    });
+    assert.equal(signup.status, 200, JSON.stringify(signup.data));
+    const userId = signup.data.user.id;
+
+    const kept = await api(srv.baseUrl, '/api/auth/email/login', {
+      method: 'POST',
+      body: { email, password: PASSWORD, remember: true }
+    });
+    assert.equal(kept.status, 200);
+    assert.equal(kept.data.remember, true);
+
+    const dayOnly = await api(srv.baseUrl, '/api/auth/email/login', {
+      method: 'POST',
+      body: { email, password: PASSWORD, remember: false }
+    });
+    assert.equal(dayOnly.status, 200);
+    assert.equal(dayOnly.data.remember, false);
+    assert.ok(dayOnly.data.token);
+
+    // Two minutes on the site, recorded by the visit heartbeat.
+    srv.db.prepare(`
+      INSERT INTO visitor_sessions
+        (visitor_key, user_id, started_at, last_seen_at, seconds, page_views, last_path)
+      VALUES (?, ?, datetime('now'), datetime('now'), 120, 3, '/home')
+    `).run(`u${userId}`, userId);
+
+    const admin = createUserWithStarterCharacter(srv.db, {
+      email: 'owner@example.com',
+      username: 'report_owner',
+      displayName: 'Report Owner',
+      role: 'admin'
+    });
+    srv.db.prepare("UPDATE users SET admin_tier = 'root' WHERE id = ?").run(admin.id);
+    const adminToken = signToken(srv.db.prepare('SELECT * FROM users WHERE id = ?').get(admin.id));
+
+    const report = await api(srv.baseUrl, '/api/admin/users/signins', { token: adminToken });
+    assert.equal(report.status, 200, JSON.stringify(report.data));
+    const row = report.data.users.find((entry) => entry.id === userId);
+    assert.ok(row, 'the account is in the report');
+    assert.equal(row.email, email);
+    assert.equal(row.password_set, 1);
+    // Three: the signup verify signed the new member in, then the two logins.
+    assert.equal(row.login_count, 3);
+    assert.ok(row.last_login_at);
+    assert.equal(row.total_seconds, 120);
+    assert.equal(row.page_views, 3);
+    assert.equal(JSON.stringify(report.data).includes('scrypt$'), false, 'no password hash leaves the server');
+    assert.ok(report.data.totals.users_total >= 2);
+
+    const events = await api(srv.baseUrl, '/api/admin/login-events', { token: adminToken });
+    assert.equal(events.status, 200);
+    assert.ok(events.data.events.some((event) => event.user_id === userId && event.email === email));
+
+    const csv = await fetch(`${srv.baseUrl}/api/admin/users/signins?format=csv`, {
+      headers: { Authorization: `Bearer ${adminToken}` }
+    });
+    assert.equal(csv.status, 200);
+    const text = await csv.text();
+    assert.match(text, /Email,Username/);
+    assert.ok(text.includes(email));
+  } finally {
+    await srv.close();
+  }
+});
+
+test('A signed-in member cannot read the owner sign-in report', async () => {
+  const srv = await startTestServer();
+  try {
+    const user = createUserWithStarterCharacter(srv.db, {
+      email: 'plain.member@example.com',
+      username: 'plain_member',
+      displayName: 'Plain Member'
+    });
+    const token = signToken(srv.db.prepare('SELECT * FROM users WHERE id = ?').get(user.id));
+    const res = await api(srv.baseUrl, '/api/admin/users/signins', { token });
+    assert.equal(res.status, 403);
   } finally {
     await srv.close();
   }

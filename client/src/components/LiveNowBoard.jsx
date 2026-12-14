@@ -154,7 +154,9 @@ export function LiveNowBoard({
 
   const live = isGroup ? discussionRooms : roleplayRooms;
   const rows = open ? (live.length ? live : (isGroup ? groupSamples : storySamples)).slice(0, 8) : [];
-  const count = live.length || (isGroup ? groupSamples.length : storySamples.length);
+  // The count must be true: sample ideas are not live rooms, so they are not
+  // counted. A zero stays zero.
+  const count = live.length;
 
   const labels = {
     humansTitle: t('liveNow.humansTitle'),
@@ -185,7 +187,7 @@ export function LiveNowBoard({
         </span>
         <KindIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span className="truncate">{isGroup ? t('liveNow.groupRooms') : t('liveNow.storyRooms')}</span>
-        <span className="tabular-nums opacity-75">{count}</span>
+        {count > 0 ? <span className="tabular-nums opacity-75">{count}</span> : null}
       </button>
       {showStart ? (
         <button type="button" onClick={() => onStartRoom?.()} className="rw-btn rw-btn-primary min-h-11 w-full shrink-0 justify-center sm:w-auto sm:px-6">

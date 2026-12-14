@@ -31,7 +31,7 @@ export function createAdminRoutes(db, {
     { test: /^\/users\/\d+\/status/, permission: 'users.status' },
     { test: /^\/users\/\d+\/kyc/, permission: 'users.kyc' },
     { test: /^\/users\/\d+\/role/, permission: 'users.roles' },
-    { test: /^\/users/, permission: 'users.view' },
+    { test: /^\/(users|login-events)/, permission: 'users.view' },
     { test: /^\/finances/, permission: 'finance.view' },
     { test: /^\/bypass-tokens/, permission: 'users.bypass' },
     { test: /^\/room-passes/, permission: 'rooms.passes' },
@@ -618,6 +618,105 @@ export function createAdminRoutes(db, {
       FROM users ORDER BY id DESC LIMIT 100
     `).all();
     return res.json({ users });
+  });
+
+  // Every account with its sign-in history and the time it spent on the site.
+  // The password itself is never stored, so this reports whether a password is
+  // set and when it last changed, not the secret.
+  const SIGNIN_REPORT_SQL = `
+    SELECT u.id, u.email, u.username, u.display_name, u.role, u.account_status,
+           u.created_at, u.email_verified_at, u.password_updated_at,
+           CASE WHEN COALESCE(u.password_hash, '') = '' THEN 0 ELSE 1 END AS password_set,
+           COALESCE(ev.login_count, 0) AS login_count,
+           ev.last_login_at,
+           COALESCE(ev.last_method, '') AS last_method,
+           COALESCE(v.visits, 0) AS visits,
+           COALESCE(v.seconds, 0) AS total_seconds,
+           COALESCE(v.page_views, 0) AS page_views,
+           v.last_seen,
+           COALESCE(a.ai_ms, 0) AS ai_ms
+    FROM users u
+    LEFT JOIN (
+      SELECT user_id, COUNT(*) AS login_count, MAX(created_at) AS last_login_at,
+             (SELECT method FROM login_events e2
+               WHERE e2.user_id = login_events.user_id
+               ORDER BY e2.id DESC LIMIT 1) AS last_method
+      FROM login_events WHERE user_id IS NOT NULL GROUP BY user_id
+    ) ev ON ev.user_id = u.id
+    LEFT JOIN (
+      SELECT user_id, COUNT(*) AS visits, SUM(seconds) AS seconds,
+             SUM(page_views) AS page_views, MAX(last_seen_at) AS last_seen
+      FROM visitor_sessions WHERE user_id IS NOT NULL GROUP BY user_id
+    ) v ON v.user_id = u.id
+    LEFT JOIN (
+      SELECT user_id, SUM(duration_ms) AS ai_ms FROM ai_usage
+      WHERE user_id IS NOT NULL GROUP BY user_id
+    ) a ON a.user_id = u.id
+    ORDER BY COALESCE(ev.last_login_at, v.last_seen, u.created_at) DESC, u.id DESC
+    LIMIT 5000
+  `;
+
+  function csvCell(value) {
+    const text = String(value === null || value === undefined ? '' : value);
+    return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  }
+
+  router.get('/login-events', (req, res) => {
+    const limit = Math.min(500, Math.max(1, Number(req.query.limit) || 200));
+    const events = db.prepare(`
+      SELECT e.id, e.user_id, e.email, e.method, e.created_at,
+             COALESCE(u.username, '') AS username,
+             COALESCE(u.display_name, '') AS display_name
+      FROM login_events e
+      LEFT JOIN users u ON u.id = e.user_id
+      ORDER BY e.id DESC LIMIT ?
+    `).all(limit);
+    return res.json({ events });
+  });
+
+  router.get('/users/signins', (req, res) => {
+    const rows = db.prepare(SIGNIN_REPORT_SQL).all();
+    const totals = rows.reduce((acc, row) => {
+      acc.users_total += 1;
+      if (Number(row.password_set)) acc.passwords_set += 1;
+      if (row.email_verified_at) acc.verified += 1;
+      if (Number(row.login_count) > 0) acc.ever_signed_in += 1;
+      acc.total_seconds += Number(row.total_seconds) || 0;
+      acc.page_views += Number(row.page_views) || 0;
+      return acc;
+    }, {
+      users_total: 0,
+      passwords_set: 0,
+      verified: 0,
+      ever_signed_in: 0,
+      total_seconds: 0,
+      page_views: 0
+    });
+    const guestSeconds = db.prepare(
+      'SELECT COALESCE(SUM(seconds), 0) AS seconds FROM visitor_sessions WHERE user_id IS NULL'
+    ).get().seconds;
+    totals.guest_seconds = Number(guestSeconds) || 0;
+
+    if (String(req.query.format || '') === 'csv') {
+      const header = [
+        'User ID', 'Email', 'Username', 'Display name', 'Role', 'Account status',
+        'Password set', 'Password changed', 'Email verified', 'Sign-ins',
+        'Last sign-in', 'Last method', 'Total time (minutes)', 'Visits',
+        'Page views', 'Last seen', 'Joined'
+      ];
+      const lines = rows.map((row) => [
+        row.id, row.email || '', row.username, row.display_name || '', row.role, row.account_status,
+        Number(row.password_set) ? 'yes' : 'no', row.password_updated_at || '', row.email_verified_at || '',
+        row.login_count, row.last_login_at || '', row.last_method,
+        Math.round((Number(row.total_seconds) || 0) / 60), row.visits, row.page_views,
+        row.last_seen || '', row.created_at || ''
+      ].map(csvCell).join(','));
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="connecting-rooms-accounts-${new Date().toISOString().slice(0, 10)}.csv"`);
+      return res.send(`\uFEFF${[header.map(csvCell).join(','), ...lines].join('\r\n')}`);
+    }
+
+    return res.json({ users: rows, totals });
   });
 
   router.post('/users/:id/status', (req, res) => {

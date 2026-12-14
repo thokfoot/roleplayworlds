@@ -14,6 +14,7 @@ import { LiveActivityView } from './admin/LiveActivityView';
 import { AuditLogsSection, FinancesSection } from './admin/FinanceAuditViews';
 import { tStatic } from '../i18n/index';
 import { PlatformCommunitiesSection } from './admin/PlatformManagementViews';
+import { SigninsView } from './admin/SigninsView';
 
 export function AdminPanel() {
   const { t, formatNumber } = useI18n();
@@ -187,6 +188,10 @@ export function AdminPanel() {
               onNotice={flashNotice}
               onError={setError}
             />
+          )}
+
+          {section === 'signins' && (
+            <SigninsView />
           )}
 
           {section === 'bypass' && (

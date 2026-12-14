@@ -1,5 +1,5 @@
 import {
-  Activity, Camera, ClipboardList, DoorOpen, FileSpreadsheet, Image, KeyRound, Receipt, Scale,
+  Activity, Camera, ClipboardList, DoorOpen, FileSpreadsheet, Image, KeyRound, LogIn, Receipt, Scale,
   ShieldAlert, ShieldCheck, Ticket, Users
 } from 'lucide-react';
 import { tStatic } from '../../i18n/index';
@@ -10,6 +10,7 @@ export const ADMIN_NAV_GROUPS = [
     labelKey: 'admin.nav.groupAccounts',
     items: [
       { id: 'users', labelKey: 'admin.nav.usersKyc', icon: Users },
+      { id: 'signins', labelKey: 'admin.nav.signins', icon: LogIn },
       { id: 'bypass', labelKey: 'admin.nav.bypassLinks', icon: KeyRound },
       { id: 'passes', labelKey: 'admin.nav.roomPasses', icon: Ticket },
       { id: 'special_passes', labelKey: 'admin.nav.specialPasses', icon: ShieldCheck }

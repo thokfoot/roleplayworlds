@@ -1078,6 +1078,50 @@ export const SCHEMA_MIGRATIONS = [
     }
   },
   {
+    version: 28,
+    name: 'login-events',
+    up: (db) => {
+      // Who signed in, with which method and when. Written by loginEvents.js.
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS login_events (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+          email TEXT NOT NULL DEFAULT '',
+          method TEXT NOT NULL DEFAULT 'unknown',
+          ip_hash TEXT NOT NULL DEFAULT '',
+          user_agent TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE INDEX IF NOT EXISTS idx_login_events_user
+          ON login_events(user_id, created_at);
+        CREATE INDEX IF NOT EXISTS idx_login_events_created
+          ON login_events(created_at);
+      `);
+      // Older sign-ins only survive in the audit log. Copy the successful ones
+      // so the new report is not empty on the first day.
+      try {
+        db.exec(`
+          INSERT INTO login_events (user_id, email, method, created_at)
+          SELECT a.actor_user_id,
+                 COALESCE(u.email, ''),
+                 a.action,
+                 a.created_at
+          FROM security_audit_logs a
+          LEFT JOIN users u ON u.id = a.actor_user_id
+          WHERE a.actor_user_id IS NOT NULL
+            AND a.action LIKE '%login%'
+            AND a.action NOT LIKE '%failed%'
+            AND NOT EXISTS (
+              SELECT 1 FROM login_events e
+              WHERE e.user_id = a.actor_user_id AND e.created_at = a.created_at
+            )
+        `);
+      } catch {
+        // An empty table is fine; the report falls back to visitor activity.
+      }
+    }
+  },
+  {
     version: 26,
     name: 'role-gender-name-correction',
     up: (db) => {

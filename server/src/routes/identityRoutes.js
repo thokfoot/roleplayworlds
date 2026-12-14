@@ -30,6 +30,7 @@ import {
   sendLoginCodeEmail
 } from '../emailCodes.js';
 import { createGoogleVerifier } from '../googleAuth.js';
+import { LOGIN_METHODS, recordLoginEvent } from '../loginEvents.js';
 import { hashPassword, passwordProblem, verifyPassword } from '../passwords.js';
 import {
   consumeChallenge,
@@ -116,9 +117,18 @@ function ensureIdentity(db, { userId, provider, subject, email }) {
     .get(provider, subject);
 }
 
-function accountPayload(db, user) {
+function accountPayload(db, user, { method = '', expiresIn = '7d', req = null } = {}) {
+  if (method) {
+    recordLoginEvent(db, {
+      userId: user.id,
+      email: user.email || '',
+      method,
+      ipHash: req ? clientIpHash(req) : '',
+      userAgent: req ? req.headers['user-agent'] || '' : ''
+    });
+  }
   return {
-    token: signToken(user),
+    token: signToken(user, expiresIn),
     user: sanitizeUser(user),
     auth_methods: {
       email: user.email || '',
@@ -369,7 +379,19 @@ export function createIdentityRoutes(db, {
       target: `user#${signedIn.id}`,
       reason: 'Signed in with email and password'
     });
-    return res.json({ ...accountPayload(db, signedIn), created: false, pass: null });
+    // "Remember me" keeps the sign-in for a week; without it the token lives
+    // for a day, and the browser drops it when the window closes.
+    const remember = Boolean(req.body?.remember);
+    return res.json({
+      ...accountPayload(db, signedIn, {
+        method: LOGIN_METHODS.PASSWORD,
+        expiresIn: remember ? '7d' : '1d',
+        req
+      }),
+      created: false,
+      pass: null,
+      remember
+    });
   });
 
   router.post('/email/verify', optionalAuth, emailVerifyLimiter, (req, res) => {
@@ -638,7 +660,11 @@ export function createIdentityRoutes(db, {
         });
       }
       return res.json({
-        ...accountPayload(db, finalUser),
+        ...accountPayload(db, finalUser, {
+          method: LOGIN_METHODS.EMAIL_CODE,
+          expiresIn: req.body?.remember === false ? '1d' : '7d',
+          req
+        }),
         created,
         pass: passResult
           ? { ok: passResult.status === 200, code: passResult.code, message: passResult.message, pass_type: passResult.pass_type }
@@ -788,7 +814,7 @@ export function createIdentityRoutes(db, {
         ? db.prepare('SELECT * FROM users WHERE id = ?').get(user.id)
         : user;
       return res.json({
-        ...accountPayload(db, finalUser),
+        ...accountPayload(db, finalUser, { method: LOGIN_METHODS.GOOGLE, req }),
         created,
         pass: passResult
           ? { ok: passResult.status === 200, code: passResult.code, message: passResult.message, pass_type: passResult.pass_type }
@@ -1048,7 +1074,11 @@ export function createIdentityRoutes(db, {
       reason: 'Signed in with a passkey'
     });
 
-    return res.json({ ...accountPayload(db, refreshed), created: false, pass: null });
+    return res.json({
+      ...accountPayload(db, refreshed, { method: LOGIN_METHODS.PASSKEY, req }),
+      created: false,
+      pass: null
+    });
   });
 
   router.delete('/passkey/:id', requireAuth, (req, res) => {
