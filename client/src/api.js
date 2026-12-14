@@ -2,6 +2,7 @@ import { translate } from './i18n/index.js';
 import { localizeServerMessage } from './i18n/serverMessages.js';
 
 const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '');
+const REQUEST_TIMEOUT_MS = 20000;
 
 export function getStoredToken() {
   return localStorage.getItem('rw_token') || '';
@@ -31,10 +32,32 @@ export async function apiFetch(path, options = {}) {
     headers.set('Content-Type', 'application/json');
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers
-  });
+  // A stalled connection used to leave the request pending forever, so the
+  // page kept its spinner for good. Give up after 20 s, and tell the user.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  if (options.signal) {
+    if (options.signal.aborted) controller.abort();
+    else options.signal.addEventListener('abort', () => controller.abort(), { once: true });
+  }
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers,
+      signal: controller.signal
+    });
+  } catch (error) {
+    clearTimeout(timer);
+    if (controller.signal.aborted && !options.signal?.aborted) {
+      const err = new Error('The connection is too slow. Check your network and try again.');
+      err.status = 0;
+      err.timeout = true;
+      throw err;
+    }
+    throw error;
+  }
+  clearTimeout(timer);
 
   const contentType = res.headers.get('content-type') || '';
   const data = contentType.includes('application/json') ? await res.json() : await res.text();

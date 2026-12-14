@@ -233,15 +233,24 @@ export default function App() {
 
   const loadPublic = useCallback(async () => {
     setPublicStatus('loading');
+    const fetchPublic = () => Promise.all([
+      apiFetch('/api/rooms?status=live'),
+      apiFetch('/api/rooms?status=ended'),
+      apiFetch('/api/themes'),
+      apiFetch('/api/communities?limit=6').catch(() => ({ communities: [] })),
+      apiFetch('/api/activities').catch(() => ({ templates: [] })),
+      apiFetch('/api/health').catch(() => null)
+    ]);
     try {
-      const [liveRes, endedRes, themesRes, communitiesRes, activitiesRes, healthRes] = await Promise.all([
-        apiFetch('/api/rooms?status=live'),
-        apiFetch('/api/rooms?status=ended'),
-        apiFetch('/api/themes'),
-        apiFetch('/api/communities?limit=6').catch(() => ({ communities: [] })),
-        apiFetch('/api/activities').catch(() => ({ templates: [] })),
-        apiFetch('/api/health').catch(() => null)
-      ]);
+      // One quiet retry: a phone on a weak link often fails the first attempt
+      // and succeeds on the second.
+      let results;
+      try {
+        results = await fetchPublic();
+      } catch {
+        results = await fetchPublic();
+      }
+      const [liveRes, endedRes, themesRes, communitiesRes, activitiesRes, healthRes] = results;
       setRooms(liveRes.rooms || []);
       setEndedRooms(endedRes.rooms || []);
       setThemes(themesRes.themes || []);
