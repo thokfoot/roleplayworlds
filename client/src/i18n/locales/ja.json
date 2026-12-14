@@ -1995,7 +1995,7 @@
   "discuss.clearSearch": "検索をクリア",
   "discuss.noTopicMatch": "「{query}」に一致するトピックはありません。",
   "discuss.beFirst": "最初にグループを始めましょう",
-  "discuss.startWithTopic": "Start a group on {topic}",
+  "discuss.startWithTopic": "「{topic}」についてグループを始める",
   "discuss.loadingGroups": "グループを読み込んでいます...",
   "room.openCast": "キャスト",
   "room.castPanelTitle": "キャスト",

@@ -1,58 +1,100 @@
 // The API answers in English, so the interface translates its messages at the
 // edge instead of duplicating copy on the server. Exact matches come from the
-// generated table; messages that embed a value (room codes, prices, statuses)
-// are matched by pattern. Anything unknown falls back to the original text.
-import exact from './serverErrors.hi.json';
+// generated table for the chosen language; messages that embed a value (room
+// codes, prices, statuses) are matched by pattern. Anything unknown falls back
+// to the original English text.
+import { translate } from './index.js';
 
 const PATTERNS = [
-  [/^(.+) stepped into the story as (.+)\.$/, '{1} ने {2} के रूप में कहानी में कदम रखा।'],
-  [/^Story set: (.+)$/, 'कहानी सेट हुई: {1}'],
-  [/^Chat mode: normal story chat\.$/, 'चैट मोड: सामान्य कहानी चैट।'],
-  [/^Chat mode: intimate.*$/, 'चैट मोड: इंटिमेट — कास्ट रोमांटिक और शालीन रहती है, कभी स्पष्ट नहीं।'],
-  [/^Account is (.+)\. Contact support for appeal\.$/, 'खाता {1} है। अपील के लिए सहायता से संपर्क करें।'],
-  [/^Account is (.+)\.$/, 'खाता {1} है।'],
-  [/^Account is currently (.+)\. Contact support for appeal\.$/, 'खाता अभी {1} है। अपील के लिए सहायता से संपर्क करें।'],
-  [/^All (.+) cast seats for this room are filled\.$/, 'इस रूम की सभी {1} कास्ट सीटें भर चुकी हैं।'],
-  [/^Cast seat requires ₹(.+) ticket payment first\.$/, 'कास्ट सीट के लिए पहले ₹{1} का टिकट भुगतान ज़रूरी है।'],
-  [/^Forbidden: this Admin Pass does not include the "(.+)" permission\.$/, 'मना: इस एडमिन पास में "{1}" अनुमति शामिल नहीं है।'],
-  [/^Notification preference (.+) must be true or false\.$/, 'सूचना प्राथमिकता {1} true या false होनी चाहिए।'],
-  [/^Please wait (.+) seconds before requesting another code\.$/, 'दूसरा कोड माँगने से पहले {1} सेकंड रुकें।'],
-  [/^Profile image request has already been (.+)\.$/, 'प्रोफ़ाइल इमेज अनुरोध पहले ही {1} हो चुका है।'],
-  [/^Report already submitted \((.+)\)\. Duplicate submissions are prevented\.$/, 'रिपोर्ट पहले ही भेजी जा चुकी है ({1})। दोहरी रिपोर्ट नहीं भेजी जा सकती।'],
-  [/^Report already submitted \((.+)\)\.$/, 'रिपोर्ट पहले ही भेजी जा चुकी है ({1})।'],
-  [/^Target account is (.+)\. Reactivate before issuing bypass login\.$/, 'लक्ष्य खाता {1} है। बायपास लॉगिन जारी करने से पहले इसे फिर सक्रिय करें।'],
-  [/^This community is for the (.+) age group\.$/, 'यह कम्युनिटी {1} आयु वर्ग के लिए है।'],
-  [/^This is a (.+) role\. Your profile gender is (.+), so you cannot take it\.$/, 'यह {1} भूमिका है। आपकी प्रोफ़ाइल का जेंडर {2} है, इसलिए आप इसे नहीं ले सकते।'],
-  [/^Unknown interest: (.+)$/, 'अज्ञात रुचि: {1}'],
-  [/^Unknown notification preference: (.+)$/, 'अज्ञात सूचना प्राथमिकता: {1}'],
-  [/^You already have a live room \((.+): (.+)\)\. End it before starting a new one\.$/, 'आपके पास पहले से एक लाइव रूम है ({1}: {2})। नया शुरू करने से पहले उसे बंद करें।'],
-  [/^You can only create a community for your own age group \((.+)\) or a younger one\.$/, 'आप सिर्फ़ अपने आयु वर्ग ({1}) या उससे छोटे वर्ग की कम्युनिटी बना सकते हैं।']
+  [/^(.+) stepped into the story as (.+)\.$/, '{1} stepped into the story as {2}.'],
+  [/^Story set: (.+)$/, 'Story set: {1}'],
+  [/^Chat mode: normal story chat\.$/, 'Chat mode: normal story chat.'],
+  [/^Chat mode: intimate.*$/, 'Chat mode: intimate. The cast stays romantic and decent, never explicit.'],
+  [/^Account is (.+)\. Contact support for appeal\.$/, 'Account is {1}. Contact support for appeal.'],
+  [/^Account is (.+)\.$/, 'Account is {1}.'],
+  [/^Account is currently (.+)\. Contact support for appeal\.$/, 'Account is currently {1}. Contact support for appeal.'],
+  [/^All (.+) cast seats for this room are filled\.$/, 'All {1} cast seats for this room are filled.'],
+  [/^Cast seat requires ₹(.+) ticket payment first\.$/, 'Cast seat requires ₹{1} ticket payment first.'],
+  [/^Forbidden: this Admin Pass does not include the "(.+)" permission\.$/, 'Forbidden: this Admin Pass does not include the "{1}" permission.'],
+  [/^Notification preference (.+) must be true or false\.$/, 'Notification preference {1} must be true or false.'],
+  [/^Please wait (.+) seconds before requesting another code\.$/, 'Please wait {1} seconds before requesting another code.'],
+  [/^Profile image request has already been (.+)\.$/, 'Profile image request has already been {1}.'],
+  [/^Report already submitted \((.+)\)\. Duplicate submissions are prevented\.$/, 'Report already submitted ({1}). Duplicate submissions are prevented.'],
+  [/^Report already submitted \((.+)\)\.$/, 'Report already submitted ({1}).'],
+  [/^Target account is (.+)\. Reactivate before issuing bypass login\.$/, 'Target account is {1}. Reactivate before issuing bypass login.'],
+  [/^This community is for the (.+) age group\.$/, 'This community is for the {1} age group.'],
+  [/^This is a (.+) role\. Your profile gender is (.+), so you cannot take it\.$/, 'This is a {1} role. Your profile gender is {2}, so you cannot take it.'],
+  [/^Unknown interest: (.+)$/, 'Unknown interest: {1}'],
+  [/^Unknown notification preference: (.+)$/, 'Unknown notification preference: {1}'],
+  [/^You already have a live room \((.+): (.+)\)\. End it before starting a new one\.$/, 'You already have a live room ({1}: {2}). End it before starting a new one.'],
+  [/^You can only create a community for your own age group \((.+)\) or a younger one\.$/, 'You can only create a community for your own age group ({1}) or a younger one.']
 ];
 
-// The mood names the server writes into its "Mood: horror" note.
-const MOOD_HI = {
-  normal: 'सामान्य',
-  horror: 'डरावना',
-  romantic: 'रोमांटिक',
-  nasty: 'चुलबुला',
-  serious: 'गंभीर',
-  quarrel: 'झगड़ा',
-  religious: 'धार्मिक',
-  poetic: 'काव्य'
+const MOOD_NOTE = /^Mood: ([a-z]+)$/;
+
+// One table per language: { exact: { english: translated }, patterns: [templates] }.
+const TABLES = {};
+const PENDING = {};
+const LOADERS = {
+  hi: () => import('./serverMessages.hi.json'),
+  es: () => import('./serverMessages.es.json'),
+  'pt-BR': () => import('./serverMessages.pt-BR.json'),
+  fr: () => import('./serverMessages.fr.json'),
+  de: () => import('./serverMessages.de.json'),
+  ar: () => import('./serverMessages.ar.json'),
+  id: () => import('./serverMessages.id.json'),
+  ja: () => import('./serverMessages.ja.json'),
+  ko: () => import('./serverMessages.ko.json'),
+  bn: () => import('./serverMessages.bn.json'),
+  ta: () => import('./serverMessages.ta.json'),
+  ur: () => import('./serverMessages.ur.json')
 };
+
+export function isServerMessagesLoaded(language) {
+  return language === 'en' || Boolean(TABLES[language]);
+}
+
+// The table is a separate file, so it downloads with the language and not before.
+export function loadServerMessages(language) {
+  if (!language || language === 'en' || TABLES[language]) return Promise.resolve(TABLES[language] || null);
+  const loader = LOADERS[language];
+  if (!loader) return Promise.resolve(null);
+  if (!PENDING[language]) {
+    PENDING[language] = loader()
+      .then((mod) => {
+        TABLES[language] = mod.default || mod;
+        return TABLES[language];
+      })
+      .catch(() => {
+        delete PENDING[language];
+        return null;
+      });
+  }
+  return PENDING[language];
+}
 
 export function localizeServerMessage(message, language = 'en') {
   const text = typeof message === 'string' ? message.trim() : '';
-  if (!text || language !== 'hi') return message;
-  const moodMatch = text.match(/^Mood: ([a-z]+)$/);
-  if (moodMatch) return `मूड: ${MOOD_HI[moodMatch[1]] || moodMatch[1]}`;
-  const hit = exact[text];
-  if (hit) return hit;
-  for (const [re, template] of PATTERNS) {
+  if (!text || language === 'en') return message;
+  const table = TABLES[language];
+  if (!table) return message;
+
+  const mood = text.match(MOOD_NOTE);
+  if (mood) {
+    const label = translate(language, 'room.moodLabel').text || 'Mood';
+    const name = translate(language, `room.mood.${mood[1]}`).text || mood[1];
+    return `${label}: ${name}`;
+  }
+
+  const exact = table.exact || {};
+  if (exact[text]) return exact[text];
+
+  for (let i = 0; i < PATTERNS.length; i += 1) {
+    const [re, fallbackTemplate] = PATTERNS[i];
     const match = text.match(re);
     if (!match) continue;
-    let out = template;
-    match.slice(1).forEach((value, i) => { out = out.replaceAll(`{${i + 1}}`, value); });
+    let out = table.patterns?.[i] || fallbackTemplate;
+    match.slice(1).forEach((value, index) => { out = out.replaceAll(`{${index + 1}}`, value); });
     return out;
   }
   return message;

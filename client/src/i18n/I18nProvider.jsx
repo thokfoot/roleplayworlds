@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { LOCALE_REGISTRY, getLocaleMeta, messages, translate, setActiveLanguage, isLocaleRegistered, loadLocale } from './index';
+import { isServerMessagesLoaded, loadServerMessages } from './serverMessages.js';
 
 const I18nContext = createContext(null);
 const STORAGE_KEY = 'rw_app_language';
@@ -21,12 +22,20 @@ export function I18nProvider({ children }) {
     if (!messages[safe]) {
       loadLocale(safe).then(() => setLanguageVersion((v) => v + 1));
     }
+    if (!isServerMessagesLoaded(safe)) {
+      loadServerMessages(safe).then(() => setLanguageVersion((v) => v + 1));
+    }
   }, []);
 
   useEffect(() => {
     let cancelled = false;
     if (!messages[appLanguage]) {
       loadLocale(appLanguage).then(() => {
+        if (!cancelled) setLanguageVersion((v) => v + 1);
+      });
+    }
+    if (!isServerMessagesLoaded(appLanguage)) {
+      loadServerMessages(appLanguage).then(() => {
         if (!cancelled) setLanguageVersion((v) => v + 1);
       });
     }

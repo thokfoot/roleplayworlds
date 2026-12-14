@@ -1997,8 +1997,8 @@
   "discuss.beFirst": "가장 먼저 그룹을 시작해보세요",
   "discuss.startWithTopic": "{topic}에 대한 그룹 시작",
   "discuss.loadingGroups": "그룹 로드 중...",
-  "room.openCast": "깁스",
-  "room.castPanelTitle": "깁스",
+  "room.openCast": "캐스트",
+  "room.castPanelTitle": "캐스트",
   "room.hideHeader": "헤더 숨기기",
   "room.showHeader": "헤더 표시",
   "room.moodLabel": "분위기",
@@ -2017,7 +2017,7 @@
   "room.castHumanTag": "플레이어",
   "admin.acc.filter-accounts-all": "모든 계정",
   "admin.acc.filter-accounts-human": "인간",
-  "admin.acc.filter-accounts-ai": "일체 포함",
-  "admin.acc.ai-account-badge": "일체 포함",
+  "admin.acc.filter-accounts-ai": "AI",
+  "admin.acc.ai-account-badge": "AI",
   "studio.moodAfterStartHint": "방 안의 채팅 분위기를 선택하세요. 분위기는 언제든지 바뀔 수 있으며 AI 캐스트가 이를 따릅니다."
 }
