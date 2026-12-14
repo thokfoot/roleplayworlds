@@ -32,7 +32,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // and never falls through to the shell or to disk.
 const SPA_SHELL_PREFIXES = [
   '/genres', '/rooms', '/worlds', '/stories', '/story', '/communities', '/community',
-  '/how-it-works', '/safety', '/privacy', '/terms', '/my-space'
+  '/how-it-works', '/safety', '/privacy', '/terms', '/my-space', '/explore', '/admin'
 ];
 
 const BLOCKED_PATH_SEGMENTS = new Set([

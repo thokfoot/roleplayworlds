@@ -49,10 +49,57 @@ const AvatarStudioModal = lazyNamed(() => import('./components/AvatarStudioModal
 // Sentinel in the story-theme picker that opens the theme creator instead.
 const NEW_THEME_OPTION = '__new_theme__';
 
+// The server answers these paths with the app shell, so a bookmark or a shared
+// link must open the section the path names. Without this map the URL was
+// ignored and the page kept on the device won, so /safety could show Home.
+const PATH_SECTIONS = {
+  '/genres': 'genres',
+  '/rooms': 'rooms',
+  '/explore': 'explore',
+  '/worlds': 'explore',
+  '/stories': 'explore',
+  '/story': 'explore',
+  '/communities': 'communities',
+  '/community': 'communities',
+  '/how-it-works': 'flow',
+  '/safety': 'safety',
+  '/my-space': 'myspace',
+  '/admin': 'admin'
+};
+
+// The address to show for a section, so a refresh lands on the same page.
+const SECTION_PATHS = {
+  genres: '/genres',
+  rooms: '/rooms',
+  explore: '/explore',
+  communities: '/communities',
+  flow: '/how-it-works',
+  safety: '/safety',
+  myspace: '/my-space',
+  admin: '/admin'
+};
+
+function sectionFromPath(pathname) {
+  const parts = String(pathname || '').split('/').filter(Boolean);
+  if (!parts.length) return null;
+  const clean = '/' + parts.join('/').toLowerCase();
+  if (PATH_SECTIONS[clean]) return PATH_SECTIONS[clean];
+  return PATH_SECTIONS['/' + parts[0].toLowerCase()] || null;
+}
+
+function legalDocFromPath(pathname) {
+  const parts = String(pathname || '').split('/').filter(Boolean);
+  const clean = '/' + parts.join('/').toLowerCase();
+  if (clean === '/privacy') return 'privacy';
+  if (clean === '/terms') return 'terms';
+  return null;
+}
+
+
 export default function App() {
   // lobby | flow | explore | communities | community | games | myspace | profile |
   // characters | studio | safety | admin | notifications | referrals | theme-detail
-  const [nav, setNav] = useState(() => sessionStorage.getItem('rw_nav') || 'lobby');
+  const [nav, setNav] = useState(() => sectionFromPath(window.location.pathname) || sessionStorage.getItem('rw_nav') || 'lobby');
   // Two ways into the site: a story room (role play) or a talk room (group
   // discussion). The pick is stored on the device and can change at any time.
   const [experience, setExperienceState] = useState(() => getExperience() || 'roleplay');
@@ -116,7 +163,7 @@ export default function App() {
   const previousRoomIdRef = useRef(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
-  const [legalDoc, setLegalDoc] = useState(null);
+  const [legalDoc, setLegalDoc] = useState(() => legalDocFromPath(window.location.pathname));
   const [reportTarget, setReportTarget] = useState(null);
   const [communitiesCreateOpen, setCommunitiesCreateOpen] = useState(false);
   const [previewTheme, setPreviewTheme] = useState(null);
@@ -391,6 +438,16 @@ export default function App() {
       sessionStorage.removeItem('rw_themeRoute');
     }
   }, [nav, publicStatus, selectedThemeRoute]);
+
+  // Keep the address bar on the section that is open, so a refresh or a copied
+  // link returns to the same page. The search string is kept for ?room= links.
+  useEffect(() => {
+    if (legalDoc) return;
+    const target = SECTION_PATHS[nav];
+    if (!target) return;
+    if (window.location.pathname === target) return;
+    window.history.replaceState({}, '', `${target}${window.location.search}${window.location.hash}`);
+  }, [nav, legalDoc]);
 
 
   // The Studio hosts with the catalogue plus the master's own unlisted themes.
