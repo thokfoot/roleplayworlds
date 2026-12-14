@@ -103,7 +103,14 @@ export default function App() {
   // Two ways into the site: a story room (role play) or a talk room (group
   // discussion). The pick is stored on the device and can change at any time.
   const [experience, setExperienceState] = useState(() => getExperience() || 'roleplay');
-  const [experienceGateOpen, setExperienceGateOpen] = useState(() => !getExperience());
+  // A first visit asks for a way in, but only on the home address. A deep link
+  // to a page or a legal document must open what the link names.
+  const [experienceGateOpen, setExperienceGateOpen] = useState(() => {
+    if (getExperience()) return false;
+    const path = window.location.pathname;
+    const section = sectionFromPath(path);
+    return (section === null || section === 'lobby') && !legalDocFromPath(path);
+  });
   // A new visitor picks a language and sees two short tips first.
   const [welcomeDone, setWelcomeDone] = useState(() => isWelcomeDone());
   const [homeNonce, setHomeNonce] = useState(0);
@@ -1832,7 +1839,7 @@ export default function App() {
       <LanguageWelcome open={!welcomeDone} onDone={() => setWelcomeDone(true)} />
 
       <ExperienceGate
-        open={experienceGateOpen && !currentUser && !onboardingOpen && welcomeDone}
+        open={experienceGateOpen && !currentUser && !onboardingOpen && welcomeDone && !legalDoc}
         onPick={(picked) => {
           setExperienceState(picked);
           saveExperience(picked);
