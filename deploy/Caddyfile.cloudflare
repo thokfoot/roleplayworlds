@@ -1,13 +1,20 @@
-# Caddy config for running behind the Cloudflare proxy (orange cloud ON).
-# Use this file ONLY after CLOUDFLARE_API_TOKEN is set in the caddy service env.
-# Certificates come from the DNS-01 challenge, so ports 80/443 do not need to be
-# reachable from the internet. Without this, TLS-ALPN and HTTP-01 renewal fails
-# behind the proxy and the certificate dies at the next renewal.
+# Caddy config for the VPS deployment (Cloudflare DNS-01 challenge).
+# Keep this file and deploy/Caddyfile identical; docker-compose mounts Caddyfile.
+# Certificates come from the DNS-01 challenge, so ports 80/443 do not need
+# to be reachable from the internet and renewal still works when the
+# Cloudflare proxy is switched on (orange cloud). CLOUDFLARE_API_TOKEN must
+# be set in the caddy service env.
 
 {$DOMAIN} {
 	tls {
 		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
 		resolvers 1.1.1.1 1.0.0.1
+	}
+
+	# One line per request, so an intermittent failure leaves evidence.
+	log {
+		output stdout
+		format console
 	}
 
 	encode zstd gzip
@@ -25,6 +32,11 @@ www.{$DOMAIN} {
 	tls {
 		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
 		resolvers 1.1.1.1 1.0.0.1
+	}
+
+	log {
+		output stdout
+		format console
 	}
 
 	redir https://{$DOMAIN}{uri} permanent

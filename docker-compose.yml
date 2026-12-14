@@ -5,6 +5,12 @@ services:
     env_file: .env.production
     volumes:
       - rw_data:/data
+    # json-file logs grow without a limit and can fill the disk.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
   caddy:
     build:
       context: .
@@ -23,6 +29,11 @@ services:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 volumes:
   rw_data:

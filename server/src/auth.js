@@ -54,7 +54,10 @@ export function createAuthMiddleware(db) {
   function requireAuth(req, res, next) {
     try {
       const header = req.headers.authorization || '';
-      const token = header.startsWith('Bearer ') ? header.slice(7) : req.query.token;
+      // Only the Authorization header carries a token. A token in the URL
+      // lands in proxy logs, browser history and Referer headers, so it is
+      // not accepted there; WebSocket and media use one-time tickets.
+      const token = header.startsWith('Bearer ') ? header.slice(7) : '';
       if (!token) {
         return res.status(401).json({ error: 'Authentication required' });
       }

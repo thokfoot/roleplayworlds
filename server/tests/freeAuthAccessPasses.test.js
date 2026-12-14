@@ -37,7 +37,13 @@ function startTestServer({ googleVerifier = null } = {}) {
         close: () => new Promise((resClose) => {
           server.close(() => {
             db.close();
-            fs.rmSync(tmpDir, { recursive: true, force: true });
+            // Windows can hold the sqlite file for a moment after close(). A temp
+    // folder left behind must not fail a test whose checks already passed.
+    try {
+      fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+    } catch {
+      // Best effort cleanup only.
+    }
             resClose();
           });
         })
@@ -1144,7 +1150,13 @@ test('Migration 12 rebuilds a legacy users table without losing accounts', async
       db.close();
     }
   } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+    // Windows can hold the sqlite file for a moment after close(). A temp
+    // folder left behind must not fail a test whose checks already passed.
+    try {
+      fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+    } catch {
+      // Best effort cleanup only.
+    }
   }
 });
 

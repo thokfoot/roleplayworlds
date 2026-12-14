@@ -875,8 +875,13 @@ export const SCHEMA_MIGRATIONS = [
       // Rooms started under the old narrator model still show a "Story Master"
       // seat. That seat becomes the story character its owner now plays, and a
       // room with five seats gains the sixth character.
+      // Migration 11 adds rooms.capacity. A restored or partial database can
+      // reach this point without that column, and startup must not fail then;
+      // fall back to the six-seat default.
+      const hasCapacityColumn = db.prepare('PRAGMA table_info(rooms)').all()
+        .some((column) => column.name === 'capacity');
       const rooms = db.prepare(`
-        SELECT r.id, r.capacity, t.roles_json FROM rooms r
+        SELECT r.id, ${hasCapacityColumn ? 'r.capacity' : '6 AS capacity'}, t.roles_json FROM rooms r
         JOIN themes t ON t.id = r.theme_id
         WHERE COALESCE(r.primary_genre, 'roleplay') = 'roleplay'
       `).all();

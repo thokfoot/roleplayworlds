@@ -160,6 +160,15 @@ export function validateProductionConfig(cfg = config) {
   if (!cfg.clientOrigin || cfg.clientOrigin === '*') {
     errors.push('CLIENT_ORIGIN must be an explicit origin in production.');
   }
+  // The bootstrap owner login is written in the repository docs, so a
+  // deployment that never set ADMIN_LOGIN_PASSWORD hands root access to
+  // anyone who read them. Checked only when the value is present, so test
+  // fixtures that build a partial config keep working.
+  if (cfg.adminLoginPassword !== undefined
+      && (cfg.adminLoginPassword === 'Abcdef$123' || String(cfg.adminLoginPassword).length < 12)) {
+    errors.push('ADMIN_LOGIN_PASSWORD must be a unique password of at least 12 characters in production.');
+  }
+
   if (!cfg.backupEncryptionKey || !/^[0-9a-fA-F]{64}$/.test(String(cfg.backupEncryptionKey))) {
     errors.push('BACKUP_ENCRYPTION_KEY (64 hex chars) is required for encrypted local backups in production.');
   }
