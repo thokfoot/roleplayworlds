@@ -38,6 +38,19 @@ export function clearAiTimersForRoom(roomId, seatNumber = null) {
     if (entry.readTimer) clearTimeout(entry.readTimer);
     if (entry.sendTimer) clearTimeout(entry.sendTimer);
     pendingRoomTimers.delete(key);
+    // A cancelled reply must switch its typing bubble off, or the room keeps
+    // showing "typing" for a character whose line will never arrive.
+    if (entry.typingAnnounced && typeof entry.broadcast === 'function') {
+      try {
+        entry.broadcast(entry.roomId, 'ai_typing', {
+          roomId: entry.roomId,
+          seat_number: entry.seatNumber,
+          is_typing: false
+        });
+      } catch {
+        // A broken listener must not stop the other timers from clearing.
+      }
+    }
   }
 }
 
@@ -483,7 +496,15 @@ function scheduleSeatReply({
   const charAvatar = existingGeneratedAsset(targetSeat.character_avatar_snapshot || targetSeat.role_avatar);
 
   const timerKey = `${numericRoomId}:${targetSeat.seat_number}`;
-  const entry = { readTimer: null, sendTimer: null, cancelled: false };
+  const entry = {
+    readTimer: null,
+    sendTimer: null,
+    cancelled: false,
+    typingAnnounced: false,
+    broadcast: broadcastToRoom,
+    roomId: numericRoomId,
+    seatNumber: targetSeat.seat_number
+  };
 
   const deliver = (generatedText) => {
     pendingRoomTimers.delete(timerKey);
@@ -598,6 +619,7 @@ function scheduleSeatReply({
         role_avatar: charAvatar,
         is_typing: true
       });
+      entry.typingAnnounced = true;
     } catch {
       clearAiTimersForRoom(numericRoomId, targetSeat.seat_number);
       return;
@@ -787,7 +809,15 @@ export function scheduleAutoPilotReply({
   });
   const sendPauseMs = Math.max(0, Number(cfg.aiSendPauseMs || 0));
   const timerKey = `${numericRoomId}:${seat.seat_number}`;
-  const entry = { readTimer: null, sendTimer: null, cancelled: false };
+  const entry = {
+    readTimer: null,
+    sendTimer: null,
+    cancelled: false,
+    typingAnnounced: false,
+    broadcast: broadcastToRoom,
+    roomId: numericRoomId,
+    seatNumber: seat.seat_number
+  };
 
   const deliver = (generatedText) => {
     pendingRoomTimers.delete(timerKey);
@@ -840,6 +870,7 @@ export function scheduleAutoPilotReply({
         auto_pilot: true,
         is_typing: true
       });
+      entry.typingAnnounced = true;
     } catch {
       clearAiTimersForRoom(numericRoomId, seat.seat_number);
       return;

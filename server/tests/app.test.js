@@ -2384,6 +2384,25 @@ test('AI NPC callbacks never type or write after logical room expiry', async () 
     db.prepare("UPDATE rooms SET ends_at = ? WHERE id = 2").run(new Date(Date.now() - 1).toISOString());
     await new Promise((resolve) => setTimeout(resolve, 180));
     assert.equal(aiMessageCount(), before);
+
+    // A reply that is cancelled while its typing bubble is on must switch the
+    // bubble off, or the room shows "typing" for a line that never arrives.
+    events.length = 0;
+    db.prepare("UPDATE rooms SET ends_at = ? WHERE id = 2").run(new Date(Date.now() + 60_000).toISOString());
+    scheduleAiNpcReply({
+      db,
+      roomId: 2,
+      preferredSeatNumber: 3,
+      broadcastToRoom,
+      cfg: { aiTypingMinMs: 180, aiTypingMaxMs: 180, aiSendPauseMs: 5_000 }
+    });
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    assert.equal(events.some((event) => event.eventType === 'ai_typing' && event.payload?.is_typing === true), true);
+    clearAiTimersForRoom(2, 3);
+    assert.equal(
+      events.some((event) => event.eventType === 'ai_typing' && event.payload?.is_typing === false && event.payload?.seat_number === 3),
+      true
+    );
   } finally {
     clearAiTimersForRoom(2);
     db.close();
