@@ -73,6 +73,8 @@ export default function App() {
   } = useI18n();
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
+  // True once the saved sign-in has been checked (found, missing or expired).
+  const [accountChecked, setAccountChecked] = useState(false);
   const [characters, setCharacters] = useState([]);
   const [rooms, setRooms] = useState([]);
   const [endedRooms, setEndedRooms] = useState([]);
@@ -129,6 +131,29 @@ export default function App() {
   // Keep the current page across a hard refresh so a reload on a story detail
   // page does not bounce the user back to the home page.
   useEffect(() => { sessionStorage.setItem('rw_nav', nav); }, [nav]);
+
+  // Pages that need a signed-in user render nothing without one. Send a
+  // visitor who is not signed in home and open the sign-in form instead. Waits
+  // for the stored sign-in check, so a signed-in user who reloads one of these
+  // pages is not sent away.
+  useEffect(() => {
+    const accountOnly = ['myspace', 'profile', 'characters', 'studio', 'admin', 'notifications', 'referrals', 'community'];
+    if (!accountOnly.includes(nav)) return;
+    // Some of these pages also need a chosen item or the admin role.
+    const needsPick = nav === 'community' && selectedCommunityId == null;
+    const allowed = nav === 'admin' ? currentUser?.role === 'admin' : !!currentUser;
+    if (allowed && !needsPick) return;
+    // Signed in but not allowed here (a normal user opening the admin page):
+    // go home, no sign-in prompt needed.
+    if (currentUser) { setNav('lobby'); return; }
+    const goHome = () => { setNav('lobby'); setAuthOpen(true); };
+    // No saved sign-in at all: nothing can appear here, so leave at once.
+    if (!getStoredToken() || accountChecked) { goHome(); return; }
+    // Saved sign-in still being checked: give it a moment, then leave anyway so
+    // a slow account call cannot leave a blank page.
+    const timer = setTimeout(goHome, 4000);
+    return () => clearTimeout(timer);
+  }, [nav, currentUser, accountChecked, selectedCommunityId]);
   useEffect(() => {
     if (selectedThemeIdRoute != null) sessionStorage.setItem('rw_themeRoute', String(selectedThemeIdRoute));
     else sessionStorage.removeItem('rw_themeRoute');
@@ -231,8 +256,16 @@ export default function App() {
   // The discussion side wears a light, social shell; role play keeps the stage.
   const socialChrome = isDiscussion(experience);
 
+  // A slow or stalled public call must not keep the lobby on its loading cards:
+  // after 6 s, switch to the normal empty/error text. A later success still
+  // switches the page to the loaded content.
+  useEffect(() => {
+    if (publicStatus !== 'loading') return undefined;
+    const timer = setTimeout(() => setPublicStatus((s) => (s === 'loading' ? 'error' : s)), 6000);
+    return () => clearTimeout(timer);
+  }, [publicStatus]);
+
   const loadPublic = useCallback(async () => {
-    setPublicStatus('loading');
     const fetchPublic = () => Promise.all([
       apiFetch('/api/rooms?status=live'),
       apiFetch('/api/rooms?status=ended'),
@@ -270,6 +303,7 @@ export default function App() {
     if (!getStoredToken()) {
       setCurrentUser(null);
       setCharacters([]);
+      setAccountChecked(true);
       return;
     }
     try {
@@ -304,9 +338,11 @@ export default function App() {
         const ledRes = await apiFetch('/api/payments/creator-ledger');
         setLedger(ledRes);
       }
+      setAccountChecked(true);
     } catch {
       setStoredToken('');
       setCurrentUser(null);
+      setAccountChecked(true);
     }
   }, []);
 
@@ -346,8 +382,9 @@ export default function App() {
 
   // If a persisted theme-detail page can no longer be resolved (e.g. the
   // theme was removed), fall back to home instead of hanging on the loader.
+  // A failed public load counts too: there is nothing left to resolve.
   useEffect(() => {
-    if (nav === 'theme-detail' && publicStatus === 'ready' && !selectedThemeRoute) {
+    if (nav === 'theme-detail' && publicStatus !== 'loading' && !selectedThemeRoute) {
       setNav('lobby');
       setSelectedThemeIdRoute(null);
       sessionStorage.removeItem('rw_nav');
@@ -717,6 +754,8 @@ export default function App() {
             onOpenHowItWorks={() => { setActiveRoomId(null); setNav('flow'); }}
             homeNonce={homeNonce}
             loading={publicStatus === 'loading'}
+            loadFailed={publicStatus === 'error'}
+            onRetryLoad={loadPublic}
           />
         ) : nav === 'genres' ? (
           <GenresView

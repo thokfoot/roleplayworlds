@@ -14,6 +14,9 @@ export function AvatarStudioModal({ character, themes = [], onClose, onApplied }
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
+    // The modal sits in the tree even when closed, so wait for a character.
+    // A visitor who is not signed in must not send this request.
+    if (!character) return undefined;
     let active = true;
     apiFetch('/api/characters/avatar-options')
       .then((res) => {
@@ -23,7 +26,7 @@ export function AvatarStudioModal({ character, themes = [], onClose, onApplied }
     return () => {
       active = false;
     };
-  }, []);
+  }, [character]);
 
   useEffect(() => {
     if (!character) return;

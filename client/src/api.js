@@ -34,16 +34,19 @@ export async function apiFetch(path, options = {}) {
 
   // A stalled connection used to leave the request pending forever, so the
   // page kept its spinner for good. Give up after 20 s, and tell the user.
+  // A caller can pass a shorter wait with options.timeoutMs.
+  const waitMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : REQUEST_TIMEOUT_MS;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), waitMs);
   if (options.signal) {
     if (options.signal.aborted) controller.abort();
     else options.signal.addEventListener('abort', () => controller.abort(), { once: true });
   }
   let res;
   try {
+    const { timeoutMs, ...fetchOptions } = options;
     res = await fetch(`${API_BASE}${path}`, {
-      ...options,
+      ...fetchOptions,
       headers,
       signal: controller.signal
     });

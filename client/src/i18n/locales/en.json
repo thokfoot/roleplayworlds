@@ -685,6 +685,7 @@
   "rooms.searchPlaceholder": "Search rooms, themes, masters...",
   "rooms.empty": "No rooms found",
   "worlds.empty": "No themes found",
+  "worlds.loadFailed": "Could not load stories. Check your connection.",
   "characters.empty": "No characters yet",
   "notifications.empty": "No notifications",
   "hero.h0": "20–40 min",

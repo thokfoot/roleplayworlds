@@ -121,6 +121,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   // header must show the same name.
   const shownTitle = data?.room ? roomDisplayTitle(data.room, appLanguage) : '';
   const [loading, setLoading] = useState(true);
+  // True until the opening room call finishes, so a retry can use the long wait.
+  const firstLoadRef = useRef(true);
   const [error, setError] = useState('');
   const [messageText, setMessageText] = useState('');
   const [sending, setSending] = useState(false);
@@ -235,12 +237,17 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
   const fetchRoom = useCallback(async () => {
     try {
-      const res = await apiFetch(`/api/rooms/${roomId}`);
+      // The first load must not sit for the full 20 s API timeout: on a phone
+      // connection that looks like a dead page. A real room answers in about
+      // 2.5 s on a slow link, so 5 s stops the wait before the visitor gives up.
+      const res = await apiFetch(`/api/rooms/${roomId}`, { timeoutMs: firstLoadRef.current ? 5000 : undefined });
+      firstLoadRef.current = false;
       setData(res);
       setSceneMood(res.room.active_scene_mood || '');
       setPreviewSecs(res.viewer_state?.preview_seconds_remaining ?? null);
       setError('');
     } catch (err) {
+      firstLoadRef.current = false;
       setError(err.message);
     } finally {
       setLoading(false);
@@ -770,7 +777,23 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   }
 
   if (loading) return <div className="p-8 text-center text-sm text-slate-300">{t('room.entering')}</div>;
-  if (!data) return <div className="p-8 text-center text-sm text-rose-400">{error || t('room.unavailable')}</div>;
+  if (!data) return (
+    <div className="flex flex-col items-center gap-3 p-8 text-center">
+      <p className="text-sm text-rose-400">{error || t('room.unavailable')}</p>
+      <button
+        type="button"
+        onClick={() => { setLoading(true); fetchRoom(); }}
+        className="rounded-lg border border-fuchsia-500/40 bg-fuchsia-500/10 px-3 py-1.5 text-xs font-semibold text-fuchsia-200 hover:bg-fuchsia-500/20"
+      >
+        {t('common.retry')}
+      </button>
+      {onBack && (
+        <button type="button" onClick={onBack} className="text-xs text-slate-400 underline">
+          {t('common.back')}
+        </button>
+      )}
+    </div>
+  );
 
   const { room, messages, polls, pending_spectators: pendingSpectators } = data;
   const viewerCastPrice = castPriceForViewer(room, currentUser);

@@ -960,7 +960,9 @@ export function HomeView({
   onOpenLegal = () => {},
   onOpenHowItWorks,
   homeNonce = 0,
-  loading = false
+  loading = false,
+  loadFailed = false,
+  onRetryLoad = () => {}
 }) {
   const { t, appLanguage } = useI18n();
   const [worldQuery] = useState('');
@@ -1313,7 +1315,7 @@ export function HomeView({
             </div>
           ) : filteredThemes.length === 0 ? (
             <div className="rw-card-inset px-6 py-10 text-center text-sm text-slate-300">
-              {isWorldFiltered ? t('worlds.noMatch') : t('worlds.empty')}
+              {isWorldFiltered ? t('worlds.noMatch') : (loadFailed ? t('worlds.loadFailed') : t('worlds.empty'))}
               {isWorldFiltered ? (
                 <button
                   type="button"
@@ -1322,7 +1324,15 @@ export function HomeView({
                 >
                   {t('explore.clear')}
                 </button>
-              ) : null}
+              ) : (loadFailed ? (
+                <button
+                  type="button"
+                  onClick={onRetryLoad}
+                  className="rw-btn rw-btn-quiet mx-auto mt-4 min-h-10 px-4 text-xs"
+                >
+                  {t('common.retry')}
+                </button>
+              ) : null)}
             </div>
           ) : (
             <div className={`overflow-hidden${indexOpening ? ' rw-index-opening' : ''}`} ref={indexCardRef}>
