@@ -29,8 +29,10 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
   const { t } = useI18n();
   const dialogRef = useDialogA11y(open, onClose);
   const [mode, setMode] = useState('email'); // email | passkey | google | code | appeal
-  const [emailStep, setEmailStep] = useState('request'); // request | verify
+  const [emailStep, setEmailStep] = useState('login'); // login | request | verify
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
   const [code, setCode] = useState('');
   const [devCode, setDevCode] = useState('');
   const [passCode, setPassCode] = useState('');
@@ -72,7 +74,9 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
   useEffect(() => {
     if (!open) return;
     setMode(inviteOnly ? 'code' : 'email');
-    setEmailStep('request');
+    setEmailStep('login');
+    setPassword('');
+    setNewPassword('');
     setCode('');
     setDevCode('');
     setPassCode('');
@@ -98,6 +102,31 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
     }
     onSuccess?.(data.user);
     onClose?.();
+  }
+
+  async function submitPasswordLogin(e) {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+    setNotice('');
+    try {
+      const res = await apiFetch('/api/auth/email/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password })
+      });
+      finish(res);
+    } catch (err) {
+      if (err.data?.code === 'PASSWORD_NOT_SET') {
+        // The address is known but has no password yet: the one-time email code
+        // is the way to create one.
+        setNotice(err.message);
+        setEmailStep('request');
+      } else {
+        setError(err.message);
+      }
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function requestEmailCode(e) {
@@ -128,6 +157,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
         body: JSON.stringify({
           email,
           code,
+          password: newPassword,
           username: username || undefined,
           display_name: displayName || undefined,
           dob_declared: dob,
@@ -424,6 +454,61 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
               </div>
             )}
 
+            {mode === 'email' && emailStep === 'login' && (
+              <form onSubmit={submitPasswordLogin} className="space-y-3 text-xs">
+                <div>
+                  <label htmlFor="auth-email" className="mb-1 block text-[10px] font-semibold text-slate-300">
+                    {t('authm.emailLabel')}
+                  </label>
+                  <input
+                    id="auth-email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 text-white"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="auth-password" className="mb-1 block text-[10px] font-semibold text-slate-300">
+                    {t('authm.passwordLabel')}
+                  </label>
+                  <input
+                    id="auth-password"
+                    type="password"
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={t('authm.passwordPlaceholder')}
+                    className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 text-white"
+                  />
+                </div>
+                {notice && (
+                  <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-100">
+                    {notice}
+                  </p>
+                )}
+                {error && <div role="alert" className="text-rose-400">{error}</div>}
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full rounded-xl bg-fuchsia-600 py-2.5 font-semibold text-white hover:bg-fuchsia-500 disabled:opacity-50"
+                >
+                  {loading ? t('authm.signingIn') : t('authm.signIn')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setEmailStep('request'); setError(''); setNotice(''); }}
+                  className="w-full text-[11px] text-slate-300 hover:text-white"
+                >
+                  {t('authm.forgotPassword')}
+                </button>
+              </form>
+            )}
+
             {mode === 'email' && emailStep === 'request' && (
               <form onSubmit={requestEmailCode} className="space-y-3 text-xs">
                 <div>
@@ -448,6 +533,11 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                     {t('authm.emailNotConfigured')}
                   </p>
                 )}
+                {notice && (
+                  <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-100">
+                    {notice}
+                  </p>
+                )}
                 {error && <div role="alert" className="text-rose-400">{error}</div>}
                 <button
                   type="submit"
@@ -455,6 +545,13 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                   className="w-full rounded-xl bg-fuchsia-600 py-2.5 font-semibold text-white hover:bg-fuchsia-500 disabled:opacity-50"
                 >
                   {loading ? t('authm.sendingCode') : t('authm.sendCode')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setEmailStep('login'); setError(''); }}
+                  className="flex w-full items-center justify-center gap-1.5 pt-1 text-[11px] text-slate-300 hover:text-white"
+                >
+                  <ArrowLeft className="h-3 w-3" /> {t('authm.backToSignIn')}
                 </button>
               </form>
             )}
@@ -478,6 +575,22 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                   placeholder="123456"
                   className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-3 text-center font-mono text-lg tracking-[0.3em] text-white"
                 />
+                <div>
+                  <label htmlFor="auth-new-password" className="mb-1 block text-[10px] font-semibold text-slate-300">
+                    {t('authm.newPasswordLabel')}
+                  </label>
+                  <input
+                    id="auth-new-password"
+                    type="password"
+                    autoComplete="new-password"
+                    required
+                    minLength={8}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder={t('authm.newPasswordPlaceholder')}
+                    className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 text-white"
+                  />
+                </div>
                 {signupFields}
                 {passCodeBlock}
                 {error && <div role="alert" className="text-rose-400">{error}</div>}

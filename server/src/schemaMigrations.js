@@ -1061,6 +1061,23 @@ export const SCHEMA_MIGRATIONS = [
     }
   },
   {
+    version: 27,
+    name: 'email-password-login',
+    up: (db) => {
+      // The email code proves the address once; the member then signs in with a
+      // password. Only the scrypt hash is kept, never the password itself.
+      const columns = new Set(
+        db.prepare('PRAGMA table_info(users)').all().map((column) => column.name)
+      );
+      if (!columns.has('password_hash')) {
+        db.exec('ALTER TABLE users ADD COLUMN password_hash TEXT DEFAULT NULL');
+      }
+      if (!columns.has('password_updated_at')) {
+        db.exec('ALTER TABLE users ADD COLUMN password_updated_at TEXT DEFAULT NULL');
+      }
+    }
+  },
+  {
     version: 26,
     name: 'role-gender-name-correction',
     up: (db) => {

@@ -30,6 +30,7 @@ import {
   sendLoginCodeEmail
 } from '../emailCodes.js';
 import { createGoogleVerifier } from '../googleAuth.js';
+import { hashPassword, passwordProblem, verifyPassword } from '../passwords.js';
 import {
   consumeChallenge,
   getWebAuthnConfig,
@@ -160,6 +161,23 @@ export function createIdentityRoutes(db, {
     keyGenerator: (req) => `emailverify:ip:${getClientIp(req)}`,
     message: 'Too many code attempts. Please wait before trying again.'
   });
+  const passwordLoginIpLimiter = createRateLimiter({
+    db,
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    keyGenerator: (req) => `pwlogin:ip:${getClientIp(req)}`,
+    message: 'Too many sign-in attempts from this network. Please wait.'
+  });
+  const passwordLoginAddressLimiter = createRateLimiter({
+    db,
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    keyGenerator: (req) => {
+      const email = normalizeEmail(req.body?.email);
+      return isValidEmail(email) ? `pwlogin:addr:${shortHash(email)}` : null;
+    },
+    message: 'Too many sign-in attempts for this email address. Please wait.'
+  });
   const googleLimiter = createRateLimiter({
     db,
     windowMs: 15 * 60 * 1000,
@@ -278,6 +296,82 @@ export function createIdentityRoutes(db, {
     });
   });
 
+  // The everyday sign-in: email plus the password set once after verification.
+  // No code is sent, so a returning member signs in like on any other site.
+  router.post('/email/login', optionalAuth, passwordLoginIpLimiter, passwordLoginAddressLimiter, (req, res) => {
+    const email = normalizeEmail(req.body?.email);
+    const password = String(req.body?.password || '');
+    if (!isValidEmail(email) || !password) {
+      return res.status(400).json({
+        error: 'Enter your email address and password.',
+        code: 'CREDENTIALS_REQUIRED'
+      });
+    }
+
+    const found = findUserByEmail(db, email);
+    const user = found.user;
+
+    // A known address with no password is not a wrong password: the member must
+    // verify the email once and choose one. An unknown address gets the same
+    // answer as a wrong password, so this never lists accounts.
+    if (user && !user.password_hash) {
+      return res.status(401).json({
+        error: 'This email has no password yet. Verify your email once to create one.',
+        code: 'PASSWORD_NOT_SET'
+      });
+    }
+    if (!user || !verifyPassword(password, user.password_hash)) {
+      logSecurityAudit(db, {
+        actorUserId: user ? user.id : null,
+        scope: 'auth',
+        action: 'password_login_failed',
+        target: user ? `user#${user.id}` : '',
+        reason: 'Wrong email or password'
+      });
+      return res.status(401).json({
+        error: 'Email or password is not correct.',
+        code: 'PASSWORD_INVALID'
+      });
+    }
+    if (user.account_status === 'banned' || user.account_status === 'suspended') {
+      return res.status(403).json({ error: `Account is ${user.account_status}. Contact support for appeal.` });
+    }
+
+    let signedIn = user;
+    if (!user.email_verified_at) {
+      // The password was set through the email code, so the address is proven.
+      // Older rows may lack the timestamp; fill it only through the code flow.
+      return res.status(403).json({
+        error: 'Verify your email before signing in with a password.',
+        code: 'EMAIL_NOT_VERIFIED'
+      });
+    }
+
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      ensureIdentity(db, { userId: user.id, provider: 'email', subject: email, email });
+      db.prepare("UPDATE users SET email = COALESCE(NULLIF(email, ''), ?) WHERE id = ?").run(email, user.id);
+      db.exec('COMMIT');
+    } catch (err) {
+      try {
+        db.exec('ROLLBACK');
+      } catch {
+        // ignore
+      }
+      return res.status(err.statusCode || 400).json({ error: err.message, code: err.code });
+    }
+
+    signedIn = autoLiftExpiredStatus(db, db.prepare('SELECT * FROM users WHERE id = ?').get(user.id));
+    logSecurityAudit(db, {
+      actorUserId: signedIn.id,
+      scope: 'auth',
+      action: 'password_login',
+      target: `user#${signedIn.id}`,
+      reason: 'Signed in with email and password'
+    });
+    return res.json({ ...accountPayload(db, signedIn), created: false, pass: null });
+  });
+
   router.post('/email/verify', optionalAuth, emailVerifyLimiter, (req, res) => {
     const email = normalizeEmail(req.body?.email);
     const code = String(req.body?.code || '').trim();
@@ -313,6 +407,18 @@ export function createIdentityRoutes(db, {
       return res.status(400).json({ error: 'That code is not correct.', code: 'EMAIL_CODE_INVALID' });
     }
 
+    // A supplied password becomes the everyday sign-in secret. It is checked
+    // before the code is spent, so a short password does not burn the code.
+    const newPassword = req.body?.password === undefined || req.body?.password === null
+      ? ''
+      : String(req.body.password);
+    if (newPassword) {
+      const issue = passwordProblem(newPassword);
+      if (issue) {
+        return res.status(400).json({ error: issue, code: 'PASSWORD_TOO_SHORT' });
+      }
+    }
+
     // Everything a *new* account needs is checked before the one-time code is
     // spent. Otherwise a fixable form error (missing guidelines, taken username,
     // under-18 declaration) burned the code and the retry said "expired".
@@ -321,6 +427,12 @@ export function createIdentityRoutes(db, {
         return res.status(401).json({ error: 'Sign in again before linking this email.' });
       }
     } else if (!findUserByEmail(db, email).user) {
+      if (!newPassword) {
+        return res.status(400).json({
+          error: 'Create a password (at least 8 characters) for future sign-ins.',
+          code: 'PASSWORD_REQUIRED'
+        });
+      }
       if (!isValidDisplayName(req.body?.display_name)) {
         return res.status(400).json({
           error: 'Enter your name (at least 2 characters) to create an account.',
@@ -387,6 +499,10 @@ export function createIdentityRoutes(db, {
           }
           throw err;
         }
+        if (newPassword) {
+          db.prepare("UPDATE users SET password_hash = ?, password_updated_at = datetime('now') WHERE id = ?")
+            .run(hashPassword(newPassword), req.user.id);
+        }
         const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
         logSecurityAudit(db, {
           actorUserId: updated.id,
@@ -420,6 +536,12 @@ export function createIdentityRoutes(db, {
         }
         user = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
       } else {
+        if (!newPassword) {
+          return fail(400, {
+            error: 'Create a password (at least 8 characters) for future sign-ins.',
+            code: 'PASSWORD_REQUIRED'
+          });
+        }
         if (!isValidDisplayName(req.body?.display_name)) {
           return fail(400, {
             error: 'Enter your name (at least 2 characters) to create an account.',
@@ -483,6 +605,13 @@ export function createIdentityRoutes(db, {
           target: `user#${user.id}`,
           reason: 'Created with email OTP'
         });
+      }
+
+      // The code proved the address; the password is what future sign-ins use.
+      if (newPassword) {
+        db.prepare("UPDATE users SET password_hash = ?, password_updated_at = datetime('now') WHERE id = ?")
+          .run(hashPassword(newPassword), user.id);
+        user = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
       }
 
       user = autoLiftExpiredStatus(db, user);
@@ -965,6 +1094,7 @@ export function createIdentityRoutes(db, {
       email: req.user.email || '',
       email_verified: Boolean(req.user.email_verified_at),
       email_linked: identities.some((row) => row.provider === 'email'),
+      password_set: Boolean(req.user.password_hash),
       google_linked: identities.some((row) => row.provider === 'google'),
       google_account: identities.find((row) => row.provider === 'google')?.email || '',
       legacy_phone_linked: Boolean(req.user.phone),

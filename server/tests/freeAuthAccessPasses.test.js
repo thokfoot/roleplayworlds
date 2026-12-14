@@ -98,6 +98,7 @@ async function signupWithEmail(baseUrl, { email, code, username, pass_code } = {
     body: {
       email,
       code,
+      password: 'test-password-1',
       username: username || email.split('@')[0],
       display_name: username || 'Test Player',
       dob_declared: '1996-04-12',
@@ -894,6 +895,7 @@ test('A client-supplied role is ignored and passes cannot escalate beyond their 
       body: {
         email,
         code: await requestEmailCode(srv.baseUrl, email),
+        password: 'test-password-1',
         username: 'sneaky_user',
         display_name: 'Sneaky',
         dob_declared: '1990-01-01',
