@@ -11,6 +11,7 @@ import { SideChatDrawer } from './SideChatDrawer';
 import { CheckoutModal } from './CheckoutModal';
 import { useDialogA11y } from '../hooks/useDialogA11y.js';
 import { roomDisplayTitle } from '../lib/roomTitle.js';
+import { MoodBar, RoomChrome } from './RoomChrome.jsx';
 
 // Rooms ended before the recap was localised stored the server's English
 // placeholder. Show the reader's language for those too.
@@ -130,8 +131,9 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const [previewSecs, setPreviewSecs] = useState(null);
   const [checkoutInfo, setCheckoutInfo] = useState(null);
   const [showMasterPanel, setShowMasterPanel] = useState(false);
-  const [showCastGrid, setShowCastGrid] = useState(false);
-  const [showRoomMenu, setShowRoomMenu] = useState(false);
+  // The cast lives in a left slide-over panel now, not in a strip across the top.
+  const [showCastRail, setShowCastRail] = useState(false);
+  const [moodBusy, setMoodBusy] = useState(false);
   // AI cast panel: one switch for the whole cast, one switch per character role.
   const [showAiPanel, setShowAiPanel] = useState(false);
   const [aiPanelBusy, setAiPanelBusy] = useState(false);
@@ -706,7 +708,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         })
       });
       setSelectedSeatForFreeJoin(null);
-      setShowCastGrid(false);
+      setShowCastRail(false);
       fetchRoom();
     } catch (err) {
       setError(err.message);
@@ -776,6 +778,42 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     fetchRoom();
   }
 
+  // The mood of the chat: the Master and seated players switch it at any time
+  // and the whole AI cast follows it.
+  async function changeMood(mood) {
+    if (moodBusy) return;
+    setMoodBusy(true);
+    try {
+      await apiFetch(`/api/rooms/${roomId}/chat-mood`, {
+        method: 'POST',
+        body: JSON.stringify({ mood })
+      });
+      await fetchRoom();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setMoodBusy(false);
+    }
+  }
+
+  // A tapped portrait in the cast panel opens the same card as a chat line.
+  function openSeatInfo(seat) {
+    const seatRoom = data?.room;
+    const isAi = seat.occupant_type === 'ai_npc';
+    setCastInfo({
+      avatar: seat.character_avatar_snapshot || seat.role_avatar || '',
+      characterName: seat.character_name_snapshot || '',
+      roleTitle: seat.role_title || seat.role_name || '',
+      seatNumber: seat.seat_number || null,
+      autoPilot: Boolean(Number(seat.auto_pilot)),
+      isAi,
+      isMine: Boolean(currentUser && seat.user_id && Number(seat.user_id) === Number(currentUser.id)),
+      player: seat.player_display_name || (seat.user_id === seatRoom?.master_user_id ? seatRoom?.master?.display_name : ''),
+      username: seat.player_username || (seat.user_id === seatRoom?.master_user_id ? seatRoom?.master?.username : '')
+    });
+    setShowCastInfo(true);
+  }
+
   if (loading) return <div className="p-8 text-center text-sm text-slate-300">{t('room.entering')}</div>;
   if (!data) return (
     <div className="flex flex-col items-center gap-3 p-8 text-center">
@@ -823,649 +861,53 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
   return (
     <div className="relative flex h-[calc(100dvh-4.5rem)] min-h-0 flex-col overflow-hidden rounded-none border border-white/10 bg-[#090612]/80 shadow-[0_40px_120px_-70px_rgba(0,0,0,0.95)] backdrop-blur-xl sm:rounded-3xl lg:h-[calc(100dvh-5rem)]">
-      {/* Room actions: the old three-dot menu as the fixed top row, timer on the right */}
-      <div className="relative z-30 hidden shrink-0 items-center gap-1 border-b border-white/10 bg-[#0b0714]/95 px-2 py-1.5 backdrop-blur lg:flex">
-        <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto">
-          {currentUser && !previewExpired && (
-            <button
-              type="button"
-              onClick={openStorySummary}
-              aria-label={t('room.storySummaryBtn') || 'Summary'}
-              title={t('room.storySummaryBtn') || 'Summary'}
-              className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-0 text-[10px] font-semibold sm:min-h-9 sm:min-w-0 sm:justify-start sm:px-2 sm:text-[11px] text-slate-200 transition hover:bg-white/10"
-            >
-              <ScrollText className="h-3.5 w-3.5 text-fuchsia-300" aria-hidden="true" />
-              <span className="hidden whitespace-nowrap sm:inline">{t('room.storySummaryBtn') || 'Summary'}</span>
-            </button>
-          )}
-          {currentUser && mySeat && room.status === 'live' && !previewExpired && (
-            <button
-              type="button"
-              onClick={() => handleToggleAutoPilot(!Number(mySeat.auto_pilot))}
-              disabled={autopilotBusy}
-              aria-pressed={Boolean(Number(mySeat.auto_pilot))}
-              aria-label={t('room.autoPilotBtn') || 'Auto-pilot'}
-              title={t('room.autoPilotHint') || 'The AI plays your character while you are away. Your name shows a * until you send a line or turn it off.'}
-              className={'inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-0 text-[10px] font-semibold transition sm:min-h-9 sm:min-w-0 sm:justify-start sm:px-2 sm:text-[11px] ' + (Number(mySeat.auto_pilot) ? 'bg-amber-500/20 text-amber-200' : 'text-slate-200 hover:bg-white/10')}
-            >
-              <Sparkles className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
-              <span className="hidden whitespace-nowrap sm:inline">{t('room.autoPilotBtn') || 'Auto-pilot'}</span>
-              <span className="text-[10px] font-bold">
-                {Number(mySeat.auto_pilot) ? (t('room.autoPilotOn') || 'On') : (t('room.autoPilotOff') || 'Off')}
-              </span>
-            </button>
-          )}
-          {currentUser && room.status === 'live' && !previewExpired && (
-            <button
-              type="button"
-              onClick={() => openSideChatWith(null)}
-              aria-label={t('room.sideChatTitle')}
-              title={t('room.sideChatTitle')}
-              className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-0 text-[10px] font-semibold sm:min-h-9 sm:min-w-0 sm:justify-start sm:px-2 sm:text-[11px] text-slate-200 transition hover:bg-white/10"
-            >
-              <MessagesSquare className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
-              <span className="hidden whitespace-nowrap sm:inline">{t('room.sideChatTitle')}</span>
-            </button>
-          )}
-          {currentUser && !isMaster && (
-            <button
-              type="button"
-              onClick={handleToggleFollow}
-              aria-pressed={data.viewer_state.is_following_master}
-              aria-label={data.viewer_state.is_following_master ? t('room.following') : t('room.followPlus')}
-              title={data.viewer_state.is_following_master ? t('room.following') : t('room.followPlus')}
-              className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-0 text-[10px] font-semibold sm:min-h-9 sm:min-w-0 sm:justify-start sm:px-2 sm:text-[11px] text-slate-200 transition hover:bg-white/10"
-            >
-              <CheckCircle2
-                className={`h-3.5 w-3.5 ${data.viewer_state.is_following_master ? 'text-emerald-300' : 'text-slate-400'}`}
-                aria-hidden="true"
-              />
-              <span className="hidden whitespace-nowrap sm:inline">
-                {data.viewer_state.is_following_master ? t('room.following') : t('room.followPlus')}
-              </span>
-            </button>
-          )}
-          {isMaster && room.status === 'live' && (
-            <button
-              type="button"
-              onClick={() => setShowAiPanel(true)}
-              aria-expanded={showAiPanel}
-              aria-label={t('room.aiCastMenu')}
-              title={`${t('room.aiCastMenu')} — ${aiCastOn ? t('room.aiCastOn') : t('room.aiCastOff')}`}
-              className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-0 text-[10px] font-semibold sm:min-h-9 sm:min-w-0 sm:justify-start sm:px-2 sm:text-[11px] text-slate-200 transition hover:bg-white/10"
-            >
-              <Bot className={`h-3.5 w-3.5 ${aiCastOn ? 'text-cyan-300' : 'text-slate-500'}`} aria-hidden="true" />
-              <span className="hidden whitespace-nowrap sm:inline">{t('room.aiCastMenu')}</span>
-              <span className={`hidden text-[10px] font-bold sm:inline ${aiCastOn ? 'text-cyan-300' : 'text-slate-400'}`}>
-                {aiCastOn ? t('room.aiCastOn') : t('room.aiCastOff')}
-              </span>
-            </button>
-          )}
-          {currentUser && (
-            <button
-              type="button"
-              onClick={() => onOpenReport({
-                entityType: 'room',
-                entityId: room.id,
-                roomId: room.id,
-                userId: room.master_user_id,
-                label: `${t('room.reportTargetPrefix')}: ${shownTitle}`
-              })}
-              aria-label={t('room.reportRoom')}
-              title={t('room.reportRoom')}
-              className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-0 text-[10px] font-semibold sm:min-h-9 sm:min-w-0 sm:justify-start sm:px-2 sm:text-[11px] text-rose-200 transition hover:bg-rose-500/15"
-            >
-              <Flag className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden whitespace-nowrap sm:inline">{t('room.reportRoom')}</span>
-            </button>
-          )}
-        </div>
-        <div className="flex shrink-0 items-center gap-1 rounded-lg bg-black/55 px-2 py-1 font-mono text-[11px] font-semibold text-amber-300">
-          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-          {room.status === 'live' ? timerLabel : t('room.endedBadge')}
-        </div>
-      </div>
-      {/* Atmospheric Theme Header */}
-      <div
-        className="relative shrink-0 overflow-hidden border-b border-white/10 p-3 sm:p-3.5 lg:p-4"
-        style={{ background: room.theme?.backdrop_gradient || 'linear-gradient(135deg,#1e1b4b,#4c1d95)' }}
-      >
-        {room.theme?.background_url ? (
-          <img
-            src={room.theme.background_url}
-            alt=""
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-45"
-            onError={(event) => { event.currentTarget.style.display = 'none'; }}
-          />
-        ) : null}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#08060d]/25 via-[#08060d]/55 to-[#08060d]/90" aria-hidden="true" />
-        {/* Phone: one short line only. Every option sits in the three-dot menu. */}
-        <div className="relative z-40 flex items-center gap-2 lg:hidden">
-          <button onClick={onBack} aria-label={t('common.back')} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-black/40 text-white hover:bg-black/60">
-            <ArrowLeft className="h-4 w-4" />
-          </button>
-          <h2 className="min-w-0 flex-1 truncate text-sm font-bold leading-snug text-white" title={shownTitle}>
-            {shownTitle}
-          </h2>
-          <span className="flex shrink-0 items-center gap-1 rounded-lg bg-black/55 px-1.5 py-1 font-mono text-[10px] font-semibold text-amber-300">
-            <Clock className="h-3 w-3" aria-hidden="true" />
-            {room.status === 'live' ? timerLabel : t('room.endedBadge')}
-          </span>
-          <button
-            type="button"
-            onClick={() => setShowRoomMenu((value) => !value)}
-            aria-expanded={showRoomMenu}
-            aria-label={t('room.moreOptions')}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-black/40 text-white hover:bg-black/60"
-          >
-            <MoreVertical className="h-4 w-4" />
-          </button>
-        </div>
-
-        {showRoomMenu ? (
-          <>
-            <div
-              className="fixed inset-0 z-30 bg-black/60 lg:hidden"
-              onClick={() => setShowRoomMenu(false)}
-              aria-hidden="true"
-            />
-            <div className="fixed inset-x-2 top-14 z-40 max-h-[70dvh] overflow-y-auto rounded-2xl border border-white/15 bg-[#0b0714] p-1.5 shadow-2xl lg:hidden">
-              <div className="flex items-center justify-between px-1.5 pb-1.5 pt-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  {t('room.moreOptions')}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShowRoomMenu(false)}
-                  aria-label={t('common.close')}
-                  className="grid h-8 w-8 place-items-center rounded-lg bg-white/10 text-white hover:bg-white/20"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              {currentUser && !previewExpired && (
-                <button
-                  type="button"
-                  onClick={() => { setShowRoomMenu(false); openStorySummary(); }}
-                  className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2 text-start text-xs font-semibold text-slate-100 hover:bg-white/10"
-                >
-                  <ScrollText className="h-4 w-4 shrink-0 text-fuchsia-300" aria-hidden="true" />
-                  {t('room.storySummaryBtn') || 'Summary'}
-                </button>
-              )}
-              {currentUser && mySeat && room.status === 'live' && !previewExpired && (
-                <button
-                  type="button"
-                  onClick={() => { setShowRoomMenu(false); handleToggleAutoPilot(!Number(mySeat.auto_pilot)); }}
-                  disabled={autopilotBusy}
-                  aria-pressed={Boolean(Number(mySeat.auto_pilot))}
-                  className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2 text-start text-xs font-semibold text-slate-100 hover:bg-white/10"
-                >
-                  <Sparkles className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
-                  {t('room.autoPilotBtn') || 'Auto-pilot'}
-                  <span className={'ml-auto text-[10px] font-bold ' + (Number(mySeat.auto_pilot) ? 'text-amber-300' : 'text-slate-400')}>
-                    {Number(mySeat.auto_pilot) ? (t('room.autoPilotOn') || 'On') : (t('room.autoPilotOff') || 'Off')}
-                  </span>
-                </button>
-              )}
-              {currentUser && room.status === 'live' && !previewExpired && translationMatters && (
-                <button
-                  type="button"
-                  onClick={() => { setShowRoomMenu(false); openSideChatWith(null); }}
-                  className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2 text-start text-xs font-semibold text-slate-100 hover:bg-white/10"
-                >
-                  <MessagesSquare className="h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
-                  {t('room.sideChatTitle')}
-                </button>
-              )}
-              {currentUser && !isMaster && (
-                <button
-                  type="button"
-                  onClick={() => { setShowRoomMenu(false); handleToggleFollow(); }}
-                  aria-pressed={data.viewer_state.is_following_master}
-                  className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2 text-start text-xs font-semibold text-slate-100 hover:bg-white/10"
-                >
-                  <CheckCircle2
-                    className={`h-4 w-4 shrink-0 ${data.viewer_state.is_following_master ? 'text-emerald-300' : 'text-slate-400'}`}
-                    aria-hidden="true"
-                  />
-                  {data.viewer_state.is_following_master ? t('room.following') : t('room.followPlus')}
-                </button>
-              )}
-              {isMaster && room.status === 'live' && (
-                <button
-                  type="button"
-                  onClick={() => { setShowRoomMenu(false); setShowAiPanel(true); }}
-                  aria-pressed={aiCastOn}
-                  className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2 text-start text-xs font-semibold text-slate-100 hover:bg-white/10"
-                >
-                  <Bot className={`h-4 w-4 shrink-0 ${aiCastOn ? 'text-cyan-300' : 'text-slate-500'}`} aria-hidden="true" />
-                  {t('room.aiCastMenu')}
-                  <span className={`ml-auto text-[10px] font-bold ${aiCastOn ? 'text-cyan-300' : 'text-slate-400'}`}>
-                    {aiCastOn ? t('room.aiCastOn') : t('room.aiCastOff')}
-                  </span>
-                </button>
-              )}
-              {isMaster && room.status === 'live' ? (
-                <p className="px-2 pb-1 text-[10px] leading-relaxed text-slate-400">{t('room.aiSeatsHint')}</p>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => { setShowRoomMenu(false); setShowCastGrid(true); }}
-                className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2 text-start text-xs font-semibold text-slate-100 hover:bg-white/10"
-              >
-                <Users className="h-4 w-4 shrink-0 text-fuchsia-300" aria-hidden="true" />
-                {t('room.castLabel')}
-              </button>
-              {currentUser && room.status === 'live' && !previewExpired && translationMatters && (
-                <button
-                  type="button"
-                  onClick={() => { setShowRoomMenu(false); toggleChatTranslation(); }}
-                  aria-pressed={autoTranslate}
-                  className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2 text-start text-xs font-semibold text-slate-100 hover:bg-white/10"
-                >
-                  <Languages className={`h-4 w-4 shrink-0 ${autoTranslate ? 'text-fuchsia-300' : 'text-slate-400'}`} aria-hidden="true" />
-                  {autoTranslate ? t('room.translationOn', { language: locale.label }) : t('room.translateTo', { language: locale.label })}
-                </button>
-              )}
-              {isMaster && room.status === 'live' && !room.story_locked && room.primary_genre !== 'discussion' && (
-                <div className="mt-1 rounded-lg border border-white/10 bg-black/40 p-2">
-                  <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-cyan-200">
-                    {t('room.storyLabel') || 'Story'}
-                  </div>
-                  {(data.story_options || []).length > 1 ? (
-                    <select
-                      value={room.story_key || 'main'}
-                      onChange={(event) =>
-                        apiFetch(`/api/rooms/${roomId}/story`, {
-                          method: 'POST',
-                          body: JSON.stringify({ story_key: event.target.value })
-                        }).then(fetchRoom).catch((err) => setError(err.message))
-                      }
-                      aria-label={t('room.switchStoryAria')}
-                      className="mb-2 min-h-9 w-full rounded-lg border border-white/15 bg-[#090612] px-2 text-[12px] text-white"
-                    >
-                      {(data.story_options || []).map((story) => (
-                        <option key={story.key} value={story.key}>{story.title}</option>
-                      ))}
-                    </select>
-                  ) : (
-                    <div className="mb-2 truncate text-[11px] text-white/80">
-                      {room.story_title || t('room.storyLabel') || 'Story'}
-                    </div>
-                  )}
-                  <div className="flex overflow-hidden rounded-lg border border-white/15">
-                    {[['story', t('room.chatModeStory')], ['intimate', t('room.chatModeIntimate')]].map(([mode, label]) => (
-                      <button
-                        key={mode}
-                        type="button"
-                        onClick={() =>
-                          apiFetch(`/api/rooms/${roomId}/chat-mode`, {
-                            method: 'POST',
-                            body: JSON.stringify({ mode })
-                          }).then(fetchRoom).catch((err) => setError(err.message))
-                        }
-                        className={`min-h-9 flex-1 px-2.5 py-1 text-[10px] font-semibold ${
-                          room.chat_mode === mode
-                            ? 'bg-fuchsia-600 text-white'
-                            : 'bg-white/[0.04] text-slate-300 hover:bg-white/10'
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {currentUser && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowRoomMenu(false);
-                    onOpenReport({
-                      entityType: 'room',
-                      entityId: room.id,
-                      roomId: room.id,
-                      userId: room.master_user_id,
-                      label: `${t('room.reportTargetPrefix')}: ${shownTitle}`
-                    });
-                  }}
-                  className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2 text-start text-xs font-semibold text-rose-200 hover:bg-rose-500/15"
-                >
-                  <Flag className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  {t('room.reportRoom')}
-                </button>
-              )}
-            </div>
-          </>
-        ) : null}
-        <div className="relative hidden flex-wrap items-center justify-between gap-x-2 gap-y-1.5 sm:flex-nowrap sm:items-start lg:flex">
-          <button onClick={onBack} aria-label={t('common.back')} className="order-1 min-h-11 min-w-11 shrink-0 rounded-xl bg-black/40 p-2 text-white hover:bg-black/60">
-            <ArrowLeft className="h-4 w-4" />
-          </button>
-          <div className="order-3 min-w-0 w-full sm:order-2 sm:flex-1">
-              <h2 className="line-clamp-2 break-words text-base font-bold leading-snug text-white sm:line-clamp-1" title={shownTitle}>
-                {shownTitle}
-                {room.primary_genre !== 'discussion' && room.story_run ? (
-                  <span
-                    className="ml-2 inline-block shrink-0 align-middle rounded-full bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-200/90"
-                    title={t('room.storyRunHint', { number: room.story_run })}
-                  >
-                    {t('room.storyRun', { number: formatNumber(room.story_run) })}
-                  </span>
-                ) : null}
-              </h2>
-              {room.primary_genre !== 'discussion' && room.story_title && room.story_title !== room.title ? (
-                <p className="truncate text-[11px] font-semibold text-amber-200/90" title={room.story_premise || room.story_title}>
-                  {room.story_title}
-                </p>
-              ) : null}
-              <div className="flex flex-wrap items-center gap-2 text-[11px] text-white/75">
-                {room.primary_genre === 'discussion'
-                  ? (room.topic && room.topic !== shownTitle ? <span>{t('room.topicLabel', { topic: room.topic })}</span> : null)
-                  : <span>{t('room.sceneLabel', { mood: tx(room.active_scene_mood) })}</span>}
-                <span className="flex items-center gap-1">
-                  <Eye className="h-3 w-3" /> {t('room.watchingCount', { count: room.spectator_count })}
-                </span>
-                <span className="hidden rounded-full bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-fuchsia-200 sm:inline-block">
-                  {tx(room.theme?.category)}
-                </span>
-              </div>
-          </div>
-
-          <div className="relative order-2 flex shrink-0 items-center gap-1.5 sm:order-3">
-            {currentUser && room.status === 'live' && !previewExpired && (
-              <button
-                type="button"
-                onClick={toggleChatTranslation}
-                aria-pressed={autoTranslate}
-                title={`${autoTranslate
-                  ? t('room.translationOn', { language: locale.label })
-                  : t('room.translateTo', { language: locale.label })} — ${t('room.translationDisclosure')}`}
-                aria-label={t('room.translateTo', { language: locale.label })}
-                className={`grid min-h-10 min-w-10 place-items-center rounded-xl border transition ${
-                  autoTranslate
-                    ? 'border-fuchsia-400/45 bg-fuchsia-500/25 text-fuchsia-100'
-                    : 'border-white/10 bg-white/10 text-white/80 hover:bg-white/20'
-                }`}
-              >
-                <Languages className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {showCastGrid ? (
-          <div
-            className="fixed inset-0 z-30 bg-black/70 lg:hidden"
-            onClick={() => setShowCastGrid(false)}
-            aria-hidden="true"
-          />
-        ) : null}
-
-        {/* Desktop cast strip. On a phone the same tiles open as a sheet from the menu. */}
-        <div className={`mt-2 flex-wrap content-start gap-1.5 pb-0.5 ${
-          showCastGrid
-            ? 'fixed inset-x-2 top-14 bottom-2 z-40 flex overflow-y-auto rounded-2xl border border-white/15 bg-[#0b0714] p-2 shadow-2xl lg:static lg:z-auto lg:flex-nowrap lg:overflow-x-auto lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none'
-            : 'hidden gap-1.5 overflow-x-auto lg:grid lg:overflow-visible'
-        }`}
-          style={showCastGrid ? undefined : { gridTemplateColumns: `repeat(${Math.max(1, room.seats.length)}, minmax(0, 1fr))` }}
-        >
-          {showCastGrid ? (
-            <div className="flex basis-full items-center justify-between pb-1 lg:hidden">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">{t('room.castLabel')}</span>
-              <button
-                type="button"
-                onClick={() => setShowCastGrid(false)}
-                aria-label={t('common.close')}
-                className="grid h-8 w-8 place-items-center rounded-lg bg-white/10 text-white hover:bg-white/20"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          ) : null}
-          {room.seats.map((seat) => {
-            const isEmpty = seat.occupant_type === 'empty';
-            const isAi = seat.occupant_type === 'ai_npc';
-            const isSeatMaster = seat.occupant_type === 'master';
-            const isParticipant = seat.occupant_type === 'participant';
-            const isSelf = currentUser && seat.user_id === currentUser.id;
-            const seatColor = castColorForSeat(seat.seat_number);
-            const isAwayOnAutoPilot = Boolean(Number(seat.auto_pilot));
-            const avatar = seat.character_avatar_snapshot || seat.role_avatar;
-            // Expanded cast shows every name in full, so a long role title wraps
-            // instead of being cut to "Co-Passenger *Aarab…".
-            const seatLabel = isEmpty
-              ? tx(seat.role_title || seat.role_name)
-              : isAi
-              ? aiSpeakerLabel(tx(seat.role_title || seat.role_name), seat.character_name_snapshot)
-              : (cleanRoleplayName(seat.character_name_snapshot) || tx(seat.role_name)) + (isAwayOnAutoPilot ? ' *' : '');
-            const roleLabel = tx(seat.role_title || seat.role_name);
-            const canClickSeat = room.status === 'live'
-              && (isMaster
-                ? (isEmpty || isAi)
-                : (!mySeat && (isEmpty || isAi)));
-
-            const ringStyle = isSeatMaster
-              ? 'ring-2 ring-amber-400'
-              : (isParticipant || isAi)
-              ? 'ring-2'
-              : 'ring-1 ring-white/25 opacity-60 grayscale';
-
-            return (
-              <div
-                key={seat.id}
-                onClick={() => canClickSeat && handleSeatClick(seat)}
-                role={canClickSeat ? 'button' : undefined}
-                tabIndex={canClickSeat ? 0 : undefined}
-                title={isMaster && isEmpty
-                  ? (room.ai_cast_enabled === false ? t('room.aiCastOff') : t('room.addAiBtn'))
-                  : undefined}
-                aria-label={canClickSeat ? `${tx(seat.role_title || seat.role_name)}, ${isEmpty ? t('room.roleAvailable') : t('room.roleParticipant')}` : undefined}
-                onKeyDown={(event) => {
-                  if (canClickSeat && (event.key === 'Enter' || event.key === ' ')) {
-                    event.preventDefault();
-                    handleSeatClick(seat);
-                  }
-                }}
-                className={`relative flex items-center gap-1.5 rounded-lg border bg-white/[0.015] px-1.5 py-1 text-left backdrop-blur-md transition hover:shadow-[0_18px_40px_-26px_rgba(0,0,0,0.9)] ${
-                  showCastGrid
-                    ? 'w-full shrink-0 grow-0 basis-full px-2 py-1.5'
-                    : 'min-w-0 flex-1'
-                } ${
-                  isSelf
-                    ? 'border-fuchsia-400/70 bg-fuchsia-500/20 shadow-lg shadow-fuchsia-950/30'
-                    : isSeatMaster
-                    ? 'border-amber-400/35 bg-black/45'
-                    : isAi
-                    ? 'border-cyan-400/35 bg-cyan-950/35'
-                    : isEmpty
-                    ? `border-dashed border-white/25 bg-black/30 ${canClickSeat ? 'cursor-pointer hover:border-fuchsia-400 hover:bg-black/45' : ''}`
-                    : 'border-white/15 bg-black/45'
-                } ${isMaster && isAi ? 'cursor-pointer hover:border-cyan-300' : ''}`}
-              >
-                <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                  <div className="relative my-0 shrink-0">
-                    <CastAvatar
-                      src={avatar}
-                      label={seatLabel}
-                      className="h-7 w-7 rounded-full"
-                      ring={ringStyle}
-                      style={(isParticipant || isAi) ? { '--tw-ring-color': seatColor } : undefined}
-                    />
-                    {isSeatMaster && room.primary_genre === 'discussion' && (
-                      <span className="absolute -right-1 -bottom-0.5 rounded-full bg-amber-400 p-0.5 text-black shadow" title={t('room.storyMasterTitle')}>
-                        <Crown className="h-2.5 w-2.5" />
-                      </span>
-                    )}
-                    {Boolean(seat.is_muted) && (
-                      <span className="absolute -left-1 -bottom-0.5 rounded-full bg-rose-600 p-0.5 text-white shadow">
-                        <MicOff className="h-2.5 w-2.5" />
-                      </span>
-                    )}
-                  </div>
-
-                  <div className={`min-w-0 flex-1 ${isMaster && isAi ? 'pr-5' : ''}`}>
-                    <div
-                      className={showCastGrid
-                        ? 'line-clamp-2 break-words py-[0.12em] text-[11px] font-bold leading-snug text-white'
-                        : 'truncate py-[0.12em] text-[10px] font-bold leading-tight text-white'}
-                      title={seatLabel}
-                    >
-                      {seatLabel}
-                    </div>
-                    {showCastGrid && !isEmpty && !isAi && roleLabel && roleLabel.toLowerCase() !== seatLabel.toLowerCase() && (
-                      <div className="truncate text-[10px] leading-tight text-slate-300">{roleLabel}</div>
-                    )}
-                    {isEmpty && !isMaster && (
-                      <div className="truncate text-[8px] leading-tight text-slate-300">
-                        {room.status !== 'live'
-                          ? <span className="text-slate-400">{t('room.roleAvailable')}</span>
-                          : hasCompCastPass
-                            ? <span className="font-semibold text-emerald-300">{t('room.vipPassShort')}</span>
-                            : viewerCastPrice === 0
-                            ? <span className="font-semibold text-emerald-300">{t('room.joinFree')}</span>
-                            : !paymentsEnabled
-                            ? <span className="font-medium text-amber-200/90">{t('room.betaPassRequired')}</span>
-                            : (
-                              <span className="text-fuchsia-200" title={t('room.joinFormattedPrice', { price: formatCurrency(viewerCastPrice) })}>
-                                {formatCurrency(viewerCastPrice)}
-                                {currentUser?.verified_girl ? <span className="ml-1 text-emerald-300">50%</span> : null}
-                              </span>
-                            )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {isMaster && isParticipant && room.status === 'live' && (
-                  <div className="flex shrink-0 gap-1" onClick={(e) => e.stopPropagation()}>
-                    <button
-                      onClick={() => apiFetch(`/api/rooms/${roomId}/moderation/mute`, { method: 'POST', body: JSON.stringify({ user_id: seat.user_id }) }).then(fetchRoom)}
-                      title={seat.is_muted ? t('room.unmute') : t('safety.mute')}
-                      aria-label={seat.is_muted ? t('room.unmute') : t('safety.mute')}
-                      className="rounded-md bg-white/10 p-1.5 text-amber-200 hover:bg-amber-500/30"
-                    >
-                      <MicOff className="h-3 w-3" />
-                    </button>
-                    <button
-                      onClick={() => apiFetch(`/api/rooms/${roomId}/moderation/kick`, { method: 'POST', body: JSON.stringify({ user_id: seat.user_id }) }).then(fetchRoom)}
-                      title={t('room.kick')}
-                      aria-label={t('room.kick')}
-                      className="rounded-md bg-rose-500/20 p-1.5 text-rose-200 hover:bg-rose-500/40"
-                    >
-                      <ShieldBan className="h-3 w-3" />
-                    </button>
-                  </div>
-                )}
-
-                {room.status === 'live' && !previewExpired && !isEmpty && seat.user_id && Number(seat.user_id) !== Number(currentUser?.id) && (
-                  <button
-                    type="button"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      openSideChatWith(seat.user_id);
-                    }}
-                    title={t('room.sideChatWith', { name: seat.character_name_snapshot || seat.role_name })}
-                    aria-label={t('room.sideChatWith', { name: seat.character_name_snapshot || seat.role_name })}
-                    className="shrink-0 rounded-md border border-fuchsia-400/30 bg-fuchsia-500/15 p-1.5 text-fuchsia-200 hover:bg-fuchsia-500/30"
-                  >
-                    <MessagesSquare className="h-3 w-3" />
-                  </button>
-                )}
-
-                {isMaster && isAi && room.status === 'live' && (
-                  <button
-                    type="button"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      handleSeatClick(seat);
-                    }}
-                    title={t('room.removeAiBtn')}
-                    aria-label={t('room.removeAiBtn')}
-                    className="grid h-6 w-6 shrink-0 place-items-center rounded-md border border-cyan-400/30 bg-[#090612]/80 text-[12px] font-semibold leading-none text-cyan-200 hover:bg-cyan-950"
-                  >
-                    ×
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Story under this title + the Master's pre-start switches.
-            Discussion rooms have no story, so the bar stays out of them. */}
-        {(room.primary_genre || 'roleplay') !== 'discussion'
-          && room.status === 'live'
-          && (room.chat_mode === 'intimate' || (isMaster && !room.story_locked)) && (
-          <div
-            className="relative mt-2 hidden flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-black/40 px-2 py-1 lg:flex"
-            title={t('room.storySwitchHint')}
-          >
-            {isMaster && !room.story_locked && (
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-cyan-200">
-                {t('room.storyLabel') || 'Story'}
-              </span>
-            )}
-            <span className="min-w-0 flex-1" />
-            {room.chat_mode === 'intimate' ? (
-              <span className="rounded-full bg-rose-500/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-rose-200">
-                {t('room.chatModeIntimate')}
-              </span>
-            ) : null}
-            {isMaster && room.status === 'live' && !room.story_locked ? (
-              <>
-                {(data.story_options || []).length > 1 ? (
-                  <select
-                    value={room.story_key || 'main'}
-                    onChange={(event) =>
-                      apiFetch(`/api/rooms/${roomId}/story`, {
-                        method: 'POST',
-                        body: JSON.stringify({ story_key: event.target.value })
-                      }).then(fetchRoom).catch((err) => setError(err.message))
-                    }
-                    aria-label={t('room.switchStoryAria')}
-                    className="min-h-8 max-w-[46%] rounded-lg border border-white/15 bg-[#090612] px-2 text-[11px] text-white"
-                  >
-                    {(data.story_options || []).map((story) => (
-                      <option key={story.key} value={story.key}>{story.title}</option>
-                    ))}
-                  </select>
-                ) : (
-                  <span
-                    className="max-w-[46%] truncate rounded-lg border border-white/10 px-2 py-1 text-[11px] text-white/80"
-                    title={room.story_premise || ''}
-                  >
-                    {room.story_title || t('room.storyLabel') || 'Story'}
-                  </span>
-                )}
-                <div className="flex overflow-hidden rounded-lg border border-white/15">
-                  {[['story', t('room.chatModeStory')], ['intimate', t('room.chatModeIntimate')]].map(([mode, label]) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() =>
-                        apiFetch(`/api/rooms/${roomId}/chat-mode`, {
-                          method: 'POST',
-                          body: JSON.stringify({ mode })
-                        }).then(fetchRoom).catch((err) => setError(err.message))
-                      }
-                      className={`min-h-8 px-2.5 py-1 text-[10px] font-semibold ${
-                        room.chat_mode === mode
-                          ? 'bg-fuchsia-600 text-white'
-                          : 'bg-white/[0.04] text-slate-300 hover:bg-white/10'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </>
-            ) : null}
-          </div>
-        )}
-      </div>
-
+      <RoomChrome
+        t={t}
+        title={shownTitle}
+        timerLabel={timerLabel}
+        isLive={room.status === 'live'}
+        isMaster={isMaster}
+        mySeat={mySeat}
+        currentUser={currentUser}
+        previewExpired={previewExpired}
+        autoPilotOn={Boolean(Number(mySeat?.auto_pilot))}
+        autopilotBusy={autopilotBusy}
+        aiCastOn={aiCastOn}
+        translationMatters={translationMatters}
+        autoTranslate={autoTranslate}
+        localeLabel={locale.label}
+        seats={room.seats || []}
+        storyOptions={data.story_options || []}
+        storyKey={room.story_key}
+        storyLocked={Boolean(room.story_locked)}
+        isDiscussion={room.primary_genre === 'discussion'}
+        viewerSeated={Boolean(mySeat) || isMaster}
+        castOpen={showCastRail}
+        onCastOpenChange={setShowCastRail}
+        onBack={onBack}
+        onOpenSummary={openStorySummary}
+        onToggleAutoPilot={() => handleToggleAutoPilot(!Number(mySeat?.auto_pilot))}
+        onOpenSideChat={() => openSideChatWith(null)}
+        onToggleFollow={handleToggleFollow}
+        isFollowing={Boolean(data.viewer_state.is_following_master)}
+        onOpenAiPanel={() => setShowAiPanel(true)}
+        onSeatPress={(seat) => {
+          if (seat.occupant_type === 'empty' || seat.occupant_type === 'ai_npc') handleSeatClick(seat);
+          else openSeatInfo(seat);
+        }}
+        onReport={() => onOpenReport({
+          entityType: 'room',
+          entityId: room.id,
+          roomId: room.id,
+          userId: room.master_user_id,
+          label: t('room.reportTargetPrefix') + ': ' + shownTitle
+        })}
+        onToggleTranslate={toggleChatTranslation}
+        onStorySelect={(key) => apiFetch('/api/rooms/' + roomId + '/story', {
+          method: 'POST',
+          body: JSON.stringify({ story_key: key })
+        }).then(fetchRoom).catch((err) => setError(err.message))}
+      />
       {/* Spectator / Private Access Banner */}
       {!isMaster && !mySeat && room.status === 'live'
         && (room.spectator_access === 'approval_only' || Number(room.spectator_price_inr) > 0) && (
@@ -1994,6 +1436,17 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         </div>
       )}
 
+      {/* Mood of the chat. It sits next to the composer so a change is one tap. */}
+      {room.status === 'live' && (room.primary_genre || 'roleplay') !== 'discussion' && !previewExpired ? (
+        <MoodBar
+          t={t}
+          mood={room.chat_mood || 'normal'}
+          canChange={Boolean(isMaster || mySeat)}
+          busy={moodBusy}
+          onChange={changeMood}
+        />
+      ) : null}
+
       {/* Bottom Chat Input Bar */}
       {room.status === 'live' && (
         <div className="rw-glass-bar shrink-0 p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:p-3">
@@ -2041,7 +1494,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               </span>
               <button
                 type="button"
-                onClick={() => setShowCastGrid(true)}
+                onClick={() => setShowCastRail(true)}
                 className="rw-btn rw-btn-quiet min-h-9 px-3 text-[11px] lg:hidden"
               >
                 {room.primary_genre === 'discussion' ? t('room.seatsCtaDiscussion') : t('room.castLabel')}

@@ -558,7 +558,6 @@ export default function App() {
         method: 'POST',
         body: JSON.stringify({
           primary_genre: roomCategory,
-          chat_mode: roomCategory === 'roleplay' ? roomChatMode : 'story',
           theme_id: roomCategory === 'roleplay' ? Number(selectedThemeId) : undefined,
           master_character_name: masterCharName.trim() || undefined,
           topic: roomTopic.trim() || undefined,
@@ -1134,35 +1133,13 @@ export default function App() {
                     </div>
                   </div>
 
-                  {roomCategory === 'roleplay' && (
-                    <div className={showAdvancedForm ? '' : 'hidden'}>
-                      <p className="rw-label mb-0">{t('studio.chatModeLabel')}</p>
-                      <p className="mb-1.5 text-[10px] leading-relaxed text-slate-400">
-                        {t('studio.chatModeHint')}
-                      </p>
-                      <div className="grid gap-2 sm:grid-cols-2">
-                        {[
-                          { slug: 'story', title: t('studio.modeNormalTitle'), hint: t('studio.modeNormalHint') },
-                          { slug: 'intimate', title: t('studio.modeIntimateTitle'), hint: t('studio.modeIntimateHint') }
-                        ].map((mode) => (
-                          <button
-                            key={mode.slug}
-                            type="button"
-                            onClick={() => setRoomChatMode(mode.slug)}
-                            aria-pressed={roomChatMode === mode.slug}
-                            className={`rounded-xl border px-3 py-2 text-left transition ${
-                              roomChatMode === mode.slug
-                                ? 'border-rose-400/60 bg-rose-500/15'
-                                : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'
-                            }`}
-                          >
-                            <span className="block text-xs font-bold text-white">{mode.title}</span>
-                            <span className="block text-[10px] leading-snug text-slate-400">{mode.hint}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  {/* The normal or intimate choice is gone: the room mood is
+                      switched inside the chat, at any time, for every mood. */}
+                  {roomCategory === 'roleplay' && showAdvancedForm ? (
+                    <p className="text-[10px] leading-relaxed text-slate-400">
+                      {t('studio.moodAfterStartHint')}
+                    </p>
+                  ) : null}
 
                   <div className={`grid gap-4 ${roomCategory === 'discussion' ? 'hidden' : ''}`}>
                     <div>

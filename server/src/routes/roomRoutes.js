@@ -2,6 +2,7 @@ import express from 'express';
 import crypto from 'node:crypto';
 import { config } from '../config.js';
 import { clearAiTimersForRoom, getDefaultAiPersonaName, resetAutoPilotTurns, scheduleAiNpcReply, scheduleAutoPilotReply } from '../aiNpcResponder.js';
+import { CHAT_MOODS, normalizeChatMood } from '../chatMoods.js';
 import { getActiveRoomPass } from '../db.js';
 import { createRateLimiter, getClientIp } from '../rateLimit.js';
 import { expireElapsedRooms, isRoomExpired } from '../roomExpiry.js';
@@ -1092,9 +1093,8 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     if ((room.primary_genre || 'roleplay') !== 'roleplay') {
       return res.status(400).json({ error: 'Discussion rooms always use normal chat.' });
     }
-    if (room.story_locked) {
-      return res.status(409).json({ error: 'The story has already started. Set the chat mode before the first cast message.' });
-    }
+    // The chat mode can change at any time now: the room mood covers the
+    // moment-to-moment tone, so a started story is no longer a lock.
     const mode = req.body.mode === 'intimate' ? 'intimate' : 'story';
     db.prepare('UPDATE rooms SET chat_mode = ? WHERE id = ?').run(mode, roomId);
 
@@ -1109,6 +1109,40 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
 
     broadcastToRoom(roomId, 'room_updated', { roomId });
     return res.json({ ok: true, chat_mode: mode });
+  });
+
+  // The mood of the live chat. It changes the voice of the whole cast and can
+  // move at any time, before or after the first line. The Master or any seated
+  // player can set it, and a short system note tells the room who did.
+  router.post('/:id/chat-mood', requireAuth, (req, res) => {
+    const roomId = Number(req.params.id);
+    const room = getLiveRoomOrRespond(roomId, res);
+    if (!room) return;
+    const mood = normalizeChatMood(req.body?.mood);
+    if (!mood) {
+      return res.status(400).json({ error: `Mood must be one of: ${CHAT_MOODS.join(', ')}.` });
+    }
+    const seat = db.prepare('SELECT * FROM room_seats WHERE room_id = ? AND user_id = ?').get(roomId, req.user.id);
+    if (room.master_user_id !== req.user.id && !seat) {
+      return res.status(403).json({ error: 'Only the Master or a seated player can change the room mood.' });
+    }
+    if (String(room.chat_mood || 'normal') === mood) return res.json({ ok: true, chat_mood: mood });
+
+    db.prepare('UPDATE rooms SET chat_mood = ? WHERE id = ?').run(mood, roomId);
+    const note = `Mood: ${mood}`;
+    db.prepare(`
+      INSERT INTO room_messages (room_id, sender_user_id, sender_character_id, sender_type, character_name_snapshot, character_avatar_snapshot, role_name_snapshot, masked_content, original_content)
+      VALUES (?, ?, NULL, 'system', ?, ?, 'Story Master', ?, ?)
+    `).run(
+      roomId,
+      req.user.id,
+      seat?.character_name_snapshot || room.master?.display_name || 'Story Master',
+      seat?.character_avatar_snapshot || '',
+      note,
+      note
+    );
+    broadcastToRoom(roomId, 'room_updated', { roomId });
+    return res.json({ ok: true, chat_mood: mood });
   });
 
   router.post('/:id/ws-ticket', requireAuth, (req, res) => {

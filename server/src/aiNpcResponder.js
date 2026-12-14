@@ -357,6 +357,35 @@ export function generateAiNpcLine({ roleName, themeSlug, triggerText = '', recen
   return pickUnique(byRoleFallback[key] || byRoleFallback.generic, recentAiLines);
 }
 
+// One line is enough for "everyone answer", so a whole cast never floods the
+// room at once.
+const ALL_CALL_MAX_SEATS = 3;
+const ALL_CALL_RX = /\b(sab|sabhi|sabko|sab log|sab bolo|everyone|everybody|all of you|all)\b/i;
+const WHERE_RX = /\b(kahan ho|kahan hai|kahan h|kaun hai|kaun h|koi hai|koi h|where are you|who is here)\b/i;
+const REST_RX = /\b(baki sab|baaki sab|others|the rest|rest of you)\b/i;
+
+/**
+ * Who a human line talks to. A name in the line picks that seat only; "sab" or
+ * "baki sab kahan h" calls the whole cast; a plain line calls nobody, so the AI
+ * cast stays quiet until someone asks it something.
+ */
+export function addressedSeats(text, seats = []) {
+  const raw = String(text || '').toLowerCase();
+  if (!raw.trim()) return null;
+  const named = [];
+  for (const seat of seats) {
+    const names = [seat.character_name_snapshot, seat.role_title, seat.role_name]
+      .map((value) => String(value || '').toLowerCase().split(/[·*]/).pop().trim())
+      .filter((value) => value.length > 2);
+    if (names.some((name) => raw.includes(name))) named.push(Number(seat.seat_number));
+  }
+  if (named.length) return { mode: 'named', seats: [...new Set(named)] };
+  if (ALL_CALL_RX.test(raw) || WHERE_RX.test(raw) || REST_RX.test(raw)) {
+    return { mode: 'all', seats: [] };
+  }
+  return null;
+}
+
 export function scheduleAiNpcReply({
   db,
   broadcastToRoom = () => {},
@@ -394,11 +423,26 @@ export function scheduleAiNpcReply({
   if (!aiSeats.length) return null;
 
   // An explicit seat (a fresh AI character the Master just added, or the first
-  // AI on launch) speaks alone. Every other turn is answered by the whole AI
-  // cast, one character after another, so no AI seat stays silent.
-  const targetSeats = preferredSeatNumber
-    ? aiSeats.filter((seat) => seat.seat_number === Number(preferredSeatNumber))
-    : aiSeats.slice();
+  // AI on launch) always speaks. A normal turn follows the room:
+  //  - a name in the line  -> only that seat answers,
+  //  - "sab" / "baki sab kahan h" -> a few seats answer, one after another,
+  //  - a plain line -> nobody answers now; a character checks in after a few
+  //    quiet minutes instead of talking over the players.
+  let targetSeats = [];
+  if (preferredSeatNumber) {
+    targetSeats = aiSeats.filter((seat) => seat.seat_number === Number(preferredSeatNumber));
+  } else if (mode === 'reply') {
+    const addressed = addressedSeats(triggerText, aiSeats);
+    if (!addressed) return null;
+    targetSeats = addressed.mode === 'named'
+      ? aiSeats.filter((seat) => addressed.seats.includes(Number(seat.seat_number)))
+      : aiSeats.slice(0, ALL_CALL_MAX_SEATS);
+  } else if (mode === 'presence') {
+    // One character breaks the silence, never the whole cast.
+    targetSeats = aiSeats.slice(0, 1);
+  } else {
+    targetSeats = aiSeats.slice();
+  }
   if (!targetSeats.length) return null;
 
   const recentAiLines = db
@@ -660,6 +704,7 @@ function scheduleSeatReply({
       triggerText,
       storyPremise: room.story_premise || '',
       chatMode: room.chat_mode || 'story',
+      chatMood: room.chat_mood || 'normal',
       minutesRemaining,
       closing: minutesRemaining !== null && minutesRemaining <= 5
     }).then((dialogue) => {
@@ -893,6 +938,7 @@ export function scheduleAutoPilotReply({
       triggerText,
       storyPremise: room.story_premise || '',
       chatMode: room.chat_mode || 'story',
+      chatMood: room.chat_mood || 'normal',
       minutesRemaining: null,
       autoPilot: true
     }).then((dialogue) => {
@@ -945,7 +991,9 @@ export function sweepAutoPilotRooms({ db, broadcastToRoom = () => {}, cfg = {} }
 }
 
 export function sweepAiIdleRooms({ db, broadcastToRoom = () => {}, cfg = {} } = {}) {
-  const idleSeconds = Math.max(20, Number(cfg.aiIdleNudgeSeconds || 75));
+  // A character checks in after a few quiet minutes, not after every line. The
+  // cast reads the room so the line fits the conversation so far.
+  const idleSeconds = Math.max(60, Number(cfg.aiPresenceSeconds || 240));
   let rooms = [];
   try {
     rooms = db.prepare("SELECT id FROM rooms WHERE status = 'live'").all();
@@ -989,7 +1037,9 @@ export function sweepAiIdleRooms({ db, broadcastToRoom = () => {}, cfg = {} } = 
       }
 
       idleCounts.set(roomId, (idleCounts.get(roomId) || 0) + 1);
-      scheduleAiNpcReply({ db, broadcastToRoom, roomId, mode: 'idle', cfg });
+      // A quiet room gets one short presence line from a character, so the
+      // story does not stall while nobody asks the cast anything.
+      scheduleAiNpcReply({ db, broadcastToRoom, roomId, mode: 'presence', cfg });
       scheduled += 1;
     } catch {
       // One broken room must not stop the sweep for the others.

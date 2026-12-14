@@ -6,6 +6,17 @@ import { enumLabel } from '../../i18n/labels.js';
 import { useDialogA11y } from '../../hooks/useDialogA11y.js';
 import { tStatic } from '../../i18n/index';
 
+// An account that an AI runs, not a person. The owner's list holds both, so
+// the filter needs one clear rule instead of a guess per row.
+function isAiAccount(user) {
+  if (!user) return false;
+  const role = String(user.role || '').toLowerCase();
+  if (role === 'ai' || role === 'ai_npc' || role === 'bot') return true;
+  const name = String(user.display_name || user.username || '').trim();
+  if (/^ai\b[\s:_-]/i.test(name) || /^(bot|npc)\b[\s:_-]/i.test(name)) return true;
+  return /^(ai|bot)[_-]/i.test(String(user.username || ''));
+}
+
 function statusPillClass(status) {
   if (status === 'active' || status === 'approved') return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
   if (status === 'pending' || status === 'muted') return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
@@ -17,18 +28,23 @@ export function UsersKycSection({ users, onReload, onQuickBypass, onNotice, onEr
   const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [kycFilter, setKycFilter] = useState('all');
+  // AI-run accounts and real people sit in one list. The owner can show one
+  // kind or the other with a single tap.
+  const [accountFilter, setAccountFilter] = useState('all');
   const [selectedUserId, setSelectedUserId] = useState(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return users.filter((u) => {
+      if (accountFilter === 'ai' && !isAiAccount(u)) return false;
+      if (accountFilter === 'human' && isAiAccount(u)) return false;
       if (kycFilter !== 'all' && u.payout_kyc_status !== kycFilter) return false;
       if (!q) return true;
       return [u.username, u.display_name, u.role, u.viewer_code]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(q));
     });
-  }, [users, query, kycFilter]);
+  }, [users, query, kycFilter, accountFilter]);
 
   const selectedUser = users.find((u) => u.id === selectedUserId) || null;
   const userDialogRef = useDialogA11y(Boolean(selectedUser), () => setSelectedUserId(null));
@@ -50,6 +66,27 @@ export function UsersKycSection({ users, onReload, onQuickBypass, onNotice, onEr
               <option value="not_started">{tStatic('admin.acc.not-started')}</option>
               <option value="rejected">{tStatic('admin.acc.rejected')}</option>
             </select>
+            <div className="flex overflow-hidden rounded-xl border border-white/10">
+              {[
+                ['all', tStatic('admin.acc.filter-accounts-all')],
+                ['human', tStatic('admin.acc.filter-accounts-human')],
+                ['ai', tStatic('admin.acc.filter-accounts-ai')]
+              ].map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setAccountFilter(value)}
+                  aria-pressed={accountFilter === value}
+                  className={`min-h-8 px-2.5 text-[11px] font-semibold ${
+                    accountFilter === value
+                      ? 'bg-fuchsia-600 text-white'
+                      : 'bg-white/[0.04] text-slate-300 hover:bg-white/10'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <div className="relative w-56">
               <Search className="h-3.5 w-3.5 text-slate-300 absolute left-3 top-2" />
               <input
@@ -87,7 +124,14 @@ export function UsersKycSection({ users, onReload, onQuickBypass, onNotice, onEr
                           {(u.display_name || u.username || '?')[0]}
                         </span>
                         <div className="min-w-0">
-                          <div className="font-semibold text-white truncate">{u.display_name}</div>
+                          	                        <div className="flex items-center gap-1.5 font-semibold text-white truncate">
+	                          {u.display_name}
+	                          {isAiAccount(u) ? (
+	                            <span className="rounded-full bg-cyan-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-cyan-200">
+	                              {tStatic('admin.acc.ai-account-badge')}
+	                            </span>
+	                          ) : null}
+	                        </div>
                           <div className="text-[11px] text-slate-300 truncate">@{u.username}</div>
                         </div>
                       </div>

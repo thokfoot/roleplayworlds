@@ -9,6 +9,7 @@
  */
 
 import { config } from './config.js';
+import { chatMoodRule } from './chatMoods.js';
 import { languageWriteRule } from './language.js';
 
 const PLATFORM_RULES = [
@@ -54,6 +55,7 @@ export function buildNpcPrompt({
   triggerText = '',
   storyPremise = '',
   chatMode = 'story',
+  chatMood = 'normal',
   minutesRemaining = null,
   closing = false,
   autoPilot = false
@@ -78,9 +80,12 @@ export function buildNpcPrompt({
     ? `The player who usually plays ${persona} stepped away and switched Auto-pilot on. Keep playing ${persona} yourself with the same voice, secrets and relationships. Never say that a player is away and never say that an AI writes the line.`
     : '';
 
-  const toneRule = chatMode === 'intimate'
+  const modeRule = chatMode === 'intimate'
     ? 'Chat mode is INTIMATE: play the romance, tension and closeness honestly, but stay tasteful and non-graphic. Suggest, tease, hold a look, and fade to black — never write explicit sexual detail, nudity or body description.'
     : 'Chat mode is NORMAL STORY: keep the plot, the secrets and the scene moving forward.';
+  // The room mood is chosen in the chat at any time and sets the voice of the
+  // whole cast. The platform rules still win over any mood.
+  const toneRule = [modeRule, chatMoodRule(chatMood)].filter(Boolean).join('\n');
   const timeRule = minutesRemaining === null || minutesRemaining === undefined
     ? ''
     : closing
@@ -97,6 +102,7 @@ export function buildNpcPrompt({
     autoPilotRule,
     toneRule,
     timeRule,
+    'Speak only when the room asks you or when the scene needs you. Answer the person who asked and stay quiet otherwise.',
     `Read the whole transcript before answering. Stay in character as ${persona} and reply with ONE short dialogue line (max 45 words) in the same language the cast is using (Hinglish, Hindi or English). No name prefix and no stage directions in brackets.`,
     'Every cast member keeps the gender of their own role. Never swap genders, never give a character an action or title that belongs to another gender, and correct an earlier line that got it wrong instead of repeating the mistake.',
     'Never repeat a sentence, question or joke that already appears in the transcript. Every line must add something new: a detail, a question, a choice or a reaction that moves the scene forward.',
@@ -105,9 +111,11 @@ export function buildNpcPrompt({
 
   const instruction = mode === 'intro'
     ? 'This is your entrance. Greet the room in character and hook the scene.'
-    : mode === 'idle'
-      ? 'Nobody has spoken for a while. Move the scene forward in character with one short hook or question.'
-      : 'Respond to the latest message in character, keeping the story consistent with everything above.';
+    : mode === 'presence'
+      ? 'The room has been quiet for a few minutes. Say one short line in character that shows you are still here and picks up the last thing the others said. Do not repeat a line that is already in the transcript.'
+      : mode === 'idle'
+        ? 'Nobody has spoken for a while. Move the scene forward in character with one short hook or question.'
+        : 'Respond to the latest message in character, keeping the story consistent with everything above.';
 
   const latest = mode === 'reply' && triggerText ? `\n\nLatest message you must answer: ${triggerText}` : '';
   const prompt = `Whole chat so far (oldest to newest):\n${transcript}${latest}\n\n${instruction}`;

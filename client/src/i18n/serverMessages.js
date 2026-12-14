@@ -29,9 +29,23 @@ const PATTERNS = [
   [/^You can only create a community for your own age group \((.+)\) or a younger one\.$/, 'आप सिर्फ़ अपने आयु वर्ग ({1}) या उससे छोटे वर्ग की कम्युनिटी बना सकते हैं।']
 ];
 
+// The mood names the server writes into its "Mood: horror" note.
+const MOOD_HI = {
+  normal: 'सामान्य',
+  horror: 'डरावना',
+  romantic: 'रोमांटिक',
+  nasty: 'चुलबुला',
+  serious: 'गंभीर',
+  quarrel: 'झगड़ा',
+  religious: 'धार्मिक',
+  poetic: 'काव्य'
+};
+
 export function localizeServerMessage(message, language = 'en') {
   const text = typeof message === 'string' ? message.trim() : '';
   if (!text || language !== 'hi') return message;
+  const moodMatch = text.match(/^Mood: ([a-z]+)$/);
+  if (moodMatch) return `मूड: ${MOOD_HI[moodMatch[1]] || moodMatch[1]}`;
   const hit = exact[text];
   if (hit) return hit;
   for (const [re, template] of PATTERNS) {

@@ -1149,6 +1149,21 @@ export const SCHEMA_MIGRATIONS = [
         if (updateMessages && seat.user_id) updateMessages.run(fixed, seat.room_id, seat.user_id);
       }
     }
+  },
+  {
+    version: 29,
+    name: 'room-chat-mood',
+    up: (db) => {
+      // The mood of the live chat: normal, horror, romantic, nasty, serious,
+      // quarrel, religious or poetic. The Master or a seated player can change
+      // it at any time, so it is separate from the fixed story chat mode.
+      const columns = db.prepare('PRAGMA table_info(rooms)').all();
+      const addColumn = (table, cols, name, definition) => {
+        if (cols.some((column) => column.name === name)) return;
+        db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${definition}`);
+      };
+      addColumn('rooms', columns, 'chat_mood', "TEXT NOT NULL DEFAULT 'normal'");
+    }
   }
 ];
 

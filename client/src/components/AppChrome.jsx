@@ -6,6 +6,7 @@ import {
 import { resolveMediaUrl } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { isLocaleComplete } from '../i18n/index';
+import { profileName } from '../lib/profileName.js';
 
 function Brand({ onClick, compact = false, logoOnly = false, social = false }) {
   const { t } = useI18n();
@@ -366,7 +367,7 @@ export function DesktopSidebar({ nav, onNavigate, currentUser, rooms = [], onOpe
                 className="h-9 w-9 shrink-0 rounded-full bg-slate-800 object-cover ring-1 ring-white/20"
               />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-bold text-ivory">{currentUser.display_name || currentUser.username}</span>
+                <span className="block truncate text-xs font-bold text-ivory">{profileName(currentUser)}</span>
                 <span className="block truncate text-[10px] uppercase tracking-[0.14em] text-fuchsia-300">{currentUser.role}</span>
               </span>
               <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-slate-500 transition ${menuOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
@@ -528,7 +529,7 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
                   className="h-8 w-8 rounded-full bg-slate-800 object-cover ring-1 ring-white/20"
                 />
                 <span className="max-w-[7rem] truncate text-[11px] font-semibold text-ivory">
-                  {currentUser.display_name || currentUser.username}
+                  {profileName(currentUser)}
                 </span>
                 <ChevronDown className={`h-3.5 w-3.5 text-slate-400 transition ${menuOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
               </button>
