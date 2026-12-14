@@ -64,6 +64,39 @@ export function isBlockedPublicPath(rawPath) {
   return false;
 }
 
+// A wrong public address is still a page a reader can use. A script or an app
+// asks for JSON and keeps the short answer.
+export function notFoundPage() {
+  return [
+    '<!doctype html>',
+    '<html lang="en">',
+    '<head>',
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    '<meta name="robots" content="noindex">',
+    '<title>Page not found — Connecting Rooms</title>',
+    '<style>',
+    '*{box-sizing:border-box}',
+    'body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#0b0712;color:#f4eef9;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}',
+    'main{max-width:34rem;width:100%;border:1px solid rgba(255,255,255,.12);border-radius:24px;background:linear-gradient(160deg,rgba(168,85,247,.18),rgba(11,7,18,.9));padding:32px}',
+    'p.kicker{margin:0;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#c4b5fd}',
+    'h1{margin:8px 0;font-size:28px;line-height:1.2}',
+    'p{margin:0 0 20px;color:#cbbfd8}',
+    'a{display:inline-block;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:700;color:#fff;background:linear-gradient(90deg,#a855f7,#7c3aed)}',
+    '</style>',
+    '</head>',
+    '<body>',
+    '<main>',
+    '<p class="kicker">Connecting Rooms</p>',
+    '<h1>This page is not here.</h1>',
+    '<p>The address may be typed wrong, or the page has moved. The stories and the rooms are still open.</p>',
+    '<a href="/">Go to the home page</a>',
+    '</main>',
+    '</body>',
+    '</html>'
+  ].join('');
+}
+
 export function servesSpaShell(rawPath) {
   if (rawPath === '/') return true;
   const lastSegment = rawPath.slice(rawPath.lastIndexOf('/') + 1);
@@ -233,6 +266,12 @@ export function createApp({
         return res.status(404).type('text/plain; charset=utf-8').send('Not found');
       }
       if (!servesSpaShell(req.path)) {
+        // A reader who mistypes an address, or follows a dead shared link, gets a
+        // page they can read and leave. A script or an app still gets JSON.
+        if (req.method === 'GET' && req.accepts(['html', 'json']) === 'html') {
+          res.setHeader('Cache-Control', 'no-store');
+          return res.status(404).type('text/html; charset=utf-8').send(notFoundPage());
+        }
         return res.status(404).json({ error: 'Not found.' });
       }
       res.setHeader('Cache-Control', 'no-store');
