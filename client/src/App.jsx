@@ -1836,7 +1836,9 @@ export default function App() {
         }}
       />
 
-      <LanguageWelcome open={!welcomeDone} onDone={() => setWelcomeDone(true)} />
+      {/* A first visit asks for a language, but a link to a legal document must
+          show that document. The picker waits for the next page. */}
+      <LanguageWelcome open={!welcomeDone && !legalDoc} onDone={() => setWelcomeDone(true)} />
 
       <ExperienceGate
         open={experienceGateOpen && !currentUser && !onboardingOpen && welcomeDone && !legalDoc}
