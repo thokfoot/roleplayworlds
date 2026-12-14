@@ -2222,11 +2222,17 @@ test('AI NPC characters display * label, emit typing indicator, and reply with h
   const prevMin = config.aiTypingMinMs;
   const prevMax = config.aiTypingMaxMs;
   const prevSendPause = config.aiSendPauseMs;
+  const prevProvider = config.aiChatProvider;
   config.aiTypingMinMs = 80;
   config.aiTypingMaxMs = 140;
   // The send beat after the last typed character is a human touch, not part of
   // the typing window this test measures.
   config.aiSendPauseMs = 0;
+  // This test checks the local read-and-type clock. With a live provider on,
+  // the "stopped typing" beat also waits for that provider's network reply, so
+  // the delay measured here would be the provider's and not the clock's. Pin
+  // the scripted line path, as the timing overrides above already do.
+  config.aiChatProvider = 'off';
 
   const events = [];
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rw-ai-'));
@@ -2237,56 +2243,6 @@ test('AI NPC characters display * label, emit typing indicator, and reply with h
     broadcastToRoom: (roomId, eventType, payload) => events.push({ roomId, eventType, payload })
   });
 
-  test('AI NPC callbacks never type or write after logical room expiry', async () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rw-ai-expiry-'));
-    const db = getDb(path.join(tmpDir, 'test.sqlite'));
-    const events = [];
-    try {
-      const futureEnd = new Date(Date.now() + 60_000).toISOString();
-      db.prepare("UPDATE rooms SET status = 'live', ends_at = ? WHERE id = 2").run(futureEnd);
-      db.prepare(`
-        UPDATE room_seats
-        SET occupant_type = 'ai_npc', user_id = NULL, character_id = NULL,
-            character_name_snapshot = 'Sumit'
-        WHERE room_id = 2 AND seat_number = 3
-      `).run();
-      const aiMessageCount = () => db.prepare("SELECT COUNT(*) AS count FROM room_messages WHERE room_id = 2 AND sender_type = 'ai_npc'").get().count;
-      const before = aiMessageCount();
-      const broadcastToRoom = (roomId, eventType, payload) => events.push({ roomId, eventType, payload });
-
-      scheduleAiNpcReply({
-        db,
-        roomId: 2,
-        preferredSeatNumber: 3,
-        broadcastToRoom,
-        cfg: { aiTypingMinMs: 180, aiTypingMaxMs: 180 }
-      });
-      await new Promise((resolve) => setTimeout(resolve, 5));
-      db.prepare("UPDATE rooms SET ends_at = ? WHERE id = 2").run(new Date(Date.now() - 1).toISOString());
-      await new Promise((resolve) => setTimeout(resolve, 220));
-      assert.equal(aiMessageCount(), before);
-      assert.equal(events.some((event) => event.eventType === 'ai_typing' && event.payload?.is_typing === true), false);
-
-      events.length = 0;
-      db.prepare("UPDATE rooms SET ends_at = ? WHERE id = 2").run(new Date(Date.now() + 60_000).toISOString());
-      scheduleAiNpcReply({
-        db,
-        roomId: 2,
-        preferredSeatNumber: 3,
-        broadcastToRoom,
-        cfg: { aiTypingMinMs: 180, aiTypingMaxMs: 180 }
-      });
-      await new Promise((resolve) => setTimeout(resolve, 60));
-      assert.equal(events.some((event) => event.eventType === 'ai_typing' && event.payload?.is_typing === true), true);
-      db.prepare("UPDATE rooms SET ends_at = ? WHERE id = 2").run(new Date(Date.now() - 1).toISOString());
-      await new Promise((resolve) => setTimeout(resolve, 180));
-      assert.equal(aiMessageCount(), before);
-    } finally {
-      clearAiTimersForRoom(2);
-      db.close();
-      fs.rmSync(tmpDir, { recursive: true, force: true });
-    }
-  });
   const server = http.createServer(app);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -2377,7 +2333,59 @@ test('AI NPC characters display * label, emit typing indicator, and reply with h
     config.aiTypingMinMs = prevMin;
     config.aiTypingMaxMs = prevMax;
     config.aiSendPauseMs = prevSendPause;
+    config.aiChatProvider = prevProvider;
     await new Promise((resClose) => server.close(resClose));
+    db.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('AI NPC callbacks never type or write after logical room expiry', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rw-ai-expiry-'));
+  const db = getDb(path.join(tmpDir, 'test.sqlite'));
+  const events = [];
+  try {
+    const futureEnd = new Date(Date.now() + 60_000).toISOString();
+    db.prepare("UPDATE rooms SET status = 'live', ends_at = ? WHERE id = 2").run(futureEnd);
+    db.prepare(`
+      UPDATE room_seats
+      SET occupant_type = 'ai_npc', user_id = NULL, character_id = NULL,
+          character_name_snapshot = 'Sumit'
+      WHERE room_id = 2 AND seat_number = 3
+    `).run();
+    const aiMessageCount = () => db.prepare("SELECT COUNT(*) AS count FROM room_messages WHERE room_id = 2 AND sender_type = 'ai_npc'").get().count;
+    const before = aiMessageCount();
+    const broadcastToRoom = (roomId, eventType, payload) => events.push({ roomId, eventType, payload });
+
+    scheduleAiNpcReply({
+      db,
+      roomId: 2,
+      preferredSeatNumber: 3,
+      broadcastToRoom,
+      cfg: { aiTypingMinMs: 180, aiTypingMaxMs: 180 }
+    });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    db.prepare("UPDATE rooms SET ends_at = ? WHERE id = 2").run(new Date(Date.now() - 1).toISOString());
+    await new Promise((resolve) => setTimeout(resolve, 220));
+    assert.equal(aiMessageCount(), before);
+    assert.equal(events.some((event) => event.eventType === 'ai_typing' && event.payload?.is_typing === true), false);
+
+    events.length = 0;
+    db.prepare("UPDATE rooms SET ends_at = ? WHERE id = 2").run(new Date(Date.now() + 60_000).toISOString());
+    scheduleAiNpcReply({
+      db,
+      roomId: 2,
+      preferredSeatNumber: 3,
+      broadcastToRoom,
+      cfg: { aiTypingMinMs: 180, aiTypingMaxMs: 180 }
+    });
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    assert.equal(events.some((event) => event.eventType === 'ai_typing' && event.payload?.is_typing === true), true);
+    db.prepare("UPDATE rooms SET ends_at = ? WHERE id = 2").run(new Date(Date.now() - 1).toISOString());
+    await new Promise((resolve) => setTimeout(resolve, 180));
+    assert.equal(aiMessageCount(), before);
+  } finally {
+    clearAiTimersForRoom(2);
     db.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
