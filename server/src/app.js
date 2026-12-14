@@ -192,6 +192,14 @@ export function createApp({
   // Serve built Vite PWA client when present (single-server deploy or local production preview)
   const clientDist = path.resolve(__dirname, '..', '..', 'client', 'dist');
   if (fs.existsSync(clientDist)) {
+    // /worlds is both the story-library address and the folder that holds the
+    // world artwork. express.static answers the folder with a 301 to /worlds/,
+    // which costs a slow phone a full round trip before the page even starts.
+    app.get('/worlds', (req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.sendFile(path.join(clientDist, 'index.html'));
+    });
+
     app.use(express.static(clientDist, {
       index: false,
       // The service worker decides which build a browser keeps, so a cached
