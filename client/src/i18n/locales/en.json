@@ -1219,6 +1219,7 @@
   "events.kind_game": "Game",
   "events.kind_story": "Story",
   "events.kind_other": "Other",
+  "room.replyControl": "Reply",
   "room.attachTitle": "Attach",
   "room.attachPoll": "Poll",
   "room.attachImage": "Photo",

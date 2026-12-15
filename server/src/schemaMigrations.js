@@ -1312,6 +1312,17 @@ export const SCHEMA_MIGRATIONS = [
         db.exec('PRAGMA foreign_keys = ON');
       }
     }
+  },
+  {
+    version: 33,
+    name: 'seat-reply-control',
+    up: (db) => {
+      // The Master can switch any character's replies on or off, AI or human.
+      const columns = new Set(db.prepare('PRAGMA table_info(room_seats)').all().map((col) => col.name));
+      if (!columns.has('reply_enabled')) {
+        db.exec('ALTER TABLE room_seats ADD COLUMN reply_enabled INTEGER NOT NULL DEFAULT 1');
+      }
+    }
   }
 ];
 

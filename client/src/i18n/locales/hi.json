@@ -1191,6 +1191,7 @@
   "events.kind_game": "खेल",
   "events.kind_story": "कहानी",
   "events.kind_other": "अन्य",
+  "room.replyControl": "जवाब",
   "room.attachTitle": "अटैच करें",
   "room.attachPoll": "पोल",
   "room.attachImage": "फोटो",

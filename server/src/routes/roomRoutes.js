@@ -984,7 +984,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       joined = db.prepare(`
         UPDATE room_seats
         SET occupant_type = 'participant', user_id = ?, character_id = ?,
-            character_name_snapshot = ?, character_avatar_snapshot = ?, is_muted = 0, joined_at = ?
+            character_name_snapshot = ?, character_avatar_snapshot = ?, is_muted = 0, reply_enabled = 1, joined_at = ?
         WHERE id = ? AND occupant_type IN ('empty','ai_npc') AND user_id IS NULL
       `).run(req.user.id, character.id, resolvedCharName, character.avatar_url, new Date().toISOString(), targetSeat.id);
       if (joined.changes !== 1) {
@@ -1229,7 +1229,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
 
     db.prepare(`
       UPDATE room_seats
-      SET occupant_type = 'empty', user_id = NULL, character_id = NULL, auto_pilot = 0,
+      SET occupant_type = 'empty', user_id = NULL, character_id = NULL, auto_pilot = 0, reply_enabled = 1,
           character_name_snapshot = '', character_avatar_snapshot = '', joined_at = NULL
       WHERE id = ? AND user_id = ?
     `).run(seat.id, req.user.id);
@@ -1272,7 +1272,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
 
     db.prepare(`
       UPDATE room_seats
-      SET occupant_type = ?, character_name_snapshot = ?, character_avatar_snapshot = ?, joined_at = ?
+      SET occupant_type = ?, character_name_snapshot = ?, character_avatar_snapshot = ?, joined_at = ?, reply_enabled = 1
       WHERE id = ?
     `).run(
       enable ? 'ai_npc' : 'empty',
@@ -1308,6 +1308,32 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     return res.json({ ok: true });
   });
 
+  // Master switches one character's replies on or off, whether an AI character
+  // or a real player holds the seat. Only characters that are on reply.
+  router.post('/:id/seats/:seatNumber/reply', requireAuth, (req, res) => {
+    const roomId = Number(req.params.id);
+    const seatNumber = Number(req.params.seatNumber);
+    const room = getLiveRoomOrRespond(roomId, res);
+    if (!room) return;
+    if (room.master_user_id !== req.user.id) {
+      return res.status(403).json({ error: 'Only the room Master can switch character replies.' });
+    }
+    const seat = db.prepare('SELECT * FROM room_seats WHERE room_id = ? AND seat_number = ?').get(roomId, seatNumber);
+    if (!seat || seat.occupant_type === 'empty') {
+      return res.status(400).json({ error: 'That seat has no character.' });
+    }
+    const enabled = req.body?.enabled === undefined
+      ? Number(seat.reply_enabled ?? 1) === 0
+      : Boolean(req.body.enabled);
+    db.prepare('UPDATE room_seats SET reply_enabled = ? WHERE id = ?').run(enabled ? 1 : 0, seat.id);
+    if (!enabled) {
+      clearAiTimersForRoom(roomId, seatNumber);
+      broadcastToRoom(roomId, 'ai_typing', { roomId, seat_number: seatNumber, is_typing: false });
+    }
+    broadcastToRoom(roomId, 'room_updated', { roomId });
+    return res.json({ ok: true, seat_number: seatNumber, reply_enabled: enabled ? 1 : 0 });
+  });
+
   // Master's single switch for the AI cast: available before launch (default
   // on) and inside the room while the episode runs. Off clears every AI seat
   // and stops AI timers; on puts AI characters back in the empty cast seats.
@@ -1329,7 +1355,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       clearAiTimersForRoom(roomId);
       db.prepare(`
         UPDATE room_seats
-        SET occupant_type = 'empty', character_name_snapshot = '', character_avatar_snapshot = '', joined_at = NULL
+        SET occupant_type = 'empty', character_name_snapshot = '', character_avatar_snapshot = '', joined_at = NULL, reply_enabled = 1
         WHERE room_id = ? AND occupant_type = 'ai_npc'
       `).run(roomId);
       // The freed talk seat goes back to a guest seat, not a locked "Co-Host".
@@ -1351,7 +1377,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       if (emptyCastSeat) {
         const seatedAi = db.prepare(`
           UPDATE room_seats
-          SET occupant_type = 'ai_npc', character_name_snapshot = ?, character_avatar_snapshot = ?, joined_at = ?
+          SET occupant_type = 'ai_npc', character_name_snapshot = ?, character_avatar_snapshot = ?, joined_at = ?, reply_enabled = 1
           WHERE id = ? AND occupant_type = 'empty'
         `).run(
           isDiscussionRoom ? 'Co-Host' : getDefaultAiPersonaName(emptyCastSeat.role_name, emptyCastSeat.seat_number),
@@ -1603,6 +1629,9 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       return res.status(403).json({ error: 'Only a seated cast member can use Auto-pilot.' });
     }
     const enable = req.body?.enabled === undefined ? true : Boolean(req.body.enabled);
+    if (enable && Number(seat.reply_enabled ?? 1) === 0) {
+      return res.status(403).json({ error: 'The Master turned off replies for this character.' });
+    }
     db.prepare('UPDATE room_seats SET auto_pilot = ? WHERE id = ?').run(enable ? 1 : 0, seat.id);
     resetAutoPilotTurns(roomId);
     if (!enable) clearAiTimersForRoom(roomId, seat.seat_number);
@@ -1628,6 +1657,9 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     }
     if (seat.is_muted) {
       return res.status(403).json({ error: 'You have been muted in this room by the Master.' });
+    }
+    if (Number(seat.reply_enabled ?? 1) === 0) {
+      return res.status(403).json({ error: 'The Master turned off replies for this character.' });
     }
 
     const rawContent = String(req.body.content || '').trim().slice(0, 800);
@@ -1907,7 +1939,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
 
     db.prepare(`
       UPDATE room_seats
-      SET occupant_type = 'empty', user_id = NULL, character_id = NULL, character_name_snapshot = '', character_avatar_snapshot = '', is_muted = 0, joined_at = NULL
+      SET occupant_type = 'empty', user_id = NULL, character_id = NULL, character_name_snapshot = '', character_avatar_snapshot = '', is_muted = 0, auto_pilot = 0, reply_enabled = 1, joined_at = NULL
       WHERE room_id = ? AND user_id = ? AND seat_number > 1
     `).run(roomId, targetUserId);
 

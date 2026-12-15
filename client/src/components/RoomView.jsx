@@ -163,8 +163,6 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const [showMasterPanel, setShowMasterPanel] = useState(false);
   const [showPollDialog, setShowPollDialog] = useState(false);
   const [pollBusy, setPollBusy] = useState(false);
-  // The cast lives in a left slide-over panel now, not in a strip across the top.
-  const [showCastRail, setShowCastRail] = useState(false);
   const [moodBusy, setMoodBusy] = useState(false);
   // AI cast panel: one switch for the whole cast, one switch per character role.
   const [showAiPanel, setShowAiPanel] = useState(false);
@@ -179,6 +177,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const [summaryStatus, setSummaryStatus] = useState('idle');
   const [summaryError, setSummaryError] = useState('');
   const [autopilotBusy, setAutopilotBusy] = useState(false);
+  const [replyBusySeat, setReplyBusySeat] = useState(null);
 
   function openSideChatWith(userId) {
     setSideChatWith(userId || null);
@@ -740,7 +739,6 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         })
       });
       setSelectedSeatForFreeJoin(null);
-      setShowCastRail(false);
       fetchRoom();
     } catch (err) {
       setError(err.message);
@@ -758,6 +756,22 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       fetchRoom();
     } catch (err) {
       setPollError(err.status === 403 ? t('room.voteNeedsAccess') : err.message);
+    }
+  }
+
+  async function toggleSeatReply(seat) {
+    if (!isMaster || replyBusySeat) return;
+    setReplyBusySeat(seat.seat_number);
+    try {
+      await apiFetch(`/api/rooms/${roomId}/seats/${seat.seat_number}/reply`, {
+        method: 'POST',
+        body: JSON.stringify({ enabled: Number(seat.reply_enabled ?? 1) === 0 })
+      });
+      await fetchRoom();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setReplyBusySeat(null);
     }
   }
 
@@ -946,8 +960,6 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         ambientLabel={room.theme?.ambient_label || ''}
         ambientOn={Boolean(ambient?.enabled)}
         onToggleAmbient={() => ambient?.toggle()}
-        castOpen={showCastRail}
-        onCastOpenChange={setShowCastRail}
         onBack={onBack}
         onOpenSummary={openStorySummary}
         onToggleAutoPilot={() => handleToggleAutoPilot(!Number(mySeat?.auto_pilot))}
@@ -956,10 +968,9 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         isFollowing={Boolean(data.viewer_state.is_following_master)}
         onOpenAiPanel={() => setShowAiPanel(true)}
         onOpenMasterPanel={() => setShowMasterPanel(true)}
-        onSeatPress={(seat) => {
-          if (seat.occupant_type === 'empty' || seat.occupant_type === 'ai_npc') handleSeatClick(seat);
-          else openSeatInfo(seat);
-        }}
+        onSeatPress={(seat) => handleSeatClick(seat)}
+        onToggleSeatReply={toggleSeatReply}
+        replyBusySeat={replyBusySeat}
         onReport={() => onOpenReport({
           entityType: 'room',
           entityId: room.id,
@@ -1105,7 +1116,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       })()}
 
       {/* Main Live Chat / Preview Lock / Episode Ending */}
-      <div ref={chatContainerRef} className="relative min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain p-2.5 sm:p-3">
+      <div ref={chatContainerRef} className="relative min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain py-2.5 pl-14 pr-2.5 sm:pl-16 sm:pr-3">
         {room.status === 'ended' && (
           <div className="mb-3 rounded-2xl border border-fuchsia-500/40 bg-gradient-to-br from-fuchsia-950/70 to-indigo-950/70 p-4 space-y-2">
             <div className="flex items-center gap-2 text-fuchsia-300 font-semibold text-sm">
@@ -1559,13 +1570,6 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               <span className="hidden lg:inline">
                 {room.primary_genre === 'discussion' ? t('room.spectatingHintDiscussion') : t('room.spectatingHint')}
               </span>
-              <button
-                type="button"
-                onClick={() => setShowCastRail(true)}
-                className="rw-btn rw-btn-quiet min-h-9 px-3 text-[11px] lg:hidden"
-              >
-                {room.primary_genre === 'discussion' ? t('room.seatsCtaDiscussion') : t('room.castLabel')}
-              </button>
             </div>
           )}
         </div>

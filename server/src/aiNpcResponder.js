@@ -423,7 +423,7 @@ export function scheduleAiNpcReply({
     if (Number(room.ai_cast_enabled ?? 1) === 0) return null;
     theme = db.prepare('SELECT * FROM themes WHERE id = ?').get(room.theme_id);
     aiSeats = db
-      .prepare("SELECT * FROM room_seats WHERE room_id = ? AND occupant_type = 'ai_npc' ORDER BY seat_number ASC")
+      .prepare("SELECT * FROM room_seats WHERE room_id = ? AND occupant_type = 'ai_npc' AND COALESCE(reply_enabled, 1) = 1 ORDER BY seat_number ASC")
       .all(numericRoomId);
     // The Master seats AI characters from inside the room, so a room without an
     // AI seat stays silent here instead of adding a seat nobody asked for.
@@ -576,7 +576,7 @@ function scheduleSeatReply({
     try {
       const freshRoom = db.prepare('SELECT status, ends_at, chat_mode FROM rooms WHERE id = ?').get(numericRoomId);
       const freshSeat = db.prepare('SELECT * FROM room_seats WHERE id = ?').get(targetSeat.id);
-      if (!isRoomLogicallyActive(freshRoom) || !freshSeat || freshSeat.occupant_type !== 'ai_npc') {
+      if (!isRoomLogicallyActive(freshRoom) || !freshSeat || freshSeat.occupant_type !== 'ai_npc' || Number(freshSeat.reply_enabled ?? 1) === 0) {
         broadcastToRoom(numericRoomId, 'ai_typing', { roomId: numericRoomId, seat_number: targetSeat.seat_number, is_typing: false });
         return;
       }
@@ -667,8 +667,8 @@ function scheduleSeatReply({
     if (entry.cancelled) return;
     try {
       const freshRoom = db.prepare('SELECT status, ends_at FROM rooms WHERE id = ?').get(numericRoomId);
-      const freshSeat = db.prepare('SELECT occupant_type FROM room_seats WHERE id = ?').get(targetSeat.id);
-      if (!isRoomLogicallyActive(freshRoom) || freshSeat?.occupant_type !== 'ai_npc') {
+      const freshSeat = db.prepare('SELECT occupant_type, reply_enabled FROM room_seats WHERE id = ?').get(targetSeat.id);
+      if (!isRoomLogicallyActive(freshRoom) || freshSeat?.occupant_type !== 'ai_npc' || Number(freshSeat?.reply_enabled ?? 1) === 0) {
         clearAiTimersForRoom(numericRoomId, targetSeat.seat_number);
         return;
       }
@@ -780,6 +780,7 @@ function autoPilotSeats(db, roomId) {
       SELECT * FROM room_seats
       WHERE room_id = ? AND auto_pilot = 1 AND user_id IS NOT NULL
         AND occupant_type IN ('master', 'participant')
+        AND COALESCE(reply_enabled, 1) = 1
       ORDER BY seat_number ASC
     `).all(Number(roomId));
   } catch {
@@ -892,7 +893,7 @@ export function scheduleAutoPilotReply({
     try {
       const freshRoom = db.prepare('SELECT * FROM rooms WHERE id = ?').get(numericRoomId);
       const freshSeat = db.prepare('SELECT * FROM room_seats WHERE id = ?').get(seat.id);
-      if (!isRoomLogicallyActive(freshRoom) || !freshSeat || Number(freshSeat.auto_pilot || 0) !== 1) {
+      if (!isRoomLogicallyActive(freshRoom) || !freshSeat || Number(freshSeat.auto_pilot || 0) !== 1 || Number(freshSeat.reply_enabled ?? 1) === 0) {
         broadcastToRoom(numericRoomId, 'ai_typing', { roomId: numericRoomId, seat_number: seat.seat_number, is_typing: false });
         return;
       }
@@ -923,8 +924,8 @@ export function scheduleAutoPilotReply({
     if (entry.cancelled) return;
     try {
       const freshRoom = db.prepare('SELECT status, ends_at FROM rooms WHERE id = ?').get(numericRoomId);
-      const freshSeat = db.prepare('SELECT auto_pilot FROM room_seats WHERE id = ?').get(seat.id);
-      if (!isRoomLogicallyActive(freshRoom) || Number(freshSeat?.auto_pilot || 0) !== 1) {
+      const freshSeat = db.prepare('SELECT auto_pilot, reply_enabled FROM room_seats WHERE id = ?').get(seat.id);
+      if (!isRoomLogicallyActive(freshRoom) || Number(freshSeat?.auto_pilot || 0) !== 1 || Number(freshSeat?.reply_enabled ?? 1) === 0) {
         clearAiTimersForRoom(numericRoomId, seat.seat_number);
         return;
       }
@@ -991,6 +992,7 @@ export function sweepAutoPilotRooms({ db, broadcastToRoom = () => {}, cfg = {} }
       SELECT DISTINCT r.id FROM rooms r
       JOIN room_seats s ON s.room_id = r.id
       WHERE r.status = 'live' AND s.auto_pilot = 1 AND s.user_id IS NOT NULL
+        AND COALESCE(s.reply_enabled, 1) = 1
     `).all();
   } catch {
     return 0;
@@ -1032,7 +1034,7 @@ export function sweepAiIdleRooms({ db, broadcastToRoom = () => {}, cfg = {} } = 
       const room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(roomId);
       if (!isRoomLogicallyActive(room)) continue;
       if (Number(room.ai_cast_enabled ?? 1) === 0) continue;
-      const aiSeats = db.prepare("SELECT id FROM room_seats WHERE room_id = ? AND occupant_type = 'ai_npc'").all(roomId);
+      const aiSeats = db.prepare("SELECT id FROM room_seats WHERE room_id = ? AND occupant_type = 'ai_npc' AND COALESCE(reply_enabled, 1) = 1").all(roomId);
       // Only a seat the Master gave to an AI character takes a turn.
       if (!aiSeats.length) continue;
 
@@ -1043,7 +1045,7 @@ export function sweepAiIdleRooms({ db, broadcastToRoom = () => {}, cfg = {} } = 
       // Only nudge once the AI has had its say: the room waits on a human line.
       if (last?.sender_type === 'ai_npc') {
         const waitingSeat = db
-          .prepare("SELECT * FROM room_seats WHERE room_id = ? AND occupant_type = 'ai_npc' ORDER BY seat_number ASC LIMIT 1")
+          .prepare("SELECT * FROM room_seats WHERE room_id = ? AND occupant_type = 'ai_npc' AND COALESCE(reply_enabled, 1) = 1 ORDER BY seat_number ASC LIMIT 1")
           .get(roomId);
         idleCounts.set(roomId, (idleCounts.get(roomId) || 0) + 1);
         broadcastToRoom(roomId, 'ai_nudge', {

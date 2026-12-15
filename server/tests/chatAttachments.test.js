@@ -7,6 +7,7 @@ import path from 'node:path';
 import { getDb } from '../src/db.js';
 import { createApp } from '../src/app.js';
 import { config } from '../src/config.js';
+import { clearAiTimersForRoom, scheduleAiNpcReply } from '../src/aiNpcResponder.js';
 
 async function startServer() {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rw-chat-attach-'));
@@ -158,6 +159,100 @@ test('Room polls, chat image and voice uploads work for a seated player and in s
     assert.ok(sideMessages.data.messages.some((m) => m.media?.media_type === 'image'));
     assert.ok(sideMessages.data.messages.some((m) => m.media?.media_type === 'audio'));
   } finally {
+    await srv.close();
+  }
+});
+
+test('Master switches replies on and off per character, for human and AI seats', async () => {
+  const srv = await startServer();
+  try {
+    const master = await api(srv.baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'master_meera' } });
+    const player = await api(srv.baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'rohan_rp' } });
+    const masterToken = master.data.token;
+    const playerToken = player.data.token;
+    srv.db.prepare('UPDATE rooms SET cast_price_inr = 0 WHERE id = 1').run();
+    const chars = await api(srv.baseUrl, '/api/characters', { token: playerToken });
+    const join = await api(srv.baseUrl, '/api/rooms/1/join-cast', {
+      method: 'POST',
+      token: playerToken,
+      body: { seat_number: 3, character_id: chars.data.characters[0].id }
+    });
+    assert.equal(join.status, 200);
+
+    // Human character: off blocks the player's line, on lets it through again.
+    const offHuman = await api(srv.baseUrl, '/api/rooms/1/seats/3/reply', {
+      method: 'POST',
+      token: masterToken,
+      body: { enabled: false }
+    });
+    assert.equal(offHuman.status, 200);
+    assert.equal(offHuman.data.reply_enabled, 0);
+    const blocked = await api(srv.baseUrl, '/api/rooms/1/messages', {
+      method: 'POST',
+      token: playerToken,
+      body: { content: 'hello while off' }
+    });
+    assert.equal(blocked.status, 403);
+
+    const onHuman = await api(srv.baseUrl, '/api/rooms/1/seats/3/reply', {
+      method: 'POST',
+      token: masterToken,
+      body: { enabled: true }
+    });
+    assert.equal(onHuman.status, 200);
+    const allowed = await api(srv.baseUrl, '/api/rooms/1/messages', {
+      method: 'POST',
+      token: playerToken,
+      body: { content: 'hello after on' }
+    });
+    assert.equal(allowed.status, 201);
+    clearAiTimersForRoom(1);
+
+    // AI character (seat 2 in the seeded room): off stops AI replies, on restores them.
+    const offAi = await api(srv.baseUrl, '/api/rooms/1/seats/2/reply', {
+      method: 'POST',
+      token: masterToken,
+      body: { enabled: false }
+    });
+    assert.equal(offAi.status, 200);
+    const room = await api(srv.baseUrl, '/api/rooms/1', { token: masterToken });
+    const aiSeat = room.data.room.seats.find((seat) => seat.seat_number === 2);
+    assert.equal(aiSeat.occupant_type, 'ai_npc');
+    assert.equal(aiSeat.reply_enabled, 0);
+    const noAi = scheduleAiNpcReply({
+      db: srv.db,
+      roomId: 1,
+      mode: 'reply',
+      triggerText: 'koi ho?',
+      cfg: { aiTypingMinMs: 1000, aiTypingMaxMs: 1000, aiSendPauseMs: 0 }
+    });
+    assert.equal(noAi, null);
+
+    const onAi = await api(srv.baseUrl, '/api/rooms/1/seats/2/reply', {
+      method: 'POST',
+      token: masterToken,
+      body: { enabled: true }
+    });
+    assert.equal(onAi.status, 200);
+    const backAi = scheduleAiNpcReply({
+      db: srv.db,
+      roomId: 1,
+      mode: 'reply',
+      triggerText: 'koi ho?',
+      cfg: { aiTypingMinMs: 1000, aiTypingMaxMs: 1000, aiSendPauseMs: 0 }
+    });
+    assert.ok(backAi);
+    clearAiTimersForRoom(1);
+
+    // Only the Master can switch replies.
+    const forbidden = await api(srv.baseUrl, '/api/rooms/1/seats/2/reply', {
+      method: 'POST',
+      token: playerToken,
+      body: { enabled: false }
+    });
+    assert.equal(forbidden.status, 403);
+  } finally {
+    clearAiTimersForRoom(1);
     await srv.close();
   }
 });

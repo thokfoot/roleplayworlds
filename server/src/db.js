@@ -284,6 +284,7 @@ export function initSchema(db) {
       character_avatar_snapshot TEXT DEFAULT '',
       is_muted INTEGER NOT NULL DEFAULT 0,
       auto_pilot INTEGER NOT NULL DEFAULT 0,
+      reply_enabled INTEGER NOT NULL DEFAULT 1,
       joined_at TEXT,
       UNIQUE(room_id, seat_number),
       UNIQUE(room_id, role_name)
