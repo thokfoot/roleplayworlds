@@ -7,6 +7,17 @@
 import { aiChatEnabled, generateNpcDialogue } from './aiChat.js';
 import { existingGeneratedAsset } from './publicAssets.js';
 import { recordAiUsage } from './usageTracking.js';
+import { applyWordMasking } from './wordMasker.js';
+
+// AI lines follow the same word dictionary as human lines, in every language.
+function maskRoomText(db, text) {
+  try {
+    const dictEntries = db.prepare('SELECT word, enabled FROM word_dictionary WHERE enabled = 1').all();
+    return applyWordMasking(text, dictEntries).maskedText;
+  } catch {
+    return text;
+  }
+}
 
 // One pending reply per AI seat, so a room with several AI characters can have
 // more than one of them typing at the same time.
@@ -602,10 +613,11 @@ function scheduleSeatReply({
       // belongs in the chat where everyone can read it.
       const isStoryRoom = (room.primary_genre || 'roleplay') !== 'discussion';
       const isHidden = mode === 'intro' && isStoryRoom ? 1 : 0;
+      const maskedFinalText = maskRoomText(db, finalText);
       const info = db.prepare(`
         INSERT INTO room_messages (room_id, sender_user_id, sender_character_id, sender_type, character_name_snapshot, character_avatar_snapshot, role_name_snapshot, masked_content, original_content, is_hidden)
         VALUES (?, NULL, NULL, 'ai_npc', ?, ?, ?, ?, ?, ?)
-      `).run(numericRoomId, speakerName, charAvatar, roleTitle, finalText, finalText, isHidden);
+      `).run(numericRoomId, speakerName, charAvatar, roleTitle, maskedFinalText, finalText, isHidden);
 
       // The first AI line starts the story just like a human cast line: from
       // here on the Master can no longer switch the story or the chat mode.
@@ -624,7 +636,7 @@ function scheduleSeatReply({
         character_name_snapshot: speakerName,
         character_avatar_snapshot: charAvatar,
         role_name_snapshot: roleTitle,
-        content: finalText,
+        content: maskedFinalText,
         media: null,
         created_at: new Date().toISOString()
       };
@@ -641,7 +653,7 @@ function scheduleSeatReply({
           character_name: speakerName,
           role_name: roleTitle,
           role_avatar: charAvatar,
-          text: finalText
+          text: maskedFinalText
         });
       } else {
         broadcastToRoom(numericRoomId, 'new_message', publicMsg);
@@ -789,10 +801,11 @@ function insertAutoPilotLine({ db, room, seat, text }) {
   const roleTitle = seat.role_title || seat.role_name;
   const avatar = existingGeneratedAsset(seat.character_avatar_snapshot || seat.role_avatar);
   const senderType = seat.occupant_type === 'master' ? 'master' : 'participant';
+  const maskedText = maskRoomText(db, text);
   const info = db.prepare(`
     INSERT INTO room_messages (room_id, sender_user_id, sender_character_id, sender_type, character_name_snapshot, character_avatar_snapshot, role_name_snapshot, masked_content, original_content, is_auto_pilot)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
-  `).run(room.id, seat.user_id, seat.character_id || null, senderType, speakerName, avatar, roleTitle, text, text);
+  `).run(room.id, seat.user_id, seat.character_id || null, senderType, speakerName, avatar, roleTitle, maskedText, text);
   db.prepare('UPDATE rooms SET story_locked = 1 WHERE id = ? AND story_locked = 0').run(room.id);
   return {
     id: Number(info.lastInsertRowid),
@@ -803,7 +816,7 @@ function insertAutoPilotLine({ db, room, seat, text }) {
     character_name_snapshot: speakerName,
     character_avatar_snapshot: avatar,
     role_name_snapshot: roleTitle,
-    content: text,
+    content: maskedText,
     media: null,
     is_auto_pilot: 1,
     created_at: new Date().toISOString()

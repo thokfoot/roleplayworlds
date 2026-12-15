@@ -1164,6 +1164,21 @@ export const SCHEMA_MIGRATIONS = [
       };
       addColumn('rooms', columns, 'chat_mood', "TEXT NOT NULL DEFAULT 'normal'");
     }
+  },
+  {
+    version: 30,
+    name: 'hindi-word-dictionary',
+    up: (db) => {
+      // The first dictionary only listed Latin-script words, so Hindi messages
+      // went out unmasked. Add the Devanagari terms once for existing rooms.
+      const words = [
+        'सेक्स', 'पोर्न', 'न्यूड', 'नूड्स', 'पेनिस', 'वेजाइना', 'बूब्स', 'निप्पल्स',
+        'चूत', 'लंड', 'लोडा', 'गांड', 'गांडू', 'चूची', 'चूचियां', 'चोद', 'चुदाई',
+        'रंडी', 'भोसड़ी', 'भोसड़', 'मादरचोद', 'बहनचोद'
+      ];
+      const insert = db.prepare("INSERT OR IGNORE INTO word_dictionary (word, language, enabled, updated_by_user_id) VALUES (?, 'hi', 1, NULL)");
+      for (const word of words) insert.run(word);
+    }
   }
 ];
 

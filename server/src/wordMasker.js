@@ -10,11 +10,41 @@
  * - No warning, popup, notification, message blocking, or chat restriction for the user.
  */
 
+// Split by visible letter cluster so Devanagari matras stay attached to their
+// base letter ("सेक्स" -> "से", "क्", "स").
+function splitGraphemes(text) {
+  if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
+    const segmenter = new Intl.Segmenter('hi', { granularity: 'grapheme' });
+    return [...segmenter.segment(text)].map((part) => part.segment);
+  }
+  return Array.from(text);
+}
+
+const DEVANAGARI = /[\u0900-\u097F]/;
+const DEVANAGARI_MARK = /[\u0900-\u0903\u093A-\u094F\u0951-\u0957\u0962-\u0963\u200C\u200D]/;
+
+// Keep the first and last Devanagari letter clusters ("सेक्स" -> "से**स",
+// "भोसड़ी" -> "भो**ड़ी"). Conjuncts split into letters here instead of
+// staying as one big cluster like Intl.Segmenter does.
+function maskDevanagariWord(trimmed) {
+  const chars = Array.from(trimmed);
+  const baseCount = chars.filter((ch) => !DEVANAGARI_MARK.test(ch)).length;
+  if (baseCount <= 2) return '**';
+  let firstEnd = 1;
+  while (firstEnd < chars.length && DEVANAGARI_MARK.test(chars[firstEnd])) firstEnd += 1;
+  let lastStart = chars.length - 1;
+  while (lastStart > 0 && DEVANAGARI_MARK.test(chars[lastStart])) lastStart -= 1;
+  if (lastStart < firstEnd) return '**';
+  return `${chars.slice(0, firstEnd).join('')}**${chars.slice(lastStart).join('')}`;
+}
+
 export function maskSingleWord(word) {
   const trimmed = String(word || '').trim();
   if (!trimmed) return trimmed;
-  if (trimmed.length <= 2) return '**';
-  return `${trimmed[0]}**${trimmed[trimmed.length - 1]}`;
+  if (DEVANAGARI.test(trimmed)) return maskDevanagariWord(trimmed);
+  const parts = splitGraphemes(trimmed);
+  if (parts.length <= 2) return '**';
+  return `${parts[0]}**${parts[parts.length - 1]}`;
 }
 
 function escapeRegex(str) {
@@ -44,7 +74,7 @@ function buildWordRegex(rawTerm) {
   // If the admin term itself has spaces (phrase), match exact phrase boundaries
   if (/\s+/.test(clean)) {
     const escapedPhrase = clean.split(/\s+/).map(escapeRegex).join('[\\s._-]+');
-    return new RegExp(`(?<![a-zA-Z0-9])${escapedPhrase}(?![a-zA-Z0-9])`, 'gi');
+    return new RegExp(`(?<![\\p{L}\\p{N}\\p{M}])${escapedPhrase}(?![\\p{L}\\p{N}\\p{M}])`, 'giu');
   }
 
   const chars = [...clean].map((ch) => LEET_MAP[ch] || escapeRegex(ch));
@@ -52,7 +82,9 @@ function buildWordRegex(rawTerm) {
   // only when flanked by word boundaries so "classic" won't match "ass".
   const sep = '[\\s._\\-*]{0,2}';
   const pattern = chars.join(sep);
-  return new RegExp(`(?<![a-zA-Z0-9])${pattern}(?![a-zA-Z0-9])`, 'gi');
+  // Word boundaries cover every script (Latin, Devanagari, etc.) so Hindi
+  // words mask like English ones and never split inside a longer word.
+  return new RegExp(`(?<![\\p{L}\\p{N}\\p{M}])${pattern}(?![\\p{L}\\p{N}\\p{M}])`, 'giu');
 }
 
 /**

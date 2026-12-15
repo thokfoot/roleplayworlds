@@ -1095,10 +1095,33 @@ function seedInitialData(db) {
     ['randi', 'hinglish'],
     ['bsdk', 'hinglish'],
     ['mc', 'hinglish'],
-    ['bc', 'hinglish']
+    ['bc', 'hinglish'],
+    ['सेक्स', 'hi'],
+    ['पोर्न', 'hi'],
+    ['न्यूड', 'hi'],
+    ['नूड्स', 'hi'],
+    ['पेनिस', 'hi'],
+    ['वेजाइना', 'hi'],
+    ['बूब्स', 'hi'],
+    ['निप्पल्स', 'hi'],
+    ['चूत', 'hi'],
+    ['लंड', 'hi'],
+    ['लोडा', 'hi'],
+    ['गांड', 'hi'],
+    ['गांडू', 'hi'],
+    ['चूची', 'hi'],
+    ['चूचियां', 'hi'],
+    ['चोद', 'hi'],
+    ['चुदाई', 'hi'],
+    ['रंडी', 'hi'],
+    ['भोसड़ी', 'hi'],
+    ['भोसड़', 'hi'],
+    ['मादरचोद', 'hi'],
+    ['बहनचोद', 'hi']
   ];
   const seedAdminUserId = seedDemoAccounts ? 1 : null;
-  const insertWord = db.prepare('INSERT INTO word_dictionary (word, language, enabled, updated_by_user_id) VALUES (?, ?, 1, ?)');
+  // Migration 30 may already have added the Hindi words on a fresh database.
+  const insertWord = db.prepare('INSERT OR IGNORE INTO word_dictionary (word, language, enabled, updated_by_user_id) VALUES (?, ?, 1, ?)');
   const insertWordAudit = db.prepare("INSERT INTO word_dictionary_audit (admin_user_id, action, word, details) VALUES (?, 'seed', ?, 'Initial safety dictionary')");
   for (const [word, lang] of dictWords) {
     insertWord.run(word, lang, seedAdminUserId);
