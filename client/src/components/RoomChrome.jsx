@@ -123,7 +123,7 @@ export function RoomChrome({
   onStorySelect
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [openSeatId, setOpenSeatId] = useState(null);
+  const [openSeatIds, setOpenSeatIds] = useState(() => new Set());
   const [railOpen, setRailOpen] = useState(false);
   // The header steps out of the way while the chat is read and returns on a tap
   // or on hover, so the story gets the screen height.
@@ -140,7 +140,7 @@ export function RoomChrome({
     const onKey = (event) => {
       if (event.key !== 'Escape') return;
       setMenuOpen(false);
-      setOpenSeatId(null);
+      setOpenSeatIds(new Set());
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -229,7 +229,7 @@ export function RoomChrome({
         >
           <button
             type="button"
-            onClick={() => { setRailOpen(false); setOpenSeatId(null); }}
+            onClick={() => { setRailOpen(false); setOpenSeatIds(new Set()); }}
             aria-label={t('room.castPanelTitle')}
             title={t('room.castPanelTitle')}
             className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-white/15 bg-black/40 text-slate-200 transition hover:bg-black/65 hover:text-white"
@@ -244,7 +244,7 @@ export function RoomChrome({
             const role = seat.role_title || seat.role_name || '';
             const name = seat.character_name_snapshot || role;
             const replyOn = Number(seat.reply_enabled ?? 1) === 1;
-            const open = openSeatId === seat.id;
+            const open = openSeatIds.has(seat.id);
             if (isEmpty && !isMaster && mySeat) return null;
             if (isEmpty) {
               return (
@@ -264,7 +264,11 @@ export function RoomChrome({
               <div key={`rail-${seat.id}`} className="relative shrink-0">
                 <button
                   type="button"
-                  onClick={() => setOpenSeatId(open ? null : seat.id)}
+                  onClick={() => setOpenSeatIds((prev) => {
+                    const next = new Set(prev);
+                    if (next.has(seat.id)) next.delete(seat.id); else next.add(seat.id);
+                    return next;
+                  })}
                   aria-label={name}
                   aria-expanded={open}
                   className={`relative grid h-9 w-9 place-items-center overflow-hidden rounded-full border bg-slate-900 transition-opacity duration-200 ${
@@ -280,10 +284,20 @@ export function RoomChrome({
                   />
                 </button>
                 {isMaster ? (
-                  <span
-                    aria-hidden="true"
-                    className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border border-black ${replyOn ? 'bg-emerald-400' : 'bg-slate-600'}`}
-                  />
+                  <button
+                    type="button"
+                    onClick={(event) => { event.stopPropagation(); onToggleSeatReply?.(seat); }}
+                    disabled={replyBusySeat === seat.seat_number}
+                    aria-label={t('room.replyControl')}
+                    aria-pressed={replyOn}
+                    title={`${t('room.replyControl')}: ${replyOn ? t('room.aiCastOn') : t('room.aiCastOff')}`}
+                    className="absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full border border-black bg-[#140d24] disabled:opacity-60"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`h-2.5 w-2.5 rounded-full ${replyOn ? 'bg-emerald-400' : 'bg-slate-600'}`}
+                    />
+                  </button>
                 ) : null}
                 {open ? (
                   <div className="absolute left-full top-1/2 z-40 ml-2 w-48 -translate-y-1/2 rounded-xl border border-white/15 bg-[#140d24]/95 p-2.5 text-left opacity-100 shadow-2xl backdrop-blur">
