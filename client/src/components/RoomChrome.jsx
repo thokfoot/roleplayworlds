@@ -125,6 +125,17 @@ export function RoomChrome({
   const [menuOpen, setMenuOpen] = useState(false);
   const [openSeatIds, setOpenSeatIds] = useState(() => new Set());
   const [railOpen, setRailOpen] = useState(false);
+  const railTimer = useRef(null);
+  const closeRail = () => { setRailOpen(false); setOpenSeatIds(new Set()); };
+  const keepRailOpen = () => {
+    clearTimeout(railTimer.current);
+    railTimer.current = setTimeout(closeRail, 6000);
+  };
+  useEffect(() => {
+    if (!railOpen) { clearTimeout(railTimer.current); return undefined; }
+    keepRailOpen();
+    return () => clearTimeout(railTimer.current);
+  }, [railOpen]);
   // The header steps out of the way while the chat is read and returns on a tap
   // or on hover, so the story gets the screen height.
   const [headerVisible, setHeaderVisible] = useState(true);
@@ -217,22 +228,24 @@ export function RoomChrome({
           onClick={() => setRailOpen(true)}
           aria-label={t('room.castPanelTitle')}
           title={t('room.castPanelTitle')}
-          className="absolute left-0 top-1/2 z-20 grid h-9 w-6 -translate-y-1/2 place-items-center rounded-r-xl border border-l-0 border-white/15 bg-black/45 text-slate-200 backdrop-blur-md transition hover:bg-black/65 hover:text-white"
+          className="absolute left-0 top-1/2 z-20 grid h-9 w-6 -translate-y-1/2 place-items-center rounded-r-xl border border-l-0 border-white/15 bg-transparent text-slate-200 opacity-55 transition hover:bg-black/35 hover:opacity-100"
         >
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </button>
       ) : null}
       {seats.length > 0 && railOpen ? (
         <div
+          onPointerDown={keepRailOpen}
+          onPointerMove={keepRailOpen}
           aria-label={t('room.castPanelTitle')}
-          className="absolute left-1.5 top-1/2 z-20 flex max-h-[70%] -translate-y-1/2 flex-col items-center gap-2 overflow-y-auto overscroll-contain rounded-full bg-black/25 px-1 py-2 backdrop-blur-sm no-scrollbar"
+          className="absolute left-1.5 top-1/2 z-20 flex max-h-[70%] -translate-y-1/2 flex-col items-center gap-2 overflow-y-auto overscroll-contain rounded-full bg-transparent px-1 py-2 no-scrollbar"
         >
           <button
             type="button"
-            onClick={() => { setRailOpen(false); setOpenSeatIds(new Set()); }}
+            onClick={() => { closeRail(); }}
             aria-label={t('room.castPanelTitle')}
             title={t('room.castPanelTitle')}
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-white/15 bg-black/40 text-slate-200 transition hover:bg-black/65 hover:text-white"
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-white/15 bg-black/20 text-slate-200 opacity-70 transition hover:bg-black/50 hover:opacity-100"
           >
             <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
