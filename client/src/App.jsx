@@ -374,8 +374,10 @@ export default function App() {
   const [selectedThemeId, setSelectedThemeId] = useState('');
   const [masterCharName, setMasterCharName] = useState('');
   const [roomDuration, setRoomDuration] = useState(30);
-  // Two top-level categories: 1) Role plays 2) Discussion groups.
-  const [roomCategory, setRoomCategory] = useState('roleplay');
+  // The room type follows the active section: Role Play or Discussion.
+  // The studio does not ask for it, so a discussion group can never start
+  // as a story room, or the other way around.
+  const roomCategory = isDiscussion(experience) ? 'discussion' : 'roleplay';
   // Set before the story starts: normal story chat, or intimate/romantic chat.
   const [roomChatMode, setRoomChatMode] = useState('story');
   // The setup form stays short. Extra controls sit behind this switch.
@@ -596,10 +598,6 @@ export default function App() {
     [rooms]
   );
 
-  useEffect(() => {
-    if (nav === 'studio' && isDiscussion(experience)) setRoomCategory('discussion');
-  }, [nav, experience]);
-
   // Talking is free by default: a discussion group opens at zero, and the Master
   // can still set a price. Story rooms keep the usual ticket defaults.
   useEffect(() => {
@@ -804,7 +802,6 @@ export default function App() {
       setAuthOpen(true);
       return;
     }
-    setRoomCategory('discussion');
     setRoomTopic(topic);
     setActiveRoomId(null);
     setNav('studio');
@@ -1201,31 +1198,6 @@ export default function App() {
                     >
                       {t('studio.addCustomThemeBtn')}
                     </button>
-                  </div>
-
-                  <div>
-                    <p className="rw-label">{t('studio.categoryLabel')}</p>
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      {[
-                        { slug: 'roleplay', title: t('studio.catRoleplayTitle'), hint: t('studio.catRoleplayHint') },
-                        { slug: 'discussion', title: t('studio.catDiscussionTitle'), hint: t('studio.catDiscussionHint') }
-                      ].map((category) => (
-                        <button
-                          key={category.slug}
-                          type="button"
-                          onClick={() => setRoomCategory(category.slug)}
-                          aria-pressed={roomCategory === category.slug}
-                          className={`rounded-xl border px-3 py-2 text-left transition ${
-                            roomCategory === category.slug
-                              ? 'border-fuchsia-400/60 bg-fuchsia-500/15'
-                              : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'
-                          }`}
-                        >
-                          <span className="block text-xs font-bold text-white">{category.title}</span>
-                          <span className="block text-[10px] leading-snug text-slate-400">{category.hint}</span>
-                        </button>
-                      ))}
-                    </div>
                   </div>
 
                   {/* The normal or intimate choice is gone: the room mood is
