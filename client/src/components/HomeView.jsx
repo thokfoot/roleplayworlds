@@ -1399,15 +1399,19 @@ export function HomeView({
       <section id="story-worlds" className="rw-section-rule scroll-mt-24 pb-6 pt-6 lg:py-14">
         <div className="space-y-5">
 
-          <ChipRow>
-            <CategoryChips
-              categories={worldCategories}
-              active={worldFilter}
-              onSelect={setWorldFilter}
-              expanded={allWorldGenres}
-              onToggle={() => setAllWorldGenres((value) => !value)}
-            />
-          </ChipRow>
+          {/* Phones change the mood inside the chat, so this extra filter line
+              is desktop only. */}
+          <div className="hidden lg:block">
+            <ChipRow>
+              <CategoryChips
+                categories={worldCategories}
+                active={worldFilter}
+                onSelect={setWorldFilter}
+                expanded={allWorldGenres}
+                onToggle={() => setAllWorldGenres((value) => !value)}
+              />
+            </ChipRow>
+          </div>
 
 
           {loading && filteredThemes.length === 0 ? (
