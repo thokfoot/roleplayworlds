@@ -238,7 +238,7 @@ export function RoomChrome({
           onPointerDown={keepRailOpen}
           onPointerMove={keepRailOpen}
           aria-label={t('room.castPanelTitle')}
-          className="absolute left-1.5 top-1/2 z-20 flex max-h-[70%] -translate-y-1/2 flex-col items-center gap-2 overflow-y-auto overscroll-contain rounded-full bg-transparent px-1 py-2 no-scrollbar"
+          className="absolute left-1.5 top-1/2 z-20 flex max-h-[80%] -translate-y-1/2 flex-col items-center gap-2 overflow-y-auto overscroll-contain rounded-full bg-transparent px-2 py-3 no-scrollbar"
         >
           <button
             type="button"
@@ -304,7 +304,7 @@ export function RoomChrome({
                     aria-label={t('room.replyControl')}
                     aria-pressed={replyOn}
                     title={`${t('room.replyControl')}: ${replyOn ? t('room.aiCastOn') : t('room.aiCastOff')}`}
-                    className="absolute -bottom-1 -right-1 z-10 grid h-6 w-6 place-items-center rounded-full disabled:opacity-60"
+                    className="absolute bottom-0 right-0 z-10 grid h-5 w-5 place-items-center rounded-full bg-[#090612]/80 disabled:opacity-60"
                   >
                     <span
                       aria-hidden="true"
