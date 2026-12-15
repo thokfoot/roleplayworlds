@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, MessageSquarePlus, Plus, Send, Users, X } from 'lucide-react';
-import { apiFetch } from '../api';
+import { ArrowLeft, BarChart3, Check, MessageSquarePlus, Plus, Send, Users, X } from 'lucide-react';
+import { apiFetch, resolveMediaUrl } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
+import { ChatAttachMenu, PollDialog } from './ChatAttachMenu.jsx';
 
 /**
  * Off-story side chat inside a live room.
@@ -24,6 +25,8 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
   const [addingMore, setAddingMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [showPollDialog, setShowPollDialog] = useState(false);
+  const [pollBusy, setPollBusy] = useState(false);
   const endRef = useRef(null);
   const seededRef = useRef(null);
 
@@ -93,6 +96,14 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
     if (!eventRef) return undefined;
     eventRef.current = (payload) => {
       if (!payload) return;
+      if (payload.poll_id) {
+        if (Number(payload.thread_id) === Number(activeThreadId)) {
+          apiFetch(`/api/rooms/${roomId}/side-threads/${activeThreadId}/messages`)
+            .then((res) => setMessages(res.messages || []))
+            .catch(() => {});
+        }
+        return;
+      }
       if (payload.thread_id && payload.message) {
         if (Number(payload.thread_id) === Number(activeThreadId)) {
           setMessages((prev) => (prev.some((m) => m.id === payload.message.id) ? prev : [...prev, payload.message]));
@@ -105,7 +116,7 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
     return () => {
       eventRef.current = null;
     };
-  }, [eventRef, activeThreadId, loadThreads]);
+  }, [eventRef, activeThreadId, loadThreads, roomId]);
 
   // Quiet fallback so the window still updates if the socket is unavailable.
   useEffect(() => {
@@ -164,6 +175,47 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
       setError(err.message);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function uploadSideAttachment(file) {
+    if (!activeThreadId) return;
+    const form = new FormData();
+    form.append('room_id', String(roomId));
+    form.append('file', file);
+    const uploaded = await apiFetch('/api/media/chat-upload', { method: 'POST', body: form });
+    const res = await apiFetch(`/api/rooms/${roomId}/side-threads/${activeThreadId}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ media_id: uploaded.media.id })
+    });
+    setMessages((prev) => (prev.some((m) => m.id === res.message.id) ? prev : [...prev, res.message]));
+  }
+
+  async function createSidePoll(poll) {
+    if (!activeThreadId) return;
+    setPollBusy(true);
+    try {
+      const res = await apiFetch(`/api/rooms/${roomId}/side-threads/${activeThreadId}/messages`, {
+        method: 'POST',
+        body: JSON.stringify({ poll })
+      });
+      setMessages((prev) => (prev.some((m) => m.id === res.message.id) ? prev : [...prev, res.message]));
+    } finally {
+      setPollBusy(false);
+    }
+  }
+
+  async function voteSidePoll(pollId, optionIndex) {
+    if (!activeThreadId) return;
+    try {
+      await apiFetch(`/api/rooms/${roomId}/side-threads/${activeThreadId}/polls/${pollId}/vote`, {
+        method: 'POST',
+        body: JSON.stringify({ option_index: optionIndex })
+      });
+      const res = await apiFetch(`/api/rooms/${roomId}/side-threads/${activeThreadId}/messages`);
+      setMessages(res.messages || []);
+    } catch (err) {
+      setError(err.message);
     }
   }
 
@@ -273,7 +325,14 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
                         {thread.title}
                       </p>
                       <p className="truncate text-[10px] text-slate-400">
-                        {thread.last_message ? thread.last_message.body : t('room.sideChatNoMessages')}
+                        {thread.last_message
+                          ? (thread.last_message.body
+                            || (thread.last_message.poll_id
+                              ? `📊 ${t('room.attachPoll')}`
+                              : thread.last_message.media_id
+                                ? `📎 ${t('room.attachTitle')}`
+                                : t('room.sideChatNoMessages')))
+                          : t('room.sideChatNoMessages')}
                       </p>
                     </div>
                     {thread.unread_count > 0 ? (
@@ -408,7 +467,7 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
                     || Number(message.sender_user_id) === Number(currentUser?.id);
                   return (
                     <div key={message.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
-                      <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-xs ${
+                      <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-left text-xs ${
                         isMine
                           ? 'bg-fuchsia-600/30 text-white'
                           : 'border border-white/10 bg-white/[0.06] text-slate-100'
@@ -416,7 +475,58 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
                         {!isMine ? (
                           <p className="mb-0.5 text-[10px] font-semibold text-cyan-200">{message.display_name}</p>
                         ) : null}
-                        <p className="whitespace-pre-wrap break-words">{message.body}</p>
+                        {message.poll ? (
+                          <div className="min-w-[200px] space-y-1.5">
+                            <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-fuchsia-300">
+                              <BarChart3 className="h-3 w-3" aria-hidden="true" /> {t('room.attachPoll')}
+                            </p>
+                            <p className="text-xs font-bold text-white">{message.poll.question}</p>
+                            {(message.poll.options || []).map((option, idx) => {
+                              const total = (message.poll.counts || []).reduce((sum, count) => sum + Number(count || 0), 0);
+                              const count = Number(message.poll.counts?.[idx] || 0);
+                              const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+                              const picked = message.poll.my_vote === idx;
+                              return (
+                                <button
+                                  key={idx}
+                                  type="button"
+                                  onClick={() => voteSidePoll(message.poll.id, idx)}
+                                  className={`relative w-full overflow-hidden rounded-lg border px-2 py-1.5 text-left text-[11px] transition ${
+                                    picked
+                                      ? 'border-fuchsia-400 bg-fuchsia-500/15 text-white'
+                                      : 'border-white/10 bg-black/25 text-slate-200 hover:border-fuchsia-400/50'
+                                  }`}
+                                >
+                                  <span className="absolute inset-y-0 left-0 bg-white/10" style={{ width: `${pct}%` }} />
+                                  <span className="relative flex items-center justify-between gap-2">
+                                    <span className="truncate font-medium">{option}</span>
+                                    <span className="shrink-0 font-mono text-[10px] text-fuchsia-200">{count} · {pct}%</span>
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ) : null}
+                        {message.media ? (
+                          message.media.media_type === 'audio' ? (
+                            <audio
+                              src={resolveMediaUrl(message.media.url)}
+                              controls
+                              onContextMenu={(e) => e.preventDefault()}
+                              className="w-56 max-w-full"
+                            />
+                          ) : (
+                            <img
+                              src={resolveMediaUrl(message.media.url)}
+                              alt=""
+                              onContextMenu={(e) => e.preventDefault()}
+                              className="max-h-56 rounded-xl object-contain"
+                            />
+                          )
+                        ) : null}
+                        {message.body && !message.poll ? (
+                          <p className="whitespace-pre-wrap break-words">{message.body}</p>
+                        ) : null}
                       </div>
                     </div>
                   );
@@ -427,6 +537,10 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
 
             <form onSubmit={sendMessage} className="shrink-0 border-t border-white/10 p-2.5">
               <div className="flex items-center gap-2">
+                <ChatAttachMenu
+                  onOpenPoll={() => setShowPollDialog(true)}
+                  onUpload={uploadSideAttachment}
+                />
                 <input
                   value={text}
                   onChange={(event) => setText(event.target.value)}
@@ -444,6 +558,12 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
                 </button>
               </div>
             </form>
+            <PollDialog
+              open={showPollDialog}
+              busy={pollBusy}
+              onClose={() => setShowPollDialog(false)}
+              onCreate={createSidePoll}
+            />
           </div>
         )}
       </aside>

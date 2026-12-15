@@ -1224,6 +1224,94 @@ export const SCHEMA_MIGRATIONS = [
       const insert = db.prepare("INSERT OR IGNORE INTO word_dictionary (word, language, enabled, updated_by_user_id) VALUES (?, 'en', 1, NULL)");
       for (const word of words) insert.run(word);
     }
+  },
+  {
+    version: 32,
+    name: 'chat-attachments-and-side-polls',
+    // Chat images and voice notes need an audio media type, and side chats get
+    // image, voice and poll messages. The media_items CHECK constraint cannot be
+    // changed in place, so this migration owns its own transaction and rebuild.
+    standalone: true,
+    up: (db) => {
+      db.exec('PRAGMA foreign_keys = OFF');
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const mediaSql = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'media_items'").get()?.sql || '';
+        if (mediaSql && !mediaSql.includes("'audio'")) {
+          db.exec(`
+            CREATE TABLE media_items_rebuild (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              room_id INTEGER NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+              uploader_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+              media_type TEXT NOT NULL CHECK(media_type IN ('image','video','audio')),
+              original_filename TEXT NOT NULL,
+              mime_type TEXT NOT NULL,
+              size_bytes INTEGER NOT NULL,
+              temp_filename TEXT NOT NULL,
+              approved_filename TEXT DEFAULT '',
+              moderation_status TEXT NOT NULL DEFAULT 'pending_review' CHECK(moderation_status IN ('pending_review','approved','rejected','hidden_by_report')),
+              moderation_notes TEXT DEFAULT '',
+              created_at TEXT NOT NULL DEFAULT (datetime('now')),
+              reviewed_at TEXT
+            );
+            INSERT INTO media_items_rebuild (
+              id, room_id, uploader_user_id, media_type, original_filename, mime_type,
+              size_bytes, temp_filename, approved_filename, moderation_status,
+              moderation_notes, created_at, reviewed_at
+            )
+            SELECT id, room_id, uploader_user_id, media_type, original_filename, mime_type,
+              size_bytes, temp_filename, approved_filename, moderation_status,
+              moderation_notes, created_at, reviewed_at
+            FROM media_items;
+            DROP TABLE media_items;
+            ALTER TABLE media_items_rebuild RENAME TO media_items;
+          `);
+        }
+
+        const sideColumns = new Set(
+          db.prepare('PRAGMA table_info(room_side_messages)').all().map((col) => col.name)
+        );
+        if (!sideColumns.has('media_id')) {
+          db.exec('ALTER TABLE room_side_messages ADD COLUMN media_id INTEGER');
+        }
+        if (!sideColumns.has('poll_id')) {
+          db.exec('ALTER TABLE room_side_messages ADD COLUMN poll_id INTEGER');
+        }
+
+        db.exec(`
+          CREATE TABLE IF NOT EXISTS room_side_polls (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            thread_id INTEGER NOT NULL REFERENCES room_side_threads(id) ON DELETE CASCADE,
+            created_by_user_id INTEGER NOT NULL REFERENCES users(id),
+            question TEXT NOT NULL,
+            options_json TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+          );
+          CREATE TABLE IF NOT EXISTS room_side_poll_votes (
+            poll_id INTEGER NOT NULL REFERENCES room_side_polls(id) ON DELETE CASCADE,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            option_index INTEGER NOT NULL,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            PRIMARY KEY (poll_id, user_id)
+          );
+        `);
+
+        const violations = db.prepare('PRAGMA foreign_key_check').all();
+        if (violations.length) {
+          throw new Error(`chat attachments migration would orphan ${violations.length} row(s)`);
+        }
+        db.exec('COMMIT');
+      } catch (err) {
+        try {
+          db.exec('ROLLBACK');
+        } catch {
+          // The migration is atomic; a failed rollback is already fatal.
+        }
+        throw err;
+      } finally {
+        db.exec('PRAGMA foreign_keys = ON');
+      }
+    }
   }
 ];
 

@@ -1635,15 +1635,13 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     if (!rawContent && !mediaId) {
       return res.status(400).json({ error: 'Message text or approved media is required.' });
     }
-
+    let mediaType = 'image';
     if (mediaId) {
-      if (seat.occupant_type !== 'master') {
-        return res.status(403).json({ error: 'Only the Story Master can share media in this room.' });
-      }
       const mediaRow = db.prepare("SELECT * FROM media_items WHERE id = ? AND room_id = ? AND moderation_status = 'approved'").get(mediaId, roomId);
       if (!mediaRow) {
         return res.status(400).json({ error: 'Media is either pending moderation or rejected.' });
       }
+      mediaType = mediaRow.media_type;
     }
 
     const dictEntries = db.prepare('SELECT word, enabled FROM word_dictionary WHERE enabled = 1').all();
@@ -1744,7 +1742,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       character_avatar_snapshot: seat.character_avatar_snapshot,
       role_name_snapshot: seat.role_title || seat.role_name,
       content: maskedText,
-      media: mediaId ? { id: mediaId, url: `/api/media/${mediaId}/view` } : null,
+      media: mediaId ? { id: mediaId, media_type: mediaType, url: `/api/media/${mediaId}/view` } : null,
       is_auto_pilot: 0,
       created_at: new Date().toISOString()
     };
@@ -1777,11 +1775,15 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     const roomId = Number(req.params.id);
     const room = getLiveRoomOrRespond(roomId, res);
     if (!room) return;
-    if (room.master_user_id !== req.user.id) {
-      return res.status(403).json({ error: 'Only the Master can launch story polls.' });
+    const pollSeat = db.prepare('SELECT is_muted FROM room_seats WHERE room_id = ? AND user_id = ?').get(roomId, req.user.id);
+    if (!pollSeat) {
+      return res.status(403).json({ error: 'Join a Cast seat to start a poll.' });
+    }
+    if (pollSeat.is_muted || req.user.account_status === 'muted') {
+      return res.status(403).json({ error: 'You are muted in this room.' });
     }
     const question = String(req.body.question || '').trim().slice(0, 140);
-    const options = Array.isArray(req.body.options) ? req.body.options.map((o) => String(o).trim()).filter(Boolean).slice(0, 4) : [];
+    const options = Array.isArray(req.body.options) ? req.body.options.map((o) => String(o).trim().slice(0, 80)).filter(Boolean).slice(0, 4) : [];
     if (!question || options.length < 2) {
       return res.status(400).json({ error: 'Poll question and at least 2 options are required.' });
     }
@@ -1946,7 +1948,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       ORDER BY m.added_at ASC
     `).all(thread.id);
     const last = db.prepare(
-      'SELECT id, sender_user_id, body, created_at FROM room_side_messages WHERE thread_id = ? ORDER BY id DESC LIMIT 1'
+      'SELECT id, sender_user_id, body, media_id, poll_id, created_at FROM room_side_messages WHERE thread_id = ? ORDER BY id DESC LIMIT 1'
     ).get(thread.id) || null;
     const unread = db.prepare(`
       SELECT COUNT(*) AS count
@@ -2144,8 +2146,10 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         .all(req.user.id)
         .map((row) => Number(row.blocked_user_id))
     );
+    const mediaStmt = db.prepare("SELECT id, media_type FROM media_items WHERE id = ? AND moderation_status = 'approved'");
+    const pollStmt = db.prepare('SELECT * FROM room_side_polls WHERE id = ? AND thread_id = ?');
     const messages = db.prepare(`
-      SELECT sm.id, sm.sender_user_id, sm.body, sm.created_at, u.display_name, u.username, u.avatar_url
+      SELECT sm.id, sm.sender_user_id, sm.body, sm.media_id, sm.poll_id, sm.created_at, u.display_name, u.username, u.avatar_url
       FROM room_side_messages sm
       JOIN users u ON u.id = sm.sender_user_id
       WHERE sm.thread_id = ?
@@ -2153,10 +2157,40 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       LIMIT 300
     `).all(threadId)
       .filter((message) => !blocked.has(Number(message.sender_user_id)))
-      .map((message) => ({
-        ...message,
-        is_mine: Number(message.sender_user_id) === Number(req.user.id)
-      }));
+      .map((message) => {
+        let media = null;
+        if (message.media_id) {
+          const mediaRow = mediaStmt.get(message.media_id);
+          if (mediaRow) {
+            media = { id: mediaRow.id, media_type: mediaRow.media_type, url: `/api/media/${mediaRow.id}/view` };
+          }
+        }
+        let poll = null;
+        if (message.poll_id) {
+          const pollRow = pollStmt.get(message.poll_id, threadId);
+          if (pollRow) {
+            const options = JSON.parse(pollRow.options_json || '[]');
+            const votes = db.prepare('SELECT option_index, COUNT(*) AS cnt FROM room_side_poll_votes WHERE poll_id = ? GROUP BY option_index').all(pollRow.id);
+            const counts = options.map((_, idx) => votes.find((v) => v.option_index === idx)?.cnt || 0);
+            const myVote = db.prepare('SELECT option_index FROM room_side_poll_votes WHERE poll_id = ? AND user_id = ?').get(pollRow.id, req.user.id)?.option_index ?? null;
+            poll = {
+              id: pollRow.id,
+              question: pollRow.question,
+              options,
+              counts,
+              my_vote: myVote,
+              created_by_user_id: pollRow.created_by_user_id,
+              created_at: pollRow.created_at
+            };
+          }
+        }
+        return {
+          ...message,
+          media,
+          poll,
+          is_mine: Number(message.sender_user_id) === Number(req.user.id)
+        };
+      });
 
     db.prepare(`
       UPDATE room_side_thread_members
@@ -2179,19 +2213,69 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       return res.status(403).json({ error: 'You are not part of this side chat.' });
     }
 
-    const body = String(req.body.body || '').trim().slice(0, 800);
-    if (!body) return res.status(400).json({ error: 'Write something to send.' });
+    if (req.user.account_status === 'muted') {
+      return res.status(403).json({ error: 'Your account is temporarily muted from sending messages.' });
+    }
+    const rawBody = String(req.body.body || '').trim().slice(0, 800);
+    const mediaId = req.body.media_id ? Number(req.body.media_id) : null;
+    const pollInput = req.body.poll && typeof req.body.poll === 'object' ? req.body.poll : null;
 
-    const info = db.prepare('INSERT INTO room_side_messages (thread_id, sender_user_id, body) VALUES (?, ?, ?)')
-      .run(threadId, req.user.id, body);
+    let pollId = null;
+    if (pollInput) {
+      const question = String(pollInput.question || '').trim().slice(0, 140);
+      const options = Array.isArray(pollInput.options)
+        ? pollInput.options.map((o) => String(o).trim().slice(0, 80)).filter(Boolean).slice(0, 4)
+        : [];
+      if (!question || options.length < 2) {
+        return res.status(400).json({ error: 'Poll question and at least 2 options are required.' });
+      }
+      const pollInfo = db.prepare(
+        'INSERT INTO room_side_polls (thread_id, created_by_user_id, question, options_json) VALUES (?, ?, ?, ?)'
+      ).run(threadId, req.user.id, question, JSON.stringify(options));
+      pollId = Number(pollInfo.lastInsertRowid);
+    }
+
+    let mediaRow = null;
+    if (mediaId) {
+      mediaRow = db.prepare(
+        "SELECT id, media_type, uploader_user_id FROM media_items WHERE id = ? AND room_id = ? AND moderation_status = 'approved'"
+      ).get(mediaId, roomId);
+      if (!mediaRow || Number(mediaRow.uploader_user_id) !== Number(req.user.id)) {
+        return res.status(400).json({ error: 'Attachment not found.' });
+      }
+    }
+    if (!rawBody && !mediaRow && !pollId) {
+      return res.status(400).json({ error: 'Write something to send.' });
+    }
+
+    const pollRow = pollId ? db.prepare('SELECT * FROM room_side_polls WHERE id = ?').get(pollId) : null;
+    const body = pollRow ? pollRow.question : rawBody;
+    const info = db.prepare(
+      'INSERT INTO room_side_messages (thread_id, sender_user_id, body, media_id, poll_id) VALUES (?, ?, ?, ?, ?)'
+    ).run(threadId, req.user.id, body, mediaId, pollId);
     db.prepare('UPDATE room_side_threads SET updated_at = ? WHERE id = ?').run(new Date().toISOString(), threadId);
 
     const sender = db.prepare('SELECT display_name, username, avatar_url FROM users WHERE id = ?').get(req.user.id);
+    const poll = pollRow
+      ? {
+          id: pollRow.id,
+          question: pollRow.question,
+          options: JSON.parse(pollRow.options_json || '[]'),
+          counts: JSON.parse(pollRow.options_json || '[]').map(() => 0),
+          my_vote: null,
+          created_by_user_id: req.user.id,
+          created_at: pollRow.created_at
+        }
+      : null;
     const message = {
       id: Number(info.lastInsertRowid),
       thread_id: threadId,
       sender_user_id: req.user.id,
       body,
+      media_id: mediaId || null,
+      poll_id: pollId || null,
+      media: mediaRow ? { id: mediaRow.id, media_type: mediaRow.media_type, url: `/api/media/${mediaRow.id}/view` } : null,
+      poll,
       created_at: new Date().toISOString(),
       display_name: sender?.display_name || '',
       username: sender?.username || '',
@@ -2200,6 +2284,34 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
 
     broadcastToUsers(memberIds, 'side_message', { thread_id: threadId, message });
     return res.status(201).json({ message: { ...message, is_mine: true } });
+  });
+
+  router.post('/:id/side-threads/:threadId/polls/:pollId/vote', requireAuth, (req, res) => {
+    const roomId = Number(req.params.id);
+    const threadId = Number(req.params.threadId);
+    const pollId = Number(req.params.pollId);
+    if (!sideChatRoomOrRespond(roomId, req, res)) return;
+
+    const thread = db.prepare('SELECT * FROM room_side_threads WHERE id = ? AND room_id = ?').get(threadId, roomId);
+    if (!thread) return res.status(404).json({ error: 'Side chat not found.' });
+    const memberIds = sideThreadMemberIds(threadId);
+    if (!memberIds.includes(Number(req.user.id))) {
+      return res.status(403).json({ error: 'You are not part of this side chat.' });
+    }
+    const poll = db.prepare('SELECT * FROM room_side_polls WHERE id = ? AND thread_id = ?').get(pollId, threadId);
+    if (!poll) return res.status(404).json({ error: 'Poll not found.' });
+    const options = JSON.parse(poll.options_json || '[]');
+    const optionIndex = Number(req.body.option_index);
+    if (!Number.isInteger(optionIndex) || optionIndex < 0 || optionIndex >= options.length) {
+      return res.status(400).json({ error: 'Invalid poll option.' });
+    }
+    db.prepare(`
+      INSERT INTO room_side_poll_votes (poll_id, user_id, option_index)
+      VALUES (?, ?, ?)
+      ON CONFLICT(poll_id, user_id) DO UPDATE SET option_index = excluded.option_index
+    `).run(pollId, req.user.id, optionIndex);
+    broadcastToUsers(memberIds, 'side_poll_updated', { thread_id: threadId, poll_id: pollId });
+    return res.json({ ok: true });
   });
 
   return router;

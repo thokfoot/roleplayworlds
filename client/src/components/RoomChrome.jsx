@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft, Bot, CheckCircle2, ChevronDown, Clock, Flag, Languages, Menu, MessagesSquare,
+  ArrowLeft, Bot, CheckCircle2, ChevronDown, Clock, Crown, Flag, Languages, Menu, MessagesSquare,
   ScrollText, Sparkles, Users, Volume2, VolumeX, X
 } from 'lucide-react';
 
@@ -115,6 +115,7 @@ export function RoomChrome({
   onToggleFollow,
   isFollowing,
   onOpenAiPanel,
+  onOpenMasterPanel,
   onSeatPress,
   onReport,
   onToggleTranslate,
@@ -354,6 +355,13 @@ export function RoomChrome({
           <button type="button" onClick={() => { setMenuOpen(false); onToggleFollow(); }} aria-pressed={isFollowing} className={rowItem}>
             <CheckCircle2 className={`h-4 w-4 shrink-0 ${isFollowing ? 'text-emerald-300' : 'text-slate-400'}`} aria-hidden="true" />
             {isFollowing ? t('room.following') : t('room.followPlus')}
+          </button>
+        ) : null}
+
+        {isMaster && isLive && onOpenMasterPanel ? (
+          <button type="button" onClick={() => { setMenuOpen(false); onOpenMasterPanel(); }} className={rowItem}>
+            <Crown className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
+            {t('room.studioBtn')}
           </button>
         ) : null}
 

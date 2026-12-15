@@ -20,7 +20,15 @@ export function WatermarkedMedia({ media, viewerCode, roomId, onReport }) {
       className="relative overflow-hidden rounded-xl border border-white/10 bg-black/70 select-none"
       onContextMenu={(e) => e.preventDefault()}
     >
-      {media.media_type === 'video' ? (
+      {media.media_type === 'audio' ? (
+        <audio
+          src={src}
+          controls
+          controlsList="nodownload noplaybackrate"
+          onContextMenu={(e) => e.preventDefault()}
+          className="w-full px-2 py-2"
+        />
+      ) : media.media_type === 'video' ? (
         <video
           src={src}
           controls
@@ -40,6 +48,7 @@ export function WatermarkedMedia({ media, viewerCode, roomId, onReport }) {
       )}
 
       {/* Repeated faint diagonal watermark with opaque public viewer_code */}
+      {media.media_type !== 'audio' ? (
       <div className="pointer-events-none absolute inset-0 flex flex-wrap items-center justify-around overflow-hidden opacity-25 -rotate-12">
         {Array.from({ length: 6 }).map((_, idx) => (
           <span key={idx} className="px-3 py-2 font-mono text-[10px] font-semibold tracking-wider text-white drop-shadow">
@@ -47,6 +56,7 @@ export function WatermarkedMedia({ media, viewerCode, roomId, onReport }) {
           </span>
         ))}
       </div>
+      ) : null}
 
       {onReport && (
         <button

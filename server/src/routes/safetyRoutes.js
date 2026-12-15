@@ -6,12 +6,13 @@ import { config } from '../config.js';
 import {
   cleanupOrphanedTempFiles,
   ensureStorageDirs,
+  inspectChatAttachmentFile,
   inspectUploadedMediaFile,
   MAX_MEDIA_UPLOAD_BYTES,
   promoteToApprovedStorage,
   scanUploadedMedia
 } from '../mediaModeration.js';
-import { canViewRoomContent } from '../roomAccess.js';
+import { canViewRoomContent, getRoomContentAccess } from '../roomAccess.js';
 import { alertTimeLabel, notifyAdmin } from '../adminAlerts.js';
 import { expireElapsedRooms, isRoomExpired } from '../roomExpiry.js';
 
@@ -143,6 +144,104 @@ export function createSafetyRoutes(db, { requireAuth, optionalAuth, broadcastToR
         if (filePath && fs.existsSync(filePath)) fs.unlinkSync(filePath);
       }
       return res.status(400).json({ error: err.message || 'Media upload failed.' });
+    }
+  });
+
+  const chatUpload = multer({
+    dest: config.tempUploadDir,
+    limits: { fileSize: MAX_MEDIA_UPLOAD_BYTES },
+    fileFilter: (req, file, cb) => {
+      const mime = String(file.mimetype || '').toLowerCase();
+      if (mime.startsWith('image/') || mime.startsWith('audio/') || mime.startsWith('video/webm')) {
+        cb(null, true);
+      } else {
+        cb(new Error('Only images and voice notes are allowed.'));
+      }
+    }
+  });
+
+  // Chat attachments: images and voice notes that a room member sends in the
+  // live room or in a side chat. The file is checked by magic bytes and shared
+  // at once, so chat does not wait for the Master story-media queue.
+  router.post('/media/chat-upload', requireAuth, chatUpload.single('file'), (req, res) => {
+    let approvedFilename = '';
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: 'File is required.' });
+      }
+      const removeTemp = () => {
+        if (req.file?.path && fs.existsSync(req.file.path)) {
+          try { fs.unlinkSync(req.file.path); } catch { /* ignore */ }
+        }
+      };
+      if (req.user.account_status === 'muted') {
+        removeTemp();
+        return res.status(403).json({ error: 'Your account is temporarily muted from sending messages.' });
+      }
+      const roomId = Number(req.body.room_id);
+      const room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(roomId);
+      if (!room || isRoomExpired(room)) {
+        if (room) expireElapsedRooms(db, broadcastToRoom);
+        removeTemp();
+        return res.status(410).json({ error: 'Live room not found or episode has ended.' });
+      }
+      if (!getRoomContentAccess(db, room, req.user.id).allowed) {
+        removeTemp();
+        return res.status(403).json({ error: 'Only people in this room can send attachments.' });
+      }
+      const inspection = inspectChatAttachmentFile({
+        tempFilePath: req.file.path,
+        mimeType: req.file.mimetype,
+        sizeBytes: req.file.size
+      });
+      if (!inspection.valid) {
+        removeTemp();
+        return res.status(415).json({ error: inspection.error });
+      }
+      const extByMime = {
+        'image/png': '.png',
+        'image/jpeg': '.jpg',
+        'image/gif': '.gif',
+        'image/webp': '.webp',
+        'audio/webm': '.webm',
+        'audio/ogg': '.ogg',
+        'audio/wav': '.wav',
+        'audio/mpeg': '.mp3',
+        'audio/mp4': '.m4a'
+      };
+      const ext = extByMime[inspection.mimeType] || '.bin';
+      approvedFilename = `med_${Date.now()}_${Math.random().toString(36).slice(2, 8)}${ext}`;
+      promoteToApprovedStorage(req.file.filename, approvedFilename);
+      const info = db.prepare(`
+        INSERT INTO media_items (room_id, uploader_user_id, media_type, original_filename, mime_type, size_bytes, temp_filename, approved_filename, moderation_status, moderation_notes)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'approved', 'Chat attachment checked on upload.')
+      `).run(
+        roomId,
+        req.user.id,
+        inspection.mediaType,
+        String(req.file.originalname || `chat${ext}`).slice(0, 120),
+        inspection.mimeType,
+        req.file.size,
+        req.file.filename,
+        approvedFilename
+      );
+      return res.status(201).json({
+        media: {
+          id: Number(info.lastInsertRowid),
+          room_id: roomId,
+          media_type: inspection.mediaType,
+          mime_type: inspection.mimeType,
+          url: `/api/media/${info.lastInsertRowid}/view`
+        }
+      });
+    } catch (err) {
+      for (const filePath of [
+        req.file?.path,
+        approvedFilename ? path.join(config.approvedMediaDir, path.basename(approvedFilename)) : ''
+      ]) {
+        if (filePath && fs.existsSync(filePath)) fs.unlinkSync(filePath);
+      }
+      return res.status(400).json({ error: err.message || 'Attachment upload failed.' });
     }
   });
 

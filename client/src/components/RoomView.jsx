@@ -13,6 +13,7 @@ import { useDialogA11y } from '../hooks/useDialogA11y.js';
 import { roomDisplayTitle } from '../lib/roomTitle.js';
 import { MoodBar, RoomChrome } from './RoomChrome.jsx';
 import { useAmbientScene } from './AmbientSound.jsx';
+import { ChatAttachMenu, PollDialog } from './ChatAttachMenu.jsx';
 
 // Rooms ended before the recap was localised stored the server's English
 // placeholder. Show the reader's language for those too.
@@ -160,6 +161,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const [previewSecs, setPreviewSecs] = useState(null);
   const [checkoutInfo, setCheckoutInfo] = useState(null);
   const [showMasterPanel, setShowMasterPanel] = useState(false);
+  const [showPollDialog, setShowPollDialog] = useState(false);
+  const [pollBusy, setPollBusy] = useState(false);
   // The cast lives in a left slide-over panel now, not in a strip across the top.
   const [showCastRail, setShowCastRail] = useState(false);
   const [moodBusy, setMoodBusy] = useState(false);
@@ -758,6 +761,35 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     }
   }
 
+  async function handleCreatePoll(poll) {
+    setPollBusy(true);
+    try {
+      await apiFetch(`/api/rooms/${roomId}/polls`, {
+        method: 'POST',
+        body: JSON.stringify(poll)
+      });
+      await fetchRoom();
+    } finally {
+      setPollBusy(false);
+    }
+  }
+
+  async function handleChatUpload(file) {
+    const form = new FormData();
+    form.append('room_id', String(roomId));
+    form.append('file', file);
+    const uploaded = await apiFetch('/api/media/chat-upload', { method: 'POST', body: form });
+    const res = await apiFetch(`/api/rooms/${roomId}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ content: '', media_id: uploaded.media.id })
+    });
+    setAiNudge(null);
+    setData((prev) => {
+      if (!prev || prev.messages.some((m) => m.id === res.message.id)) return prev;
+      return { ...prev, messages: [...prev.messages, res.message] };
+    });
+  }
+
   async function handleMediaUpload(e) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -923,6 +955,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         onToggleFollow={handleToggleFollow}
         isFollowing={Boolean(data.viewer_state.is_following_master)}
         onOpenAiPanel={() => setShowAiPanel(true)}
+        onOpenMasterPanel={() => setShowMasterPanel(true)}
         onSeatPress={(seat) => {
           if (seat.occupant_type === 'empty' || seat.occupant_type === 'ai_npc') handleSeatClick(seat);
           else openSeatInfo(seat);
@@ -1500,17 +1533,10 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
           ) : null}
           {mySeat ? (
             <form onSubmit={handleSendMessage} className="flex items-center gap-2">
-              {isMaster && (
-                <button
-                  type="button"
-                  onClick={() => setShowMasterPanel((s) => !s)}
-                  className={`min-h-11 rounded-xl px-3 py-2.5 text-xs font-semibold ${
-                    showMasterPanel ? 'bg-amber-500 text-black' : 'bg-white/10 text-amber-300'
-                  }`}
-                >
-                  {t('room.studioBtn')}
-                </button>
-              )}
+              <ChatAttachMenu
+                onOpenPoll={() => setShowPollDialog(true)}
+                onUpload={handleChatUpload}
+              />
               <input
                 ref={composerRef}
                 value={messageText}
@@ -1544,6 +1570,13 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
           )}
         </div>
       )}
+
+      <PollDialog
+        open={showPollDialog}
+        busy={pollBusy}
+        onClose={() => setShowPollDialog(false)}
+        onCreate={handleCreatePoll}
+      />
 
       {/* AI cast panel: the whole cast and every character role in one place. */}
       {showAiPanel && isMaster && room.status === 'live' ? (

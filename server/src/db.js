@@ -369,14 +369,33 @@ export function initSchema(db) {
       thread_id INTEGER NOT NULL REFERENCES room_side_threads(id) ON DELETE CASCADE,
       sender_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       body TEXT NOT NULL,
+      media_id INTEGER,
+      poll_id INTEGER,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS room_side_polls (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      thread_id INTEGER NOT NULL REFERENCES room_side_threads(id) ON DELETE CASCADE,
+      created_by_user_id INTEGER NOT NULL REFERENCES users(id),
+      question TEXT NOT NULL,
+      options_json TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS room_side_poll_votes (
+      poll_id INTEGER NOT NULL REFERENCES room_side_polls(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      option_index INTEGER NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (poll_id, user_id)
     );
 
     CREATE TABLE IF NOT EXISTS media_items (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       room_id INTEGER NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
       uploader_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      media_type TEXT NOT NULL CHECK(media_type IN ('image','video')),
+      media_type TEXT NOT NULL CHECK(media_type IN ('image','video','audio')),
       original_filename TEXT NOT NULL,
       mime_type TEXT NOT NULL,
       size_bytes INTEGER NOT NULL,

@@ -91,6 +91,53 @@ export function inspectUploadedMediaFile({ tempFilePath, mimeType, sizeBytes }) 
   }
 }
 
+// Chat attachments (images and voice notes sent by room members) are checked
+// on upload and published at once. These files do not pass through the Master
+// story-media moderation queue. Magic bytes decide the type, never the name.
+export function inspectChatAttachmentFile({ tempFilePath, mimeType, sizeBytes }) {
+  if (!tempFilePath || !fs.existsSync(tempFilePath)) {
+    return { valid: false, error: 'Uploaded file is missing.' };
+  }
+  try {
+    const stat = fs.statSync(tempFilePath);
+    if (!stat.isFile() || stat.size === 0 || stat.size > MAX_MEDIA_UPLOAD_BYTES || stat.size !== Number(sizeBytes)) {
+      return { valid: false, error: 'Uploaded file size is invalid.' };
+    }
+    const fd = fs.openSync(tempFilePath, 'r');
+    let buf;
+    try {
+      buf = Buffer.alloc(Math.min(stat.size, 512));
+      fs.readSync(fd, buf, 0, buf.length, 0);
+    } finally {
+      fs.closeSync(fd);
+    }
+    const mime = String(mimeType || '').split(';')[0].trim().toLowerCase();
+    const isPng = buf.length >= 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    const isJpeg = buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+    const isGif = ['GIF87a', 'GIF89a'].includes(buf.toString('ascii', 0, 6));
+    const isWebp = buf.length >= 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP';
+    if (isPng && mime === 'image/png') return { valid: true, mediaType: 'image', mimeType: 'image/png' };
+    if (isJpeg && mime === 'image/jpeg') return { valid: true, mediaType: 'image', mimeType: 'image/jpeg' };
+    if (isGif && mime === 'image/gif') return { valid: true, mediaType: 'image', mimeType: 'image/gif' };
+    if (isWebp && mime === 'image/webp') return { valid: true, mediaType: 'image', mimeType: 'image/webp' };
+
+    const isEbml = buf.length >= 4 && buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3;
+    const isOgg = buf.length >= 4 && buf.toString('ascii', 0, 4) === 'OggS';
+    const isWav = buf.length >= 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WAVE';
+    const isMp3 = (buf.length >= 3 && buf.toString('ascii', 0, 3) === 'ID3')
+      || (buf.length >= 2 && buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0);
+    const isMp4Audio = buf.length >= 8 && buf.toString('ascii', 4, 8) === 'ftyp' && hasValidMp4Container(tempFilePath);
+    if (isEbml && (mime === 'audio/webm' || mime === 'video/webm')) return { valid: true, mediaType: 'audio', mimeType: 'audio/webm' };
+    if (isOgg && (mime === 'audio/ogg' || mime === 'application/ogg')) return { valid: true, mediaType: 'audio', mimeType: 'audio/ogg' };
+    if (isWav && ['audio/wav', 'audio/x-wav', 'audio/wave'].includes(mime)) return { valid: true, mediaType: 'audio', mimeType: 'audio/wav' };
+    if (isMp3 && ['audio/mpeg', 'audio/mp3'].includes(mime)) return { valid: true, mediaType: 'audio', mimeType: 'audio/mpeg' };
+    if (isMp4Audio && ['audio/mp4', 'audio/m4a', 'audio/x-m4a', 'audio/aac'].includes(mime)) return { valid: true, mediaType: 'audio', mimeType: 'audio/mp4' };
+    return { valid: false, error: 'Uploaded file content does not match an allowed image or voice type.' };
+  } catch {
+    return { valid: false, error: 'Could not verify uploaded file content.' };
+  }
+}
+
 export function cleanupOrphanedTempFiles(db, {
   olderThanMs = 24 * 60 * 60 * 1000,
   pendingReviewOlderThanMs = PENDING_REVIEW_RETENTION_MS,
