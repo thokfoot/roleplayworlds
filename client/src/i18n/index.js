@@ -2,7 +2,7 @@ import en from './locales/en.json';
 
 export const LOCALE_REGISTRY = [
   { code: 'en', intl: 'en-IN', label: 'English', dir: 'ltr' },
-  { code: 'hi', intl: 'hi-IN', label: 'हिन्दी (Hindi)', dir: 'ltr' },
+  { code: 'hi', intl: 'hi-IN', label: 'हिन्दी', dir: 'ltr' },
   { code: 'es', intl: 'es-ES', label: 'Español', dir: 'ltr' },
   { code: 'pt-BR', intl: 'pt-BR', label: 'Português (Brasil)', dir: 'ltr' },
   { code: 'fr', intl: 'fr-FR', label: 'Français', dir: 'ltr' },
@@ -13,7 +13,7 @@ export const LOCALE_REGISTRY = [
   { code: 'ko', intl: 'ko-KR', label: '한국어', dir: 'ltr' },
   { code: 'bn', intl: 'bn-IN', label: 'বাংলা', dir: 'ltr' },
   { code: 'ta', intl: 'ta-IN', label: 'தமிழ்', dir: 'ltr' },
-  { code: 'ur', intl: 'ur-PK', label: 'اردو (Urdu)', dir: 'rtl' }
+  { code: 'ur', intl: 'ur-PK', label: 'اردو', dir: 'rtl' }
 ];
 
 // English ships in the main bundle. Every other language is its own file and
