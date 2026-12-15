@@ -1036,6 +1036,7 @@ export function HomeView({
   const isNarrow = useIsNarrow();
 
   const indexCardRef = useRef(null);
+  const liveListRef = useRef(null);
 
   const heroSlides = useMemo(() => {
     const arts = themes.map((th) => th.slug).filter(Boolean).slice(0, 3).map(getHeroArtUrl);
@@ -1183,6 +1184,14 @@ export function HomeView({
   const liveRoomCount = defaultLiveRooms.length + rooms.length;
   // The live light turns green as soon as one real room has a free seat.
   const anyFreeLiveRoom = rooms.some((room) => !isRoomFull(room));
+
+  // Opening the live list moves the page a little, so both live rooms show
+  // at once under the header without a manual scroll.
+  useEffect(() => {
+    if (!liveOpen) return undefined;
+    const frame = window.requestAnimationFrame(() => scrollPastChrome(liveListRef.current));
+    return () => window.cancelAnimationFrame(frame);
+  }, [liveOpen]);
 
   // The room-full message goes away on its own after a short pause.
   useEffect(() => {
@@ -1365,7 +1374,7 @@ export function HomeView({
 
       {/* ── Live rooms list: two stand-in rooms plus every real live room */}
       {liveOpen ? (
-        <section className="mt-4 grid gap-2 sm:grid-cols-2" aria-label={t('liveNow.storyRooms')}>
+        <section ref={liveListRef} className="mt-4 grid gap-2 sm:grid-cols-2" aria-label={t('liveNow.storyRooms')}>
           {defaultLiveRooms.map((room) => (
             <LiveRoomRow
               key={room.id}
