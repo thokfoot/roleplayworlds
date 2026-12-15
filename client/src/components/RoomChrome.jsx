@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft, Bot, CheckCircle2, ChevronDown, Clock, Crown, Flag, Languages, Menu, MessagesSquare,
+  ArrowLeft, Bot, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Crown, Flag, Languages, Menu, MessagesSquare,
   Plus, ScrollText, Sparkles, Users, Volume2, VolumeX, X
 } from 'lucide-react';
 
@@ -124,6 +124,7 @@ export function RoomChrome({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [openSeatId, setOpenSeatId] = useState(null);
+  const [railOpen, setRailOpen] = useState(false);
   // The header steps out of the way while the chat is read and returns on a tap
   // or on hover, so the story gets the screen height.
   const [headerVisible, setHeaderVisible] = useState(true);
@@ -206,14 +207,35 @@ export function RoomChrome({
         </button>
       ) : null}
 
-      {/* Cast rail: each character sits alone as a blurred round portrait on the
-          left. A tap opens one name and role card. The Master also switches
-          that character's replies on or off from the same card. */}
-      {seats.length > 0 ? (
+      {/* Cast rail: hidden behind a side arrow. A tap on the arrow opens the
+          rail with clear round portraits. A tap on a portrait opens its name
+          and role card. The Master also switches that character's replies on
+          or off from the same card. */}
+      {seats.length > 0 && !railOpen ? (
+        <button
+          type="button"
+          onClick={() => setRailOpen(true)}
+          aria-label={t('room.castPanelTitle')}
+          title={t('room.castPanelTitle')}
+          className="absolute left-0 top-1/2 z-20 grid h-9 w-6 -translate-y-1/2 place-items-center rounded-r-xl border border-l-0 border-white/15 bg-black/45 text-slate-200 backdrop-blur-md transition hover:bg-black/65 hover:text-white"
+        >
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        </button>
+      ) : null}
+      {seats.length > 0 && railOpen ? (
         <div
           aria-label={t('room.castPanelTitle')}
-          className="absolute left-1.5 top-1/2 z-20 flex max-h-[70%] -translate-y-1/2 flex-col items-center gap-2 overflow-y-auto overscroll-contain rounded-full bg-black/45 px-1 py-2 backdrop-blur-md no-scrollbar"
+          className="absolute left-1.5 top-1/2 z-20 flex max-h-[70%] -translate-y-1/2 flex-col items-center gap-2 overflow-y-auto overscroll-contain rounded-full bg-black/25 px-1 py-2 backdrop-blur-sm no-scrollbar"
         >
+          <button
+            type="button"
+            onClick={() => { setRailOpen(false); setOpenSeatId(null); }}
+            aria-label={t('room.castPanelTitle')}
+            title={t('room.castPanelTitle')}
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-white/15 bg-black/40 text-slate-200 transition hover:bg-black/65 hover:text-white"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
           {seats.map((seat) => {
             const isAi = seat.occupant_type === 'ai_npc';
             const isSeatMaster = seat.occupant_type === 'master';
@@ -232,7 +254,7 @@ export function RoomChrome({
                   onClick={() => onSeatPress?.(seat)}
                   aria-label={t('room.roleAvailable')}
                   title={t('room.roleAvailable')}
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-dashed border-white/30 bg-white/[0.06] text-slate-300 opacity-80 transition hover:border-fuchsia-400/60 hover:text-fuchsia-200"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-dashed border-white/30 bg-white/[0.06] text-slate-300 transition hover:border-fuchsia-400/60 hover:text-fuchsia-200"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -246,7 +268,7 @@ export function RoomChrome({
                   aria-label={name}
                   aria-expanded={open}
                   className={`relative grid h-9 w-9 place-items-center overflow-hidden rounded-full border bg-slate-900 transition-opacity duration-200 ${
-                    open ? 'border-fuchsia-300 opacity-55' : isSelf ? 'border-fuchsia-400/60 opacity-85' : 'border-white/20 opacity-85'
+                    open ? 'border-fuchsia-300 opacity-60' : isSelf ? 'border-fuchsia-400/60 opacity-100' : 'border-white/20 opacity-100'
                   } ${isSeatMaster ? 'ring-2 ring-amber-400/60' : isAi ? 'ring-1 ring-cyan-400/60' : ''}`}
                 >
                   <RoundAvatar
@@ -254,7 +276,7 @@ export function RoomChrome({
                     label={name}
                     ring=""
                     className="h-9 w-9 rounded-full"
-                    blurred={!open}
+                    blurred={false}
                   />
                 </button>
                 {isMaster ? (
