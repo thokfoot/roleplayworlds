@@ -1272,12 +1272,32 @@ export function HomeView({
     <div className="mx-auto w-full min-w-0 max-w-6xl">
       {/* ── Hero · phone ─────────────────────────────────────── */}
       <section className="lg:hidden">
-        <div className="relative aspect-[16/9] overflow-hidden rounded-[1.4rem] border border-white/[0.1] shadow-[0_30px_80px_-52px_rgba(0,0,0,0.95)]">
+        <div className="relative aspect-[4/3] overflow-hidden rounded-[1.4rem] border border-white/[0.1] shadow-[0_30px_80px_-52px_rgba(0,0,0,0.95)]">
           {/* Phones get the same art zoomed from the bottom, so the empty ceiling
               of the frame never sits above the headline as a blank band. */}
           <HeroArt slides={heroSlides} index={heroIndex} imgClassName="origin-bottom scale-[1.34]" />
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(192,38,211,0.35),_transparent_55%)]" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#08060d] via-[#08060d]/78 to-[#08060d]/8" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#08060d] via-[#08060d]/80 to-[#08060d]/10" />
+
+          {/* Live rooms toggle sits alone at the top right, so it never covers
+              the headline. */}
+          <button
+            type="button"
+            onClick={() => setLiveOpen((value) => !value)}
+            aria-expanded={liveOpen}
+            aria-label={t('liveNow.storyRooms')}
+            className="absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-black/45 px-2.5 py-1.5 text-[10.5px] font-semibold leading-none text-slate-100 backdrop-blur-md transition hover:border-rose-300/40 hover:text-ivory"
+          >
+            <span className="relative flex h-2 w-2" aria-hidden="true">
+              {anyFreeLiveRoom ? (
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/70" />
+              ) : null}
+              <span className={`relative inline-flex h-2 w-2 rounded-full ${anyFreeLiveRoom ? 'bg-emerald-400' : 'bg-rose-400'}`} />
+            </span>
+            {t('liveNow.storyRooms')}
+            <span className="tabular-nums">{liveRoomCount}</span>
+            <ArrowRight className={`h-3 w-3 transition ${liveOpen ? 'rotate-90' : ''}`} aria-hidden="true" />
+          </button>
 
           <div className="absolute inset-x-0 bottom-0 mx-auto w-full max-w-md px-4 pb-3.5">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-300/45 bg-rose-600/25 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-rose-50 backdrop-blur-md">
@@ -1285,30 +1305,11 @@ export function HomeView({
               {t('hero.h3')}
             </span>
 
-            <div className="mt-2.5 flex items-end gap-2">
-              <h1 className="rw-display min-w-0 flex-1 text-balance text-[2.2rem] font-semibold leading-[0.92] tracking-[-0.02em] text-ivory">
-                <span className="rw-display-italic block py-[0.16em] -my-[0.16em] bg-gradient-to-r from-fuchsia-200 via-fuchsia-300 to-indigo-200 bg-clip-text text-transparent">
-                  {t('hero.title2')}
-                </span>
-              </h1>
-              <button
-                type="button"
-                onClick={() => setLiveOpen((value) => !value)}
-                aria-expanded={liveOpen}
-                aria-label={t('liveNow.storyRooms')}
-                className="mb-1 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-black/35 px-2.5 py-1.5 text-[10.5px] font-semibold leading-none text-slate-200 backdrop-blur-md transition hover:border-rose-300/40 hover:text-ivory"
-              >
-                <span className="relative flex h-2 w-2" aria-hidden="true">
-                  {anyFreeLiveRoom ? (
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/70" />
-                  ) : null}
-                  <span className={`relative inline-flex h-2 w-2 rounded-full ${anyFreeLiveRoom ? 'bg-emerald-400' : 'bg-rose-400'}`} />
-                </span>
-                {t('liveNow.storyRooms')}
-                <span className="tabular-nums">{liveRoomCount}</span>
-                <ArrowRight className={`h-3 w-3 transition ${liveOpen ? 'rotate-90' : ''}`} aria-hidden="true" />
-              </button>
-            </div>
+            <h1 className="rw-display mt-2.5 text-balance text-[2.35rem] font-semibold leading-[0.95] tracking-[-0.02em] text-ivory">
+              <span className="rw-display-italic block py-[0.16em] -my-[0.16em] bg-gradient-to-r from-fuchsia-200 via-fuchsia-300 to-indigo-200 bg-clip-text text-transparent">
+                {t('hero.title2')}
+              </span>
+            </h1>
 
             {/* A phone reader gets the one-line explanation too; without it the
                 screen opens on two buttons and a title. */}
