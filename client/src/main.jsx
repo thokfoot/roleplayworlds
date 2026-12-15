@@ -14,8 +14,21 @@ if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
 }
 
 if ('serviceWorker' in navigator) {
+  // A tab opened before a deploy keeps running the old files until it is
+  // reloaded. When a new service worker takes over, reload once so every open
+  // tab lands on the new build. A first visit has no old controller, so it is
+  // left alone.
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let reloadedForSw = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloadedForSw) return;
+    reloadedForSw = true;
+    window.location.reload();
+  });
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+      .then((reg) => reg.update().catch(() => {}))
+      .catch(() => {});
   });
 }
 
