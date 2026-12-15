@@ -22,11 +22,11 @@ export function SectionHeading({ index, eyebrow, title, subtitle, action, id, cl
   );
 }
 
-export function PageHeader({ eyebrow, title, subtitle, action, backLabel, onBack }) {
+export function PageHeader({ eyebrow, title, subtitle, action, backLabel, onBack, light = false }) {
   return (
     <header className="mb-7">
       {onBack ? (
-        <button type="button" onClick={onBack} className="rw-btn rw-btn-ghost -ml-2 mb-4 min-h-9 px-2 text-xs text-fuchsia-300">
+        <button type="button" onClick={onBack} className={`rw-btn rw-btn-ghost -ml-2 mb-4 min-h-9 px-2 text-xs ${light ? 'text-violet-700' : 'text-fuchsia-300'}`}>
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           {backLabel}
         </button>
@@ -39,8 +39,8 @@ export function PageHeader({ eyebrow, title, subtitle, action, backLabel, onBack
               {eyebrow}
             </p>
           ) : null}
-          <h1 className="rw-display mt-2.5 text-[clamp(2rem,4.4vw,3.4rem)] text-ivory">{title}</h1>
-          {subtitle ? <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-slate-300">{subtitle}</p> : null}
+          <h1 className={`rw-display mt-2.5 text-[clamp(2rem,4.4vw,3.4rem)] ${light ? 'text-[#221B3A]' : 'text-ivory'}`}>{title}</h1>
+          {subtitle ? <p className={`mt-2.5 max-w-2xl text-sm leading-relaxed ${light ? 'text-[#4B4563]' : 'text-slate-300'}`}>{subtitle}</p> : null}
         </div>
         {action ? <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto [&>*]:w-full sm:[&>*]:w-auto">{action}</div> : null}
       </div>
@@ -107,11 +107,13 @@ export function WorldCard({ world, live = false, onOpen }) {
   );
 }
 
-export function EmptyState({ title, description, action }) {
+export function EmptyState({ title, description, action, light = false }) {
   return (
-    <div className="rw-card-inset px-6 py-12 text-center">
-      <p className="text-sm font-semibold text-ivory">{title}</p>
-      {description ? <p className="mx-auto mt-1.5 max-w-sm text-xs text-slate-300">{description}</p> : null}
+    <div className={light
+      ? 'rounded-2xl border border-slate-200/80 bg-white px-6 py-12 text-center shadow-[0_10px_30px_-24px_rgba(49,26,94,0.45)]'
+      : 'rw-card-inset px-6 py-12 text-center'}>
+      <p className={`text-sm font-semibold ${light ? 'text-[#221B3A]' : 'text-ivory'}`}>{title}</p>
+      {description ? <p className={`mx-auto mt-1.5 max-w-sm text-xs ${light ? 'text-slate-500' : 'text-slate-300'}`}>{description}</p> : null}
       {action ? <div className="mt-5 flex justify-center">{action}</div> : null}
     </div>
   );
