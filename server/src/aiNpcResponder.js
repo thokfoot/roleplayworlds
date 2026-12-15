@@ -366,8 +366,8 @@ const REST_RX = /\b(baki sab|baaki sab|others|the rest|rest of you)\b/i;
 
 /**
  * Who a human line talks to. A name in the line picks that seat only; "sab" or
- * "baki sab kahan h" calls the whole cast; a plain line calls nobody, so the AI
- * cast stays quiet until someone asks it something.
+ * "baki sab kahan h" calls the whole cast; a plain line calls no one in
+ * particular, so the caller answers with one rotating seat.
  */
 export function addressedSeats(text, seats = []) {
   const raw = String(text || '').toLowerCase();
@@ -426,17 +426,26 @@ export function scheduleAiNpcReply({
   // AI on launch) always speaks. A normal turn follows the room:
   //  - a name in the line  -> only that seat answers,
   //  - "sab" / "baki sab kahan h" -> a few seats answer, one after another,
-  //  - a plain line -> nobody answers now; a character checks in after a few
-  //    quiet minutes instead of talking over the players.
+  //  - any other line -> one seat answers, and the seat rotates with each AI
+  //    line so the cast shares the replies and the room never goes silent.
   let targetSeats = [];
   if (preferredSeatNumber) {
     targetSeats = aiSeats.filter((seat) => seat.seat_number === Number(preferredSeatNumber));
   } else if (mode === 'reply') {
     const addressed = addressedSeats(triggerText, aiSeats);
-    if (!addressed) return null;
-    targetSeats = addressed.mode === 'named'
-      ? aiSeats.filter((seat) => addressed.seats.includes(Number(seat.seat_number)))
-      : aiSeats.slice(0, ALL_CALL_MAX_SEATS);
+    if (!addressed) {
+      let spoken = 0;
+      try {
+        spoken = Number(db.prepare("SELECT COUNT(*) AS count FROM room_messages WHERE room_id = ? AND sender_type = 'ai_npc'").get(numericRoomId)?.count || 0);
+      } catch {
+        spoken = 0;
+      }
+      targetSeats = [aiSeats[spoken % aiSeats.length]];
+    } else {
+      targetSeats = addressed.mode === 'named'
+        ? aiSeats.filter((seat) => addressed.seats.includes(Number(seat.seat_number)))
+        : aiSeats.slice(0, ALL_CALL_MAX_SEATS);
+    }
   } else if (mode === 'presence') {
     // One character breaks the silence, never the whole cast.
     targetSeats = aiSeats.slice(0, 1);

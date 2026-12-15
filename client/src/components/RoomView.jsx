@@ -19,6 +19,33 @@ import { useAmbientScene } from './AmbientSound.jsx';
 const LEGACY_DEFAULT_RECAP = 'An intense episode full of twists, secret looks, and unforgettable dialogue!';
 const LEGACY_DEFAULT_CLIFFHANGER = 'Just as the truth was about to come out, a stranger knocked on the door... Part 2 coming soon!';
 
+// Message times are stored in UTC. A saved row has no zone marker
+// ("YYYY-MM-DD HH:MM:SS"), so mark it as UTC before the browser converts it to
+// the reader's own time zone. Live socket lines already carry a zone.
+function parseMessageTime(value) {
+  if (!value) return null;
+  if (value instanceof Date) return value;
+  let text = String(value).trim();
+  if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(text) && !/[zZ]|[+-]\d{2}:?\d{2}$/.test(text)) {
+    text = `${text.replace(' ', 'T')}Z`;
+  }
+  const date = new Date(text);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+const messageTimeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+const messageDateTimeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+function formatMessageTime(value) {
+  const date = parseMessageTime(value);
+  return date ? messageTimeFormat.format(date) : '';
+}
+
+function formatMessageDateTime(value) {
+  const date = parseMessageTime(value);
+  return date ? messageDateTimeFormat.format(date) : '';
+}
+
 function formatCountdown(targetIso) {
   if (!targetIso) return '00:00';
   const diff = Math.max(0, Math.floor((new Date(targetIso).getTime() - Date.now()) / 1000));
@@ -1220,6 +1247,15 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                         >
                           {tx(m.role_name_snapshot)}
                         </span>
+                      )}
+                      {m.created_at && (
+                        <time
+                          dateTime={m.created_at}
+                          title={formatMessageDateTime(m.created_at)}
+                          className="text-[10px] font-medium text-slate-400/80"
+                        >
+                          {formatMessageTime(m.created_at)}
+                        </time>
                       )}
                       {currentUser && !isMe && m.sender_user_id && (
                         <span className="ml-1 inline-flex items-center gap-1 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
