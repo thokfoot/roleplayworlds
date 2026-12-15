@@ -96,6 +96,30 @@ function legalDocFromPath(pathname) {
   return null;
 }
 
+// One browser history entry for each page inside the app. Without this the
+// browser Back button left the site instead of going to the previous page.
+function historySnapshotKey(snap) {
+  return JSON.stringify([
+    snap.nav, snap.activeRoomId, snap.themeBackTo, snap.selectedThemeIdRoute,
+    snap.selectedCommunityId, snap.selectedOwnerCommunityId, snap.legalDoc, snap.previewThemeId
+  ]);
+}
+
+// The address to store for a history entry, so Back and refresh land on the
+// same page. The ?room= parameter follows the open room.
+function urlForSnapshot(snap) {
+  let path = window.location.pathname;
+  if (snap.legalDoc === 'privacy') path = '/privacy';
+  else if (snap.legalDoc === 'terms') path = '/terms';
+  else if (SECTION_PATHS[snap.nav]) path = SECTION_PATHS[snap.nav];
+  else if (snap.nav === 'lobby') path = '/';
+  const params = new URLSearchParams(window.location.search);
+  if (snap.activeRoomId) params.set('room', String(snap.activeRoomId));
+  else params.delete('room');
+  const query = params.toString();
+  return `${path}${query ? `?${query}` : ''}${window.location.hash}`;
+}
+
 
 export default function App() {
   // lobby | flow | explore | communities | community | games | myspace | profile |
@@ -183,6 +207,95 @@ export default function App() {
 
   useEffect(() => startVisitTracking(), []);
 
+  const routeSnapshot = useMemo(() => ({
+    nav,
+    activeRoomId,
+    themeBackTo,
+    selectedThemeIdRoute,
+    selectedCommunityId,
+    selectedOwnerCommunityId,
+    legalDoc,
+    previewThemeId: previewTheme?.id ?? null
+  }), [nav, activeRoomId, themeBackTo, selectedThemeIdRoute, selectedCommunityId, selectedOwnerCommunityId, legalDoc, previewTheme]);
+  const routeKey = historySnapshotKey(routeSnapshot);
+  const lastHistoryKeyRef = useRef(null);
+  const lastHistorySnapRef = useRef(null);
+  const historyIdxRef = useRef(0);
+  const historyReplaceRef = useRef(false);
+  const themesRef = useRef([]);
+  themesRef.current = themes;
+
+  // The first history entry is the page that is open now.
+  useEffect(() => {
+    lastHistoryKeyRef.current = historySnapshotKey(routeSnapshot);
+    lastHistorySnapRef.current = routeSnapshot;
+    window.history.replaceState(
+      { __rwHistory: true, __rwIdx: 0, ...routeSnapshot },
+      '',
+      window.location.href
+    );
+    const onPopState = (event) => {
+      const state = event.state;
+      if (!state || !state.__rwHistory) return;
+      const resolvedPreview = state.previewThemeId != null
+        ? (themesRef.current.find((th) => String(th.id) === String(state.previewThemeId)) || null)
+        : null;
+      const next = {
+        nav: state.nav || 'lobby',
+        activeRoomId: state.activeRoomId ?? null,
+        themeBackTo: state.themeBackTo || 'explore',
+        selectedThemeIdRoute: state.selectedThemeIdRoute ?? null,
+        selectedCommunityId: state.selectedCommunityId ?? null,
+        selectedOwnerCommunityId: state.selectedOwnerCommunityId ?? null,
+        legalDoc: state.legalDoc ?? null,
+        previewThemeId: resolvedPreview ? resolvedPreview.id : null
+      };
+      lastHistoryKeyRef.current = historySnapshotKey(next);
+      lastHistorySnapRef.current = next;
+      historyIdxRef.current = Number(state.__rwIdx) || 0;
+      setLegalDoc(next.legalDoc);
+      setPreviewTheme(resolvedPreview);
+      setSelectedCommunityId(next.selectedCommunityId);
+      setSelectedOwnerCommunityId(next.selectedOwnerCommunityId);
+      setThemeBackTo(next.themeBackTo);
+      setSelectedThemeIdRoute(next.selectedThemeIdRoute);
+      setActiveRoomId(next.activeRoomId);
+      setNav(next.nav);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+    // The listener reads refs and setters only, so one mount is enough.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Each move to a new page adds one history entry, so Back returns to the
+  // page before. A redirect or a closed overlay replaces the current entry.
+  useEffect(() => {
+    if (lastHistoryKeyRef.current === routeKey) return;
+    const prev = lastHistorySnapRef.current;
+    const samePage = Boolean(prev
+      && prev.nav === routeSnapshot.nav
+      && prev.activeRoomId === routeSnapshot.activeRoomId
+      && prev.themeBackTo === routeSnapshot.themeBackTo
+      && prev.selectedThemeIdRoute === routeSnapshot.selectedThemeIdRoute
+      && prev.selectedCommunityId === routeSnapshot.selectedCommunityId
+      && prev.selectedOwnerCommunityId === routeSnapshot.selectedOwnerCommunityId);
+    const closingOverlay = samePage && Boolean(prev && (
+      (prev.previewThemeId != null && routeSnapshot.previewThemeId == null)
+      || (prev.legalDoc != null && routeSnapshot.legalDoc == null)
+    ));
+    const replace = historyReplaceRef.current || closingOverlay;
+    historyReplaceRef.current = false;
+    const idx = replace ? historyIdxRef.current : historyIdxRef.current + 1;
+    historyIdxRef.current = idx;
+    lastHistoryKeyRef.current = routeKey;
+    lastHistorySnapRef.current = routeSnapshot;
+    const url = urlForSnapshot(routeSnapshot);
+    const state = { __rwHistory: true, __rwIdx: idx, ...routeSnapshot };
+    if (replace) window.history.replaceState(state, '', url);
+    else window.history.pushState(state, '', url);
+  }, [routeKey, routeSnapshot]);
+
   // Keep the current page across a hard refresh so a reload on a story detail
   // page does not bounce the user back to the home page.
   useEffect(() => { sessionStorage.setItem('rw_nav', nav); }, [nav]);
@@ -200,8 +313,8 @@ export default function App() {
     if (allowed && !needsPick) return;
     // Signed in but not allowed here (a normal user opening the admin page):
     // go home, no sign-in prompt needed.
-    if (currentUser) { setNav('lobby'); return; }
-    const goHome = () => { setNav('lobby'); setAuthOpen(true); };
+    if (currentUser) { historyReplaceRef.current = true; setNav('lobby'); return; }
+    const goHome = () => { historyReplaceRef.current = true; setNav('lobby'); setAuthOpen(true); };
     // No saved sign-in at all: nothing can appear here, so leave at once.
     if (!getStoredToken() || accountChecked) { goHome(); return; }
     // Saved sign-in still being checked: give it a moment, then leave anyway so
@@ -421,12 +534,15 @@ export default function App() {
       params.delete('bypass_token');
       const nextSearch = params.toString();
       const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
-      window.history.replaceState({}, '', nextUrl);
+      window.history.replaceState(window.history.state, '', nextUrl);
       flash('Access codes are not accepted from links. Paste your code in the Admin login modal.');
     }
     // A shared link can point at one room: open it straight away.
     const linkedRoom = params.get('room');
-    if (linkedRoom && /^\d+$/.test(linkedRoom)) setActiveRoomId(Number(linkedRoom));
+    if (linkedRoom && /^\d+$/.test(linkedRoom)) {
+      historyReplaceRef.current = true;
+      setActiveRoomId(Number(linkedRoom));
+    }
     loadAccount();
   }, [loadPublic, loadAccount]);
 
@@ -440,22 +556,13 @@ export default function App() {
   // A failed public load counts too: there is nothing left to resolve.
   useEffect(() => {
     if (nav === 'theme-detail' && publicStatus !== 'loading' && !selectedThemeRoute) {
+      historyReplaceRef.current = true;
       setNav('lobby');
       setSelectedThemeIdRoute(null);
       sessionStorage.removeItem('rw_nav');
       sessionStorage.removeItem('rw_themeRoute');
     }
   }, [nav, publicStatus, selectedThemeRoute]);
-
-  // Keep the address bar on the section that is open, so a refresh or a copied
-  // link returns to the same page. The search string is kept for ?room= links.
-  useEffect(() => {
-    if (legalDoc) return;
-    const target = SECTION_PATHS[nav];
-    if (!target) return;
-    if (window.location.pathname === target) return;
-    window.history.replaceState({}, '', `${target}${window.location.search}${window.location.hash}`);
-  }, [nav, legalDoc]);
 
 
   // The Studio hosts with the catalogue plus the master's own unlisted themes.
@@ -515,20 +622,6 @@ export default function App() {
     roomReturnPendingRef.current = false;
     setActiveRoomId(roomId);
   }
-
-  // The open room stays in the address bar, so a reload or a pasted link
-  // lands in the same room.
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (activeRoomId) params.set('room', String(activeRoomId));
-    else params.delete('room');
-    const query = params.toString();
-    window.history.replaceState(
-      {},
-      '',
-      `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
-    );
-  }, [activeRoomId]);
 
   async function handleCreateCharacter(e) {
     e.preventDefault();
@@ -666,6 +759,7 @@ export default function App() {
     setMyCommunities([]);
     setUpcomingEvents([]);
     setActiveRoomId(null);
+    historyReplaceRef.current = true;
     setNav('lobby');
   }
 
