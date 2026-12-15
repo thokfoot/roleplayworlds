@@ -1179,6 +1179,51 @@ export const SCHEMA_MIGRATIONS = [
       const insert = db.prepare("INSERT OR IGNORE INTO word_dictionary (word, language, enabled, updated_by_user_id) VALUES (?, 'hi', 1, NULL)");
       for (const word of words) insert.run(word);
     }
+  },
+  {
+    version: 31,
+    name: 'multilingual-word-dictionary',
+    up: (db) => {
+      // Explicit words for every language the app offers: English extra terms,
+      // Hinglish and Hindi extras, Bengali, Tamil, Urdu, Arabic, Spanish,
+      // French, German, Indonesian, Japanese, Korean and Portuguese (Brazil).
+      // The language column only allows en/hi/hinglish, so other languages use 'en'.
+      const words = [
+        'fuck', 'fucking', 'fucked', 'motherfucker', 'shit', 'bitch', 'bitches',
+        'slut', 'sluts', 'whore', 'whores', 'asshole', 'bastard', 'dildo', 'orgasm',
+        'masturbate', 'masturbation', 'horny', 'erection', 'cum', 'sperm',
+        'chutiya', 'chutiye', 'chutya', 'madarchod', 'behenchod', 'bhenchod',
+        'bhosdi', 'bhosdike', 'bhosdika', 'bhosada', 'gandu', 'gaandu', 'lauda',
+        'lawda', 'lavda', 'chud', 'chodo', 'chodna', 'chuchiyan',
+        'चूतिया', 'चूतिये', 'लौड़ा', 'लवड़ा', 'लंडू', 'चोदना', 'चोदू', 'भोसड़ीके',
+        'भोसड़ीका', 'भड़वा', 'कुतिया', 'छिनाल', 'रंड',
+        'সেক্স', 'পর্ন', 'লেংটা', 'চোদ', 'চোদা', 'চুদ', 'চুদা', 'ভোদা', 'গুদ',
+        'রান্ডি', 'খানকি', 'মাদারচোদ', 'মাগী',
+        'செக்ஸ்', 'போர்ன்', 'கூதி', 'சுன்னி', 'ஓத்தா', 'புண்டை', 'நிர்வாணம்', 'லவடா',
+        'سیکس', 'پورن', 'عریاں', 'لنڈ', 'لوڈا', 'چوت', 'گانڈ', 'چدائی', 'رنڈی',
+        'بھوسڑی', 'مادرچود', 'بہنچود',
+        'سكس', 'اباحية', 'إباحية', 'عاري', 'عارية', 'زب', 'زبر', 'كس', 'نيك',
+        'شرموط', 'شرموطة', 'قحبة', 'خول', 'متناك', 'منيوك',
+        'sexo', 'porno', 'desnudo', 'desnuda', 'desnudos', 'pene', 'vagina', 'coño',
+        'polla', 'verga', 'pija', 'tetas', 'follar', 'joder', 'puta', 'puto', 'mierda',
+        'cabrón', 'mamada', 'orgasmo', 'eyacular',
+        'sexe', 'pénis', 'vagin', 'chatte', 'couilles', 'seins', 'niquer', 'putain',
+        'pute', 'salope', 'merde', 'branler', 'orgasme',
+        'nackt', 'titten', 'arsch', 'fotze', 'schwanz', 'ficken', 'fick', 'hurensohn',
+        'hure', 'nutte', 'scheiße', 'scheisse', 'wichser', 'wichsen', 'orgasmus',
+        'seks', 'bokep', 'telanjang', 'kontol', 'memek', 'ngentot', 'entot', 'ngewe',
+        'pepek', 'titit', 'lonte', 'puki', 'colmek', 'putang', 'bangsat',
+        'セックス', 'エロ', 'ポルノ', 'ヌード', 'ちんこ', 'ちんぽ', 'ちんぽこ', 'まんこ',
+        'おっぱい', 'アナル', '性交', '変態', 'フェラ', 'オナニー', '中出し',
+        '섹스', '야동', '포르노', '알몸', '좆', '씨발', '시발', '개새끼', '창녀',
+        '변태', '자위', '오르가즘',
+        'pornô', 'pelado', 'pelada', 'nudes', 'pênis', 'caralho', 'porra', 'buceta',
+        'boceta', 'tesão', 'transar', 'bosta', 'foder', 'fodido', 'cacete', 'piroca',
+        'xoxota', 'siririca', 'punheta'
+      ];
+      const insert = db.prepare("INSERT OR IGNORE INTO word_dictionary (word, language, enabled, updated_by_user_id) VALUES (?, 'en', 1, NULL)");
+      for (const word of words) insert.run(word);
+    }
   }
 ];
 

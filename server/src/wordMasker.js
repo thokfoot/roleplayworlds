@@ -51,6 +51,9 @@ function escapeRegex(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+// Hiragana, Katakana, Kanji and Hangul terms need substring matching.
+const CJK_TERM = /[\u1100-\u11FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF]/;
+
 const LEET_MAP = {
   a: '[a@4]',
   b: '[b8]',
@@ -75,6 +78,12 @@ function buildWordRegex(rawTerm) {
   if (/\s+/.test(clean)) {
     const escapedPhrase = clean.split(/\s+/).map(escapeRegex).join('[\\s._-]+');
     return new RegExp(`(?<![\\p{L}\\p{N}\\p{M}])${escapedPhrase}(?![\\p{L}\\p{N}\\p{M}])`, 'giu');
+  }
+
+  // Japanese and Korean attach particles to words and often skip spaces, so
+  // these terms match inside a sentence without a word boundary.
+  if (CJK_TERM.test(clean)) {
+    return new RegExp(escapeRegex(clean), 'giu');
   }
 
   const chars = [...clean].map((ch) => LEET_MAP[ch] || escapeRegex(ch));
