@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, Compass, Flag, Languages, Play, Plus, Sparkles,
-  Shield, ShieldCheck
+  Shield, ShieldCheck, Users, X
 } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { storyCopy } from '../i18n/storyCopy.js';
@@ -10,7 +10,56 @@ import { getHeroArtUrl, getWorldArtUrl } from '../lib/art';
 import { genreLabel } from '../lib/genres.js';
 import { ALL_LANGUAGES, availableLanguages, filterWorlds, languageLabel } from '../lib/discoveryFilters';
 import { ChipRow, SectionHeading } from './ui';
-import { LiveNowBoard } from './LiveNowBoard';
+
+// Two stand-in rooms always sit in the live list, so the home page never looks
+// empty. A real room joins them and raises the count by one.
+const DEFAULT_LIVE_ROOMS = 2;
+
+// A room is full when every seat has a person in it. Stand-in rooms are always
+// full, so nobody reads them as joinable.
+function isRoomFull(room) {
+  const seats = Array.isArray(room?.seats) ? room.seats : [];
+  const occupied = seats.filter((seat) => seat.occupant_type === 'master' || seat.occupant_type === 'participant');
+  const humans = seats.length
+    ? occupied.length
+    : Number(room?.occupied_participant_seats || 0) + 1;
+  const capacity = Math.max(1, Number(room?.seat_capacity || room?.capacity || 6));
+  return humans >= capacity;
+}
+
+// One live room row: a red light means full, a green light means free to join.
+function LiveRoomRow({ room, isSample, appLanguage, onOpen }) {
+  const { t } = useI18n();
+  const full = isSample || isRoomFull(room);
+  const title = room.story_title || storyCopy(room.theme?.slug, appLanguage)?.title || room.title || room.theme?.title;
+  const world = room.theme?.title || '';
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(room, full)}
+      className="rw-card rw-card-lift flex w-full min-w-0 items-center gap-3 p-3 text-left transition hover:border-fuchsia-300/40"
+    >
+      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ring-1 ${full ? 'bg-rose-500/15 text-rose-200 ring-rose-400/25' : 'bg-emerald-500/15 text-emerald-200 ring-emerald-400/25'}`}>
+        <Play className="h-4 w-4" aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5">
+          <span
+            className={`h-2 w-2 shrink-0 rounded-full ${full ? 'bg-rose-400' : 'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]'}`}
+            aria-hidden="true"
+          />
+          <span className="truncate text-[13.5px] font-semibold text-ivory">{title}</span>
+        </span>
+        {world ? <span className="mt-0.5 block truncate text-[11.5px] text-slate-400">{world}</span> : null}
+      </span>
+      <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${full ? 'border-rose-300/30 bg-rose-500/10 text-rose-100' : 'border-emerald-300/25 bg-emerald-500/10 text-emerald-100'}`}>
+        <Users className="h-3 w-3" aria-hidden="true" />
+        {full ? t('discuss.full') : t('liveNow.free')}
+      </span>
+      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
+    </button>
+  );
+}
 
 // Two ways into the same story: host it as the master, or join a running one.
 const HOW_PATHS = [
@@ -978,6 +1027,11 @@ export function HomeView({
   const [restoredBook, setRestoredBook] = useState(false);
   const [closingBook, setClosingBook] = useState(false);
   const [indexOpening, setIndexOpening] = useState(false);
+  // The live list opens under the hero from the live button.
+  const [liveOpen, setLiveOpen] = useState(false);
+  // A full room opens the room-full message; each tap restarts its timer.
+  const [fullNoticeAt, setFullNoticeAt] = useState(0);
+  const [sampleShift, setSampleShift] = useState(0);
   const prevHomeNonceRef = useRef(homeNonce);
   const isNarrow = useIsNarrow();
 
@@ -1096,27 +1150,54 @@ export function HomeView({
     ? null
     : rooms.find((room) => room.theme?.slug === filteredThemes[storyPageIndex]?.slug) || null;
 
-  // Every story that is on air right now, one entry per story, so the live
-  // strip shows all of them at the same time.
-  const liveStories = useMemo(() => {
-    const seen = new Set();
-    const out = [];
-    for (const room of rooms) {
-      const slug = room.theme?.slug;
-      if (!slug || seen.has(slug)) continue;
-      seen.add(slug);
-      const idx = filteredThemes.findIndex((item) => item.slug === slug);
-      out.push({
-        id: room.id,
-        roomId: room.id,
-        slug,
-        index: idx,
-        title: storyCopy(slug, appLanguage)?.title || filteredThemes[idx]?.title || room.theme?.title || room.title,
-        master: room.master?.display_name || room.master?.name || ''
-      });
+  // The two stand-in rooms draw from a small pool of story ideas; the pair
+  // changes on its own every minute or two, so the list looks alive.
+  const samplePool = useMemo(() => [1, 2, 3, 4, 5, 6].map((n) => ({
+    id: `sample-rp-${n}`,
+    story_title: t(`liveNow.sampleStory${n}`),
+    theme: { title: t(`liveNow.sampleTheme${n}`) },
+    seat_capacity: 6,
+    occupied_participant_seats: 5
+  })), [t]);
+
+  useEffect(() => {
+    let timer = null;
+    const scheduleNext = () => {
+      const waitMs = 60_000 + Math.random() * 60_000;
+      timer = setTimeout(() => {
+        setSampleShift((value) => {
+          const step = 1 + Math.floor(Math.random() * Math.max(1, samplePool.length - 1));
+          return (value + step) % samplePool.length;
+        });
+        scheduleNext();
+      }, waitMs);
+    };
+    scheduleNext();
+    return () => clearTimeout(timer);
+  }, [samplePool.length]);
+
+  const defaultLiveRooms = useMemo(
+    () => Array.from({ length: DEFAULT_LIVE_ROOMS }, (_, offset) => samplePool[(sampleShift + offset) % samplePool.length]),
+    [sampleShift, samplePool]
+  );
+  const liveRoomCount = defaultLiveRooms.length + rooms.length;
+  // The live light turns green as soon as one real room has a free seat.
+  const anyFreeLiveRoom = rooms.some((room) => !isRoomFull(room));
+
+  // The room-full message goes away on its own after a short pause.
+  useEffect(() => {
+    if (!fullNoticeAt) return undefined;
+    const timer = setTimeout(() => setFullNoticeAt(0), 6000);
+    return () => clearTimeout(timer);
+  }, [fullNoticeAt]);
+
+  const openLiveRoom = (room, full) => {
+    if (full) {
+      setFullNoticeAt((value) => value + 1);
+      return;
     }
-    return out;
-  }, [rooms, filteredThemes, appLanguage]);
+    onOpenRoom(room.id);
+  };
 
   const isWorldFiltered = Boolean(worldQuery.trim()) || worldFilter !== 'All' || worldLanguage !== ALL_LANGUAGES;
 
@@ -1182,23 +1263,24 @@ export function HomeView({
       <section className="lg:hidden">
         {/* One main call to action above the art. The live rooms get a thin
             line under it, so the picture keeps the room it needs. */}
-        {liveStories.length ? (
-          <div className="mb-3">
-            <button
-              type="button"
-              onClick={goLive}
-              className="flex w-full items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.045] px-3 py-2.5 text-[12.5px] font-semibold text-slate-300 transition hover:border-rose-300/40 hover:text-ivory"
-            >
-              <span className="relative flex h-2 w-2" aria-hidden="true">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400/70" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-400" />
-              </span>
-              {t('explore.liveTag')}
-              <span className="tabular-nums">{liveStories.length}</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        ) : null}
+        <div className="mb-3">
+          <button
+            type="button"
+            onClick={() => setLiveOpen((value) => !value)}
+            aria-expanded={liveOpen}
+            className="flex w-full items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.045] px-3 py-2.5 text-[12.5px] font-semibold text-slate-300 transition hover:border-rose-300/40 hover:text-ivory"
+          >
+            <span className="relative flex h-2 w-2" aria-hidden="true">
+              {anyFreeLiveRoom ? (
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/70" />
+              ) : null}
+              <span className={`relative inline-flex h-2 w-2 rounded-full ${anyFreeLiveRoom ? 'bg-emerald-400' : 'bg-rose-400'}`} />
+            </span>
+            {t('liveNow.storyRooms')}
+            <span className="tabular-nums">{liveRoomCount}</span>
+            <ArrowRight className={`h-3.5 w-3.5 transition ${liveOpen ? 'rotate-90' : ''}`} aria-hidden="true" />
+          </button>
+        </div>
 
         <div className="relative aspect-[16/9] overflow-hidden rounded-[1.4rem] border border-white/[0.1] shadow-[0_30px_80px_-52px_rgba(0,0,0,0.95)]">
           {/* Phones get the same art zoomed from the bottom, so the empty ceiling
@@ -1253,21 +1335,22 @@ export function HomeView({
                 <Compass className="h-4 w-4" aria-hidden="true" />
                 {t('hero.exploreWorlds')}
               </button>
-              {liveStories.length ? (
-                <button
-                  type="button"
-                  onClick={goLive}
-                  className="inline-flex items-center gap-2 text-[13px] font-semibold text-slate-300 transition hover:text-ivory"
-                >
-                  <span className="relative flex h-2 w-2" aria-hidden="true">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400/70" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-400" />
-                  </span>
-                  {t('explore.liveTag')}
-                  <span className="tabular-nums">{liveStories.length}</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              ) : null}
+              <button
+                type="button"
+                onClick={() => setLiveOpen((value) => !value)}
+                aria-expanded={liveOpen}
+                className="inline-flex items-center gap-2 text-[13px] font-semibold text-slate-300 transition hover:text-ivory"
+              >
+                <span className="relative flex h-2 w-2" aria-hidden="true">
+                  {anyFreeLiveRoom ? (
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/70" />
+                  ) : null}
+                  <span className={`relative inline-flex h-2 w-2 rounded-full ${anyFreeLiveRoom ? 'bg-emerald-400' : 'bg-rose-400'}`} />
+                </span>
+                {t('liveNow.storyRooms')}
+                <span className="tabular-nums">{liveRoomCount}</span>
+                <ArrowRight className={`h-3.5 w-3.5 transition ${liveOpen ? 'rotate-90' : ''}`} aria-hidden="true" />
+              </button>
             </div>
 
           </div>
@@ -1280,17 +1363,28 @@ export function HomeView({
         </div>
       </section>
 
-      {/* ── Live now ─ story rooms and group talks, with real seat counts */}
-      <LiveNowBoard
-        roleplayRooms={rooms}
-        discussionRooms={discussionRooms}
-        onOpenRoom={onOpenRoom}
-        onStartRoom={onOpenStudio}
-        // A full stand-in room says so and opens nothing.
-        onSampleTap={() => onNotice?.(t('liveNow.roomFullNotice'))}
-        defaultTab="roleplay"
-        className="pt-4 lg:pt-6"
-      />
+      {/* ── Live rooms list: two stand-in rooms plus every real live room */}
+      {liveOpen ? (
+        <section className="mt-4 grid gap-2 sm:grid-cols-2" aria-label={t('liveNow.storyRooms')}>
+          {defaultLiveRooms.map((room) => (
+            <LiveRoomRow
+              key={room.id}
+              room={room}
+              isSample
+              appLanguage={appLanguage}
+              onOpen={openLiveRoom}
+            />
+          ))}
+          {rooms.map((room) => (
+            <LiveRoomRow
+              key={`live-${room.id}`}
+              room={room}
+              appLanguage={appLanguage}
+              onOpen={openLiveRoom}
+            />
+          ))}
+        </section>
+      ) : null}
 
       {/* ── 01 Worlds ────────────────────────────────────────── */}
       <section id="story-worlds" className="rw-section-rule scroll-mt-24 pb-6 pt-6 lg:py-14">
@@ -1418,6 +1512,46 @@ export function HomeView({
           </div>
         </div>
       </section>
+
+      {/* A full room says so in the middle of the screen, offers a new room,
+          and goes away on its own. */}
+      {fullNoticeAt ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('liveNow.roomFullNotice')}
+          onClick={() => setFullNoticeAt(0)}
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(event) => event.stopPropagation()}
+            className="rw-card relative w-full max-w-sm p-6 text-center shadow-2xl"
+          >
+            <button
+              type="button"
+              aria-label={t('common.close')}
+              onClick={() => setFullNoticeAt(0)}
+              className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full border border-white/10 text-slate-400 transition hover:bg-white/10 hover:text-ivory"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-rose-500/15 text-rose-200 ring-1 ring-rose-400/30">
+              <Users className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <p className="mt-4 text-[14px] font-semibold text-ivory">{t('liveNow.roomFullNotice')}</p>
+            <div className="mt-5 flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => { setFullNoticeAt(0); onOpenStudio?.(); }}
+                className="rw-btn rw-btn-primary min-h-11 w-full justify-center text-[13px]"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {t('liveNow.startRoomAndEarn')}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {/* ── Footer ──────────────────────────────────────────── */}
       <footer className="space-y-7 border-t border-line/60 pb-4 pt-8">
