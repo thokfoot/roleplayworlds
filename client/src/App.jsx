@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, Bell, Bot, ChevronDown, ChevronLeft, ChevronRight, Clock, Globe,
-  Compass, Crown, Eye, Flag, Headphones, Home, LayoutGrid, LogOut, MoreHorizontal, Play, Plus, Radio, Shield,
+  Compass, Crown, Eye, Flag, Home, LayoutGrid, LogOut, MoreHorizontal, Play, Plus, Radio, Shield,
   ShieldCheck, Sparkles, Theater, Trophy, User, Users, Wallet
 } from 'lucide-react';
 import { apiFetch, getStoredToken, resolveMediaUrl, setStoredToken } from './api';
@@ -21,6 +21,7 @@ import { GENRES, genreLabel } from './lib/genres.js';
 import { storyCopy } from './i18n/storyCopy.js';
 import { defaultRoleGender, fixedRoleGender, roleGenderLabel } from './lib/roleGender.js';
 import { roomDisplayTitle } from './lib/roomTitle.js';
+import { AmbientSoundBadge } from './components/AmbientSound.jsx';
 
 // Deep screens are not needed for the first paint. Each one is its own file,
 // so the first page stays small and quick on slow mobile networks.
@@ -1646,9 +1647,10 @@ export default function App() {
                   </>
                 ) : null}
                 <div className="relative flex h-full flex-wrap items-end gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/40 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md">
-                    <Headphones className="h-3.5 w-3.5" aria-hidden="true" /> {selectedThemeRoute.ambient_label}
-                  </span>
+                  <AmbientSoundBadge
+                    label={selectedThemeRoute.ambient_label}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/40 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md hover:bg-black/60"
+                  />
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/40 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md">
                     <Clock className="h-3.5 w-3.5" aria-hidden="true" /> {t('theme.durationNote')}
                   </span>

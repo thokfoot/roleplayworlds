@@ -4,6 +4,7 @@ import './index.css';
 import App from './App.jsx';
 import { PageErrorBoundary } from './components/PageErrorBoundary.jsx';
 import { I18nProvider } from './i18n/I18nProvider.jsx';
+import { AmbientSoundProvider } from './components/AmbientSound.jsx';
 import { preloadSavedLocale } from './i18n/index.js';
 
 // A reload of the front page should start at the top, not at the scroll
@@ -47,7 +48,7 @@ function boot() {
 
   createRoot(document.getElementById('root')).render(
     <StrictMode>
-      <PageErrorBoundary><I18nProvider><App /></I18nProvider></PageErrorBoundary>
+      <PageErrorBoundary><I18nProvider><AmbientSoundProvider><App /></AmbientSoundProvider></I18nProvider></PageErrorBoundary>
     </StrictMode>
   );
 

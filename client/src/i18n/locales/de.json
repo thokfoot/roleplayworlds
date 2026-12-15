@@ -2019,5 +2019,10 @@
   "admin.acc.filter-accounts-human": "Menschen",
   "admin.acc.filter-accounts-ai": "KI",
   "admin.acc.ai-account-badge": "KI",
-  "studio.moodAfterStartHint": "Wählen Sie die Stimmung des Chats im Raum. Die Stimmung kann sich jederzeit ändern und die KI-Besetzung folgt ihr."
+  "studio.moodAfterStartHint": "Wählen Sie die Stimmung des Chats im Raum. Die Stimmung kann sich jederzeit ändern und die KI-Besetzung folgt ihr.",
+  "ambient.play": "Hintergrundton abspielen",
+  "ambient.pause": "Hintergrundton pausieren",
+  "ambient.label": "Hintergrundton",
+  "ambient.on": "An",
+  "ambient.off": "Aus"
 }

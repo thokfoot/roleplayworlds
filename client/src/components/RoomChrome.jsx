@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft, Bot, CheckCircle2, ChevronDown, Clock, Flag, Languages, Menu, MessagesSquare,
-  ScrollText, Sparkles, Users, X
+  ScrollText, Sparkles, Users, Volume2, VolumeX, X
 } from 'lucide-react';
 
 // The moods of a live chat, in the order the chips show them.
@@ -102,6 +102,9 @@ export function RoomChrome({
   storyKey,
   storyLocked,
   isDiscussion = false,
+  ambientLabel = '',
+  ambientOn = false,
+  onToggleAmbient,
   viewerSeated = false,
   castOpen = false,
   onCastOpenChange,
@@ -360,6 +363,18 @@ export function RoomChrome({
             {t('room.aiCastMenu')}
             <span className={`ml-auto text-[10px] font-bold ${aiCastOn ? 'text-cyan-300' : 'text-slate-400'}`}>
               {aiCastOn ? t('room.aiCastOn') : t('room.aiCastOff')}
+            </span>
+          </button>
+        ) : null}
+
+        {ambientLabel ? (
+          <button type="button" onClick={() => { setMenuOpen(false); onToggleAmbient?.(); }} aria-pressed={ambientOn} className={rowItem}>
+            {ambientOn
+              ? <Volume2 className="h-4 w-4 shrink-0 text-fuchsia-300" aria-hidden="true" />
+              : <VolumeX className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />}
+            <span className="min-w-0 flex-1 truncate">{t('ambient.label')} · {ambientLabel}</span>
+            <span className={`ml-auto text-[10px] font-bold ${ambientOn ? 'text-fuchsia-300' : 'text-slate-400'}`}>
+              {ambientOn ? t('ambient.on') : t('ambient.off')}
             </span>
           </button>
         ) : null}

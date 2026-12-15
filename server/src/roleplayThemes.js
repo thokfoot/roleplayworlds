@@ -35,6 +35,31 @@ export function isKnownSubgenre(slug) {
   return SUBGENRE_SLUGS.includes(String(slug || '').trim().toLowerCase());
 }
 
+// The background sound a new story gets when its creator does not name one.
+// Each label holds the words the client sound engine turns into layers.
+export const SUBGENRE_AMBIENT = {
+  romance: 'Soft Rain & Acoustic Guitar',
+  mystery: 'Night Rain & Distant Bells',
+  thriller: 'Night Rain & City Hum',
+  drama: 'Soft Rain & Slow Music',
+  horror: 'Wind & Creaking Doors',
+  fantasy: 'Hall Wind & Distant Bells',
+  'sci-fi': 'Hull Groans & Distant Alarm',
+  historical: 'Shehnai & Oil Lamps',
+  supernatural: 'Wind & Distant Bells',
+  adventure: 'Ocean Waves & Forest Birds',
+  crime: 'City Hum & Night Rain',
+  comedy: 'Coffee Machine & Soft Music',
+  sports: 'Crowd Murmur & Night Wind',
+  travel: 'Rain & Train Tracks'
+};
+
+export const DEFAULT_AMBIENT_LABEL = 'Soft Rain & Slow Music';
+
+export function defaultAmbientLabel(subgenre) {
+  return SUBGENRE_AMBIENT[String(subgenre || '').trim().toLowerCase()] || DEFAULT_AMBIENT_LABEL;
+}
+
 export function characterSlug(name) {
   return String(name || 'character')
     .toLowerCase()

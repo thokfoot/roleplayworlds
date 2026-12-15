@@ -2019,5 +2019,10 @@
   "admin.acc.filter-accounts-human": "人間",
   "admin.acc.filter-accounts-ai": "AI",
   "admin.acc.ai-account-badge": "AI",
-  "studio.moodAfterStartHint": "部屋内のチャットの雰囲気を選択します。雰囲気はいつでも変化する可能性があり、AI キャストはそれに従います。"
+  "studio.moodAfterStartHint": "部屋内のチャットの雰囲気を選択します。雰囲気はいつでも変化する可能性があり、AI キャストはそれに従います。",
+  "ambient.play": "背景音を再生",
+  "ambient.pause": "背景音を一時停止",
+  "ambient.label": "背景音",
+  "ambient.on": "オン",
+  "ambient.off": "オフ"
 }

@@ -2019,5 +2019,10 @@
   "admin.acc.filter-accounts-human": "انسانوں",
   "admin.acc.filter-accounts-ai": "اے آئی",
   "admin.acc.ai-account-badge": "اے آئی",
-  "studio.moodAfterStartHint": "کمرے کے اندر چیٹ کا موڈ چنیں۔ موڈ کسی بھی وقت بدل سکتا ہے اور AI کاسٹ اس کی پیروی کرتا ہے۔"
+  "studio.moodAfterStartHint": "کمرے کے اندر چیٹ کا موڈ چنیں۔ موڈ کسی بھی وقت بدل سکتا ہے اور AI کاسٹ اس کی پیروی کرتا ہے۔",
+  "ambient.play": "پس منظر کی آواز چلائیں",
+  "ambient.pause": "پس منظر کی آواز روکیں",
+  "ambient.label": "پس منظر کی آواز",
+  "ambient.on": "آن",
+  "ambient.off": "آف"
 }

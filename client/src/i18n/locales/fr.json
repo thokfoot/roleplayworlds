@@ -2019,5 +2019,10 @@
   "admin.acc.filter-accounts-human": "Les humains",
   "admin.acc.filter-accounts-ai": "IA",
   "admin.acc.ai-account-badge": "IA",
-  "studio.moodAfterStartHint": "Choisissez l’ambiance de la discussion dans la salle. L’ambiance peut changer à tout moment et le casting de l’IA la suit."
+  "studio.moodAfterStartHint": "Choisissez l’ambiance de la discussion dans la salle. L’ambiance peut changer à tout moment et le casting de l’IA la suit.",
+  "ambient.play": "Lire le son d’ambiance",
+  "ambient.pause": "Mettre le son d’ambiance en pause",
+  "ambient.label": "Son d’ambiance",
+  "ambient.on": "Activé",
+  "ambient.off": "Désactivé"
 }

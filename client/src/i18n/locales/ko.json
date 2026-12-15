@@ -2019,5 +2019,10 @@
   "admin.acc.filter-accounts-human": "인간",
   "admin.acc.filter-accounts-ai": "AI",
   "admin.acc.ai-account-badge": "AI",
-  "studio.moodAfterStartHint": "방 안의 채팅 분위기를 선택하세요. 분위기는 언제든지 바뀔 수 있으며 AI 캐스트가 이를 따릅니다."
+  "studio.moodAfterStartHint": "방 안의 채팅 분위기를 선택하세요. 분위기는 언제든지 바뀔 수 있으며 AI 캐스트가 이를 따릅니다.",
+  "ambient.play": "배경음 재생",
+  "ambient.pause": "배경음 일시정지",
+  "ambient.label": "배경음",
+  "ambient.on": "켜짐",
+  "ambient.off": "꺼짐"
 }

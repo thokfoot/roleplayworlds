@@ -1,7 +1,7 @@
 import express from 'express';
 import { normalizeLanguageCode } from '../language.js';
 import { PRIMARY_GENRES } from '../taxonomy.js';
-import { ROLEPLAY_THEME_LIMIT, SUBGENRES, isKnownSubgenre } from '../roleplayThemes.js';
+import { ROLEPLAY_THEME_LIMIT, SUBGENRES, defaultAmbientLabel, isKnownSubgenre } from '../roleplayThemes.js';
 import {
   generateAvatarOptions,
   generateThemeVisualAssets,
@@ -240,7 +240,10 @@ export function createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }
       return res.status(400).json({ error: 'language_code must be an ISO 639-1 code such as en or hi.' });
     }
     const description = String(req.body.description || '').trim().slice(0, 240);
-    const ambientLabel = String(req.body.ambient_label || 'Atmospheric Mood').trim().slice(0, 50);
+    const requestedAmbient = String(req.body.ambient_label || '').trim().slice(0, 50);
+    const ambientLabel = (!requestedAmbient || requestedAmbient.toLowerCase() === 'atmospheric mood')
+      ? defaultAmbientLabel(subgenre)
+      : requestedAmbient;
     const backdropGradient = String(req.body.backdrop_gradient || 'linear-gradient(135deg, #2e1065 0%, #831843 55%, #0f172a 100%)');
     const openingPrompt = String(req.body.opening_prompt || '').trim().slice(0, 400);
     const rolesInput = Array.isArray(req.body.roles) ? req.body.roles.slice(0, 6) : [];

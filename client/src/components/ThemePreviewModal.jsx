@@ -1,8 +1,9 @@
-import { Crown, Headphones, MessageSquareText, Sparkles, Users, Vote, X } from 'lucide-react';
+import { Crown, MessageSquareText, Sparkles, Users, Vote, X } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { storyCopy, storyOpening } from '../i18n/storyCopy.js';
 import { getWorldArtUrl } from '../lib/art';
 import { useDialogA11y } from '../hooks/useDialogA11y.js';
+import { AmbientSoundBadge } from './AmbientSound.jsx';
 
 export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme, onRequireAuth, onViewDetail }) {
   const { t, appLanguage } = useI18n();
@@ -49,9 +50,10 @@ export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme
             <span className="rounded-full bg-black/40 px-3 py-1 text-fuchsia-200 border border-white/15">
               {theme.category}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-white/90">
-              <Headphones className="h-3 w-3" /> {theme.ambient_label}
-            </span>
+            <AmbientSoundBadge
+              label={theme.ambient_label}
+              className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-white/90 hover:bg-white/25"
+            />
           </div>
 
           <h3 id="theme-preview-title" className="relative mt-3 text-xl sm:text-2xl font-extrabold tracking-tight text-white">

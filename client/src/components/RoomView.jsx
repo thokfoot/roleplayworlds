@@ -12,6 +12,7 @@ import { CheckoutModal } from './CheckoutModal';
 import { useDialogA11y } from '../hooks/useDialogA11y.js';
 import { roomDisplayTitle } from '../lib/roomTitle.js';
 import { MoodBar, RoomChrome } from './RoomChrome.jsx';
+import { useAmbientScene } from './AmbientSound.jsx';
 
 // Rooms ended before the recap was localised stored the server's English
 // placeholder. Show the reader's language for those too.
@@ -125,6 +126,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   // True until the opening room call finishes, so a retry can use the long wait.
   const firstLoadRef = useRef(true);
   const [error, setError] = useState('');
+  const ambient = useAmbientScene(data?.room?.theme?.ambient_label || '');
   const [messageText, setMessageText] = useState('');
   const [sending, setSending] = useState(false);
   const [timerLabel, setTimerLabel] = useState('--:--');
@@ -882,6 +884,9 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         storyLocked={Boolean(room.story_locked)}
         isDiscussion={room.primary_genre === 'discussion'}
         viewerSeated={Boolean(mySeat) || isMaster}
+        ambientLabel={room.theme?.ambient_label || ''}
+        ambientOn={Boolean(ambient?.enabled)}
+        onToggleAmbient={() => ambient?.toggle()}
         castOpen={showCastRail}
         onCastOpenChange={setShowCastRail}
         onBack={onBack}

@@ -2018,5 +2018,10 @@
   "admin.acc.filter-accounts-human": "इंसान",
   "admin.acc.filter-accounts-ai": "एआई",
   "admin.acc.ai-account-badge": "एआई",
-  "studio.moodAfterStartHint": "चैट का मूड रूम के अंदर चुनें। मूड कभी भी बदल सकता है और एआई कास्ट उसी के हिसाब से बोलता है।"
+  "studio.moodAfterStartHint": "चैट का मूड रूम के अंदर चुनें। मूड कभी भी बदल सकता है और एआई कास्ट उसी के हिसाब से बोलता है।",
+  "ambient.play": "बैकग्राउंड ध्वनि चलाएँ",
+  "ambient.pause": "बैकग्राउंड ध्वनि रोकें",
+  "ambient.label": "बैकग्राउंड ध्वनि",
+  "ambient.on": "चालू",
+  "ambient.off": "बंद"
 }

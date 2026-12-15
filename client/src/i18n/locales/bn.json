@@ -2019,5 +2019,10 @@
   "admin.acc.filter-accounts-human": "মানুষ",
   "admin.acc.filter-accounts-ai": "এআই",
   "admin.acc.ai-account-badge": "এআই",
-  "studio.moodAfterStartHint": "ঘরের ভিতরে আড্ডার মেজাজ বাছাই করুন। মেজাজ যে কোনো সময় পরিবর্তিত হতে পারে এবং AI কাস্ট এটি অনুসরণ করে।"
+  "studio.moodAfterStartHint": "ঘরের ভিতরে আড্ডার মেজাজ বাছাই করুন। মেজাজ যে কোনো সময় পরিবর্তিত হতে পারে এবং AI কাস্ট এটি অনুসরণ করে।",
+  "ambient.play": "ব্যাকগ্রাউন্ড শব্দ চালান",
+  "ambient.pause": "ব্যাকগ্রাউন্ড শব্দ বন্ধ করুন",
+  "ambient.label": "ব্যাকগ্রাউন্ড শব্দ",
+  "ambient.on": "চালু",
+  "ambient.off": "বন্ধ"
 }

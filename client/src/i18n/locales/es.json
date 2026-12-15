@@ -2019,5 +2019,10 @@
   "admin.acc.filter-accounts-human": "Humanos",
   "admin.acc.filter-accounts-ai": "AI",
   "admin.acc.ai-account-badge": "AI",
-  "studio.moodAfterStartHint": "Elija el ambiente de la charla dentro de la sala. El estado de ánimo puede cambiar en cualquier momento y el elenco de IA lo sigue."
+  "studio.moodAfterStartHint": "Elija el ambiente de la charla dentro de la sala. El estado de ánimo puede cambiar en cualquier momento y el elenco de IA lo sigue.",
+  "ambient.play": "Reproducir sonido de fondo",
+  "ambient.pause": "Pausar sonido de fondo",
+  "ambient.label": "Sonido de fondo",
+  "ambient.on": "Activado",
+  "ambient.off": "Desactivado"
 }

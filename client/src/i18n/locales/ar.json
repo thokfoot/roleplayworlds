@@ -2019,5 +2019,10 @@
   "admin.acc.filter-accounts-human": "البشر",
   "admin.acc.filter-accounts-ai": "منظمة العفو الدولية",
   "admin.acc.ai-account-badge": "منظمة العفو الدولية",
-  "studio.moodAfterStartHint": "اختر الحالة المزاجية للدردشة داخل الغرفة. يمكن أن يتغير المزاج في أي وقت ويتبعه طاقم الذكاء الاصطناعي."
+  "studio.moodAfterStartHint": "اختر الحالة المزاجية للدردشة داخل الغرفة. يمكن أن يتغير المزاج في أي وقت ويتبعه طاقم الذكاء الاصطناعي.",
+  "ambient.play": "تشغيل صوت الخلفية",
+  "ambient.pause": "إيقاف صوت الخلفية مؤقتاً",
+  "ambient.label": "صوت الخلفية",
+  "ambient.on": "تشغيل",
+  "ambient.off": "إيقاف"
 }
