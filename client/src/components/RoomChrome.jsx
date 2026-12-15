@@ -212,7 +212,7 @@ export function RoomChrome({
       {seats.length > 0 ? (
         <div
           aria-label={t('room.castPanelTitle')}
-          className="absolute left-1.5 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-2 py-1"
+          className="absolute left-1.5 top-1/2 z-20 flex max-h-[70%] -translate-y-1/2 flex-col items-center gap-2 overflow-y-auto overscroll-contain rounded-full bg-black/45 px-1 py-2 backdrop-blur-md no-scrollbar"
         >
           {seats.map((seat) => {
             const isAi = seat.occupant_type === 'ai_npc';
@@ -232,7 +232,7 @@ export function RoomChrome({
                   onClick={() => onSeatPress?.(seat)}
                   aria-label={t('room.roleAvailable')}
                   title={t('room.roleAvailable')}
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-dashed border-white/25 bg-white/[0.04] text-slate-400 transition hover:border-fuchsia-400/60 hover:text-fuchsia-200"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-dashed border-white/30 bg-white/[0.06] text-slate-300 opacity-80 transition hover:border-fuchsia-400/60 hover:text-fuchsia-200"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -245,8 +245,8 @@ export function RoomChrome({
                   onClick={() => setOpenSeatId(open ? null : seat.id)}
                   aria-label={name}
                   aria-expanded={open}
-                  className={`relative grid h-9 w-9 place-items-center overflow-hidden rounded-full border bg-slate-900 transition ${
-                    open ? 'border-fuchsia-300' : isSelf ? 'border-fuchsia-400/60' : 'border-white/20'
+                  className={`relative grid h-9 w-9 place-items-center overflow-hidden rounded-full border bg-slate-900 transition-opacity duration-200 ${
+                    open ? 'border-fuchsia-300 opacity-55' : isSelf ? 'border-fuchsia-400/60 opacity-85' : 'border-white/20 opacity-85'
                   } ${isSeatMaster ? 'ring-2 ring-amber-400/60' : isAi ? 'ring-1 ring-cyan-400/60' : ''}`}
                 >
                   <RoundAvatar
@@ -264,7 +264,7 @@ export function RoomChrome({
                   />
                 ) : null}
                 {open ? (
-                  <div className="absolute left-full top-1/2 z-40 ml-2 w-48 -translate-y-1/2 rounded-xl border border-white/15 bg-[#140d24]/95 p-2.5 text-left shadow-2xl backdrop-blur">
+                  <div className="absolute left-full top-1/2 z-40 ml-2 w-48 -translate-y-1/2 rounded-xl border border-white/15 bg-[#140d24]/95 p-2.5 text-left opacity-100 shadow-2xl backdrop-blur">
                     <p className="truncate text-[11px] font-bold text-white">{name}</p>
                     <p className="mt-0.5 truncate text-[10px] text-amber-200">{role}</p>
                     <p className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.1em] text-slate-400">

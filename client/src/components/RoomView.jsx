@@ -1116,7 +1116,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       })()}
 
       {/* Main Live Chat / Preview Lock / Episode Ending */}
-      <div ref={chatContainerRef} className="relative min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain py-2.5 pl-14 pr-2.5 sm:pl-16 sm:pr-3">
+      <div ref={chatContainerRef} className="relative min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain px-2.5 py-2.5 sm:px-3">
         {room.status === 'ended' && (
           <div className="mb-3 rounded-2xl border border-fuchsia-500/40 bg-gradient-to-br from-fuchsia-950/70 to-indigo-950/70 p-4 space-y-2">
             <div className="flex items-center gap-2 text-fuchsia-300 font-semibold text-sm">
