@@ -179,6 +179,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const [autopilotBusy, setAutopilotBusy] = useState(false);
   const [replyBusySeat, setReplyBusySeat] = useState(null);
   const replyBusyRef = useRef(new Set());
+  const replyPendingRef = useRef(new Map());
+  const fetchSeqRef = useRef(0);
 
   function openSideChatWith(userId) {
     setSideChatWith(userId || null);
@@ -270,21 +272,37 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   );
 
   const fetchRoom = useCallback(async () => {
+    const seq = ++fetchSeqRef.current;
     try {
       // The first load must not sit for the full 20 s API timeout: on a phone
       // connection that looks like a dead page. A real room answers in about
       // 2.5 s on a slow link, so 5 s stops the wait before the visitor gives up.
       const res = await apiFetch(`/api/rooms/${roomId}`, { timeoutMs: firstLoadRef.current ? 5000 : undefined });
       firstLoadRef.current = false;
+      // A newer refresh already started: drop this older answer so it cannot
+      // put old reply lights back on screen.
+      if (seq !== fetchSeqRef.current) return;
+      // Keep a reply switch the Master just tapped until the server confirms it.
+      if (res?.room?.seats && replyPendingRef.current.size > 0) {
+        res.room = {
+          ...res.room,
+          seats: res.room.seats.map((s) => {
+            const key = Number(s.seat_number);
+            return replyPendingRef.current.has(key)
+              ? { ...s, reply_enabled: replyPendingRef.current.get(key) }
+              : s;
+          })
+        };
+      }
       setData(res);
       setSceneMood(res.room.active_scene_mood || '');
       setPreviewSecs(res.viewer_state?.preview_seconds_remaining ?? null);
       setError('');
     } catch (err) {
       firstLoadRef.current = false;
-      setError(err.message);
+      if (seq === fetchSeqRef.current) setError(err.message);
     } finally {
-      setLoading(false);
+      if (seq === fetchSeqRef.current) setLoading(false);
     }
   }, [roomId]);
 
@@ -777,27 +795,35 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
   async function toggleSeatReply(seat) {
     if (!isMaster || replyBusyRef.current.has(seat.seat_number)) return;
+    const key = Number(seat.seat_number);
     const previous = Number(seat.reply_enabled ?? 1) === 1 ? 1 : 0;
     const next = previous === 1 ? 0 : 1;
-    replyBusyRef.current.add(seat.seat_number);
-    setReplyBusySeat(seat.seat_number);
+    replyBusyRef.current.add(key);
+    setReplyBusySeat(key);
     // Show the switch change at once; the server answer is the source of truth.
-    setSeatReplyInState(seat.seat_number, next === 1);
+    replyPendingRef.current.set(key, next);
+    setSeatReplyInState(key, next === 1);
     try {
-      const result = await apiFetch(`/api/rooms/${roomId}/seats/${seat.seat_number}/reply`, {
+      const result = await apiFetch(`/api/rooms/${roomId}/seats/${key}/reply`, {
         method: 'POST',
         body: JSON.stringify({ enabled: next === 1 })
       });
-      if (result && result.reply_enabled !== undefined) {
-        setSeatReplyInState(seat.seat_number, Number(result.reply_enabled) === 1);
-      }
-      await fetchRoom();
+      const saved = result && result.reply_enabled !== undefined
+        ? (Number(result.reply_enabled) === 1 ? 1 : 0)
+        : next;
+      replyPendingRef.current.set(key, saved);
+      setSeatReplyInState(key, saved === 1);
+      // The server has committed the change. Any refresh started from here on
+      // reads the saved value, so the pending guard can be released.
+      replyPendingRef.current.delete(key);
+      fetchRoom();
     } catch (err) {
-      setSeatReplyInState(seat.seat_number, previous === 1);
+      replyPendingRef.current.delete(key);
+      setSeatReplyInState(key, previous === 1);
       setError(err.message);
     } finally {
-      replyBusyRef.current.delete(seat.seat_number);
-      setReplyBusySeat((current) => (Number(current) === Number(seat.seat_number) ? null : current));
+      replyBusyRef.current.delete(key);
+      setReplyBusySeat((current) => (Number(current) === key ? null : current));
     }
   }
 
