@@ -899,7 +899,7 @@
     background: #0b0714;
     /* A tall card left a wide empty band above the art; a squarer page keeps
        the picture and the caption close together. */
-    aspect-ratio: 0.95;
+    aspect-ratio: 0.9;
     max-height: calc(100dvh - var(--book-chrome));
     touch-action: pan-y;
     box-shadow:
@@ -926,12 +926,11 @@
     background: #0b0813;
   }
 
-  /* The phone slide shows the whole story art, never a cropped middle. */
+  /* The phone slide fills with the story art, so no empty band sits under
+     the picture. */
   .rw-slide .rw-book-page-art {
-    object-fit: contain;
-    /* The art starts at the top of the page, so its caption sits under it
-       instead of on top of a band of empty paper. */
-    object-position: center top;
+    object-fit: cover;
+    object-position: center;
   }
 
   /* The strip fades at the edge it can still scroll to, so a half chip reads
