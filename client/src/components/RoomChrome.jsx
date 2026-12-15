@@ -304,7 +304,7 @@ export function RoomChrome({
                     aria-label={t('room.replyControl')}
                     aria-pressed={replyOn}
                     title={`${t('room.replyControl')}: ${replyOn ? t('room.aiCastOn') : t('room.aiCastOff')}`}
-                    className="absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full border border-black bg-[#140d24] disabled:opacity-60"
+                    className="absolute -bottom-1 -right-1 z-10 grid h-6 w-6 place-items-center rounded-full disabled:opacity-60"
                   >
                     <span
                       aria-hidden="true"

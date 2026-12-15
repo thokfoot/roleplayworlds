@@ -178,6 +178,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const [summaryError, setSummaryError] = useState('');
   const [autopilotBusy, setAutopilotBusy] = useState(false);
   const [replyBusySeat, setReplyBusySeat] = useState(null);
+  const replyBusyRef = useRef(new Set());
 
   function openSideChatWith(userId) {
     setSideChatWith(userId || null);
@@ -759,19 +760,44 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     }
   }
 
+  function setSeatReplyInState(seatNumber, enabled) {
+    setData((prev) => {
+      if (!prev?.room?.seats) return prev;
+      return {
+        ...prev,
+        room: {
+          ...prev.room,
+          seats: prev.room.seats.map((s) => (
+            Number(s.seat_number) === Number(seatNumber) ? { ...s, reply_enabled: enabled ? 1 : 0 } : s
+          ))
+        }
+      };
+    });
+  }
+
   async function toggleSeatReply(seat) {
-    if (!isMaster || replyBusySeat) return;
+    if (!isMaster || replyBusyRef.current.has(seat.seat_number)) return;
+    const previous = Number(seat.reply_enabled ?? 1) === 1 ? 1 : 0;
+    const next = previous === 1 ? 0 : 1;
+    replyBusyRef.current.add(seat.seat_number);
     setReplyBusySeat(seat.seat_number);
+    // Show the switch change at once; the server answer is the source of truth.
+    setSeatReplyInState(seat.seat_number, next === 1);
     try {
-      await apiFetch(`/api/rooms/${roomId}/seats/${seat.seat_number}/reply`, {
+      const result = await apiFetch(`/api/rooms/${roomId}/seats/${seat.seat_number}/reply`, {
         method: 'POST',
-        body: JSON.stringify({ enabled: Number(seat.reply_enabled ?? 1) === 0 })
+        body: JSON.stringify({ enabled: next === 1 })
       });
+      if (result && result.reply_enabled !== undefined) {
+        setSeatReplyInState(seat.seat_number, Number(result.reply_enabled) === 1);
+      }
       await fetchRoom();
     } catch (err) {
+      setSeatReplyInState(seat.seat_number, previous === 1);
       setError(err.message);
     } finally {
-      setReplyBusySeat(null);
+      replyBusyRef.current.delete(seat.seat_number);
+      setReplyBusySeat((current) => (Number(current) === Number(seat.seat_number) ? null : current));
     }
   }
 
