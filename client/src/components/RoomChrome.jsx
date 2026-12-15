@@ -308,7 +308,7 @@ export function RoomChrome({
                   >
                     <span
                       aria-hidden="true"
-                      className={`h-2.5 w-2.5 rounded-full ${replyOn ? 'bg-emerald-400' : 'bg-slate-600'}`}
+                      className={`h-2.5 w-2.5 rounded-full ${replyOn ? 'bg-emerald-400' : 'bg-orange-500'}`}
                     />
                   </button>
                 ) : null}
@@ -328,11 +328,11 @@ export function RoomChrome({
                         className={`mt-2 flex min-h-8 w-full items-center justify-between gap-2 rounded-lg border px-2 text-[10px] font-bold transition disabled:opacity-60 ${
                           replyOn
                             ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-100'
-                            : 'border-white/10 bg-white/[0.04] text-slate-300'
+                            : 'border-orange-400/40 bg-orange-500/15 text-orange-100'
                         }`}
                       >
                         <span>{t('room.replyControl')}</span>
-                        <span className={`rounded-full px-1.5 py-0.5 ${replyOn ? 'bg-emerald-400 text-black' : 'bg-slate-700 text-slate-300'}`}>
+                        <span className={`rounded-full px-1.5 py-0.5 ${replyOn ? 'bg-emerald-400 text-black' : 'bg-orange-500 text-black'}`}>
                           {replyOn ? t('room.aiCastOn') : t('room.aiCastOff')}
                         </span>
                       </button>
