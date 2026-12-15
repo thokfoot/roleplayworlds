@@ -1285,8 +1285,8 @@ export function HomeView({
               {t('hero.h3')}
             </span>
 
-            <div className="mt-2.5 flex items-end gap-2.5">
-              <h1 className="rw-display min-w-0 flex-1 text-balance text-[2.45rem] font-semibold leading-[0.92] tracking-[-0.02em] text-ivory">
+            <div className="mt-2.5 flex items-end gap-2">
+              <h1 className="rw-display min-w-0 flex-1 text-balance text-[2.2rem] font-semibold leading-[0.92] tracking-[-0.02em] text-ivory">
                 <span className="rw-display-italic block py-[0.16em] -my-[0.16em] bg-gradient-to-r from-fuchsia-200 via-fuchsia-300 to-indigo-200 bg-clip-text text-transparent">
                   {t('hero.title2')}
                 </span>
@@ -1296,19 +1296,17 @@ export function HomeView({
                 onClick={() => setLiveOpen((value) => !value)}
                 aria-expanded={liveOpen}
                 aria-label={t('liveNow.storyRooms')}
-                className="mb-1 flex w-[76px] shrink-0 flex-col items-center gap-1 rounded-2xl border border-white/15 bg-black/35 px-2 py-2 text-center text-[10px] font-semibold leading-tight text-slate-200 backdrop-blur-md transition hover:border-rose-300/40 hover:text-ivory"
+                className="mb-1 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-black/35 px-2.5 py-1.5 text-[10.5px] font-semibold leading-none text-slate-200 backdrop-blur-md transition hover:border-rose-300/40 hover:text-ivory"
               >
-                <span className="flex items-center gap-1.5" aria-hidden="true">
-                  <span className="relative flex h-2 w-2">
-                    {anyFreeLiveRoom ? (
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/70" />
-                    ) : null}
-                    <span className={`relative inline-flex h-2 w-2 rounded-full ${anyFreeLiveRoom ? 'bg-emerald-400' : 'bg-rose-400'}`} />
-                  </span>
-                  <span className="tabular-nums text-[11px] font-bold text-ivory">{liveRoomCount}</span>
-                  <ArrowRight className={`h-3 w-3 transition ${liveOpen ? 'rotate-90' : ''}`} aria-hidden="true" />
+                <span className="relative flex h-2 w-2" aria-hidden="true">
+                  {anyFreeLiveRoom ? (
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/70" />
+                  ) : null}
+                  <span className={`relative inline-flex h-2 w-2 rounded-full ${anyFreeLiveRoom ? 'bg-emerald-400' : 'bg-rose-400'}`} />
                 </span>
-                <span>{t('liveNow.storyRooms')}</span>
+                {t('liveNow.storyRooms')}
+                <span className="tabular-nums">{liveRoomCount}</span>
+                <ArrowRight className={`h-3 w-3 transition ${liveOpen ? 'rotate-90' : ''}`} aria-hidden="true" />
               </button>
             </div>
 
