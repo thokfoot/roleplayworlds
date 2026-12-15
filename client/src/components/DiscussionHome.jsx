@@ -26,7 +26,7 @@ const TOPIC_STYLE = {
   health: { Icon: Brain, tint: 'bg-[#DCFCE7]', ink: 'text-[#166534]' }
 };
 
-function GroupCard({ room, onOpenRoom }) {
+export function GroupCard({ room, onOpenRoom }) {
   const { t } = useI18n();
   const title = room.topic || room.title;
   const occupied = Number(room.occupied_participant_seats || 0);

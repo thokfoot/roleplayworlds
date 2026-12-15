@@ -6,13 +6,11 @@ import { genreLabel } from '../lib/genres.js';
 import { languageLabel } from '../lib/discoveryFilters.js';
 import { roomDisplayTitle } from '../lib/roomTitle.js';
 import { ChipRow, EmptyState, PageHeader } from './ui';
+import { GroupCard } from './DiscussionHome';
 
 export function RoomsView({ rooms = [], mode = 'roleplay', publicStatus = 'ready', onOpenRoom, onOpenStudio, onExploreThemes, onStartGroup, resetNonce = 0, currentUser = null }) {
   const discussing = mode === 'discussion';
-  // The discussion side sits on the light social shell, so this page follows
-  // a light look there and keeps the dark stage look on the role-play side.
-  const light = discussing;
-  const { t, appLanguage } = useI18n();
+  const { t, appLanguage, formatNumber } = useI18n();
   const [query, setQuery] = useState('');
   const [genre, setGenre] = useState('All');
 
@@ -59,24 +57,141 @@ export function RoomsView({ rooms = [], mode = 'roleplay', publicStatus = 'ready
     });
   }, [rooms, genre, query, appLanguage, discussing, t]);
 
-  const chipClass = light
-    ? 'min-h-10 shrink-0 rounded-full border px-4 text-[12px] font-semibold transition'
-    : 'rw-chip';
+  // The discussion side sits on the light social shell and wears the same
+  // lounge look as the discussion home: a soft welcome card, one topic row,
+  // and light group cards.
+  if (discussing) {
+    const topicChip = (active) => `inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-[12px] font-semibold transition ${
+      active
+        ? 'border-violet-300 bg-violet-100 text-violet-700'
+        : 'border-slate-200 bg-white text-slate-600 hover:border-violet-200 hover:text-violet-700'
+    }`;
+
+    return (
+      <div className="mx-auto w-full max-w-5xl space-y-4 pb-2">
+        <section className="relative overflow-hidden rounded-[1.75rem] border border-white/70 bg-white px-5 py-5 shadow-[0_20px_60px_-40px_rgba(49,26,94,0.5)] sm:px-8 sm:py-7">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(90% 120% at 88% -10%, rgba(196,181,253,0.5) 0%, transparent 60%), radial-gradient(80% 110% at 0% 110%, rgba(253,186,196,0.35) 0%, transparent 62%)'
+            }}
+          />
+          <div className="relative flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-xl">
+              <p className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-white/80 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-violet-700">
+                <span className="h-1.5 w-1.5 rounded-full bg-violet-500" aria-hidden="true" />
+                {t('discuss.eyebrow')}
+              </p>
+              <h1 className="mt-3 text-[1.7rem] font-extrabold leading-[1.14] tracking-[-0.01em] text-[#221B3A] sm:text-[2.45rem]">
+                {t('discuss.liveTitle')}
+              </h1>
+              <p className="mt-2 text-[13.5px] leading-relaxed text-[#4B4563] sm:text-[15px]">
+                {t('discuss.roomsSubtitle')}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 text-[12px] font-bold ${
+                rooms.length > 0 ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-slate-100 text-slate-600'
+              }`}>
+                <span className={`h-2 w-2 rounded-full ${rooms.length > 0 ? 'bg-emerald-500' : 'bg-slate-400'}`} aria-hidden="true" />
+                {t('discuss.liveCount', { count: formatNumber(rooms.length) })}
+              </span>
+              <button
+                type="button"
+                onClick={onStartGroup}
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-violet-600 px-5 text-[13px] font-semibold text-white shadow-[0_12px_24px_-14px_rgba(124,58,237,0.9)] transition hover:bg-violet-700"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {t('discuss.startGroup')}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section className="rounded-[1.5rem] border border-slate-200/70 bg-white/80 p-4 sm:p-5">
+          <label className="relative block">
+            <span className="sr-only">{t('roomsPage.searchAria')}</span>
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-violet-400" aria-hidden="true" />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t('discuss.searchPlaceholder')}
+              className="min-h-12 w-full rounded-full border border-slate-200 bg-white pl-11 pr-4 text-[14px] text-[#221B3A] shadow-[0_8px_24px_-20px_rgba(49,26,94,0.4)] outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:ring-2 focus:ring-violet-200"
+            />
+          </label>
+          <ChipRow className="mt-3">
+            <button type="button" aria-pressed={genre === 'All'} onClick={() => setGenre('All')} className={topicChip(genre === 'All')}>
+              {t('discuss.topicAll')}
+            </button>
+            {topicCounts.map((topic) => (
+              <button
+                key={topic.id}
+                type="button"
+                aria-pressed={genre === topic.id}
+                onClick={() => setGenre(topic.id)}
+                className={topicChip(genre === topic.id)}
+              >
+                {topic.label}
+                <span className={`ml-1.5 rounded-full px-1.5 text-[10px] font-bold ${
+                  genre === topic.id ? 'bg-white/70 text-violet-700' : 'bg-violet-100 text-violet-700'
+                }`}>
+                  {topic.count}
+                </span>
+              </button>
+            ))}
+          </ChipRow>
+        </section>
+
+        {publicStatus === 'loading' ? (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <p className="sr-only" role="status">{t('common.loading')}</p>
+            {[0, 1, 2].map((n) => (
+              <div key={n} className="h-44 animate-pulse rounded-2xl border border-slate-200/70 bg-white" aria-hidden="true" />
+            ))}
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="mx-auto max-w-xl">
+            <EmptyState
+              light
+              title={rooms.length === 0 ? t('discuss.emptyTitle') : t('discuss.emptyFilteredTitle')}
+              description={rooms.length === 0 ? t('discuss.emptyBody') : t('discuss.emptyFilteredBody')}
+              action={(
+                <button
+                  type="button"
+                  onClick={onStartGroup}
+                  className="rw-btn rw-btn-primary min-h-11 px-5 text-xs"
+                >
+                  {t('discuss.startGroup')}
+                </button>
+              )}
+            />
+          </div>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {filtered.map((room) => (
+              <GroupCard key={room.id} room={room} onOpenRoom={onOpenRoom} />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto w-full max-w-6xl">
       <PageHeader
-        light={light}
-        title={discussing ? t('discuss.liveTitle') : t('nav.exploreRooms')}
-        subtitle={discussing ? t('discuss.roomsSubtitle') : t('roomsPage.subtitle')}
+        title={t('nav.exploreRooms')}
+        subtitle={t('roomsPage.subtitle')}
         action={(
           <button
             type="button"
-            onClick={discussing ? onStartGroup : onOpenStudio}
+            onClick={onOpenStudio}
             className="rw-btn rw-btn-primary min-h-11 px-5 text-xs"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            {discussing ? t('discuss.startGroup') : t('rooms.hostRoom')}
+            {t('rooms.hostRoom')}
           </button>
         )}
       />
@@ -84,76 +199,45 @@ export function RoomsView({ rooms = [], mode = 'roleplay', publicStatus = 'ready
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
         <label className="relative block flex-1">
           <span className="sr-only">{t('roomsPage.searchAria')}</span>
-          <Search className={`pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 ${light ? 'text-violet-400' : 'text-slate-400'}`} aria-hidden="true" />
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={discussing ? t('discuss.searchPlaceholder') : t('rooms.searchPlaceholder')}
-            className={light
-              ? 'min-h-12 w-full rounded-full border border-slate-200 bg-white pl-11 pr-4 text-[14px] text-[#221B3A] shadow-[0_8px_24px_-20px_rgba(49,26,94,0.4)] outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:ring-2 focus:ring-violet-200'
-              : 'rw-field min-h-12 w-full rounded-full pl-11 pr-4 text-[14px]'}
+            placeholder={t('rooms.searchPlaceholder')}
+            className="rw-field min-h-12 w-full rounded-full pl-11 pr-4 text-[14px]"
           />
         </label>
-        <span className={`inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] ${light ? 'text-emerald-700' : 'text-emerald-200'}`}>
-          <span className={`h-1.5 w-1.5 rounded-full ${light ? 'bg-emerald-500' : 'bg-emerald-400'}`} aria-hidden="true" />
+        <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-200">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
           {t('roomsPage.liveCount', { count: rooms.length })}
         </span>
       </div>
 
       <ChipRow className="mb-6">
-        <button
-          type="button"
-          aria-pressed={genre === 'All'}
-          onClick={() => setGenre('All')}
-          className={light
-            ? `${chipClass} ${genre === 'All' ? 'border-violet-300 bg-violet-100 text-violet-700' : 'border-slate-200 bg-white text-slate-600 hover:border-violet-200 hover:text-violet-700'}`
-            : chipClass}
-        >
-          {discussing ? t('discuss.topicAll') : t('common.allGenres')}
+        <button type="button" aria-pressed={genre === 'All'} onClick={() => setGenre('All')} className="rw-chip">
+          {t('common.allGenres')}
         </button>
-        {discussing
-          ? topicCounts.map((topic) => {
-              const active = genre === topic.id;
-              return (
-                <button
-                  key={topic.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setGenre(topic.id)}
-                  className={`${chipClass} ${light
-                    ? (active ? 'border-violet-300 bg-violet-100 text-violet-700' : 'border-slate-200 bg-white text-slate-600 hover:border-violet-200 hover:text-violet-700')
-                    : ''}`}
-                >
-                  {topic.label} <span className="ml-1 text-[10px] opacity-70">{topic.count}</span>
-                </button>
-              );
-            })
-          : genres.map(([slug, count]) => (
-              <button key={slug} type="button" aria-pressed={genre === slug} onClick={() => setGenre(slug)} className="rw-chip">
-                {genreLabel(slug, appLanguage)} <span className="ml-1 text-[10px] opacity-70">{count}</span>
-              </button>
-            ))}
+        {genres.map(([slug, count]) => (
+          <button key={slug} type="button" aria-pressed={genre === slug} onClick={() => setGenre(slug)} className="rw-chip">
+            {genreLabel(slug, appLanguage)} <span className="ml-1 text-[10px] opacity-70">{count}</span>
+          </button>
+        ))}
       </ChipRow>
 
       {publicStatus === 'loading' ? (
-        <p className={`text-sm ${light ? 'text-slate-500' : 'text-slate-300'}`}>{t('common.loading')}</p>
+        <p className="text-sm text-slate-300">{t('common.loading')}</p>
       ) : filtered.length === 0 ? (
         <div className="mx-auto max-w-xl">
         <EmptyState
-          light={light}
-          title={discussing
-            ? (rooms.length === 0 ? t('discuss.emptyTitle') : t('discuss.emptyFilteredTitle'))
-            : (rooms.length === 0 ? t('rooms.emptyTitle') : t('rooms.emptyFilteredTitle'))}
-          description={discussing
-            ? (rooms.length === 0 ? t('discuss.emptyBody') : t('discuss.emptyFilteredBody'))
-            : (rooms.length === 0 ? t('rooms.emptyBody') : t('rooms.emptyFilteredBody'))}
+          title={rooms.length === 0 ? t('rooms.emptyTitle') : t('rooms.emptyFilteredTitle')}
+          description={rooms.length === 0 ? t('rooms.emptyBody') : t('rooms.emptyFilteredBody')}
           action={(
             <button
               type="button"
-              onClick={discussing ? onStartGroup : onExploreThemes}
+              onClick={onExploreThemes}
               className="rw-btn rw-btn-primary min-h-11 px-5 text-xs"
             >
-              {discussing ? t('discuss.startGroup') : t('roomsPage.exploreThemes')}
+              {t('roomsPage.exploreThemes')}
             </button>
           )}
         />
@@ -168,12 +252,7 @@ export function RoomsView({ rooms = [], mode = 'roleplay', publicStatus = 'ready
             // would misdescribe the action.
             const isOwnRoom = Boolean(currentUser?.id) && Number(room.master_user_id) === Number(currentUser.id);
             return (
-              <article
-                key={room.id}
-                className={light
-                  ? 'group flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_10px_30px_-24px_rgba(49,26,94,0.45)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-24px_rgba(49,26,94,0.45)]'
-                  : 'rw-card rw-card-lift group flex flex-col overflow-hidden'}
-              >
+              <article key={room.id} className="rw-card rw-card-lift group flex flex-col overflow-hidden">
                 <button
                   type="button"
                   onClick={() => onOpenRoom(room.id)}
@@ -195,53 +274,47 @@ export function RoomsView({ rooms = [], mode = 'roleplay', publicStatus = 'ready
                     <Radio className="h-3 w-3" aria-hidden="true" /> {room.room_type === 'scheduled' && room.has_started === false ? t('roomsPage.scheduled') : t('common.live')}
                   </span>
                   <span className="absolute right-3 top-3 rounded-full border border-white/20 bg-black/50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-fuchsia-100 backdrop-blur-md">
-                    {(room.primary_genre || 'roleplay') === 'discussion'
-                      ? t('discuss.roomLabel')
-                      : genreLabel(room.theme?.genre || 'general', appLanguage)}
+                    {genreLabel(room.theme?.genre || 'general', appLanguage)}
                   </span>
                 </button>
 
                 <div className="flex flex-1 flex-col gap-2 p-4">
-                  <h3 className={`rw-display line-clamp-2 text-[1.25rem] leading-tight ${light ? 'font-bold text-[#221B3A]' : 'text-ivory'}`}>{shownTitle}</h3>
+                  <h3 className="rw-display line-clamp-2 text-[1.25rem] leading-tight text-ivory">{shownTitle}</h3>
                   {room.description && room.description.trim() !== shownTitle.trim() ? (
-                    <p className={`line-clamp-2 text-[13px] leading-relaxed ${light ? 'text-slate-500' : 'text-slate-300'}`}>{room.description}</p>
+                    <p className="line-clamp-2 text-[13px] leading-relaxed text-slate-300">{room.description}</p>
                   ) : null}
-                  <div className={`mt-auto flex flex-wrap items-center gap-3 pt-2 text-[11px] ${light ? 'text-slate-600' : 'text-slate-300'}`}>
+                  <div className="mt-auto flex flex-wrap items-center gap-3 pt-2 text-[11px] text-slate-300">
                     <span className="inline-flex items-center gap-1">
-                      <Clock className={`h-3.5 w-3.5 ${light ? 'text-violet-500' : 'text-ember'}`} aria-hidden="true" />
+                      <Clock className="h-3.5 w-3.5 text-ember" aria-hidden="true" />
                       {t('rooms.durationShort', { mins: room.duration_minutes })}
                     </span>
-                    <span className={`inline-flex items-center gap-1 ${light && discussing && occupied >= (room.cast_capacity || 5) ? 'text-slate-400' : ''}`}>
-                      <Users className={`h-3.5 w-3.5 ${light ? 'text-violet-500' : 'text-fuchsia-300'}`} aria-hidden="true" />
-                      {discussing && occupied >= (room.cast_capacity || 5)
-                        ? t('discuss.full')
-                        : t('roomsPage.castSeats', { occupied, capacity: room.cast_capacity || 5 })}
+                    <span className="inline-flex items-center gap-1">
+                      <Users className="h-3.5 w-3.5 text-fuchsia-300" aria-hidden="true" />
+                      {t('roomsPage.castSeats', { occupied, capacity: room.cast_capacity || 5 })}
                     </span>
                     {room.room_type === 'scheduled' && room.has_started === false ? (
-                      <span className={`inline-flex items-center gap-1 ${light ? 'text-amber-700' : 'text-amber-200'}`}>
+                      <span className="inline-flex items-center gap-1 text-amber-200">
                         {t('roomsPage.opensAt', { time: new Date(room.scheduled_start_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })}
                       </span>
                     ) : null}
                     {spectators > 0 ? <span>{t('room.watchingCount', { count: spectators })}</span> : null}
                     {room.language_code ? (
                       <span className="inline-flex items-center gap-1">
-                        <Languages className={`h-3.5 w-3.5 ${light ? 'text-cyan-600' : 'text-cyan-300'}`} aria-hidden="true" />
+                        <Languages className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
                         {languageLabel(room.language_code)}
                       </span>
                     ) : null}
                   </div>
                   <div className="flex items-center justify-between gap-2 pt-1">
-                    <span className={`truncate text-[11px] ${light ? 'text-slate-500' : 'text-slate-400'}`}>
+                    <span className="truncate text-[11px] text-slate-400">
                       {t('roomsPage.host', { name: room.master?.display_name || room.master?.username || t('rooms.storyMasterPill') })}
                     </span>
                     <button
                       type="button"
                       onClick={() => onOpenRoom(room.id)}
-                      className={light
-                        ? 'inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-violet-600 px-3 text-[11px] font-semibold text-white transition hover:bg-violet-700'
-                        : 'rw-btn rw-btn-quiet min-h-9 shrink-0 px-3 text-[11px]'}
+                      className="rw-btn rw-btn-quiet min-h-9 shrink-0 px-3 text-[11px]"
                     >
-                      {isOwnRoom ? t('theme.enterRoom') : discussing ? t('discuss.join') : t('rooms.previewBtn')}
+                      {isOwnRoom ? t('theme.enterRoom') : t('rooms.previewBtn')}
                       <ArrowRight className="h-3 w-3" aria-hidden="true" />
                     </button>
                   </div>
