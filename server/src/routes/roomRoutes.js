@@ -376,19 +376,6 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       }
     }
 
-    // A story room has no narrator and no host: the room owner is one of the
-    // story's characters. That role sits on seat 1 and leaves the cast, so no
-    // seat repeats it. An older client that sends no role plays the first one.
-    let masterRole = null;
-    if (primaryGenre === 'roleplay') {
-      const requestedMasterRole = String(req.body.master_role || '').trim().toLowerCase();
-      if (requestedMasterRole) {
-        masterRole = resolvedRoles.find((role) => (
-          role.name.toLowerCase() === requestedMasterRole || role.title.toLowerCase() === requestedMasterRole
-        )) || null;
-      }
-      if (!masterRole) masterRole = resolvedRoles[0] || null;
-    }
     // A legacy custom story may still store five roles: a story room always
     // seats six equal characters, so it gains one wildcard guest.
     if (resolvedRoles.length === 5) {
@@ -399,12 +386,6 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         gender: 'any'
       });
     }
-
-    // A story room is the owner's character plus the other cast characters, all
-    // of them equal. Capacity stays the room's hard limit: a smaller room trims
-    // the cast instead of adding a seat nobody could take.
-    const castRoles = (masterRole ? resolvedRoles.filter((role) => role !== masterRole) : resolvedRoles)
-      .slice(0, Math.max(1, capacity - 1));
     const roomCapacity = capacity;
 
     // Every run under the same title opens differently: the AI writes a fresh
@@ -446,11 +427,25 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
           WHERE theme_id = ? AND primary_genre = 'roleplay' AND story_title IS NOT NULL
           ORDER BY id DESC LIMIT 6
         `).all(theme.id).map((row) => `${row.story_title || ''}: ${row.story_premise || ''}`.replace(/\s+/g, ' ').trim());
+        // Characters from earlier runs of this title never return: each new
+        // episode gets a new cast from the AI.
+        let previousCast = [];
+        try {
+          previousCast = db.prepare(`
+            SELECT DISTINCT s.role_name FROM room_seats s
+            JOIN rooms r ON r.id = s.room_id
+            WHERE r.theme_id = ? AND r.primary_genre = 'roleplay' AND s.role_name IS NOT NULL AND s.role_name != ''
+            ORDER BY s.id DESC LIMIT 18
+          `).all(theme.id).map((row) => row.role_name);
+        } catch {
+          previousCast = [];
+        }
         const idea = await generateStoryIdea({
           theme,
           roles: resolvedRoles,
           runNumber,
           previousStories,
+          previousCast,
           languageCode: roomLanguageCode,
           chatMode
         }).catch(() => null);
@@ -459,6 +454,24 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
           openingAiMs = Date.now() - openingStartedAt;
           story = { ...story, title: idea.title, premise: idea.premise, opening: idea.opening || story.opening };
           openingText = idea.opening || freshOpeningLine(story.opening || theme.opening_prompt, runNumber);
+          // The episode's own cast replaces the world's cast, so every new
+          // version has new characters on every seat.
+          if (Array.isArray(idea.roles) && idea.roles.length >= 5) {
+            resolvedRoles = idea.roles.slice(0, 6).map((role, idx) => ({
+              name: String(role.name || `Character ${idx + 1}`).trim().slice(0, 40),
+              title: String(role.role || role.name || 'Cast').trim().slice(0, 40),
+              avatar: '',
+              gender: 'any'
+            }));
+            if (resolvedRoles.length === 5) {
+              resolvedRoles.push({
+                name: 'Mystery Guest',
+                role: 'Wildcard Guest',
+                avatar: '/generated/characters/mystery-guest.jpg?v=1',
+                gender: 'any'
+              });
+            }
+          }
         }
       }
       if (!freshStory) {
@@ -483,6 +496,19 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         openingText = generatedOpening || freshOpeningLine(openingText, runNumber);
       }
     }
+
+    // A story room has no narrator and no host: the room owner plays the first
+    // character of the episode's cast, which sits on seat 1 and leaves the cast
+    // so no seat repeats it. The form no longer asks for a character.
+    let masterRole = null;
+    if (primaryGenre === 'roleplay') {
+      masterRole = resolvedRoles[0] || null;
+    }
+    // A story room is the owner's character plus the other cast characters, all
+    // of them equal. Capacity stays the room's hard limit: a smaller room trims
+    // the cast instead of adding a seat nobody could take.
+    const castRoles = (masterRole ? resolvedRoles.filter((role) => role !== masterRole) : resolvedRoles)
+      .slice(0, Math.max(1, capacity - 1));
 
     // The room's language is the episode's language: authored Hinglish copy is
     // rewritten before it is stored, so the opening beat, story title and

@@ -19,7 +19,6 @@ import { getWorldArtUrl } from './lib/art';
 import { startVisitTracking } from './lib/visitTracking';
 import { GENRES, genreLabel } from './lib/genres.js';
 import { storyCopy } from './i18n/storyCopy.js';
-import { defaultRoleGender, fixedRoleGender, roleGenderLabel } from './lib/roleGender.js';
 import { roomDisplayTitle } from './lib/roomTitle.js';
 import { AmbientSoundBadge } from './components/AmbientSound.jsx';
 
@@ -372,7 +371,6 @@ export default function App() {
 
   // Room creation form
   const [selectedThemeId, setSelectedThemeId] = useState('');
-  const [masterCharName, setMasterCharName] = useState('');
   const [roomDuration, setRoomDuration] = useState(30);
   // The room type follows the active section: Role Play or Discussion.
   // The studio does not ask for it, so a discussion group can never start
@@ -383,15 +381,11 @@ export default function App() {
   // The setup form stays short. Extra controls sit behind this switch.
   const [showAdvancedForm, setShowAdvancedForm] = useState(false);
   const [castPrice, setCastPrice] = useState(49);
-  // The role the Master plays. Empty means the Story Master, who narrates.
-  // AI seats are picked inside the live room, not in this form.
-  const [masterRoleChoice, setMasterRoleChoice] = useState('');
   const [spectatorPrice, setSpectatorPrice] = useState(19);
   const [spectatorAccess, setSpectatorAccess] = useState('open_preview');
   const [roomTopic, setRoomTopic] = useState('');
   const [roomType, setRoomType] = useState('live');
   const [roomCapacity, setRoomCapacity] = useState(6);
-  const [roleGenders, setRoleGenders] = useState([]);
   const [scheduledStart, setScheduledStart] = useState('');
   const [avatarStudioChar, setAvatarStudioChar] = useState(null);
 
@@ -573,20 +567,6 @@ export default function App() {
     return [...themes, ...myThemes.filter((th) => !seen.has(String(th.id)))];
   }, [themes, myThemes]);
 
-  const selectedThemeForCast = useMemo(
-    () => studioThemes.find((th) => String(th.id) === String(selectedThemeId)) || null,
-    [studioThemes, selectedThemeId]
-  );
-
-  useEffect(() => {
-    const roles = selectedThemeForCast?.roles || [];
-    setRoleGenders(roles.map((role, index) => defaultRoleGender(role, index)));
-    // A story room has no narrator: its owner plays one of the story characters.
-    const firstRole = roles[0]?.name || '';
-    setMasterRoleChoice(firstRole);
-    setMasterCharName(firstRole);
-  }, [selectedThemeForCast?.id]);
-
   // The lobby, the room list and the studio follow the chosen experience, so a
   // discussion visitor never sees story indexes or books.
   const discussionRooms = useMemo(
@@ -609,11 +589,6 @@ export default function App() {
       setSpectatorPrice(19);
     }
   }, [roomCategory]);
-
-  const effectiveRoleGenders = useMemo(
-    () => (selectedThemeForCast?.roles || []).map((role, index) => roleGenders[index] || defaultRoleGender(role, index)),
-    [selectedThemeForCast, roleGenders]
-  );
 
   function openRoom(roomId) {
     roomReturnScrollYRef.current = window.scrollY;
@@ -651,11 +626,9 @@ export default function App() {
         body: JSON.stringify({
           primary_genre: roomCategory,
           theme_id: roomCategory === 'roleplay' ? Number(selectedThemeId) : undefined,
-          master_character_name: masterCharName.trim() || undefined,
           topic: roomTopic.trim() || undefined,
           duration_minutes: Number(roomDuration),
           cast_price_inr: Number(castPrice),
-          master_role: roomCategory === 'roleplay' && masterRoleChoice ? masterRoleChoice : undefined,
           // Every cast seat opens with an AI character, so the full cast is in
           // the story from the first line. A discussion group gets one AI co-host.
           ai_seat_numbers: roomCategory === 'roleplay' ? [2, 3, 4, 5, 6] : [2],
@@ -663,7 +636,6 @@ export default function App() {
           spectator_access: spectatorAccess,
           room_type: roomType,
           capacity: Number(roomCapacity),
-          role_genders: effectiveRoleGenders,
           scheduled_start_at: roomType === 'scheduled' ? new Date(scheduledStart).toISOString() : undefined,
           language_code: roomLanguage || undefined
         })
@@ -1237,95 +1209,6 @@ export default function App() {
                     </div>
                   </div>
 
-                  {roomCategory === 'roleplay' && selectedThemeForCast?.roles?.length ? (
-                    <div className={`rounded-xl border border-white/10 bg-white/[0.03] p-3 ${showAdvancedForm ? '' : 'hidden'}`}>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="rw-label mb-0">{t('studio.castBalanceLabel')}</p>
-                        <span className="text-[10px] font-semibold text-cyan-200">
-                          {t('studio.girls', { count: effectiveRoleGenders.filter((gender) => gender === 'female').length })} · {t('studio.boys', { count: effectiveRoleGenders.filter((gender) => gender === 'male').length })}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-[10px] leading-relaxed text-slate-400">
-                        {t('studio.castBalanceHint')}
-                      </p>
-                      <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
-                        {selectedThemeForCast.roles.map((role, index) => {
-                          const selectedGender = effectiveRoleGenders[index];
-                          // A role whose own words fix the gender (bride, driver,
-                          // pandit) is not neutral: the switch is hidden for it.
-                          const fixedGender = fixedRoleGender(role);
-                          return (
-                            <div key={`${role.role || role.name}-${index}`} className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/30 px-2 py-1.5">
-                              <span className="min-w-0 truncate text-[11px] font-medium text-slate-200">{role.role || role.name}</span>
-                              {fixedGender ? (
-                                <span
-                                  className="shrink-0 rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-[10px] font-semibold text-slate-300"
-                                  title={t('studio.castGenderFixed') || 'This role has a fixed gender, so it cannot switch.'}
-                                >
-                                  {t(`studio.gender_${fixedGender}`)}
-                                </span>
-                              ) : (
-                              <div className="flex shrink-0 overflow-hidden rounded-md border border-white/10">
-                                {['female', 'male'].map((gender) => (
-                                  <button
-                                    key={gender}
-                                    type="button"
-                                    onClick={() => setRoleGenders((previous) => {
-                                      const next = (selectedThemeForCast?.roles || []).map((item, i) => previous[i] || defaultRoleGender(item, i));
-                                      next[index] = gender;
-                                      return next;
-                                    })}
-                                    className={`min-h-8 px-2.5 py-1 text-[10px] font-semibold transition ${
-                                      selectedGender === gender
-                                        ? 'bg-fuchsia-600 text-white'
-                                        : 'bg-white/[0.04] text-slate-300 hover:bg-white/10'
-                                    }`}
-                                  >
-                                    {t(`studio.gender_${gender}`)}
-                                  </button>
-                                ))}
-                              </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ) : null}
-
-                  {roomCategory === 'roleplay' && selectedThemeForCast?.roles?.length ? (
-                    <div>
-                      <label className="rw-label" htmlFor="studio-master-role">{t('studio.masterRoleLabel')}</label>
-                      <select
-                        id="studio-master-role"
-                        required
-                        value={masterRoleChoice}
-                        onChange={(e) => {
-                          const nextRole = e.target.value;
-                          setMasterRoleChoice(nextRole);
-                          // The seat name is the character's name in this story, not
-                          // the role label. The player may still edit it below.
-                          setMasterCharName(nextRole);
-                        }}
-                        className="rw-field"
-                      >
-                        {selectedThemeForCast.roles.map((role, index) => {
-                          const roleName = role.name || role.role || `Role ${index + 1}`;
-                          const roleTitle = role.role || role.name || '';
-                          const label = roleTitle && roleTitle !== roleName
-                            ? `${roleName} — ${roleTitle}`
-                            : roleName;
-                          return (
-                            <option key={`master-role-${roleName}-${index}`} value={roleName}>{label}</option>
-                          );
-                        })}
-                      </select>
-                      <p className="mt-1 text-[10px] leading-relaxed text-slate-400">
-                        {t('studio.masterRoleHint')}
-                      </p>
-                    </div>
-                  ) : null}
-
                   <div className={showAdvancedForm && roomCategory !== 'discussion' ? '' : 'hidden'}>
                     <label className="rw-label" htmlFor="studio-language">{t('studio.roomLanguageLabel')}</label>
                     <select
@@ -1339,18 +1222,6 @@ export default function App() {
                         <option key={lang.code} value={lang.code}>{lang.label}</option>
                       ))}
                     </select>
-                  </div>
-
-                  <div>
-                    <label className="rw-label" htmlFor="studio-name">{t('studio.masterNameLabel')}</label>
-                    <input
-                      id="studio-name"
-                      value={masterCharName}
-                      onChange={(e) => setMasterCharName(e.target.value)}
-                      maxLength={40}
-                      placeholder={t('studio.masterNamePlaceholder')}
-                      className="rw-field"
-                    />
                   </div>
 
                   <div className={showAdvancedForm || roomCategory === 'discussion' ? '' : 'hidden'}>
