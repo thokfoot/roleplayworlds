@@ -1519,7 +1519,10 @@ export function HomeView({
             <span className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/25" aria-hidden="true">
               <Banknote className="h-5 w-5" />
             </span>
-            <h2 className="rw-display text-[clamp(1.35rem,2.6vw,2rem)] text-ivory">{t('landing.hostTitle')}</h2>
+            <div className="min-w-0">
+              <h2 className="rw-display text-[clamp(1.35rem,2.6vw,2rem)] text-ivory">{t('landing.hostTitle')}</h2>
+              <p className="mt-1 text-[12px] font-medium leading-snug text-emerald-200/90 sm:text-[13px]">{t('landing.hostEarn')}</p>
+            </div>
           </div>
           <button type="button" onClick={onOpenStudio} className="rw-btn rw-btn-primary min-h-12 w-full shrink-0 px-6 text-[14px] sm:w-auto">
             <Plus className="h-4 w-4" aria-hidden="true" />
