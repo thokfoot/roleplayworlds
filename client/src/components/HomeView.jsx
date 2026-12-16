@@ -296,7 +296,7 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
             aria-label={t('worlds.nextAria')}
             disabled={current === pages.length - 1}
             onClick={() => turnTo(current + 1)}
-            className="rw-btn rw-btn-quiet h-9 w-9 min-h-0 p-0 disabled:opacity-30"
+            className={`rw-btn rw-btn-quiet rw-book-next h-9 w-9 min-h-0 p-0 disabled:opacity-30${current < pages.length - 1 ? ' rw-book-next-pulse' : ''}`}
           >
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
