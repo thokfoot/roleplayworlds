@@ -212,6 +212,14 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
   const current = Math.min(page, pages.length - 1);
   // Every story fits this sheet, so the rows may share the full paper height.
   const fillSheet = pages.length === 1 && perPage >= themes.length;
+  // Up to four pages sit in one stack: the front page is the shortest, and each
+  // page behind it is a step bigger. A tap on a bigger page turns to it.
+  const INDEX_STACK_STEP = 7;
+  const stackIndexes = [];
+  for (let step = Math.min(3, pages.length - 1 - current); step >= 0; step -= 1) {
+    stackIndexes.push(current + step);
+  }
+  const frontInset = pages.length > 1 ? 3 * INDEX_STACK_STEP : 0;
 
   // The paper is as tall as the window allows, so the row count is measured,
   // not guessed: find how many rows fit the real page and show that many.
@@ -311,37 +319,62 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
             }}
             className="rw-book-spread rw-book-spread-single"
           >
-            <div key={current} className="rw-book-page rw-index-single">
-              <span className="rw-book-page-frame" aria-hidden="true" />
-              <div className={`rw-index-page rw-index-page-${turnDir}`}>
-                <p className="rw-index-heading">{bookText(appLanguage, 'index')}</p>
-                <ul className={`rw-index-list${fillSheet ? ' rw-index-list-fill' : ''}`} ref={listRef}>
-                  {pages[current].map(({ item, idx }) => {
-                    const chosen = idx === selected;
-                    return (
-                      <li key={item.id}>
-                        <button
-                          type="button"
-                          data-index-row="true"
-                          title={storyCopy(item.slug, appLanguage)?.title || item.title}
-                          onClick={(event) => { event.stopPropagation(); onPick(idx); }}
-                          className={`rw-index-row${chosen ? ' rw-index-row-chosen' : ''}`}
-                        >
-                          <span className="rw-index-row-no">{String(idx + 1).padStart(2, '0')}</span>
-                          {liveSlugs.has(item.slug) ? (
-                            <span className="rw-index-live" title={t('events.live')} aria-hidden="true" />
-                          ) : null}
-                          <span className="rw-index-row-title">
-                            {storyCopy(item.slug, appLanguage)?.title || item.title}
-                          </span>
-                          <ArrowRight className="rw-index-row-go" aria-hidden="true" />
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-                <span className="rw-index-folio">{current + 1}</span>
-              </div>
+            <div className="rw-index-stack">
+              {stackIndexes.map((pageIndex) => {
+                const depth = pageIndex - current;
+                const inset = frontInset - depth * INDEX_STACK_STEP;
+                if (pageIndex !== current) {
+                  return (
+                    <button
+                      type="button"
+                      key={`sheet-${pageIndex}`}
+                      className="rw-book-page rw-index-single rw-index-sheet rw-index-sheet-back"
+                      style={{ inset }}
+                      aria-label={`${bookText(appLanguage, 'index')} ${pageIndex + 1}`}
+                      onPointerDown={(event) => event.stopPropagation()}
+                      onPointerUp={(event) => event.stopPropagation()}
+                      onClick={(event) => { event.stopPropagation(); turnTo(pageIndex); }}
+                    >
+                      <span className="rw-book-page-frame" aria-hidden="true" />
+                      <span className="rw-index-folio">{pageIndex + 1}</span>
+                    </button>
+                  );
+                }
+                return (
+                  <div key={current} className="rw-book-page rw-index-single rw-index-sheet rw-index-sheet-front" style={{ inset }}>
+                    <span className="rw-book-page-frame" aria-hidden="true" />
+                    <div className={`rw-index-page rw-index-page-${turnDir}`}>
+                      <p className="rw-index-heading">{bookText(appLanguage, 'index')}</p>
+                      <ul className={`rw-index-list${fillSheet ? ' rw-index-list-fill' : ''}`} ref={listRef}>
+                        {pages[current].map(({ item, idx }) => {
+                          const chosen = idx === selected;
+                          return (
+                            <li key={item.id}>
+                              <button
+                                type="button"
+                                data-index-row="true"
+                                title={storyCopy(item.slug, appLanguage)?.title || item.title}
+                                onClick={(event) => { event.stopPropagation(); onPick(idx); }}
+                                className={`rw-index-row${chosen ? ' rw-index-row-chosen' : ''}`}
+                              >
+                                <span className="rw-index-row-no">{String(idx + 1).padStart(2, '0')}</span>
+                                {liveSlugs.has(item.slug) ? (
+                                  <span className="rw-index-live" title={t('events.live')} aria-hidden="true" />
+                                ) : null}
+                                <span className="rw-index-row-title">
+                                  {storyCopy(item.slug, appLanguage)?.title || item.title}
+                                </span>
+                                <ArrowRight className="rw-index-row-go" aria-hidden="true" />
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                      <span className="rw-index-folio">{current + 1}</span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>

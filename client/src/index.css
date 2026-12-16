@@ -1018,6 +1018,36 @@
     grid-template-columns: 1fr;
   }
 
+  /* The index is one stack of pages: the front page is the shortest and each
+     page behind it is a step bigger, so three or four pages show at once. */
+  .rw-index-stack {
+    position: absolute;
+    inset: 0;
+  }
+
+  .rw-index-single.rw-index-sheet {
+    position: absolute;
+    height: auto;
+    border-radius: 3px;
+  }
+
+  .rw-index-single.rw-index-sheet-front {
+    overflow: hidden;
+  }
+
+  .rw-index-single.rw-index-sheet-back {
+    cursor: pointer;
+    padding: 0;
+    box-shadow:
+      0 12px 20px -14px rgba(0, 0, 0, 0.9),
+      inset 0 0 0 1px rgba(120, 91, 54, 0.25);
+  }
+
+  .rw-index-single.rw-index-sheet-back .rw-index-folio {
+    right: 9px;
+    bottom: 4px;
+  }
+
   /* The index page is paper: warm cream sheet, dark ink, dark spine line. */
   .rw-index-single {
     display: flex;
