@@ -211,15 +211,8 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
     if (pickingRef.current) return;
     pickingRef.current = true;
     setPickedIdx(idx);
-    const reduced = typeof window !== 'undefined'
-      && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
-      pickTimers.current.push(setTimeout(() => {
-        pickingRef.current = false;
-        onPick(idx);
-      }, 120));
-      return;
-    }
+    // The fold always plays, also on phones that ask for reduced motion;
+    // otherwise the story swaps in with no page turn at all.
     const pool = themes
       .map((item) => item.thumbnail_url || getWorldArtUrl(item.slug))
       .filter(Boolean);
