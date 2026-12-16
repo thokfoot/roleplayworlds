@@ -166,10 +166,10 @@ const INDEX_ROWS_PER_PAGE = { base: 7, sm: 20, lg: 20 };
 
 // The picked row flashes, then a few story sheets fold and slide left one after
 // the other before the chosen story opens.
-const FOLD_SHEETS = 4;
-const FOLD_LEAD_MS = 170;
-const FOLD_STAGGER_MS = 190;
-const FOLD_FALL_MS = 430;
+const FOLD_SHEETS = 5;
+const FOLD_LEAD_MS = 240;
+const FOLD_STAGGER_MS = 260;
+const FOLD_FALL_MS = 620;
 
 // The page shrinks on a short screen, so the row count follows the height too.
 // Otherwise the last rows of a full page sit under the paper edge.
@@ -431,13 +431,13 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
                       className={`rw-fold-sheet rw-fold-sheet-${sheet.variant}`}
                       style={{
                         zIndex: 40 - step,
-                        animationDelay: `${FOLD_LEAD_MS + step * FOLD_STAGGER_MS}ms`,
+                        '--fold-delay': `${FOLD_LEAD_MS + step * FOLD_STAGGER_MS}ms`,
                         backgroundImage: sheet.src
-                          ? `linear-gradient(rgba(248, 241, 227, 0.58), rgba(226, 207, 178, 0.74)), url("${sheet.src}")`
+                          ? `linear-gradient(125deg, rgba(252, 246, 234, 0.34) 0%, rgba(244, 232, 212, 0.5) 46%, rgba(214, 190, 154, 0.68) 100%), url("${sheet.src}")`
                           : undefined
                       }}
                     >
-                      <span className="rw-fold-shade" style={{ animationDelay: `${FOLD_LEAD_MS + step * FOLD_STAGGER_MS}ms` }} />
+                      <span className="rw-fold-shade" />
                     </span>
                   ))}
                 </div>

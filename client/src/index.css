@@ -1298,8 +1298,9 @@
     background-size: cover;
     background-position: center;
     box-shadow:
-      0 18px 32px -18px rgba(0, 0, 0, 0.88),
-      inset 0 0 0 1px rgba(120, 91, 54, 0.32);
+      0 26px 42px -18px rgba(0, 0, 0, 0.95),
+      0 0 24px -6px rgba(232, 121, 249, 0.35),
+      inset 0 0 0 1px rgba(120, 91, 54, 0.4);
   }
 
   /* The dark crease follows the corner as the sheet folds away. */
@@ -1313,58 +1314,73 @@
       linear-gradient(90deg, rgba(255, 255, 255, 0.22), transparent 42%);
   }
 
+  /* The stagger comes through --fold-delay. An important shorthand would drop
+     a normal inline animation-delay, so the delay lives in the shorthand. */
   .rw-fold-sheet-fold {
-    animation: rw-fold-peel 430ms cubic-bezier(0.45, 0.05, 0.25, 1) both !important;
+    animation: rw-fold-peel 620ms cubic-bezier(0.4, 0.05, 0.25, 1) var(--fold-delay, 0ms) both !important;
   }
 
   .rw-fold-sheet-fold .rw-fold-shade {
-    animation: rw-fold-shade 430ms ease-in both !important;
+    animation: rw-fold-shade 620ms ease-in var(--fold-delay, 0ms) both !important;
   }
 
   .rw-fold-sheet-slide {
-    animation: rw-fold-slide 430ms cubic-bezier(0.4, 0.05, 0.25, 1) both !important;
+    animation: rw-fold-slide 620ms cubic-bezier(0.35, 0.05, 0.25, 1) var(--fold-delay, 0ms) both !important;
   }
 
   .rw-fold-sheet-slide .rw-fold-shade {
-    animation: rw-fold-shade 430ms ease-in both !important;
+    animation: rw-fold-shade 620ms ease-in var(--fold-delay, 0ms) both !important;
   }
 
   @keyframes rw-fold-peel {
     0% {
       opacity: 0;
-      transform: perspective(1700px) rotateY(0deg) rotate(0deg) translateX(0);
+      transform: perspective(1500px) rotateY(0deg) rotate(0deg) translateX(0);
     }
-    8% { opacity: 1; }
-    55% {
+    6% { opacity: 1; }
+    48% {
       opacity: 1;
-      transform: perspective(1700px) rotateY(-46deg) rotate(-3.5deg) translateX(-8%);
+      transform: perspective(1500px) rotateY(-58deg) rotate(-4deg) translateX(-12%);
     }
+    88% { opacity: 1; }
     100% {
       opacity: 0;
-      transform: perspective(1700px) rotateY(-94deg) rotate(-9deg) translateX(-42%);
+      transform: perspective(1500px) rotateY(-118deg) rotate(-10deg) translateX(-52%);
     }
   }
 
   @keyframes rw-fold-slide {
     0% {
       opacity: 0;
-      transform: translateX(6%) rotate(0deg) skewY(0deg);
+      transform: translateX(8%) rotate(0deg) skewY(0deg);
     }
-    10% { opacity: 1; }
-    55% {
+    6% { opacity: 1; }
+    48% {
       opacity: 1;
-      transform: translateX(-16%) rotate(-2deg) skewY(-1.4deg);
+      transform: translateX(-14%) rotate(-2deg) skewY(-1.5deg);
     }
+    88% { opacity: 1; }
     100% {
       opacity: 0;
-      transform: translateX(-58%) rotate(-5deg) skewY(-3deg);
+      transform: translateX(-74%) rotate(-6deg) skewY(-3.5deg);
     }
   }
 
   @keyframes rw-fold-shade {
     0% { opacity: 0; }
-    45% { opacity: 0.9; }
-    100% { opacity: 0.4; }
+    20% { opacity: 0.75; }
+    52% { opacity: 1; }
+    100% { opacity: 0.55; }
+  }
+
+  /* The chosen story grows into the full book card after the fold. */
+  .rw-slider-book .rw-slider {
+    animation: rw-story-open 560ms cubic-bezier(0.22, 0.9, 0.3, 1) both !important;
+  }
+
+  @keyframes rw-story-open {
+    0% { opacity: 0; transform: scale(0.9) translateY(14px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
   }
 
 
