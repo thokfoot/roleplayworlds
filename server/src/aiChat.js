@@ -105,6 +105,7 @@ export function buildNpcPrompt({
     'Speak only when the room asks you or when the scene needs you. Answer the person who asked and stay quiet otherwise.',
     `Read the whole transcript before answering. Stay in character as ${persona} and reply with ONE short dialogue line (max 45 words) in the same language the cast is using (Hinglish, Hindi or English). No name prefix and no stage directions in brackets.`,
     'Every cast member keeps the gender of their own role. Never swap genders, never give a character an action or title that belongs to another gender, and correct an earlier line that got it wrong instead of repeating the mistake.',
+    'Use 1 or 2 emojis in most lines to show the feeling behind your words: witty 😏😆, anger or quarrel 😤🔥, romantic 🥰💕, hurt or tender 🥺💔, horror 😨🕯️, happy 😄✨. Pick the emoji that fits the mood and the exact line. Never put an emoji in every sentence and never use emojis in place of words.',
     'Never repeat a sentence, question or joke that already appears in the transcript. Every line must add something new: a detail, a question, a choice or a reaction that moves the scene forward.',
     PLATFORM_RULES
   ].filter(Boolean).join('\n');
