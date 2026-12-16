@@ -1244,8 +1244,134 @@
 
   /* The picked story is marked before its pages turn. */
   .rw-index-row-chosen {
-    background: rgba(196, 141, 43, 0.22);
-    box-shadow: inset 0 0 0 1px rgba(150, 105, 30, 0.55), 0 8px 16px -14px rgba(60, 40, 15, 0.9);
+    background: linear-gradient(90deg, rgba(196, 141, 43, 0.34), rgba(232, 121, 249, 0.24));
+    box-shadow: inset 0 0 0 1.5px rgba(150, 105, 30, 0.7), 0 0 16px -4px rgba(232, 121, 249, 0.55);
+  }
+
+  /* A short bright flash on the picked row: color change and glow first. */
+  .rw-index-row-flash {
+    animation: rw-index-row-flash 620ms ease-out both;
+  }
+
+  @keyframes rw-index-row-flash {
+    0% {
+      background: rgba(196, 141, 43, 0.4);
+      box-shadow: inset 0 0 0 1.5px rgba(150, 105, 30, 0.8), 0 0 0 0 rgba(232, 121, 249, 0);
+      transform: scale(1);
+    }
+    35% {
+      background: linear-gradient(90deg, rgba(232, 121, 249, 0.62), rgba(196, 141, 43, 0.5));
+      box-shadow: inset 0 0 0 2px rgba(190, 70, 220, 0.9), 0 0 22px 5px rgba(232, 121, 249, 0.6);
+      transform: scale(1.025);
+    }
+    100% {
+      background: linear-gradient(90deg, rgba(232, 110, 230, 0.42), rgba(196, 141, 43, 0.32));
+      box-shadow: inset 0 0 0 1.5px rgba(168, 85, 247, 0.75), 0 0 16px -2px rgba(232, 121, 249, 0.55);
+      transform: scale(1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rw-index-row-flash { animation: none; }
+  }
+
+  /* Fold-and-slide pages that carry the reader from the index to the story. */
+  .rw-fold-stage {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    overflow: hidden;
+    border-radius: 6px;
+    pointer-events: none;
+    perspective: 1700px;
+  }
+
+  .rw-fold-sheet {
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: hidden;
+    border-radius: 4px;
+    opacity: 0;
+    transform-origin: 100% 100%;
+    background-color: #efe2ca;
+    background-size: cover;
+    background-position: center;
+    box-shadow:
+      0 18px 32px -18px rgba(0, 0, 0, 0.88),
+      inset 0 0 0 1px rgba(120, 91, 54, 0.32);
+  }
+
+  /* The dark crease follows the corner as the sheet folds away. */
+  .rw-fold-shade {
+    position: absolute;
+    inset: 0;
+    display: block;
+    opacity: 0;
+    background:
+      linear-gradient(118deg, rgba(255, 255, 255, 0) 34%, rgba(50, 28, 8, 0.42) 58%, rgba(20, 10, 4, 0.72) 100%),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.22), transparent 42%);
+  }
+
+  .rw-fold-sheet-fold {
+    animation: rw-fold-peel 430ms cubic-bezier(0.45, 0.05, 0.25, 1) both;
+  }
+
+  .rw-fold-sheet-fold .rw-fold-shade {
+    animation: rw-fold-shade 430ms ease-in both;
+  }
+
+  .rw-fold-sheet-slide {
+    animation: rw-fold-slide 430ms cubic-bezier(0.4, 0.05, 0.25, 1) both;
+  }
+
+  .rw-fold-sheet-slide .rw-fold-shade {
+    animation: rw-fold-shade 430ms ease-in both;
+  }
+
+  @keyframes rw-fold-peel {
+    0% {
+      opacity: 0;
+      transform: perspective(1700px) rotateY(0deg) rotate(0deg) translateX(0);
+    }
+    8% { opacity: 1; }
+    55% {
+      opacity: 1;
+      transform: perspective(1700px) rotateY(-46deg) rotate(-3.5deg) translateX(-8%);
+    }
+    100% {
+      opacity: 0;
+      transform: perspective(1700px) rotateY(-94deg) rotate(-9deg) translateX(-42%);
+    }
+  }
+
+  @keyframes rw-fold-slide {
+    0% {
+      opacity: 0;
+      transform: translateX(6%) rotate(0deg) skewY(0deg);
+    }
+    10% { opacity: 1; }
+    55% {
+      opacity: 1;
+      transform: translateX(-16%) rotate(-2deg) skewY(-1.4deg);
+    }
+    100% {
+      opacity: 0;
+      transform: translateX(-58%) rotate(-5deg) skewY(-3deg);
+    }
+  }
+
+  @keyframes rw-fold-shade {
+    0% { opacity: 0; }
+    45% { opacity: 0.9; }
+    100% { opacity: 0.4; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rw-fold-sheet,
+    .rw-fold-shade { animation: none; }
   }
 
   .rw-index-row-no {

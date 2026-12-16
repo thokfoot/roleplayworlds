@@ -164,6 +164,13 @@ function scrollPastChrome(element) {
 // marked first, then the index folds away.
 const INDEX_ROWS_PER_PAGE = { base: 7, sm: 20, lg: 20 };
 
+// The picked row flashes, then a few story sheets fold and slide left one after
+// the other before the chosen story opens.
+const FOLD_SHEETS = 4;
+const FOLD_LEAD_MS = 170;
+const FOLD_STAGGER_MS = 190;
+const FOLD_FALL_MS = 430;
+
 // The page shrinks on a short screen, so the row count follows the height too.
 // Otherwise the last rows of a full page sit under the paper edge.
 function indexRowsPerPage(width, height) {
@@ -187,8 +194,51 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
   const [turnDir, setTurnDir] = useState('next');
   const gesture = useRef(null);
   const listRef = useRef(null);
+  const pickingRef = useRef(false);
+  const pickTimers = useRef([]);
+  const [pickedIdx, setPickedIdx] = useState(null);
+  const [picking, setPicking] = useState(null);
   // Bumped on every resize so the row count is measured again for the new page.
   const [sizeTick, setSizeTick] = useState(0);
+
+  useEffect(() => () => {
+    pickTimers.current.forEach((timer) => clearTimeout(timer));
+    pickTimers.current = [];
+  }, []);
+
+  // Mark the row at once, then run the fold-and-slide pages over the book.
+  const pickStory = (idx) => {
+    if (pickingRef.current) return;
+    pickingRef.current = true;
+    setPickedIdx(idx);
+    const reduced = typeof window !== 'undefined'
+      && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      pickTimers.current.push(setTimeout(() => {
+        pickingRef.current = false;
+        onPick(idx);
+      }, 120));
+      return;
+    }
+    const pool = themes
+      .map((item) => item.thumbnail_url || getWorldArtUrl(item.slug))
+      .filter(Boolean);
+    for (let i = pool.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const sheets = Array.from({ length: FOLD_SHEETS }, (_, step) => ({
+      key: step,
+      src: pool.length ? pool[step % pool.length] : '',
+      variant: step % 2 === 0 ? 'fold' : 'slide'
+    }));
+    setPicking(sheets);
+    pickTimers.current.push(setTimeout(() => {
+      pickingRef.current = false;
+      setPicking(null);
+      onPick(idx);
+    }, FOLD_LEAD_MS + (sheets.length - 1) * FOLD_STAGGER_MS + FOLD_FALL_MS));
+  };
 
   useEffect(() => {
     const update = () => {
@@ -359,8 +409,8 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
                                 type="button"
                                 data-index-row="true"
                                 title={storyCopy(item.slug, appLanguage)?.title || item.title}
-                                onClick={(event) => { event.stopPropagation(); onPick(idx); }}
-                                className={`rw-index-row${chosen ? ' rw-index-row-chosen' : ''}`}
+                                onClick={(event) => { event.stopPropagation(); pickStory(idx); }}
+                                className={`rw-index-row${chosen ? ' rw-index-row-chosen' : ''}${pickedIdx === idx ? ' rw-index-row-flash' : ''}`}
                               >
                                 <span className="rw-index-row-no">{String(idx + 1).padStart(2, '0')}</span>
                                 {liveSlugs.has(item.slug) ? (
@@ -380,6 +430,25 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
                   </div>
                 );
               })}
+              {picking ? (
+                <div className="rw-fold-stage" aria-hidden="true" style={{ right: frontRight }}>
+                  {picking.map((sheet, step) => (
+                    <span
+                      key={sheet.key}
+                      className={`rw-fold-sheet rw-fold-sheet-${sheet.variant}`}
+                      style={{
+                        zIndex: 40 - step,
+                        animationDelay: `${FOLD_LEAD_MS + step * FOLD_STAGGER_MS}ms`,
+                        backgroundImage: sheet.src
+                          ? `linear-gradient(rgba(248, 241, 227, 0.58), rgba(226, 207, 178, 0.74)), url("${sheet.src}")`
+                          : undefined
+                      }}
+                    >
+                      <span className="rw-fold-shade" style={{ animationDelay: `${FOLD_LEAD_MS + step * FOLD_STAGGER_MS}ms` }} />
+                    </span>
+                  ))}
+                </div>
+              ) : null}
             </div>
           </div>
         </div>
