@@ -15,12 +15,13 @@ export function SpecialAccessPassManager({
   passes = [], audit = null, meta = null, onReload, onNotice, onError
 }) {
   const [passType, setPassType] = useState('master');
-  const [expiresInHours, setExpiresInHours] = useState(24 * 30);
+  const [expiresInHours, setExpiresInHours] = useState(0);
   const [maxRedemptions, setMaxRedemptions] = useState(1);
   const [note, setNote] = useState('');
   const [permissions, setPermissions] = useState(['admin.view']);
   const [created, setCreated] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [copiedId, setCopiedId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [revokeUserId, setRevokeUserId] = useState('');
   const [revokeReason, setRevokeReason] = useState('');
@@ -51,7 +52,7 @@ export function SpecialAccessPassManager({
       });
       setCreated(res.pass);
       setCopied(false);
-      onNotice?.(`${res.pass.pass_type === 'admin' ? 'Admin' : 'Master'} pass created (${res.pass.pass_number}).`);
+      onNotice?.(`${res.pass.pass_type === 'admin' ? 'Admin' : 'Master'} pass created (${res.pass.pass_number}). Code: ${res.pass.code}`);
       onReload?.();
     } catch (err) {
       onError?.(err.message);
@@ -70,6 +71,16 @@ export function SpecialAccessPassManager({
     }
   }
 
+  async function copyPassCode(pass) {
+    if (!pass?.code_prefix) return;
+    try {
+      await navigator.clipboard.writeText(pass.code_prefix);
+      setCopiedId(pass.id);
+    } catch {
+      setCopiedId(null);
+    }
+  }
+
   async function revoke(pass) {
     setBusy(true);
     onError?.('');
@@ -78,7 +89,7 @@ export function SpecialAccessPassManager({
         method: 'POST',
         body: JSON.stringify({ reason: 'Revoked from the pass manager' })
       });
-      onNotice?.(`Pass ${pass.pass_number} revoked.`);
+      onNotice?.(`Pass ${pass.pass_number} revoked. Any access it gave is removed.`);
       onReload?.();
     } catch (err) {
       onError?.(err.message);
@@ -216,6 +227,9 @@ export function SpecialAccessPassManager({
           <p className="text-[11px] leading-relaxed text-emerald-100/85">
             {tStatic('admin.spe.copy-this-code-now-only-a')}
           </p>
+          <p className="text-[10px] leading-relaxed text-emerald-100/70">
+            {tStatic('admin.spe.codeSavedInList')}
+          </p>
           <div className="flex items-center gap-2">
             <code className="min-w-0 flex-1 truncate rounded-xl border border-emerald-400/30 bg-[#04140d] px-3 py-2 font-mono text-xs text-emerald-100">
               {created.code}
@@ -266,7 +280,23 @@ export function SpecialAccessPassManager({
                     <div className="text-[9px] text-slate-400">{pass.admin_permissions.join(', ')}</div>
                   ) : null}
                 </td>
-                <td className="px-3 py-2 font-mono text-[10px] text-slate-400">{pass.code_prefix}…</td>
+                <td className="px-3 py-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-mono text-[11px] tracking-wider text-amber-100">
+                      {pass.code_prefix}{String(pass.code_prefix || '').length > 6 ? '…' : ''}
+                    </span>
+                    {String(pass.code_prefix || '').length <= 6 ? (
+                      <button
+                        type="button"
+                        onClick={() => copyPassCode(pass)}
+                        aria-label="Copy code"
+                        className="rounded-md border border-white/10 p-1 text-slate-400 hover:border-amber-300/40 hover:text-amber-100"
+                      >
+                        {copiedId === pass.id ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                      </button>
+                    ) : null}
+                  </div>
+                </td>
                 <td className="px-3 py-2">
                   <span className={`rw-badge border ${statusStyle(pass.status)}`}>{pass.status.replace('_', ' ')}</span>
                 </td>

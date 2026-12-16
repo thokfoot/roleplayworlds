@@ -363,10 +363,12 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
       <input
         id="auth-pass-code"
         value={passCode}
-        onChange={(e) => setPassCode(e.target.value)}
-        placeholder="RW-MST-… or RW-ADM-…"
+        onChange={(e) => setPassCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+        inputMode="numeric"
+        maxLength={6}
+        placeholder="123456"
         autoComplete="off"
-        className="w-full rounded-xl border border-amber-400/30 bg-[#090612] px-3 py-2.5 font-mono text-xs text-white"
+        className="w-full rounded-xl border border-amber-400/30 bg-[#090612] px-3 py-2.5 text-center font-mono text-base tracking-[0.4em] text-white"
       />
       <p className="mt-1 text-[10px] leading-relaxed text-slate-400">
         {t('authm.passHint')}

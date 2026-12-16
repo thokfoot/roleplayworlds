@@ -2,10 +2,12 @@
  * Special Access Passes (MASTER_PASS / ADMIN_PASS).
  *
  * Design rules enforced here:
- * - The code is 100 bits of `crypto.randomBytes` rendered in Crockford-style
- *   base32 (no I/L/O/0/1), so it cannot be guessed or enumerated.
- * - Only a SHA-256 hash of the normalised code is stored. The plaintext leaves
- *   the server exactly once, in the creation response.
+ * - A pass code is 6 digits. The admin copies it from the pass manager and
+ *   shares it with the user.
+ * - The lookup uses a SHA-256 hash of the code. The 6-digit code is also kept
+ *   in `code_prefix` on the pass row (owned by the admin who made it), so the
+ *   admin can copy it again and revoke it at any time.
+ * - Older long RW-MST/RW-ADM codes stay valid for existing rows.
  * - Redemption is a single `BEGIN IMMEDIATE` transaction that re-checks the
  *   pass state, consumes one redemption with a conditional UPDATE and assigns
  *   the role. Concurrent or replayed redemptions therefore cannot both win.
@@ -45,10 +47,10 @@ export const ADMIN_PERMISSIONS = [
 export const DEFAULT_ADMIN_PASS_PERMISSIONS = ['admin.view', 'moderation.reports', 'users.view'];
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const CODE_LENGTH = 20; // 100 bits
+const CODE_DIGITS = 6;
 const CODE_TTL_DEFAULT_HOURS = 24 * 30;
 
-function base32Code(length = CODE_LENGTH) {
+function base32Code(length = 6) {
   const bytes = crypto.randomBytes(length);
   let out = '';
   for (let i = 0; i < length; i += 1) {
@@ -65,9 +67,19 @@ export function hashPassCode(raw) {
   return crypto.createHash('sha256').update(normalizePassCode(raw)).digest('hex');
 }
 
-export function generatePassCode(passType) {
-  const group = base32Code().match(/.{5}/g).join('-');
-  return `${passType === PASS_TYPE_ADMIN ? 'RW-ADM' : 'RW-MST'}-${group}`;
+export function generatePassCode() {
+  return String(crypto.randomInt(0, 10 ** CODE_DIGITS)).padStart(CODE_DIGITS, '0');
+}
+
+/** New codes are 6 digits; old long RW-MST/RW-ADM codes stay valid. */
+export function isValidPassCodeFormat(normalized) {
+  return /^\d{6}$/.test(normalized) || /^RW-(MST|ADM)-[A-Z0-9-]{12,}$/.test(normalized);
+}
+
+/** A user with a pass gets full power: make stories and join any room. */
+export function hasFullAccessPass(user) {
+  if (!user) return false;
+  return user.role === 'master' || user.role === 'admin' || Boolean(user.master_pass_granted_at);
 }
 
 export function sanitizeAdminPermissions(list) {
@@ -116,6 +128,7 @@ export function mapPassRow(row) {
     revoked: Boolean(row.revoked),
     note: row.note || '',
     admin_permissions: sanitizeAdminPermissions(JSON.parse(row.admin_permissions_json || '[]')),
+    created_by_user_id: row.created_by_user_id ?? null,
     created_by_username: row.created_by_username || null,
     created_at: row.created_at
   };
@@ -148,33 +161,50 @@ export function createAccessPass(db, {
     ? sanitizeAdminPermissions(adminPermissions === null ? DEFAULT_ADMIN_PASS_PERMISSIONS : adminPermissions)
     : [];
 
-  const code = generatePassCode(passType);
-  const passNumber = `PASS-${base32Code(6)}`;
   const expiresAt = neverExpires ? null : new Date(Date.now() + ttlHours * 60 * 60 * 1000).toISOString();
 
-  const info = db.prepare(`
-    INSERT INTO access_passes
-      (pass_number, code_hash, code_prefix, pass_type, admin_permissions_json,
-       max_redemptions, redeemed_count, expires_at, note, created_by_user_id)
-    VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
-  `).run(
-    passNumber,
-    hashPassCode(code),
-    code.slice(0, 12),
-    passType,
-    JSON.stringify(permissions),
-    maxUses,
-    expiresAt,
-    String(note || '').slice(0, 200),
-    createdByUserId
-  );
+  // 6 digits is a small space, so retry until the code is unique.
+  let code = '';
+  let passNumber = '';
+  let info = null;
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    code = generatePassCode(passType);
+    if (db.prepare('SELECT 1 FROM access_passes WHERE code_hash = ?').get(hashPassCode(code))) {
+      continue;
+    }
+    passNumber = `PASS-${base32Code(6)}`;
+    try {
+      info = db.prepare(`
+        INSERT INTO access_passes
+          (pass_number, code_hash, code_prefix, pass_type, admin_permissions_json,
+           max_redemptions, redeemed_count, expires_at, note, created_by_user_id)
+        VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
+      `).run(
+        passNumber,
+        hashPassCode(code),
+        code,
+        passType,
+        JSON.stringify(permissions),
+        maxUses,
+        expiresAt,
+        String(note || '').slice(0, 200),
+        createdByUserId
+      );
+      break;
+    } catch (err) {
+      if (!String(err.message || '').includes('UNIQUE')) throw err;
+    }
+  }
+  if (!info) {
+    throw Object.assign(new Error('Could not generate a unique pass code. Try again.'), { statusCode: 503 });
+  }
 
   return {
     id: Number(info.lastInsertRowid),
     pass_number: passNumber,
     pass_type: passType,
     code,
-    code_prefix: code.slice(0, 12),
+    code_prefix: code,
     max_redemptions: maxUses,
     redeemed_count: 0,
     expires_at: expiresAt,
@@ -194,8 +224,8 @@ function roleForPass(passType) {
  */
 export function redeemAccessPass(db, { rawCode, user, ipHash = '', source = 'settings' }) {
   const normalized = normalizePassCode(rawCode);
-  if (normalized.length < 12) {
-    return { status: 400, code: 'PASS_INVALID', message: 'Enter a valid Special Access Pass code.' };
+  if (!isValidPassCodeFormat(normalized)) {
+    return { status: 400, code: 'PASS_INVALID', message: 'Enter the 6-digit Special Access Pass code.' };
   }
   const codeHash = hashPassCode(normalized);
 
@@ -288,7 +318,7 @@ export function redeemAccessPass(db, { rawCode, user, ipHash = '', source = 'set
       code: 'PASS_REDEEMED',
       message: pass.pass_type === PASS_TYPE_ADMIN
         ? 'Admin Pass redeemed. Administrative access is limited to the permissions assigned to this pass.'
-        : 'Master Pass redeemed. Story Master Studio is now unlocked.',
+        : 'Master Pass redeemed. Full access is unlocked: make stories and join any room.',
       pass: mapPassRow({ ...pass, redeemed_count: Number(pass.redeemed_count) + 1 }),
       pass_type: pass.pass_type,
       granted_role: grantedRole,
@@ -309,8 +339,8 @@ export function redeemAccessPass(db, { rawCode, user, ipHash = '', source = 'set
 /** Validation for the signup screen: proves a code is live without consuming it. */
 export function inspectAccessPass(db, rawCode) {
   const normalized = normalizePassCode(rawCode);
-  if (normalized.length < 12) {
-    return { valid: false, code: 'PASS_INVALID', message: 'Enter a valid Special Access Pass code.' };
+  if (!isValidPassCodeFormat(normalized)) {
+    return { valid: false, code: 'PASS_INVALID', message: 'Enter the 6-digit Special Access Pass code.' };
   }
   const pass = db.prepare('SELECT * FROM access_passes WHERE code_hash = ?').get(hashPassCode(normalized));
   if (!pass) return { valid: false, code: 'PASS_INVALID', message: 'This pass code is not valid.' };

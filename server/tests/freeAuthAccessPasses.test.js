@@ -662,20 +662,16 @@ test('Master Pass redeems into the master role only, never admin', async () => {
       body: { pass_type: 'master', expires_in_hours: 24, max_redemptions: 1, note: 'Beta host' }
     });
     assert.equal(created.status, 201, JSON.stringify(created.data));
-    assert.match(created.data.plaintext_code, /^RW-MST-[A-Z2-9]{5}-[A-Z2-9]{5}-[A-Z2-9]{5}-[A-Z2-9]{5}$/);
+    assert.match(created.data.plaintext_code, /^\d{6}$/);
     const code = created.data.plaintext_code;
 
     const stored = srv.db.prepare('SELECT * FROM access_passes WHERE id = ?').get(created.data.pass.id);
     assert.equal(stored.code_hash, hashPassCode(code));
     assert.notEqual(stored.code_hash, normalizePassCode(code));
+    assert.equal(stored.code_prefix, code, 'the 6-digit code stays with the pass for the admin');
     assert.equal(
       srv.db.prepare('SELECT COUNT(*) AS cnt FROM access_passes WHERE code_hash = ?').get(stored.code_hash).cnt,
       1
-    );
-    assert.equal(
-      srv.db.prepare('SELECT COUNT(*) AS cnt FROM access_passes WHERE code_hash = ?').get(normalizePassCode(code)).cnt,
-      0,
-      'the plaintext code itself is never stored'
     );
 
     const player = participant(srv.db, 'master_candidate');
@@ -1006,7 +1002,7 @@ test('Root Admin revocation downgrades the role, kills existing sessions and is 
   }
 });
 
-test('Pass manager lists masked codes only and returns the plaintext code exactly once', async () => {
+test('Pass manager stores the 6-digit code under its admin so it can be copied and revoked', async () => {
   const srv = await startTestServer();
   try {
     const root = rootAdmin(srv.db);
@@ -1017,15 +1013,62 @@ test('Pass manager lists masked codes only and returns the plaintext code exactl
     });
     assert.equal(created.status, 201);
     const code = created.data.plaintext_code;
+    assert.match(code, /^\d{6}$/);
 
     const list = await api(srv.baseUrl, '/api/admin/passes', { token: root.token });
     assert.equal(list.status, 200);
-    const serialized = JSON.stringify(list.data);
-    assert.equal(serialized.includes(code), false, 'the list never echoes a redeemable code');
-    assert.equal(serialized.includes(code.slice(0, 12)), true, 'only the prefix is shown');
-    assert.equal(list.data.passes[0].status, 'active');
-    assert.equal(list.data.passes[0].max_redemptions, 2);
+    const listed = list.data.passes.find((pass) => pass.id === created.data.pass.id);
+    assert.equal(listed.code_prefix, code, 'the admin sees the saved 6-digit code');
+    assert.equal(listed.created_by_user_id, root.user.id, 'the code belongs to the admin who made it');
+    assert.equal(listed.status, 'active');
+    assert.equal(listed.max_redemptions, 2);
     assert.equal(list.data.can_issue_admin_pass, true);
+  } finally {
+    await srv.close();
+  }
+});
+
+test('Revoking a pass removes the full access it gave to the user', async () => {
+  const srv = await startTestServer();
+  try {
+    const root = rootAdmin(srv.db);
+    const created = await api(srv.baseUrl, '/api/admin/passes', {
+      method: 'POST',
+      token: root.token,
+      body: { pass_type: 'master', expires_in_hours: 0, max_redemptions: 1 }
+    });
+    assert.equal(created.status, 201);
+    const code = created.data.plaintext_code;
+    assert.match(code, /^\d{6}$/);
+
+    const player = participant(srv.db, 'full_power_player');
+    const redeemed = await api(srv.baseUrl, '/api/auth/passes/redeem', {
+      method: 'POST',
+      token: player.token,
+      body: { code }
+    });
+    assert.equal(redeemed.status, 200, JSON.stringify(redeemed.data));
+    assert.equal(redeemed.data.user.role, 'master');
+    const masterToken = redeemed.data.token;
+
+    const revoked = await api(srv.baseUrl, `/api/admin/passes/${created.data.pass.id}/revoke`, {
+      method: 'POST',
+      token: root.token,
+      body: { reason: 'Access ended' }
+    });
+    assert.equal(revoked.status, 200, JSON.stringify(revoked.data));
+    assert.equal(revoked.data.pass.status, 'revoked');
+    assert.equal(srv.db.prepare('SELECT role FROM users WHERE id = ?').get(player.user.id).role, 'participant');
+    const stale = await api(srv.baseUrl, '/api/auth/me', { token: masterToken });
+    assert.equal(stale.status, 401, 'the revoked user is signed out');
+
+    const again = await api(srv.baseUrl, '/api/auth/passes/redeem', {
+      method: 'POST',
+      token: participant(srv.db, 'late_player').token,
+      body: { code }
+    });
+    assert.equal(again.status, 410);
+    assert.equal(again.data.code, 'PASS_REVOKED');
   } finally {
     await srv.close();
   }

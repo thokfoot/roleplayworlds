@@ -4,6 +4,7 @@ import { config } from '../config.js';
 import { clearAiTimersForRoom, getDefaultAiPersonaName, resetAutoPilotTurns, scheduleAiNpcReply, scheduleAutoPilotReply } from '../aiNpcResponder.js';
 import { CHAT_MOODS, normalizeChatMood } from '../chatMoods.js';
 import { getActiveRoomPass } from '../db.js';
+import { hasFullAccessPass } from '../accessPasses.js';
 import { createRateLimiter, getClientIp } from '../rateLimit.js';
 import { expireElapsedRooms, isRoomExpired } from '../roomExpiry.js';
 import { applyWordMasking } from '../wordMasker.js';
@@ -733,7 +734,8 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       blockedIds = new Set(blocks.map((b) => b.blocked_user_id));
       userSeat = summary.seats.find((s) => s.user_id === req.user.id) || null;
       userSpectator = db.prepare('SELECT * FROM room_spectators WHERE room_id = ? AND user_id = ?').get(roomId, req.user.id) || null;
-      activePass = getActiveRoomPass(db, req.user.id, roomId);
+      activePass = getActiveRoomPass(db, req.user.id, roomId)
+        || (hasFullAccessPass(req.user) ? { id: null, pass_type: 'all_access', room_id: null, note: 'Special Access Pass' } : null);
       if (activePass && userSpectator?.status !== 'kicked') {
         userSpectator = {
           ...(userSpectator || { room_id: roomId, user_id: req.user.id }),
@@ -925,7 +927,8 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
 
     // If paid seat, allow either paid payment OR admin-granted complimentary cast/all-access pass
     const activePass = getActiveRoomPass(db, req.user.id, roomId);
-    const hasCastCompPass = Boolean(activePass && (activePass.pass_type === 'cast_seat' || activePass.pass_type === 'all_access'));
+    const hasCastCompPass = hasFullAccessPass(req.user)
+      || Boolean(activePass && (activePass.pass_type === 'cast_seat' || activePass.pass_type === 'all_access'));
     // Verified Girls pay half of whatever the Master set for a cast seat.
     const myCastPrice = castPriceForUser(db, room.cast_price_inr, req.user.id);
     if (myCastPrice > 0 && !hasCastCompPass) {
@@ -965,7 +968,8 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       }
       if (castPriceForUser(db, roomNow.cast_price_inr, req.user.id) > 0) {
         const activePassNow = getActiveRoomPass(db, req.user.id, roomId);
-        const hasCastPassNow = Boolean(activePassNow && ['cast_seat', 'all_access'].includes(activePassNow.pass_type));
+        const hasCastPassNow = hasFullAccessPass(req.user)
+          || Boolean(activePassNow && ['cast_seat', 'all_access'].includes(activePassNow.pass_type));
         const paidNow = db.prepare(`
           SELECT id FROM payments
           WHERE user_id = ? AND room_id = ? AND purchase_type = 'cast_seat' AND status = 'paid'
@@ -1169,7 +1173,8 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     const room = getLiveRoomOrRespond(roomId, res);
     if (!room) return;
 
-    const activePass = getActiveRoomPass(db, req.user.id, roomId);
+    const activePass = getActiveRoomPass(db, req.user.id, roomId)
+      || (hasFullAccessPass(req.user) ? { id: null, pass_type: 'all_access', room_id: null, note: 'Special Access Pass' } : null);
     const existing = db.prepare('SELECT * FROM room_spectators WHERE room_id = ? AND user_id = ?').get(roomId, req.user.id);
     if (existing) {
       if (existing.status === 'kicked') {
@@ -1838,7 +1843,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
 
     const seat = db.prepare('SELECT id FROM room_seats WHERE room_id = ? AND user_id = ?').get(roomId, req.user.id);
     const paidSpec = db.prepare("SELECT id FROM room_spectators WHERE room_id = ? AND user_id = ? AND status = 'paid'").get(roomId, req.user.id);
-    const activePass = getActiveRoomPass(db, req.user.id, roomId);
+    const activePass = getActiveRoomPass(db, req.user.id, roomId) || (hasFullAccessPass(req.user) ? { id: null } : null);
     if (!seat && !paidSpec && !activePass) {
       return res.status(403).json({ error: 'Join a Cast seat or unlock Spectator Pass to vote in story polls.' });
     }

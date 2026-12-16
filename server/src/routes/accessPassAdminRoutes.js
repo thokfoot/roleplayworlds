@@ -32,14 +32,17 @@ export function createAccessPassAdminRoutes(db, {
 
   const viewGuard = requireAdminPermission('passes.view');
 
-  function listPasses() {
+  function listPasses(actor) {
+    // A pass stays under the admin who made it. Root Admin sees every pass.
+    const all = isRootAdmin(actor);
     return db.prepare(`
       SELECT p.*, u.username AS created_by_username
       FROM access_passes p
       LEFT JOIN users u ON u.id = p.created_by_user_id
+      ${all ? '' : 'WHERE p.created_by_user_id = ?'}
       ORDER BY p.id DESC
       LIMIT 200
-    `).all().map((row) => {
+    `).all(...(all ? [] : [actor.id])).map((row) => {
       const mapped = mapPassRow(row);
       mapped.redemptions = db.prepare(`
         SELECT r.id, r.user_id, r.previous_role, r.granted_role, r.redeemed_at, u.username
@@ -54,7 +57,7 @@ export function createAccessPassAdminRoutes(db, {
 
   router.get('/', viewGuard, (req, res) => {
     return res.json({
-      passes: listPasses(),
+      passes: listPasses(req.user),
       available_permissions: ADMIN_PERMISSIONS,
       can_issue_admin_pass: isRootAdmin(req.user),
       actor: {
@@ -139,10 +142,39 @@ export function createAccessPassAdminRoutes(db, {
         code: 'ROOT_ADMIN_REQUIRED'
       });
     }
+    if (!isRootAdmin(req.user) && Number(pass.created_by_user_id) !== Number(req.user.id)) {
+      return res.status(403).json({ error: 'Only the admin who made this pass can revoke it.' });
+    }
 
     const reason = String(req.body?.reason || 'Revoked from the Special Access Pass Manager').trim().slice(0, 200);
     db.prepare("UPDATE access_passes SET revoked = 1, revoked_at = datetime('now') WHERE id = ? AND revoked = 0")
       .run(id);
+
+    // Revoking a pass also takes back the access it already gave.
+    const redemptions = db.prepare('SELECT * FROM access_pass_redemptions WHERE pass_id = ?').all(id);
+    for (const redemption of redemptions) {
+      const holder = db.prepare('SELECT * FROM users WHERE id = ?').get(redemption.user_id);
+      if (!holder) continue;
+      const stillHasRole = (redemption.granted_role === 'master' && holder.role === 'master')
+        || (redemption.granted_role === 'admin' && holder.role === 'admin' && holder.admin_tier === 'delegated');
+      if (!stillHasRole) continue;
+      const result = revokeUserRole(db, { userId: holder.id, reason, actorUserId: req.user.id });
+      if (result.status !== 200) continue;
+      logAdminAudit(db, {
+        moderatorId: req.user.id,
+        eventType: 'user_role_revoked',
+        oldValue: `${holder.username}:${result.previous_role}`,
+        newValue: `${holder.username}:participant`,
+        reason
+      });
+      logSecurityAudit(db, {
+        actorUserId: req.user.id,
+        scope: 'access_pass',
+        action: 'role_revoked',
+        target: `user#${holder.id}`,
+        reason: `Pass ${pass.pass_number} revoked: ${reason}`.slice(0, 500)
+      });
+    }
 
     logAdminAudit(db, {
       moderatorId: req.user.id,
@@ -151,7 +183,11 @@ export function createAccessPassAdminRoutes(db, {
       newValue: 'revoked',
       reason
     });
-    return res.json({ ok: true, pass: mapPassRow(db.prepare('SELECT * FROM access_passes WHERE id = ?').get(id)) });
+    return res.json({
+      ok: true,
+      pass: mapPassRow(db.prepare('SELECT * FROM access_passes WHERE id = ?').get(id)),
+      revoked_users: redemptions.length
+    });
   });
 
   router.get('/audit', viewGuard, (req, res) => {

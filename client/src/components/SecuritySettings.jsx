@@ -314,13 +314,15 @@ export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
           <input
             aria-label={t('security.passCodeAria')}
             value={passCode}
-            onChange={(e) => setPassCode(e.target.value)}
-            placeholder="RW-MST-… / RW-ADM-…"
-            className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#090612] px-3 py-2 font-mono text-xs text-white"
+            onChange={(e) => setPassCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            inputMode="numeric"
+            maxLength={6}
+            placeholder="123456"
+            className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#090612] px-3 py-2 text-center font-mono text-sm tracking-[0.4em] text-white"
           />
           <button
             type="submit"
-            disabled={busy === 'pass' || passCode.trim().length < 12}
+            disabled={busy === 'pass' || passCode.trim().length < 6}
             className="rw-btn rw-btn-primary px-3 text-[10px] disabled:opacity-50"
           >
             <KeyRound className="h-3 w-3" /> {t('security.redeem')}

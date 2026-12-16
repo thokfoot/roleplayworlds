@@ -1,4 +1,5 @@
 import { getActiveRoomPass } from './db.js';
+import { hasFullAccessPass } from './accessPasses.js';
 import { isRoomExpired } from './roomExpiry.js';
 
 export function getRoomContentAccess(db, room, userId, nowMs = Date.now()) {
@@ -7,7 +8,7 @@ export function getRoomContentAccess(db, room, userId, nowMs = Date.now()) {
   }
   if (!userId) return { allowed: false, reason: 'not_a_member' };
 
-  const user = db.prepare('SELECT id, account_status FROM users WHERE id = ?').get(userId);
+  const user = db.prepare('SELECT id, account_status, role, master_pass_granted_at FROM users WHERE id = ?').get(userId);
   if (!user || user.account_status === 'banned' || user.account_status === 'suspended') {
     return { allowed: false, reason: 'account_unavailable' };
   }
@@ -22,6 +23,9 @@ export function getRoomContentAccess(db, room, userId, nowMs = Date.now()) {
   const spectator = db.prepare('SELECT status, preview_started_at FROM room_spectators WHERE room_id = ? AND user_id = ?')
     .get(room.id, userId);
   if (spectator?.status === 'kicked') return { allowed: false, reason: 'kicked' };
+
+  // A Special Access Pass gives full power: join any room.
+  if (hasFullAccessPass(user)) return { allowed: true, reason: 'full_access' };
 
   const pass = getActiveRoomPass(db, userId, room.id);
   if (pass || spectator?.status === 'paid') return { allowed: true, reason: 'paid' };
