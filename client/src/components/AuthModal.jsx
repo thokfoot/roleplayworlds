@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft, CheckCircle2, Fingerprint, KeyRound, Mail, ShieldCheck, Ticket, X
+  ArrowLeft, CheckCircle2, KeyRound, Mail, ShieldCheck, Ticket, X
 } from 'lucide-react';
 import { apiFetch, setStoredToken } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { useDialogA11y } from '../hooks/useDialogA11y';
-import { describePasskeyError, getPasskey, passkeysSupported } from '../lib/webauthn';
 
 const GOOGLE_SCRIPT_ID = 'google-identity-services';
 
@@ -28,11 +27,10 @@ function loadGoogleScript() {
 export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
   const { t } = useI18n();
   const dialogRef = useDialogA11y(open, onClose);
-  const [mode, setMode] = useState('email'); // email | passkey | google | code | appeal
+  const [mode, setMode] = useState('email'); // email | google | code | appeal
   const [emailStep, setEmailStep] = useState('login'); // login | request | verify
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [remember, setRemember] = useState(true);
   const [newPassword, setNewPassword] = useState('');
   const [code, setCode] = useState('');
   const [devCode, setDevCode] = useState('');
@@ -53,8 +51,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
   const [providers, setProviders] = useState({
     google_configured: false,
     google_client_id: '',
-    email_delivery: 'unknown',
-    passkey_rp_id: 'localhost'
+    email_delivery: 'unknown'
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -77,7 +74,6 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
     setMode(inviteOnly ? 'code' : 'email');
     setEmailStep('login');
     setPassword('');
-    setRemember(true);
     setNewPassword('');
     setCode('');
     setDevCode('');
@@ -93,7 +89,8 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
   }, [open, inviteOnly]);
 
   function finish(data) {
-    if (data.token) setStoredToken(data.token, remember);
+    // Keep the sign-in on this device: the next visit opens signed in.
+    if (data.token) setStoredToken(data.token, true);
     if (data.pass && data.pass.ok === false) {
       // The account is valid but the pass was refused: say so instead of
       // pretending the role was granted.
@@ -114,7 +111,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
     try {
       const res = await apiFetch('/api/auth/email/login', {
         method: 'POST',
-        body: JSON.stringify({ email, password, remember })
+        body: JSON.stringify({ email, password, remember: true })
       });
       finish(res);
     } catch (err) {
@@ -159,7 +156,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
         body: JSON.stringify({
           email,
           code,
-          remember,
+          remember: true,
           password: newPassword,
           username: username || undefined,
           display_name: displayName || undefined,
@@ -171,28 +168,6 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
       finish(res);
     } catch (err) {
       setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function signInWithPasskey() {
-    setLoading(true);
-    setError('');
-    setNotice('');
-    try {
-      const optionsRes = await apiFetch('/api/auth/passkey/login/options', {
-        method: 'POST',
-        body: JSON.stringify({ email: email.trim() || undefined })
-      });
-      const credential = await getPasskey(optionsRes.options);
-      const res = await apiFetch('/api/auth/passkey/login/verify', {
-        method: 'POST',
-        body: JSON.stringify({ challenge: optionsRes.options.challenge, credential })
-      });
-      finish(res);
-    } catch (err) {
-      setError(err?.name ? describePasskeyError(err) : err.message);
     } finally {
       setLoading(false);
     }
@@ -448,9 +423,6 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                 <button type="button" onClick={() => { setMode('email'); setError(''); }} className={tabClass('email')}>
                   <Mail className="mx-auto mb-0.5 h-3.5 w-3.5" /> {t('authm.tabEmail')}
                 </button>
-                <button type="button" onClick={() => { setMode('passkey'); setError(''); }} className={tabClass('passkey')}>
-                  <Fingerprint className="mx-auto mb-0.5 h-3.5 w-3.5" /> {t('authm.tabPasskey')}
-                </button>
                 <button type="button" onClick={() => { setMode('google'); setError(''); }} className={tabClass('google')}>
                   <ShieldCheck className="mx-auto mb-0.5 h-3.5 w-3.5" /> {t('authm.tabGoogle')}
                 </button>
@@ -489,15 +461,6 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                     className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 text-white"
                   />
                 </div>
-                <label className="flex cursor-pointer items-center gap-2 text-[11px] text-slate-300">
-                  <input
-                    type="checkbox"
-                    checked={remember}
-                    onChange={(e) => setRemember(e.target.checked)}
-                    className="h-3.5 w-3.5 accent-fuchsia-500"
-                  />
-                  <span>{t('authm.rememberMe')}</span>
-                </label>
                 {notice && (
                   <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-100">
                     {notice}
@@ -621,39 +584,6 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                   <ArrowLeft className="h-3 w-3" /> {t('authm.differentEmail')}
                 </button>
               </form>
-            )}
-
-            {mode === 'passkey' && (
-              <div className="space-y-3 text-xs">
-                <p className="text-[11px] leading-relaxed text-slate-300">
-                  {t('authm.passkeyBody')}
-                </p>
-                <input
-                  aria-label={t('authm.passkeyEmailAria')}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={t('authm.passkeyEmailPlaceholder')}
-                  className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 text-white"
-                />
-                {!passkeysSupported() && (
-                  <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-100">
-                    {t('authm.passkeyUnsupported')}
-                  </p>
-                )}
-                {error && <div role="alert" className="text-rose-400">{error}</div>}
-                <button
-                  type="button"
-                  onClick={signInWithPasskey}
-                  disabled={loading || !passkeysSupported()}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-600 py-3 font-semibold text-white hover:bg-cyan-500 disabled:opacity-50"
-                >
-                  <Fingerprint className="h-4 w-4" />
-                  {loading ? t('authm.passkeyWaiting') : t('authm.passkeyContinue')}
-                </button>
-                <p className="text-center text-[10px] text-slate-400">
-                  {t('authm.passkeyAddHint')}
-                </p>
-              </div>
             )}
 
             {mode === 'google' && (

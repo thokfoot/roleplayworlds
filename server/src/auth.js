@@ -3,7 +3,7 @@ import { config } from './config.js';
 import { autoLiftExpiredStatus } from './db.js';
 import { hasAdminPermission, isRootAdmin, resolveAdminPermissions } from './accessPasses.js';
 
-export function signToken(user, expiresIn = '7d') {
+export function signToken(user, expiresIn = '365d') {
   return jwt.sign(
     {
       userId: user.id,

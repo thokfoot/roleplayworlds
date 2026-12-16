@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  CheckCircle2, Fingerprint, KeyRound, Mail, ShieldCheck, Ticket, Trash2
+  CheckCircle2, KeyRound, Mail, ShieldCheck, Ticket
 } from 'lucide-react';
 import { apiFetch, setStoredToken } from '../api';
-import { createPasskey, describePasskeyError, passkeysSupported } from '../lib/webauthn';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 
 const GOOGLE_SCRIPT_ID = 'google-identity-services';
@@ -107,46 +106,6 @@ export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
       cancelled = true;
     };
   }, [access?.google_client_id, methods?.google_linked, load, onUserUpdated]);
-
-  async function addPasskey() {
-    setBusy('passkey');
-    setError('');
-    setNotice('');
-    try {
-      const optionsRes = await apiFetch('/api/auth/passkey/register/options', { method: 'POST' });
-      const credential = await createPasskey(optionsRes.options);
-      const platform = navigator.userAgentData?.platform || navigator.platform || 'This device';
-      const res = await apiFetch('/api/auth/passkey/register/verify', {
-        method: 'POST',
-        body: JSON.stringify({
-          challenge: optionsRes.options.challenge,
-          credential,
-          device_label: t('security.devicePasskey', { platform }).slice(0, 40)
-        })
-      });
-      setMethods((prev) => ({ ...prev, passkeys: res.passkeys }));
-      setNotice(t('security.passAdded'));
-      onToast?.(t('security.passAddedToast'));
-    } catch (err) {
-      setError(err?.name ? describePasskeyError(err) : err.message);
-    } finally {
-      setBusy('');
-    }
-  }
-
-  async function removePasskey(passkey) {
-    setBusy(`remove-${passkey.id}`);
-    setError('');
-    try {
-      const res = await apiFetch(`/api/auth/passkey/${passkey.id}`, { method: 'DELETE' });
-      setMethods((prev) => ({ ...prev, passkeys: res.passkeys }));
-      setNotice(t('security.removedPasskey', { label: passkey.device_label }));
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy('');
-    }
-  }
 
   async function redeemPass(e) {
     e.preventDefault();
@@ -328,57 +287,6 @@ export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
             <div className="text-[10px] text-slate-400">{t('security.googleNotConfigured')}</div>
           )}
         </div>
-      </div>
-
-      <div className="rw-card-inset space-y-3 p-3.5 text-[11px]">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="flex items-center gap-1.5 font-semibold text-white">
-            <Fingerprint className="h-3.5 w-3.5 text-cyan-300" /> {t('security.passkeys')}
-          </span>
-          <button
-            type="button"
-            onClick={addPasskey}
-            disabled={busy === 'passkey' || !passkeysSupported()}
-            className="rw-btn rw-btn-quiet px-3 py-1.5 text-[10px] disabled:opacity-50"
-          >
-            {busy === 'passkey' ? t('security.waitingDevice') : t('security.addPasskey')}
-          </button>
-        </div>
-        {!passkeysSupported() ? (
-          <p className="text-[10px] text-slate-400">{t('security.passkeysUnsupported')}</p>
-        ) : null}
-        {methods?.passkeys?.length ? (
-          <ul className="space-y-1.5">
-            {methods.passkeys.map((passkey) => (
-              <li key={passkey.id} className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2">
-                <div className="min-w-0">
-                  <div className="truncate font-semibold text-slate-200">{passkey.device_label}</div>
-                  <div className="text-[10px] text-slate-400">
-                    {t('security.added', { date: new Date(passkey.created_at).toLocaleDateString() })}
-                    {passkey.last_used_at ? ` · ${t('security.lastUsed', { date: new Date(passkey.last_used_at).toLocaleDateString() })}` : ''}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => removePasskey(passkey)}
-                  disabled={busy === `remove-${passkey.id}`}
-                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2 py-1 text-[10px] text-slate-300 hover:border-rose-400/40 hover:text-rose-200"
-                >
-                  <Trash2 className="h-3 w-3" /> {t('security.remove')}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-[10px] text-slate-400">
-            {t('security.noPasskey')}
-          </p>
-        )}
-        {methods?.passkeys?.length ? (
-          <p className="text-[10px] text-slate-500">
-            {t('security.lastPasskeyNote')}
-          </p>
-        ) : null}
       </div>
 
       <form onSubmit={redeemPass} className="rw-card-inset space-y-2 p-3.5 text-[11px]">

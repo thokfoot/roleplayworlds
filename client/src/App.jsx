@@ -507,8 +507,10 @@ export default function App() {
         setLedger(ledRes);
       }
       setAccountChecked(true);
-    } catch {
-      setStoredToken('');
+    } catch (err) {
+      // Keep the saved sign-in when the error is only the network or server.
+      // Clear it only when the server says the token is no longer valid.
+      if (err?.status === 401) setStoredToken('');
       setCurrentUser(null);
       setAccountChecked(true);
     }

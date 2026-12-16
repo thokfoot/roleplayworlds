@@ -379,13 +379,13 @@ export function createIdentityRoutes(db, {
       target: `user#${signedIn.id}`,
       reason: 'Signed in with email and password'
     });
-    // "Remember me" keeps the sign-in for a week; without it the token lives
-    // for a day, and the browser drops it when the window closes.
-    const remember = Boolean(req.body?.remember);
+    // A sign-in stays valid on this device for a year, so a later visit on the
+    // same device opens signed in without asking for details again.
+    const remember = req.body?.remember === undefined ? true : Boolean(req.body.remember);
     return res.json({
       ...accountPayload(db, signedIn, {
         method: LOGIN_METHODS.PASSWORD,
-        expiresIn: remember ? '7d' : '1d',
+        expiresIn: '365d',
         req
       }),
       created: false,
@@ -662,7 +662,7 @@ export function createIdentityRoutes(db, {
       return res.json({
         ...accountPayload(db, finalUser, {
           method: LOGIN_METHODS.EMAIL_CODE,
-          expiresIn: req.body?.remember === false ? '1d' : '7d',
+          expiresIn: '365d',
           req
         }),
         created,

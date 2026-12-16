@@ -16,9 +16,8 @@ export function getStoredToken() {
   }
 }
 
-// remember = true (default): keep the sign-in on this device for a week.
-// remember = false: forget it when the browser window closes.
-// An empty token always signs out of both stores.
+// Every sign-in is kept on this device until the user signs out, so a later
+// visit on the same device opens signed in. An empty token signs out of both.
 export function setStoredToken(token, remember = true) {
   try {
     if (!token) {
