@@ -247,6 +247,48 @@ export function createMeRoutes(db, { requireAuth }) {
     return res.json({ ok: true });
   });
 
+  // Profile overview: wallet summary and the stories this user has hosted,
+  // split into completed and incomplete with their details.
+  router.get('/profile-overview', (req, res) => {
+    const wallet = db.prepare('SELECT balance_inr FROM wallets WHERE user_id = ?').get(req.user.id);
+    const transactions = db.prepare(`
+      SELECT id, kind, amount_inr, balance_after_inr, status, note, ref, created_at
+      FROM wallet_transactions WHERE user_id = ? ORDER BY id DESC LIMIT 25
+    `).all(req.user.id);
+    const payouts = db.prepare(`
+      SELECT id, amount_inr, status, note, created_at, paid_at
+      FROM payout_requests WHERE master_user_id = ? ORDER BY id DESC LIMIT 25
+    `).all(req.user.id);
+    const rooms = db.prepare(`
+      SELECT r.id, r.code, r.title, r.status, r.started_at, r.ends_at, r.ended_at,
+             r.cast_price_inr, r.spectator_price_inr,
+             (SELECT COUNT(*) FROM room_messages m WHERE m.room_id = r.id) AS message_count,
+             (SELECT COUNT(*) FROM room_seats s WHERE s.room_id = r.id AND s.user_id IS NOT NULL) AS player_count
+      FROM rooms r
+      WHERE r.master_user_id = ?
+      ORDER BY r.started_at DESC
+      LIMIT 100
+    `).all(req.user.id);
+    const completed = rooms.filter((room) => room.status === 'ended');
+    const incomplete = rooms.filter((room) => room.status !== 'ended');
+    return res.json({
+      wallet: {
+        balance_inr: Number(wallet?.balance_inr || 0),
+        transactions,
+        payouts,
+        auto_withdraw_min_inr: 100,
+        commission_percent: 5
+      },
+      hosted: {
+        total: rooms.length,
+        completed_count: completed.length,
+        incomplete_count: incomplete.length,
+        completed,
+        incomplete
+      }
+    });
+  });
+
   router.get('/communities', (req, res) => {
     const rows = db.prepare(`
       SELECT c.*, m.role AS membership_role, m.status AS membership_status

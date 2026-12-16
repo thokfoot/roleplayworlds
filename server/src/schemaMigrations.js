@@ -1323,6 +1323,43 @@ export const SCHEMA_MIGRATIONS = [
         db.exec('ALTER TABLE room_seats ADD COLUMN reply_enabled INTEGER NOT NULL DEFAULT 1');
       }
     }
+  },
+  {
+    version: 34,
+    name: 'wallets-and-payouts',
+    up: (db) => {
+      // Every user has a rupee wallet: add money, pay a Master, receive
+      // earnings. A Master payout request is made automatically at ₹100.
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS wallets (
+          user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+          balance_inr REAL NOT NULL DEFAULT 0,
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE TABLE IF NOT EXISTS wallet_transactions (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          kind TEXT NOT NULL CHECK(kind IN ('topup','payment','earning','payout')),
+          amount_inr REAL NOT NULL,
+          balance_after_inr REAL NOT NULL,
+          status TEXT NOT NULL DEFAULT 'completed',
+          note TEXT DEFAULT '',
+          ref TEXT DEFAULT '',
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE INDEX IF NOT EXISTS idx_wallet_transactions_user
+          ON wallet_transactions(user_id, id);
+        CREATE TABLE IF NOT EXISTS payout_requests (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          master_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          amount_inr REAL NOT NULL,
+          status TEXT NOT NULL DEFAULT 'requested' CHECK(status IN ('requested','paid','rejected')),
+          note TEXT DEFAULT '',
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          paid_at TEXT
+        );
+      `);
+    }
   }
 ];
 

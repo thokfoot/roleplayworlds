@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, CheckCircle2, Clock, Lock, ShieldCheck, Upload, XCircle } from 'lucide-react';
+import { Camera, CheckCircle2, Clock, IndianRupee, Lock, Plus, ShieldCheck, Upload, Wallet, XCircle } from 'lucide-react';
 import { apiFetch, resolveMediaUrl } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { PageHeader } from './ui';
 import { SecuritySettings } from './SecuritySettings';
 
 export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
-  const { t } = useI18n();
+  const { t, formatCurrency, formatDateTime } = useI18n();
   const [displayName, setDisplayName] = useState(currentUser?.display_name || '');
   const [bio, setBio] = useState(currentUser?.bio || '');
   const [gender, setGender] = useState(currentUser?.gender || '');
@@ -16,6 +16,9 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
   const [uploading, setUploading] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [error, setError] = useState('');
+  const [overview, setOverview] = useState(null);
+  const [topupAmount, setTopupAmount] = useState('100');
+  const [toppingUp, setToppingUp] = useState(false);
   const fileInputRef = useRef(null);
 
   useEffect(() => {
@@ -36,6 +39,44 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
   useEffect(() => {
     loadStatus();
   }, [loadStatus]);
+
+  const loadOverview = useCallback(async () => {
+    try {
+      const res = await apiFetch('/api/me/profile-overview');
+      setOverview(res);
+    } catch {
+      // keep the page usable when the overview cannot load
+    }
+  }, []);
+
+  useEffect(() => {
+    if (currentUser) loadOverview();
+  }, [currentUser, loadOverview]);
+
+  async function handleTopup(e) {
+    e.preventDefault();
+    setToppingUp(true);
+    setError('');
+    try {
+      const res = await apiFetch('/api/payments/wallet/topup', {
+        method: 'POST',
+        body: JSON.stringify({ amount_inr: Number(topupAmount) })
+      });
+      setOverview((prev) => ({
+        ...prev,
+        wallet: {
+          ...(prev?.wallet || {}),
+          balance_inr: res.balance_inr,
+          transactions: res.transactions || []
+        }
+      }));
+      onToast?.(t('wallet.topupToast', { amount: formatCurrency(Number(topupAmount), 'INR', 0) }));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setToppingUp(false);
+    }
+  }
 
   useEffect(() => {
     return () => {
@@ -161,6 +202,170 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
           {bio ? <p className="mt-3 max-w-lg text-xs leading-relaxed text-slate-300">{bio}</p> : null}
         </div>
       </section>
+
+      <div className="mb-5 grid gap-5 md:grid-cols-2">
+        {/* Wallet */}
+        <section className="rw-card flex flex-col gap-4 p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="rw-eyebrow">
+                <span className="rw-eyebrow-rule" aria-hidden="true" />
+                {t('wallet.eyebrow')}
+              </p>
+              <h3 className="rw-display mt-1.5 flex items-center gap-2 text-2xl text-ivory">
+                <Wallet className="h-5 w-5 text-fuchsia-300" aria-hidden="true" />
+                {t('wallet.title')}
+              </h3>
+            </div>
+            <div className="text-right">
+              <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{t('wallet.balanceLabel')}</div>
+              <div className="rw-display mt-0.5 text-2xl text-ivory tabular-nums">
+                {overview ? formatCurrency(overview.wallet?.balance_inr || 0, 'INR', 2) : '…'}
+              </div>
+            </div>
+          </div>
+
+          <form onSubmit={handleTopup} className="flex flex-col gap-2 sm:flex-row">
+            <input
+              type="number"
+              min={1}
+              max={100000}
+              step="1"
+              value={topupAmount}
+              onChange={(e) => setTopupAmount(e.target.value)}
+              aria-label={t('wallet.addMoney')}
+              className="rw-field min-h-10 min-w-0 flex-1 px-3 text-sm"
+            />
+            <button
+              type="submit"
+              disabled={toppingUp || !(Number(topupAmount) > 0)}
+              className="rw-btn rw-btn-primary min-h-10 shrink-0 px-4 text-xs"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              {toppingUp ? t('wallet.adding') : t('wallet.addMoney')}
+            </button>
+          </form>
+          <p className="text-[10px] leading-relaxed text-slate-400">{t('wallet.flowNote')}</p>
+
+          <div className="rw-card-inset space-y-2 p-3">
+            <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{t('wallet.recent')}</div>
+            {!overview?.wallet?.transactions?.length ? (
+              <p className="text-[11px] text-slate-400">{t('wallet.noTransactions')}</p>
+            ) : (
+              <ul className="space-y-1.5">
+                {overview.wallet.transactions.slice(0, 12).map((tx) => (
+                  <li key={tx.id} className="flex items-start justify-between gap-2 text-[11px]">
+                    <span className="min-w-0">
+                      <span className="block truncate text-slate-200">
+                        {t(`wallet.kind_${tx.kind}`) || tx.kind}
+                        {tx.note ? ` · ${tx.note}` : ''}
+                      </span>
+                      <span className="block text-[10px] text-slate-500">{tx.created_at ? formatDateTime(tx.created_at) : ''}</span>
+                    </span>
+                    <span className={`shrink-0 font-semibold tabular-nums ${Number(tx.amount_inr) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                      {Number(tx.amount_inr) >= 0 ? '+' : '-'}{formatCurrency(Math.abs(Number(tx.amount_inr)), 'INR', 2)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {overview?.wallet?.payouts?.length ? (
+            <div className="rw-card-inset space-y-1.5 p-3">
+              <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{t('wallet.payoutsTitle')}</div>
+              {overview.wallet.payouts.slice(0, 6).map((payout) => (
+                <div key={payout.id} className="flex items-center justify-between gap-2 text-[11px] text-slate-200">
+                  <span>#{payout.id} · {payout.status}</span>
+                  <span className="font-semibold tabular-nums">{formatCurrency(Number(payout.amount_inr), 'INR', 2)}</span>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </section>
+
+        {/* Stories hosted */}
+        <section className="rw-card flex flex-col gap-4 p-5">
+          <div>
+            <p className="rw-eyebrow">
+              <span className="rw-eyebrow-rule" aria-hidden="true" />
+              {t('hosted.eyebrow')}
+            </p>
+            <h3 className="rw-display mt-1.5 flex items-center gap-2 text-2xl text-ivory">
+              <IndianRupee className="h-5 w-5 text-fuchsia-300" aria-hidden="true" />
+              {t('hosted.title')}
+            </h3>
+          </div>
+
+          {!overview ? (
+            <div className="rw-skeleton h-24 w-full rounded-xl" />
+          ) : (
+            <>
+              <div className="grid grid-cols-3 gap-2">
+                <div className="rw-card-inset p-3">
+                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">{t('hosted.total')}</div>
+                  <div className="rw-display mt-1 text-2xl text-ivory">{overview.hosted?.total || 0}</div>
+                </div>
+                <div className="rw-card-inset p-3">
+                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-emerald-300">{t('hosted.completed')}</div>
+                  <div className="rw-display mt-1 text-2xl text-ivory">{overview.hosted?.completed_count || 0}</div>
+                </div>
+                <div className="rw-card-inset p-3">
+                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-amber-300">{t('hosted.incomplete')}</div>
+                  <div className="rw-display mt-1 text-2xl text-ivory">{overview.hosted?.incomplete_count || 0}</div>
+                </div>
+              </div>
+
+              {!overview.hosted?.total ? (
+                <p className="text-[11px] text-slate-400">{t('hosted.empty')}</p>
+              ) : (
+                <div className="space-y-3">
+                  <div>
+                    <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-300">{t('hosted.completed')}</div>
+                    {!overview.hosted.completed?.length ? (
+                      <p className="mt-1 text-[11px] text-slate-400">{t('hosted.noneCompleted')}</p>
+                    ) : (
+                      <ul className="mt-1.5 space-y-1.5">
+                        {overview.hosted.completed.slice(0, 12).map((room) => (
+                          <li key={room.id} className="rw-card-inset p-2.5 text-[11px]">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="min-w-0 truncate font-semibold text-ivory">{room.title}</span>
+                              <span className="shrink-0 text-[10px] text-slate-500">{room.code}</span>
+                            </div>
+                            <div className="mt-0.5 text-[10px] text-slate-400">
+                              {formatDateTime(room.ended_at || room.ends_at)} · {t('hosted.players', { count: room.player_count || 0 })} · {t('hosted.messages', { count: room.message_count || 0 })}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-amber-300">{t('hosted.incomplete')}</div>
+                    {!overview.hosted.incomplete?.length ? (
+                      <p className="mt-1 text-[11px] text-slate-400">{t('hosted.noneIncomplete')}</p>
+                    ) : (
+                      <ul className="mt-1.5 space-y-1.5">
+                        {overview.hosted.incomplete.slice(0, 12).map((room) => (
+                          <li key={room.id} className="rw-card-inset p-2.5 text-[11px]">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="min-w-0 truncate font-semibold text-ivory">{room.title}</span>
+                              <span className="shrink-0 text-[10px] text-slate-500">{room.status}</span>
+                            </div>
+                            <div className="mt-0.5 text-[10px] text-slate-400">
+                              {formatDateTime(room.started_at)} · {t('hosted.players', { count: room.player_count || 0 })} · {t('hosted.messages', { count: room.message_count || 0 })}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      </div>
 
       <div className="mb-5 flex items-start gap-3 rounded-2xl border border-cyan-500/25 bg-cyan-500/[0.08] p-4">
         <Lock className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />

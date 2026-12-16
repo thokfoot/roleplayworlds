@@ -87,13 +87,67 @@ test('Word Masking matches Section 11 specs and preserves normal words', () => {
   assert.equal(r2.matchCount, 2);
 });
 
-test('Payment split math calculates 18% GST, PG fee, and 75:25 split', () => {
-  const s = calculateSplit(59);
-  assert.equal(s.gross, 59);
-  assert.equal(s.gst, 9);
-  assert.equal(s.pgFee, 1.18);
-  assert.equal(s.distributable, 48.82);
-  assert.equal(Number((s.masterShare + s.platformShare).toFixed(2)), 48.82);
+test('Payment split math takes 5% platform commission and gives 95% to the Master', () => {
+  const s = calculateSplit(100);
+  assert.equal(s.gross, 100);
+  assert.equal(s.platformShare, 5);
+  assert.equal(s.masterShare, 95);
+  assert.equal(s.masterShare + s.platformShare, 100);
+});
+
+test('Wallet flow: top-up, pay Master with 5% commission, auto-withdraw at ₹100', async () => {
+  const srv = await startTestServer();
+  const prevMode = config.paymentMode;
+  config.paymentMode = 'sandbox';
+  try {
+    const masterLogin = await api(srv.baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'master_kabir' } });
+    const userLogin = await api(srv.baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'rohan_rp' } });
+    const masterToken = masterLogin.data.token;
+    const userToken = userLogin.data.token;
+    const masterId = masterLogin.data.user.id;
+
+    const roomId = 2;
+    srv.db.prepare('UPDATE rooms SET cast_price_inr = 200, status = \'live\', ends_at = ? WHERE id = ?')
+      .run(new Date(Date.now() + 3600_000).toISOString(), roomId);
+    srv.db.prepare("DELETE FROM room_seats WHERE room_id = ? AND seat_number = 2 AND occupant_type IN ('participant','master')").run(roomId);
+    srv.db.prepare("UPDATE room_seats SET occupant_type = 'empty', user_id = NULL, character_id = NULL WHERE room_id = ? AND seat_number = 2").run(roomId);
+    const chars = await api(srv.baseUrl, '/api/characters', { token: userToken });
+
+    const noMoney = await api(srv.baseUrl, '/api/payments/checkout', {
+      method: 'POST',
+      token: userToken,
+      body: { room_id: roomId, purchase_type: 'cast_seat', seat_number: 2, character_id: chars.data.characters[0].id, disclosure_accepted: true }
+    });
+    assert.equal(noMoney.status, 402);
+
+    const topup = await api(srv.baseUrl, '/api/payments/wallet/topup', {
+      method: 'POST', token: userToken, body: { amount_inr: 200 }
+    });
+    assert.equal(topup.status, 201);
+    assert.equal(topup.data.balance_inr, 200);
+
+    const pay = await api(srv.baseUrl, '/api/payments/checkout', {
+      method: 'POST',
+      token: userToken,
+      body: { room_id: roomId, purchase_type: 'cast_seat', seat_number: 2, character_id: chars.data.characters[0].id, disclosure_accepted: true }
+    });
+    assert.equal(pay.status, 201);
+    assert.equal(pay.data.payment.gross_inr, 200);
+    assert.equal(pay.data.payment.platform_share_inr, 10);
+    assert.equal(pay.data.payment.master_share_inr, 190);
+    assert.equal(pay.data.wallet_balance, 0);
+
+    const masterWallet = srv.db.prepare('SELECT balance_inr FROM wallets WHERE user_id = ?').get(masterId);
+    assert.equal(masterWallet.balance_inr, 0);
+    const payout = srv.db.prepare('SELECT * FROM payout_requests WHERE master_user_id = ?').get(masterId);
+    assert.equal(payout.amount_inr, 190);
+    assert.equal(payout.status, 'requested');
+    const tx = srv.db.prepare('SELECT kind FROM wallet_transactions WHERE user_id = ? ORDER BY id ASC').all(masterId).map((row) => row.kind);
+    assert.deepEqual(tx, ['earning', 'payout']);
+  } finally {
+    config.paymentMode = prevMode;
+    await srv.close();
+  }
 });
 
 test('Word masking handles short terms, leetspeak, case, separators, and Unicode', () => {
@@ -1010,7 +1064,7 @@ test('Option A closed-beta guardrails: payments, payouts & media uploads fail cl
     config.paymentMode = 'sandbox';
     try {
       const payoutNoRealTransfer = await api(srv.baseUrl, '/api/payments/payout-request', { method: 'POST', token: masterToken });
-      assert.equal(payoutNoRealTransfer.status, 503);
+      assert.equal(payoutNoRealTransfer.status, 400);
     } finally {
       config.paymentMode = prevMode;
     }

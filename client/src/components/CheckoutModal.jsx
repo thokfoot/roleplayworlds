@@ -11,7 +11,15 @@ export function CheckoutModal({ checkoutInfo, characters, onClose, onSuccess }) 
   const [accepted, setAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [wallet, setWallet] = useState(null);
   const dialogRef = useDialogA11y(Boolean(checkoutInfo), onClose);
+
+  useEffect(() => {
+    if (!checkoutInfo) return;
+    apiFetch('/api/payments/wallet')
+      .then((res) => setWallet(Number(res.balance_inr) || 0))
+      .catch(() => setWallet(null));
+  }, [checkoutInfo]);
 
   useEffect(() => {
     if (characters?.length && !selectedCharId) {
@@ -25,6 +33,7 @@ export function CheckoutModal({ checkoutInfo, characters, onClose, onSuccess }) 
   const isCast = checkoutInfo.purchaseType === 'cast_seat';
   const gross = Number(checkoutInfo.priceInr || 0);
   const gst = (gross * 18) / 118;
+  const shortOfWallet = wallet !== null && wallet < gross;
 
   async function handlePay(e) {
     e.preventDefault();
@@ -144,6 +153,17 @@ export function CheckoutModal({ checkoutInfo, characters, onClose, onSuccess }) 
             </div>
           )}
 
+          <div className="flex items-center justify-between rounded-xl border border-fuchsia-400/20 bg-fuchsia-500/[0.07] px-3 py-2 text-xs text-slate-200">
+            <span>{t('wallet.balanceLabel')}</span>
+            <span className="font-semibold text-ivory">
+              {wallet === null ? '…' : formatCurrency(wallet, 'INR', 2)}
+            </span>
+          </div>
+          {shortOfWallet ? (
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-100">
+              {t('wallet.notEnoughHint')}
+            </div>
+          ) : null}
           <div className="rounded-xl border border-white/10 bg-[#090612] p-3 text-xs space-y-1.5">
             <div className="flex justify-between text-slate-300">
               <span>{isCast ? t('checkout.castTicket') : t('checkout.spectatorPass')}</span>
@@ -173,7 +193,7 @@ export function CheckoutModal({ checkoutInfo, characters, onClose, onSuccess }) 
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || shortOfWallet}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 py-3 font-semibold text-white shadow-lg shadow-fuchsia-600/20 hover:opacity-95 disabled:opacity-50"
           >
             <ShieldCheck className="h-4 w-4" />
