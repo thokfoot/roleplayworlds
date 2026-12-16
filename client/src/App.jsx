@@ -1023,6 +1023,7 @@ export default function App() {
             }}
             onUserUpdated={(updatedUser) => setCurrentUser(updatedUser)}
             onNavigateProfile={() => setNav('profile')}
+            onNavigate={(id) => { setActiveRoomId(null); setNav(id); }}
             onOpenCommunity={(id) => { setActiveRoomId(null); setSelectedCommunityId(id); setNav('community'); }}
             onToast={(msg) => flash(msg)}
             onLogout={logout}

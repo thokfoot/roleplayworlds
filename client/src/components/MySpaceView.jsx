@@ -20,6 +20,7 @@ export function MySpaceView({
   onPreferencesChange,
   onUserUpdated,
   onNavigateProfile,
+  onNavigate,
   onOpenCommunity,
   onToast,
   onLogout,
@@ -229,6 +230,24 @@ export function MySpaceView({
           {t('menu.signOut')}
         </button>
       </section>
+
+      <div className="mb-5 grid gap-2 sm:grid-cols-3">
+        {[
+          { id: 'notifications', label: t('menu.notifications') },
+          { id: 'safety', label: t('menu.safety') },
+          { id: 'referrals', label: t('menu.referrals') }
+        ].map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => onNavigate?.(item.id)}
+            className="rw-card rw-card-lift flex min-h-10 items-center justify-between gap-2 px-4 py-2.5 text-left text-[12px] font-semibold text-ivory"
+          >
+            {item.label}
+            <ArrowRight className="h-3.5 w-3.5 shrink-0 text-fuchsia-300" aria-hidden="true" />
+          </button>
+        ))}
+      </div>
 
       {deletion ? (
         <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/[0.08] p-4 sm:flex-row sm:items-center sm:justify-between">

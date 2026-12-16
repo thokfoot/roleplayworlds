@@ -474,33 +474,12 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
               {menuOpen ? (
                 <div className="rw-glass absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl p-1.5 text-xs">
                   <button onClick={() => { setMenuOpen(false); onNavigate('myspace'); }} className={`${menuItem} font-semibold text-fuchsia-200 hover:bg-fuchsia-500/10`}>{t('nav.mySpace')}</button>
-                  <button onClick={() => { setMenuOpen(false); onNavigate('communities'); }} className={`${menuItem} text-slate-200`}>{t('nav.communities')}</button>
-                  <button onClick={() => { setMenuOpen(false); onNavigate('games'); }} className={`${menuItem} text-slate-200`}>{t('nav.games')}</button>
                   <button onClick={() => { setMenuOpen(false); onNavigate('profile'); }} className={`${menuItem} text-slate-200`}>{t('nav.profile')}</button>
                   <button onClick={() => { setMenuOpen(false); onNavigate('characters'); }} className={`${menuItem} text-slate-200`}>{t('menu.characters')}</button>
                   <button onClick={() => { setMenuOpen(false); onNavigate('studio'); }} className={`${menuItem} text-slate-200`}>{t('menu.masterStudio')}</button>
-                  <button onClick={() => { setMenuOpen(false); onNavigate('safety'); }} className={`${menuItem} text-slate-200`}>{t('menu.safety')}</button>
-                  <button onClick={() => { setMenuOpen(false); onNavigate('notifications'); }} className={`${menuItem} text-slate-200`}>{t('menu.notifications')}</button>
-                  <button onClick={() => { setMenuOpen(false); onNavigate('referrals'); }} className={`${menuItem} text-slate-200`}>{t('menu.referrals')}</button>
                   {currentUser.role === 'admin' ? (
                     <button onClick={() => { setMenuOpen(false); onNavigate('admin'); }} className={`${menuItem} text-slate-200`}>{t('menu.adminPanel')}</button>
                   ) : null}
-                  <div className="my-1 rw-divider" />
-                  <p className="px-3 pb-1 text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500">{t('experience.switchAria')}</p>
-                  <button
-                    onClick={() => { setMenuOpen(false); onSwitchExperience?.('roleplay'); }}
-                    aria-pressed={experience === 'roleplay'}
-                    className={`${menuItem} ${experience === 'roleplay' ? 'font-semibold text-fuchsia-200 hover:bg-fuchsia-500/10' : 'text-slate-200'}`}
-                  >
-                    {t('experience.roleplay')}
-                  </button>
-                  <button
-                    onClick={() => { setMenuOpen(false); onSwitchExperience?.('discussion'); }}
-                    aria-pressed={experience === 'discussion'}
-                    className={`${menuItem} ${experience === 'discussion' ? 'font-semibold text-fuchsia-200 hover:bg-fuchsia-500/10' : 'text-slate-200'}`}
-                  >
-                    {t('experience.discussion')}
-                  </button>
                   <div className="my-1 rw-divider" />
                   <p className="px-3 pb-1 text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500">{t('menu.switchRole')}</p>
                   <button
