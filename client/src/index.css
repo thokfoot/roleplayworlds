@@ -1027,6 +1027,9 @@
 
   .rw-index-single.rw-index-sheet {
     position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
     height: auto;
     border-radius: 3px;
   }
