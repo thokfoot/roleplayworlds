@@ -355,6 +355,7 @@
   "studio.gender_female": "लड़की",
   "studio.gender_male": "लड़का",
   "studio.available": "उपलब्ध",
+  "studio.earned": "कुल कमाई",
   "studio.paidOut": "भुगतान हो चुका",
   "studio.requestPayoutBtn": "पेआउट अनुरोध करें (न्यूनतम {min})",
   "studio.settledToast": "{amount} का निपटान किया गया",

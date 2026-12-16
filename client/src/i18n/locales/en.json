@@ -431,6 +431,7 @@
   "studio.gender_female": "Girl",
   "studio.gender_male": "Boy",
   "studio.available": "Available",
+  "studio.earned": "Total Earned",
   "studio.paidOut": "Paid Out",
   "studio.requestPayoutBtn": "Request Payout (Min {min})",
   "studio.settledToast": "Settled {amount}",

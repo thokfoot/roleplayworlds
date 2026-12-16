@@ -1500,21 +1500,21 @@ export default function App() {
                       </div>
                       <div className="grid grid-cols-3 gap-2">
                         <div className="rw-card-inset p-3">
-                          <div className="text-[10px] uppercase tracking-[0.12em] text-slate-500">{t('common.pending')}</div>
-                          <div className="mt-1 text-sm font-bold text-amber-300">{formatCurrency(ledger.summary.pending_inr, 'INR', 2)}</div>
+                          <div className="text-[10px] uppercase tracking-[0.12em] text-slate-500">{t('wallet.balanceLabel')}</div>
+                          <div className="mt-1 text-sm font-bold text-amber-300">{formatCurrency(ledger.wallet_balance || 0, 'INR', 2)}</div>
                         </div>
                         <div className="rw-card-inset p-3">
-                          <div className="text-[10px] uppercase tracking-[0.12em] text-slate-500">{t('studio.available')}</div>
-                          <div className="mt-1 text-sm font-bold text-emerald-300">{formatCurrency(ledger.summary.available_inr, 'INR', 2)}</div>
+                          <div className="text-[10px] uppercase tracking-[0.12em] text-slate-500">{t('studio.earned')}</div>
+                          <div className="mt-1 text-sm font-bold text-emerald-300">{formatCurrency(ledger.summary?.total_earned_inr || 0, 'INR', 2)}</div>
                         </div>
                         <div className="rw-card-inset p-3">
                           <div className="text-[10px] uppercase tracking-[0.12em] text-slate-500">{t('studio.paidOut')}</div>
-                          <div className="mt-1 text-sm font-bold text-ivory">{formatCurrency(ledger.summary.paid_out_inr, 'INR', 2)}</div>
+                          <div className="mt-1 text-sm font-bold text-ivory">{formatCurrency(ledger.summary?.paid_out_inr || 0, 'INR', 2)}</div>
                         </div>
                       </div>
                       {paymentsEnabled ? (
                         <button
-                          onClick={() => apiFetch('/api/payments/payout-request', { method: 'POST' }).then((r) => { flash(t('studio.settledToast', { amount: formatCurrency(r.settled_inr, 'INR', 2) })); loadAccount(); }).catch((e) => flash(e.message))}
+                          onClick={() => apiFetch('/api/payments/payout-request', { method: 'POST' }).then((r) => { flash(t('studio.settledToast', { amount: formatCurrency(r.payout?.amount_inr ?? 0, 'INR', 2) })); loadAccount(); }).catch((e) => flash(e.message))}
                           className="rw-btn rw-btn-primary w-full text-xs"
                         >
                           {t('studio.requestPayoutBtn', { min: formatCurrency(100) })}

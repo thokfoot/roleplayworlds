@@ -32,7 +32,6 @@ export function CheckoutModal({ checkoutInfo, characters, onClose, onSuccess }) 
 
   const isCast = checkoutInfo.purchaseType === 'cast_seat';
   const gross = Number(checkoutInfo.priceInr || 0);
-  const gst = (gross * 18) / 118;
   const shortOfWallet = wallet !== null && wallet < gross;
 
   async function handlePay(e) {
@@ -168,10 +167,6 @@ export function CheckoutModal({ checkoutInfo, characters, onClose, onSuccess }) 
             <div className="flex justify-between text-slate-300">
               <span>{isCast ? t('checkout.castTicket') : t('checkout.spectatorPass')}</span>
               <span className="font-semibold text-white">{formatCurrency(gross, 'INR', 2)}</span>
-            </div>
-            <div className="flex justify-between text-slate-300">
-              <span>{t('checkout.includesGst')}</span>
-              <span>{formatCurrency(gst, 'INR', 2)}</span>
             </div>
             <div className="border-t border-white/10 pt-1.5 flex justify-between font-semibold text-fuchsia-300">
               <span>{t('checkout.totalPayable')}</span>
