@@ -1689,10 +1689,9 @@ export default function App() {
                 ]
                 : [
                   { id: 'lobby', label: t('nav.home'), Icon: Home },
-                  { id: 'genres', label: t('nav.genresShort'), Icon: LayoutGrid },
-                  { id: 'rooms', label: t('nav.rooms'), Icon: Compass },
-                  { id: 'explore', label: t('nav.storyWorlds'), Icon: Sparkles },
-                  { id: 'games', label: t('nav.games'), Icon: Trophy },
+                  { id: 'explore', label: t('nav.explore'), Icon: Compass },
+                  { id: 'studio', label: t('nav.create'), Icon: Plus, center: true, auth: true },
+                  { id: 'rooms', label: t('nav.liveRooms'), Icon: Radio },
                   { id: 'myspace', label: t('nav.mySpace'), Icon: User, auth: true }
                 ]).map((item) => (
                 <button
@@ -1713,13 +1712,24 @@ export default function App() {
                   }}
                   aria-current={nav === item.id && !item.center ? 'page' : undefined}
                   className={`flex h-full flex-1 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium transition ${item.center
-                    ? '-mt-5 h-12 w-12 flex-none rounded-full bg-violet-600 text-white shadow-[0_10px_20px_-8px_rgba(124,58,237,0.9)]'
+                    ? ''
                     : socialChrome
                       ? (nav === item.id ? 'text-violet-700' : 'text-slate-500')
                       : (nav === item.id ? 'bg-white/[0.06] text-fuchsia-300' : 'text-slate-300')}`}
                 >
-                  <item.Icon className={item.center ? 'h-5 w-5' : 'h-[22px] w-[22px]'} aria-hidden="true" />
-                  {item.center ? <span className="sr-only">{item.label}</span> : item.label}
+                  {item.center ? (
+                    <>
+                      <span className="-mt-5 grid h-12 w-12 place-items-center rounded-full bg-violet-600 text-white shadow-[0_10px_20px_-8px_rgba(124,58,237,0.9)]">
+                        <item.Icon className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <span className={`text-[10px] font-semibold ${socialChrome ? 'text-violet-700' : 'text-fuchsia-200'}`}>{item.label}</span>
+                    </>
+                  ) : (
+                    <>
+                      <item.Icon className="h-[22px] w-[22px]" aria-hidden="true" />
+                      {item.label}
+                    </>
+                  )}
                 </button>
               ))}
             </div>
