@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight, Compass, Flag, Languages, Play, Plus, Sparkles,
+  ArrowRight, Banknote, Compass, Flag, Languages, Play, Plus, Sparkles,
   Shield, ShieldCheck, Users, X
 } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
@@ -1481,7 +1481,10 @@ export function HomeView({
       {/* ── 02 Host CTA ─────────────────────────────────────── */}
       <section className="rw-section-rule scroll-mt-24 pb-6 pt-6 lg:py-12">
         <div className="rw-panel flex flex-col items-start justify-between gap-5 p-5 sm:flex-row sm:items-center sm:p-8">
-          <div className="min-w-0">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/25" aria-hidden="true">
+              <Banknote className="h-5 w-5" />
+            </span>
             <h2 className="rw-display text-[clamp(1.35rem,2.6vw,2rem)] text-ivory">{t('landing.hostTitle')}</h2>
           </div>
           <button type="button" onClick={onOpenStudio} className="rw-btn rw-btn-primary min-h-12 w-full shrink-0 px-6 text-[14px] sm:w-auto">
