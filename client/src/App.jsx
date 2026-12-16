@@ -404,11 +404,9 @@ export default function App() {
     const codes = STORY_LANGUAGES.map((lang) => lang.code);
     return codes.includes(appLanguage) ? appLanguage : 'en';
   });
-  const [customThemeCategory, setCustomThemeCategory] = useState(() => t('studio.defaultThemeCategory'));
   const [customThemeGenre, setCustomThemeGenre] = useState('fantasy');
   const [customThemeDesc, setCustomThemeDesc] = useState('');
-  const [customThemePrompt, setCustomThemePrompt] = useState('');
-  const [customRolesCsv, setCustomRolesCsv] = useState(() => t('studio.defaultThemeRoles'));
+  const [creatingTheme, setCreatingTheme] = useState(false);
 
   // Master KYC form
   const [kycPan, setKycPan] = useState('');
@@ -701,23 +699,22 @@ export default function App() {
 
   async function handleCreateCustomTheme(e) {
     e.preventDefault();
+    if (creatingTheme) return;
+    setCreatingTheme(true);
     try {
-      const roles = customRolesCsv.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 6);
+      // Only the topic and description are sent. The server asks the AI to
+      // build the cast (names, roles) and the opening scene from them.
       const res = await apiFetch('/api/themes', {
         method: 'POST',
         body: JSON.stringify({
           title: customThemeTitle,
-          category: customThemeCategory,
           genre: customThemeGenre,
-          description: customThemeDesc,
-          opening_prompt: customThemePrompt,
-          roles
+          description: customThemeDesc
         })
       });
       setShowThemeCreator(false);
       setCustomThemeTitle('');
       setCustomThemeDesc('');
-      setCustomThemePrompt('');
       await loadPublic();
       setSelectedThemeId(String(res.theme.id));
       flash(t('studio.themeAddedToast'));
@@ -726,6 +723,8 @@ export default function App() {
       });
     } catch (err) {
       flash(err.message);
+    } finally {
+      setCreatingTheme(false);
     }
   }
 
@@ -1556,25 +1555,18 @@ export default function App() {
                   </p>
                   <h3 className="rw-display mt-1.5 text-2xl text-ivory">{t('studio.customThemeTitle')}</h3>
                 </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <input value={customThemeTitle} onChange={(e) => setCustomThemeTitle(e.target.value)} placeholder={t('studio.themeTitlePlaceholder')} required aria-label={t('studio.themeTitlePlaceholder')} className="rw-field" />
-                  <input value={customThemeCategory} onChange={(e) => setCustomThemeCategory(e.target.value)} placeholder={t('studio.themeCategoryPlaceholder')} required aria-label={t('studio.themeCategoryPlaceholder')} className="rw-field" />
-                  <label className="block text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                    {t('studio.genreLabel')}
-                    <select value={customThemeGenre} onChange={(e) => setCustomThemeGenre(e.target.value)} className="rw-field mt-1.5 min-h-11 w-full text-[14px] font-semibold normal-case tracking-normal text-ivory">
-                      {GENRES.map((genre) => (
-                        <option key={genre.slug} value={genre.slug}>{genre.label}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <p className="text-[11px] leading-relaxed text-slate-400">
-                    {t('studio.themeVisualNote')}
-                  </p>
-                </div>
-                <input value={customThemeDesc} onChange={(e) => setCustomThemeDesc(e.target.value)} placeholder={t('studio.themeDescPlaceholder')} required aria-label={t('studio.themeDescPlaceholder')} className="rw-field" />
-                <textarea rows={2} value={customThemePrompt} onChange={(e) => setCustomThemePrompt(e.target.value)} placeholder={t('studio.themePromptPlaceholder')} required aria-label={t('studio.themePromptPlaceholder')} className="rw-field resize-none" />
-                <input value={customRolesCsv} onChange={(e) => setCustomRolesCsv(e.target.value)} placeholder={t('studio.themeRolesPlaceholder')} required aria-label={t('studio.themeRolesPlaceholder')} className="rw-field" />
-                <button type="submit" className="rw-btn rw-btn-primary w-full text-xs">{t('studio.saveThemeBtn')}</button>
+                <input value={customThemeTitle} onChange={(e) => setCustomThemeTitle(e.target.value)} placeholder={t('studio.themeTitlePlaceholder')} required maxLength={70} aria-label={t('studio.themeTitlePlaceholder')} className="rw-field" />
+                <label className="block text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
+                  {t('studio.genreLabel')}
+                  <select value={customThemeGenre} onChange={(e) => setCustomThemeGenre(e.target.value)} className="rw-field mt-1.5 min-h-11 w-full text-[14px] font-semibold normal-case tracking-normal text-ivory">
+                    {GENRES.map((genre) => (
+                      <option key={genre.slug} value={genre.slug}>{genre.label}</option>
+                    ))}
+                  </select>
+                </label>
+                <textarea rows={3} value={customThemeDesc} onChange={(e) => setCustomThemeDesc(e.target.value)} placeholder={t('studio.themeDescPlaceholder')} required maxLength={240} aria-label={t('studio.themeDescPlaceholder')} className="rw-field resize-none" />
+                <p className="text-[11px] leading-relaxed text-slate-400">{t('studio.themeIdeaHint')}</p>
+                <button type="submit" disabled={creatingTheme} className="rw-btn rw-btn-primary w-full text-xs">{creatingTheme ? t('studio.themeGenerating') : t('studio.saveThemeBtn')}</button>
               </form>
             ) : null}
           </div>

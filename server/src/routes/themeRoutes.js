@@ -12,6 +12,18 @@ import {
 import { resolveThemeVisuals } from '../themeVisuals.js';
 import { publicStoryOptions } from '../storyVariants.js';
 import { existingGeneratedAsset } from '../publicAssets.js';
+import { generateThemeCast } from '../aiChat.js';
+
+// Cast used only when the AI provider is off or fails, so a story saved from
+// just a topic and description still opens with six named characters.
+const FALLBACK_CAST = [
+  { name: 'Aarav Malhotra', role: 'Lead Stranger', description: 'Arrives with one secret and a reason to stay close to the group.' },
+  { name: 'Meera Kapoor', role: 'Secret Crush', description: 'Smiles at everyone and hides the one message that started it all.' },
+  { name: 'Rohan Verma', role: 'Best Friend', description: 'Knows the truth first and cannot decide whose side to take.' },
+  { name: 'Sana Sheikh', role: 'Rival', description: 'Wants the same thing and will use every secret to get it.' },
+  { name: 'Vikram Joshi', role: 'Bartender', description: 'Hears every confession and remembers who paid the tab.' },
+  { name: 'Neha Raut', role: 'Night Guard', description: 'Sees who leaves at night and who never comes back.' }
+];
 
 // Shipped role portraits used whenever a catalogue character's generated
 // portrait was never produced on this install; a missing file would otherwise
@@ -226,7 +238,7 @@ export function createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }
 
   // A Master's own theme is a private world for their rooms: it never enters the
   // curated catalogue, so the twenty-theme catalogue stays curated.
-  router.post('/', requireAuth, requireRole('master', 'admin'), (req, res) => {
+  router.post('/', requireAuth, requireRole('master', 'admin'), async (req, res) => {
     const title = String(req.body.title || '').trim().slice(0, 70);
     const category = String(req.body.category || 'Custom Story').trim().slice(0, 40);
     const requestedSubgenre = String(req.body.subgenre || req.body.genre || 'drama').trim().toLowerCase();
@@ -245,12 +257,36 @@ export function createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }
       ? defaultAmbientLabel(subgenre)
       : requestedAmbient;
     const backdropGradient = String(req.body.backdrop_gradient || 'linear-gradient(135deg, #2e1065 0%, #831843 55%, #0f172a 100%)');
-    const openingPrompt = String(req.body.opening_prompt || '').trim().slice(0, 400);
-    const rolesInput = Array.isArray(req.body.roles) ? req.body.roles.slice(0, 6) : [];
+    const manualOpening = String(req.body.opening_prompt || '').trim().slice(0, 400);
+    let rolesInput = Array.isArray(req.body.roles) ? req.body.roles.slice(0, 6) : [];
     const pollsInput = Array.isArray(req.body.polls) ? req.body.polls.slice(0, 3) : [];
 
-    if (!title || !description || !openingPrompt || rolesInput.length < 5 || rolesInput.length > 6) {
-      return res.status(400).json({ error: 'Title, description, opening prompt, and 5 or 6 unique roles are required.' });
+    if (!title || !description) {
+      return res.status(400).json({ error: 'Story topic and a short description are required.' });
+    }
+
+    // A Master can write only the topic and a short description: the AI builds
+    // the cast (names, roles, motives) and the opening scene from them.
+    let generatedOpening = '';
+    if (rolesInput.length < 5 || !manualOpening) {
+      const generated = await generateThemeCast({
+        title,
+        description,
+        category,
+        subgenre,
+        languageCode: languageCode || ''
+      }).catch(() => null);
+      if (generated) {
+        rolesInput = generated.roles.slice(0, 6);
+        generatedOpening = generated.opening_prompt;
+      } else {
+        rolesInput = FALLBACK_CAST;
+      }
+    }
+    const openingPrompt = manualOpening || generatedOpening || description;
+
+    if (rolesInput.length < 5) {
+      return res.status(400).json({ error: 'The AI could not build the cast. Try again.' });
     }
 
     const roleFallbackPool = ROLE_AVATAR_FALLBACKS;

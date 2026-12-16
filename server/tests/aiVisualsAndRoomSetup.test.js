@@ -382,6 +382,35 @@ test('Capacity and schedule are enforced when joining a cast seat', async () => 
   }
 });
 
+test('A custom story with only a topic and description gets its cast and opening scene', async () => {
+  const srv = await startTestServer();
+  try {
+    const master = makeUser(srv.db, '9300000122', 'master_idea', 'master');
+    const res = await api(srv.baseUrl, '/api/themes', {
+      method: 'POST',
+      token: master.token,
+      body: {
+        title: 'Monsoon Hostel Terrace',
+        genre: 'romance',
+        description: 'Six students get locked on the hostel terrace during the first rain of the year.'
+      }
+    });
+    assert.equal(res.status, 201);
+    const theme = res.data.theme;
+    assert.equal(theme.roles.length, 6);
+    for (const role of theme.roles) {
+      assert.ok(role.name && role.name !== 'Character 1');
+      assert.ok(role.role);
+      assert.ok(role.description);
+    }
+    assert.equal(new Set(theme.roles.map((role) => role.name)).size, 6);
+    const prompt = srv.db.prepare('SELECT opening_prompt FROM themes WHERE id = ?').get(theme.id).opening_prompt;
+    assert.ok(prompt && prompt.length > 0);
+  } finally {
+    await srv.close();
+  }
+});
+
 test('A newly created theme gets its front-page cover without a second action', async () => {
   const srv = await startTestServer();
   const stub = await startProviderStub();
