@@ -263,21 +263,27 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
         turnTo(dx < 0 ? current + 1 : current - 1);
         return;
       }
-      // A tap on a row picks that story; a tap on the paper turns the page.
-      // The row is also opened from here, because a pointer that was captured
-      // by the paper never delivers its own click to the row button.
-      const row = event.target.closest?.('[data-index-row]');
-      if (row) {
-        if (Math.abs(dx) < 14 && Math.abs(dy) < 14) row.click();
+      // A tap on a row picks that story; a tap on a page edge turns to it;
+      // a tap on any other empty space turns the page forward.
+      if (Math.abs(dx) >= 14 || Math.abs(dy) >= 14 || Date.now() - start.at >= 800) return;
+      const sheet = event.target.closest?.('[data-index-sheet]');
+      if (sheet) {
+        turnTo(Number(sheet.getAttribute('data-index-sheet')));
         return;
       }
-      if (Math.abs(dx) < 14 && Math.abs(dy) < 14 && Date.now() - start.at < 800) turnTo(current + 1);
+      const row = event.target.closest?.('[data-index-row]');
+      if (row) {
+        row.click();
+        return;
+      }
+      if (event.target.closest?.('button, a')) return;
+      turnTo(current + 1);
     },
     onPointerCancel: () => { gesture.current = null; }
   };
 
   return (
-    <div className="rw-book rw-index-book">
+    <div className="rw-book rw-index-book" {...gestureProps}>
       <div className="rw-book-bar">
         {pages.length > 1 ? <span className="rw-book-counter">{current + 1} / {pages.length}</span> : null}
         {pages.length > 1 ? (
@@ -310,7 +316,6 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
             role="button"
             tabIndex={0}
             aria-label={bookText(appLanguage, 'swipe')}
-            {...gestureProps}
             onKeyDown={(e) => {
               if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
@@ -331,9 +336,8 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
                       key={`sheet-${pageIndex}`}
                       className="rw-book-page rw-index-single rw-index-sheet rw-index-sheet-back"
                       style={{ right }}
+                      data-index-sheet={pageIndex}
                       aria-label={`${bookText(appLanguage, 'index')} ${pageIndex + 1}`}
-                      onPointerDown={(event) => event.stopPropagation()}
-                      onPointerUp={(event) => event.stopPropagation()}
                       onClick={(event) => { event.stopPropagation(); turnTo(pageIndex); }}
                     >
                       <span className="rw-book-page-frame" aria-hidden="true" />
@@ -581,15 +585,18 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
     }
   };
 
-  // A page turns on a swipe; a tap keeps its old meaning.
-  const gestureProps = (onTap) => ({
+  // A page turns on a swipe anywhere on the book section. A tap keeps its old
+  // meaning: the open singe page enters, the spread advances.
+  const gestureProps = {
     onPointerDown: (event) => {
       if (event.pointerType === 'mouse' && event.button !== 0) return;
       gesture.current = { x: event.clientX, y: event.clientY, at: Date.now() };
-      try {
-        event.currentTarget.setPointerCapture?.(event.pointerId);
-      } catch {
-        // Synthetic pointers have no active capture target.
+      if (!event.target.closest?.('button, a')) {
+        try {
+          event.currentTarget.setPointerCapture?.(event.pointerId);
+        } catch {
+          // Synthetic pointers have no active capture target.
+        }
       }
     },
     onPointerUp: (event) => {
@@ -602,10 +609,14 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
         swipe(dx < 0 ? 1 : -1);
         return;
       }
-      if (Math.abs(dx) < 14 && Math.abs(dy) < 14 && Date.now() - start.at < 800) onTap();
+      if (Math.abs(dx) < 14 && Math.abs(dy) < 14 && Date.now() - start.at < 800) {
+        if (event.target.closest?.('button, a')) return;
+        if (solo) enter();
+        else advance();
+      }
     },
     onPointerCancel: () => { gesture.current = null; }
-  });
+  };
 
   // A spread is the left page (the back of the previous leaf) and the right
   // page (the front of this leaf). A last leaf with a single story keeps its
@@ -690,7 +701,7 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
     : null;
 
   return (
-    <div className={`rw-book${closing ? ' rw-book-closing' : ''}`} ref={bookRef}>
+    <div className={`rw-book${closing ? ' rw-book-closing' : ''}`} ref={bookRef} {...gestureProps}>
       <div className="rw-book-bar">
         <button
           type="button"
@@ -753,7 +764,6 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
             role="button"
             tabIndex={0}
             aria-label={page < total - 1 ? bookText(appLanguage, 'turn') : (liveRoom ? t('rooms.previewBtn') : t('worlds.exploreStory'))}
-            {...gestureProps(advance)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); advance(); }
               if (e.key === 'ArrowRight') { e.preventDefault(); go(page + 1); }
@@ -789,7 +799,6 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
               aria-label={liveRoom ? t('rooms.previewBtn') : t('worlds.exploreStory')}
               className={`rw-book-solo${soloClosing ? ' rw-book-solo-out' : ''}`}
               style={{ animationDuration: `${soloClosing ? STORY_SOLO_OUT_MS : STORY_SOLO_MS}ms` }}
-              {...gestureProps(enter)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enter(); }
                 if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); collapseSolo(); }
@@ -858,6 +867,13 @@ function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, 
     onPointerDown: (event) => {
       if (event.pointerType === 'mouse' && event.button !== 0) return;
       gesture.current = { x: event.clientX, y: event.clientY, at: Date.now() };
+      if (!event.target.closest?.('button, a')) {
+        try {
+          event.currentTarget.setPointerCapture?.(event.pointerId);
+        } catch {
+          // Synthetic pointers have no active capture target.
+        }
+      }
     },
     onPointerUp: (event) => {
       const start = gesture.current;
@@ -869,13 +885,16 @@ function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, 
         slideTo(dx < 0 ? index + 1 : index - 1);
         return;
       }
-      if (Math.abs(dx) < 14 && Math.abs(dy) < 14 && Date.now() - start.at < 800) enter(stories[index]);
+      if (Math.abs(dx) < 14 && Math.abs(dy) < 14 && Date.now() - start.at < 800) {
+        if (event.target.closest?.('button, a')) return;
+        if (event.target.closest?.('.rw-slider')) enter(stories[index]);
+      }
     },
     onPointerCancel: () => { gesture.current = null; }
   };
 
   return (
-    <div className={`rw-book rw-slider-book${closing ? ' rw-book-closing' : ''}`}>
+    <div className={`rw-book rw-slider-book${closing ? ' rw-book-closing' : ''}`} {...gestureProps}>
       {/* Leaving the story is the quiet way out; the arrows on the paper move it. */}
       <div className="rw-book-bar">
         <button type="button" onClick={onClose} className="rw-book-index-sm">
@@ -900,7 +919,6 @@ function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, 
         role="group"
         aria-label={bookText(appLanguage, 'swipe')}
         tabIndex={0}
-        {...gestureProps}
         onKeyDown={(e) => {
           if (e.key === 'ArrowRight') { e.preventDefault(); slideTo(index + 1); }
           if (e.key === 'ArrowLeft') { e.preventDefault(); slideTo(index - 1); }
@@ -975,8 +993,6 @@ function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, 
           type="button"
           aria-label={t('worlds.prevAria')}
           disabled={index === 0}
-          onPointerDown={(e) => e.stopPropagation()}
-          onPointerUp={(e) => e.stopPropagation()}
           onClick={() => slideTo(index - 1)}
           className="rw-slide-nav rw-slide-nav-left"
         >
@@ -986,8 +1002,6 @@ function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, 
           type="button"
           aria-label={t('worlds.nextAria')}
           disabled={index === total - 1}
-          onPointerDown={(e) => e.stopPropagation()}
-          onPointerUp={(e) => e.stopPropagation()}
           onClick={() => slideTo(index + 1)}
           className="rw-slide-nav rw-slide-nav-right"
         >
