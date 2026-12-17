@@ -1375,13 +1375,15 @@
     100% { opacity: 0.92; }
   }
 
-  /* The chosen story grows into the full book card after the fold. */
+  /* The chosen story grows into the full book card after the fold. It starts
+     fully opaque: the cover was loaded during the page turn, so the card must
+     not show a blank dark shell while it fades in. */
   .rw-slider-book .rw-slider {
-    animation: rw-story-open 560ms cubic-bezier(0.22, 0.9, 0.3, 1) both !important;
+    animation: rw-story-open 520ms cubic-bezier(0.22, 0.9, 0.3, 1) both !important;
   }
 
   @keyframes rw-story-open {
-    0% { opacity: 0; transform: scale(0.9) translateY(14px); }
+    0% { opacity: 1; transform: scale(0.94) translateY(10px); }
     100% { opacity: 1; transform: scale(1) translateY(0); }
   }
 
