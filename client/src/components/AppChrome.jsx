@@ -199,12 +199,13 @@ export function DesktopSidebar({ nav, onNavigate, currentUser, rooms = [], onOpe
   const primary = [
     { id: 'lobby', label: t('nav.home'), Icon: Home },
     { id: 'explore', label: t('nav.exploreWorlds'), Icon: Compass },
+    { id: 'rooms', label: t('nav.liveRooms'), Icon: Theater },
     { id: 'communities', label: t('nav.communities'), Icon: Users },
     { id: 'games', label: t('nav.games'), Icon: Trophy }
   ];
   const secondary = [
     { id: 'myspace', label: t('nav.mySpace'), Icon: User, auth: true },
-    { id: 'flow', label: t('nav.flow'), Icon: Sparkles },
+    { id: 'flow', label: t('nav.howItWorks'), Icon: Sparkles },
     { id: 'profile', label: t('nav.profile'), Icon: User, auth: true },
     { id: 'characters', label: t('menu.characters'), Icon: Users, auth: true },
     { id: 'studio', label: t('menu.masterStudio'), Icon: Crown, auth: true },
@@ -388,7 +389,8 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
   const links = experience === 'discussion'
     ? [
       { id: 'lobby', label: t('nav.home'), action: () => onNavigate('lobby') },
-      { id: 'rooms', label: t('discuss.liveTitle'), action: () => onNavigate('rooms') },
+      { id: 'communities', label: t('nav.communities'), action: () => onNavigate('communities') },
+      { id: 'rooms', label: t('nav.liveRooms'), action: () => onNavigate('rooms') },
       { id: 'flow', label: t('nav.howItWorks'), action: () => onNavigate('flow') }
     ]
     : [
@@ -531,7 +533,7 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
 const PAGE_LABELS = {
   lobby: 'nav.home',
   explore: 'worlds.title',
-  flow: 'nav.flow',
+  flow: 'nav.howItWorks',
   communities: 'nav.communities',
   community: 'nav.communities',
   games: 'nav.games',

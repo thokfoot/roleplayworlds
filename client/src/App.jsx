@@ -1683,9 +1683,9 @@ export default function App() {
               {(socialChrome
                 ? [
                   { id: 'lobby', label: t('nav.home'), Icon: Home },
-                  { id: 'rooms', label: t('nav.discover'), Icon: Compass },
+                  { id: 'communities', label: t('nav.communities'), Icon: Users },
                   { id: 'studio', label: t('nav.startGroupShort'), Icon: Plus, center: true, auth: true },
-                  { id: 'live', label: t('nav.liveGroupsShort'), Icon: Radio },
+                  { id: 'rooms', label: t('nav.liveRooms'), Icon: Radio },
                   { id: 'myspace', label: t('nav.mySpace'), Icon: User, auth: true }
                 ]
                 : [
