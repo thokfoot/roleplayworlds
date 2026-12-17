@@ -1292,7 +1292,7 @@
 
 
   /* The picked index page turns over its left hinge like a page in a book.
-     The page rotates into the book, so it never grows past the paper edge. */
+     The page swings up towards the reader, the way a hand lifts a page. */
   .rw-index-sheet-front.rw-index-sheet-picked {
     z-index: 35;
     transform-origin: left center;
@@ -1305,12 +1305,14 @@
     animation: rw-page-turn 480ms cubic-bezier(0.45, 0.05, 0.25, 1) var(--fold-delay, 160ms) both !important;
   }
 
-  /* One page turn around the left edge: the right edge lifts, swings over to
-     the hinge and the page is gone at edge-on. The 480ms turn matches
-     FOLD_FALL_MS in HomeView. */
+  /* One page turn around the left edge. The hinge stays at the left edge and
+     the right edge lifts up towards the reader (negative rotateY), swings over
+     to the hinge and the page is gone at edge-on. A positive rotateY would
+     push the right edge away, so it looks like the page tilts down instead.
+     The 480ms turn matches FOLD_FALL_MS in HomeView. */
   @keyframes rw-page-turn {
     0% { transform: perspective(1700px) rotateY(0deg); }
-    100% { transform: perspective(1700px) rotateY(180deg); }
+    100% { transform: perspective(1700px) rotateY(-180deg); }
   }
 
   /* Pages that turn over the left hinge of the book, from the index to the
