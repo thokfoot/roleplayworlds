@@ -1570,7 +1570,7 @@ export function HomeView({
       <footer className="space-y-7 border-t border-line/60 pb-4 pt-8">
         <div className="grid grid-cols-2 gap-x-6 gap-y-7 lg:grid-cols-[1.5fr_1fr_1fr]">
           <div className="col-span-2 lg:col-span-1">
-            <div className="rw-display text-xl text-ivory">{t('app.name')}</div>
+            <div className="rw-brand-name rw-display text-xl text-ivory">{t('app.name')}</div>
             <p className="mt-2 max-w-xs text-[13.5px] leading-relaxed text-slate-400">{t('footer.disclaimer')}</p>
           </div>
 

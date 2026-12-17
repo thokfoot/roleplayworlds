@@ -10,14 +10,23 @@ import { profileName } from '../lib/profileName.js';
 
 function Brand({ onClick, compact = false, logoOnly = false, social = false }) {
   const { t } = useI18n();
+  const name = t('app.name').trim();
+  const words = name.split(/\s+/);
+  // On a phone the name takes two lines (first word, then the rest) and never
+  // splits a word in half. It shrinks a little when the bar is tight.
+  const lines = compact && words.length > 1 ? [words[0], words.slice(1).join(' ')] : [name];
   return (
-    <button onClick={onClick} className="group flex min-w-0 items-center gap-2 text-left lg:gap-3">
+    <button onClick={onClick} className={`group flex min-w-0 items-center gap-2 text-left lg:gap-3 ${compact ? 'flex-1' : ''}`}>
       <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br shadow-lg ring-1 ring-white/20 transition group-hover:scale-105 ${social ? 'from-violet-500 via-purple-500 to-fuchsia-500 shadow-violet-500/25' : 'from-fuchsia-500 via-purple-600 to-indigo-600 shadow-fuchsia-600/25'}`}>
         <Theater className="h-5 w-5 text-white" aria-hidden="true" />
       </span>
-      <span className={logoOnly ? 'hidden' : 'min-w-0'}>
-        <span className={`block font-extrabold uppercase ${social ? 'text-[#221B3A]' : 'text-ivory'} ${compact ? 'whitespace-normal break-words text-[9px] leading-[1.15] tracking-[0.03em]' : 'truncate text-[11px] tracking-[0.1em] xl:text-[12px] xl:tracking-[0.16em]'}`}>
-          {t('app.name')}
+      <span className={logoOnly ? 'hidden' : `rw-brand-name min-w-0 ${compact ? 'flex-1 [container-type:inline-size]' : ''}`}>
+        <span className={`block font-extrabold uppercase ${social ? 'text-[#221B3A]' : 'text-ivory'} ${compact ? 'text-[length:clamp(5px,13.5cqw,9px)] leading-[1.15] tracking-[0.03em]' : 'truncate text-[11px] tracking-[0.1em] xl:text-[12px] xl:tracking-[0.16em]'}`}>
+          {compact
+            ? lines.map((line, index) => (
+              <span key={index} className="block whitespace-nowrap">{line}</span>
+            ))
+            : name}
         </span>
         {!compact ? (
           <span className="block truncate text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500">
@@ -544,7 +553,7 @@ export function DesktopTopBar({ nav, rooms = [], onNavigate }) {
   return (
     <div className="sticky top-0 z-30 hidden items-center justify-between gap-6 border-b border-white/[0.07] bg-[#08060d]/60 px-8 py-3 backdrop-blur-xl lg:flex">
       <div className="min-w-0">
-        <p className="text-[9px] font-bold uppercase tracking-[0.28em] text-slate-500">{t('app.name')}</p>
+        <p className="rw-brand-name text-[9px] font-bold uppercase tracking-[0.28em] text-slate-500">{t('app.name')}</p>
         <div className="truncate text-sm font-bold text-ivory">{label}</div>
       </div>
 

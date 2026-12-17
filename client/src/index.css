@@ -100,6 +100,14 @@
     line-height: 0.98;
   }
 
+  /* The brand name stays whole. It wraps only between words, never inside a
+     word, so a narrow bar shows "Connecting" / "Rooms" and not "connectin/g". */
+  .rw-brand-name {
+    word-break: keep-all;
+    overflow-wrap: normal;
+    hyphens: none;
+  }
+
   .rw-display-italic {
     font-family: var(--font-display);
     font-style: italic;

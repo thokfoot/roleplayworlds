@@ -36,7 +36,7 @@ export function ExperienceGate({ open, onPick, onClose }) {
         className="w-full max-w-2xl overflow-hidden rounded-t-3xl border border-white/10 bg-[#0f0b1a] shadow-2xl sm:rounded-3xl"
       >
         <div className="max-h-[88vh] overflow-y-auto p-5 sm:p-7">
-          <p className="rw-eyebrow">
+          <p className="rw-eyebrow rw-brand-name">
             <span className="rw-eyebrow-rule" aria-hidden="true" />
             {t('app.name')}
           </p>
