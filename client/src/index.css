@@ -255,6 +255,56 @@
     transition: transform 0.25s ease;
   }
 
+  /* ---------- How It Works steps ---------- */
+  .rw-how-step {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .rw-how-step-art {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: #140d26;
+  }
+
+  .rw-how-step-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+
+  @media (hover: hover) {
+    .rw-how-step:hover .rw-how-step-art img {
+      transform: scale(1.05);
+    }
+  }
+
+  .rw-how-step-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(8, 6, 13, 0.04) 35%, rgba(8, 6, 13, 0.72) 100%);
+    pointer-events: none;
+  }
+
+  .rw-how-step-num {
+    position: absolute;
+    left: 0.75rem;
+    bottom: 0.65rem;
+    border-radius: 0.55rem;
+    padding: 0.18rem 0.5rem;
+    font-size: 0.6875rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #f7d9ff;
+    background: rgba(217, 70, 239, 0.3);
+    border: 1px solid rgba(232, 121, 249, 0.48);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
   .rw-panel {
     position: relative;
     border-radius: 1.75rem;

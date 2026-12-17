@@ -26,6 +26,13 @@ const HOW_PATHS = [
   }
 ];
 
+// The three onboarding steps, each with a picture so the flow reads at a glance.
+const HOW_STEPS = [
+  { id: 'world', titleKey: 'landing.howChooseTitle', copyKey: 'landing.howChooseCopy', image: '/worlds/midnight-train.jpg' },
+  { id: 'character', titleKey: 'landing.howCharacterTitle', copyKey: 'landing.howCharacterCopy', image: '/steps/step-2-character.jpg' },
+  { id: 'together', titleKey: 'landing.howTogetherTitle', copyKey: 'landing.howTogetherCopy', image: '/steps/step-3-story.jpg' }
+];
+
 const POPULAR_GENRES = 4;
 const HERO_SLIDE_MS = 6000;
 
@@ -1561,27 +1568,37 @@ export function HomeView({
             index="03"
             eyebrow={t('section.how')}
             title={t('landing.howSubtitle')}
+            action={
+              onOpenHowItWorks ? (
+                <button type="button" onClick={onOpenHowItWorks} className="rw-btn rw-btn-quiet min-h-9 px-3 text-xs">
+                  {t('landing.howLearnMore')}
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              ) : null
+            }
           />
 
-          {/* The three steps in one line. Each card carries a short line, so a
-              wide card does not sit half empty. */}
-          <div className="grid gap-2 sm:grid-cols-3">
-            {[
-              { title: t('landing.howStep1'), copy: t('landing.howStep1Copy') },
-              { title: t('landing.howStep2'), copy: t('landing.howStep2Copy') },
-              { title: t('landing.howStep3'), copy: t('landing.howStep3Copy') }
-            ].map((step, stepIndex) => (
-              <div key={step.title} className="rw-card-inset flex items-start gap-2.5 p-3">
-                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-fuchsia-500/20 text-[10px] font-extrabold text-fuchsia-200">
-                  {String(stepIndex + 1).padStart(2, '0')}
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[12.5px] font-semibold leading-snug text-slate-200">{step.title}</span>
-                  <span className="mt-0.5 block text-[11.5px] leading-snug text-slate-400">{step.copy}</span>
-                </span>
-              </div>
+          {/* One picture per step: the world, the character, the shared story. */}
+          <ol className="grid gap-3 sm:grid-cols-3 sm:gap-4">
+            {HOW_STEPS.map((step, stepIndex) => (
+              <li key={step.id} className="rw-card rw-how-step">
+                <div className="rw-how-step-art">
+                  <img
+                    src={step.image}
+                    alt=""
+                    loading="lazy"
+                    onError={(event) => { event.currentTarget.style.display = 'none'; }}
+                  />
+                  <span className="rw-how-step-shade" aria-hidden="true" />
+                  <span className="rw-how-step-num">{String(stepIndex + 1).padStart(2, '0')}</span>
+                </div>
+                <div className="px-3.5 pb-3.5 pt-3 sm:px-4 sm:pb-4">
+                  <h3 className="rw-display text-[1.2rem] leading-tight text-ivory sm:text-[1.3rem]">{t(step.titleKey)}</h3>
+                  <p className="mt-1.5 text-[12px] leading-snug text-slate-300 sm:text-[13px]">{t(step.copyKey)}</p>
+                </div>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
       </section>
 
