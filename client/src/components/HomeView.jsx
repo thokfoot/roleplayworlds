@@ -431,6 +431,7 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
       </div>
 
       {pages.length > 1 ? <p className="rw-book-hint">{bookText(appLanguage, 'swipe')}</p> : null}
+      <p className="rw-book-hint">{bookText(appLanguage, 'tap')}</p>
     </div>
   );
 }
@@ -1567,7 +1568,7 @@ export function HomeView({
           <SectionHeading
             index="03"
             eyebrow={t('section.how')}
-            title={t('landing.howSubtitle')}
+            title={t('landing.howStepsHeading')}
             action={
               onOpenHowItWorks ? (
                 <button type="button" onClick={onOpenHowItWorks} className="rw-btn rw-btn-quiet min-h-9 px-3 text-xs">

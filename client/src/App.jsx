@@ -197,6 +197,7 @@ export default function App() {
   const [legalDoc, setLegalDoc] = useState(() => legalDocFromPath(window.location.pathname));
   const [reportTarget, setReportTarget] = useState(null);
   const [communitiesCreateOpen, setCommunitiesCreateOpen] = useState(false);
+  const [createChoiceOpen, setCreateChoiceOpen] = useState(false);
   const [previewTheme, setPreviewTheme] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const [myReports, setMyReports] = useState([]);
@@ -1690,13 +1691,18 @@ export default function App() {
                 : [
                   { id: 'lobby', label: t('nav.home'), Icon: Home },
                   { id: 'explore', label: t('nav.explore'), Icon: Compass },
-                  { id: 'studio', label: t('nav.create'), Icon: Plus, center: true, auth: true },
+                  { id: 'studio', label: t('nav.create'), Icon: Plus, center: true, choose: true },
                   { id: 'rooms', label: t('nav.liveRooms'), Icon: Radio },
                   { id: 'myspace', label: t('nav.mySpace'), Icon: User, auth: true }
                 ]).map((item) => (
                 <button
                   key={item.id}
                   onClick={() => {
+                    if (item.choose) {
+                      setActiveRoomId(null);
+                      setCreateChoiceOpen(true);
+                      return;
+                    }
                     if (item.auth && !currentUser) { setAuthOpen(true); return; }
                     setActiveRoomId(null);
                     if (item.id === 'live') {
@@ -1736,6 +1742,53 @@ export default function App() {
           </div>
         </nav>
       )}
+
+      {/* The centre Create button asks one question first: a room or a community. */}
+      {createChoiceOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('createChoice.title')}
+          onClick={() => setCreateChoiceOpen(false)}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 backdrop-blur-sm sm:items-center"
+        >
+          <div onClick={(event) => event.stopPropagation()} className="rw-glass w-full max-w-sm rounded-2xl p-4">
+            <p className="rw-display text-[1.35rem] leading-tight text-ivory">{t('createChoice.title')}</p>
+            <div className="mt-4 space-y-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setCreateChoiceOpen(false);
+                  if (!currentUser) { setAuthOpen(true); return; }
+                  setActiveRoomId(null);
+                  setNav('studio');
+                }}
+                className="rw-card w-full px-4 py-3 text-left transition hover:border-fuchsia-400/40"
+              >
+                <span className="block text-sm font-bold text-ivory">{t('createChoice.room')}</span>
+                <span className="mt-0.5 block text-[12px] text-slate-300">{t('createChoice.roomBody')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCreateChoiceOpen(false);
+                  if (!currentUser) { setAuthOpen(true); return; }
+                  setActiveRoomId(null);
+                  setCommunitiesCreateOpen(true);
+                  setNav('communities');
+                }}
+                className="rw-card w-full px-4 py-3 text-left transition hover:border-fuchsia-400/40"
+              >
+                <span className="block text-sm font-bold text-ivory">{t('createChoice.community')}</span>
+                <span className="mt-0.5 block text-[12px] text-slate-300">{t('createChoice.communityBody')}</span>
+              </button>
+            </div>
+            <button type="button" onClick={() => setCreateChoiceOpen(false)} className="rw-btn rw-btn-quiet mt-3 min-h-10 w-full text-xs">
+              {t('common.close')}
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <Suspense fallback={null}>
       <LegalModal doc={legalDoc} onClose={() => setLegalDoc(null)} />

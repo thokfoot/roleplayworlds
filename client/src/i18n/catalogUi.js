@@ -116,6 +116,7 @@ export const BOOK_COPY = {
   en: {
     index: 'Index', back: 'Back to index', turn: 'Tap the page to turn', setting: 'The setting', cast: 'The cast',
     swipe: 'Swipe the pages to see more stories',
+    tap: 'Tap a story to open it',
     before: 'Before you step in', ready: 'Ready when you are',
     runs: 'Runs', versions: 'Versions',
     point1: 'Choose who you want to be.', point2: 'The story moves in real time — write, react, steer.',
@@ -124,6 +125,7 @@ export const BOOK_COPY = {
   hi: {
     index: 'इंडेक्स', back: 'इंडेक्स पर वापस', turn: 'पन्ना पलटने के लिए टैप करें', setting: 'सेटिंग', cast: 'किरदार',
     swipe: 'और कहानियों के लिए पन्ने स्वाइप करें',
+    tap: 'कहानी खोलने के लिए उस पर टैप करें',
     before: 'अंदर कदम रखने से पहले', ready: 'जब आप तैयार हों',
     runs: 'रन', versions: 'वर्ज़न',
     point1: 'चुनें कि आप कौन बनना चाहते हैं।', point2: 'कहानी रियल टाइम में चलती है — लिखें, रिएक्ट करें, मोड़ दें।',

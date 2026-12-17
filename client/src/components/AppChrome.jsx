@@ -65,7 +65,7 @@ export function ExperienceSwitch({ experience = 'roleplay', onChange, compact = 
             aria-pressed={active}
             title={t(fullKey)}
             aria-label={t(fullKey)}
-            className={`inline-flex items-center justify-center rounded-full font-semibold transition ${compact ? 'min-h-9 min-w-9 px-2' : 'min-h-8 gap-1.5 px-2 text-[11px] xl:px-2.5'} ${
+            className={`inline-flex items-center justify-center rounded-full font-semibold transition ${compact ? 'min-h-9 gap-1 px-2 text-[10px]' : 'min-h-8 gap-1.5 px-2 text-[11px] xl:px-2.5'} ${
               active
                 ? (experience === 'discussion'
                   ? 'bg-violet-600 text-white shadow-[0_2px_10px_-4px_rgba(124,58,237,0.8)]'
@@ -75,8 +75,8 @@ export function ExperienceSwitch({ experience = 'roleplay', onChange, compact = 
                   : 'bg-white/[0.04] text-slate-400 hover:bg-white/[0.1] hover:text-slate-200')
             }`}
           >
-            <Icon className={compact ? 'h-4 w-4' : 'h-3.5 w-3.5'} aria-hidden="true" />
-            {compact ? null : <span>{t(labelKey)}</span>}
+            <Icon className={compact ? 'h-3.5 w-3.5' : 'h-3.5 w-3.5'} aria-hidden="true" />
+            <span>{t(labelKey)}</span>
           </button>
         );
       })}
@@ -146,17 +146,17 @@ function LanguageMenu({ compact = false, light = false }) {
         aria-expanded={open}
         aria-label={`${t('nav.language')}: ${current.label}`}
         title={current.label}
-        className={`flex min-h-9 items-center gap-1.5 rounded-full border font-bold transition ${light ? 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-800' : 'border-white/[0.08] bg-white/[0.03] text-slate-300 hover:bg-white/[0.07] hover:text-white'} ${compact ? 'px-2 text-[10px]' : 'px-2.5 text-[10px] uppercase'}`}
+        className={`flex min-h-9 items-center justify-center gap-1.5 rounded-full border font-bold transition ${light ? 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-800' : 'border-white/[0.08] bg-white/[0.03] text-slate-300 hover:bg-white/[0.07] hover:text-white'} ${compact ? 'w-9 px-0 text-[10px]' : 'px-2.5 text-[10px] uppercase'}`}
       >
-        {/* Phones show the full language name instead of a globe sign, so the
-            person knows which language is active. */}
+        {/* Phones show only the globe sign, so the top bar keeps space for the
+            mode switch. The full language name stays in the aria-label. */}
+        <Globe className={`h-3.5 w-3.5 ${light ? 'text-violet-500' : 'text-fuchsia-300'}`} aria-hidden="true" />
         {compact ? null : (
-          <Globe className={`h-3 w-3 ${light ? 'text-violet-500' : 'text-fuchsia-300'}`} aria-hidden="true" />
+          <>
+            <span>{current.code.split('-')[0].toUpperCase()}</span>
+            <ChevronDown className={`h-3 w-3 shrink-0 text-slate-400 transition ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </>
         )}
-        <span className={compact ? 'max-w-[5.5rem] truncate normal-case' : ''}>
-          {compact ? current.label : current.code.split('-')[0].toUpperCase()}
-        </span>
-        <ChevronDown className={`h-3 w-3 shrink-0 text-slate-400 transition ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
 
       {open ? (
