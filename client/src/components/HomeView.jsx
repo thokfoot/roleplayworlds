@@ -12,20 +12,6 @@ import { ALL_LANGUAGES, availableLanguages, filterWorlds, languageLabel } from '
 import { ChipRow, SectionHeading } from './ui';
 import { LiveRoomRow, RoomFullNotice, useSampleLiveRooms } from './LiveRoomRow.jsx';
 
-// Two ways into the same story: host it as the master, or join a running one.
-const HOW_PATHS = [
-  {
-    id: 'host',
-    titleKey: 'landing.howHostTitle',
-    stepKeys: ['landing.howHost1', 'landing.howHost2', 'landing.howHost3']
-  },
-  {
-    id: 'join',
-    titleKey: 'landing.howJoinTitle',
-    stepKeys: ['landing.howJoin1', 'landing.howJoin2', 'landing.howJoin3']
-  }
-];
-
 // The three onboarding steps, each with a picture so the flow reads at a glance.
 const HOW_STEPS = [
   { id: 'world', titleKey: 'landing.howChooseTitle', copyKey: 'landing.howChooseCopy', image: '/worlds/midnight-train.jpg' },
