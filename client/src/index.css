@@ -1291,7 +1291,28 @@
   }
 
 
-  /* Fold-and-slide pages that carry the reader from the index to the story. */
+  /* The picked index page turns over its left hinge like a page in a book.
+     The page rotates into the book, so it never grows past the paper edge. */
+  .rw-index-sheet-front.rw-index-sheet-picked {
+    z-index: 35;
+    transform-origin: left center;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    pointer-events: none;
+    animation: rw-page-turn 480ms cubic-bezier(0.45, 0.05, 0.25, 1) var(--fold-delay, 160ms) both !important;
+  }
+
+  /* One page turn around the left edge: the right edge lifts, swings over to
+     the hinge and the page is gone at edge-on. The 480ms turn matches
+     FOLD_FALL_MS in HomeView. */
+  @keyframes rw-page-turn {
+    0% { transform: perspective(1700px) rotateY(0deg); }
+    100% { transform: perspective(1700px) rotateY(180deg); }
+  }
+
+  /* Pages that turn over the left hinge of the book, from the index to the
+     story. Each page keeps flat and whole under the one before it, so the next
+     story page is always there as the page above lifts away. */
   .rw-fold-stage {
     position: absolute;
     top: 0;
@@ -1301,7 +1322,19 @@
     overflow: hidden;
     border-radius: 6px;
     pointer-events: none;
-    perspective: 1700px;
+  }
+
+  /* A plain paper sheet stays under the turning pages, so the index never
+     shows again after its own page has turned away. */
+  .rw-fold-base {
+    position: absolute;
+    inset: 0;
+    z-index: 35;
+    border-radius: 4px;
+    background:
+      repeating-linear-gradient(0deg, rgba(120, 91, 54, 0.035) 0 1px, transparent 1px 4px),
+      linear-gradient(165deg, #f8f1e3 0%, #eddfca 62%, #e0cfb4 100%);
+    box-shadow: inset 0 0 0 1px rgba(120, 91, 54, 0.24);
   }
 
   .rw-fold-sheet {
@@ -1310,85 +1343,33 @@
     display: block;
     overflow: hidden;
     border-radius: 4px;
-    opacity: 0;
-    transform-origin: 100% 100%;
+    transform-origin: left center;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
     background-color: #efe2ca;
     background-size: cover;
     background-position: center;
-    box-shadow:
-      0 26px 42px -18px rgba(0, 0, 0, 0.95),
-      0 0 24px -6px rgba(232, 121, 249, 0.35),
-      inset 0 0 0 1px rgba(120, 91, 54, 0.4);
+    box-shadow: inset 0 0 0 1px rgba(120, 91, 54, 0.4);
+    /* The stagger comes through --fold-delay. An important shorthand would
+       drop a normal inline animation-delay, so the delay lives in the
+       shorthand. The 480ms turn matches FOLD_FALL_MS in HomeView. */
+    animation: rw-page-turn 480ms cubic-bezier(0.45, 0.05, 0.25, 1) var(--fold-delay, 0ms) both !important;
   }
 
-  /* The dark crease follows the corner as the sheet folds away. */
+  /* The dark crease deepens along the hinge as the page turns away. */
   .rw-fold-shade {
     position: absolute;
     inset: 0;
     display: block;
     opacity: 0;
     background:
-      linear-gradient(118deg, rgba(255, 255, 255, 0) 34%, rgba(50, 28, 8, 0.42) 58%, rgba(20, 10, 4, 0.72) 100%),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.22), transparent 42%);
-  }
-
-  /* The stagger comes through --fold-delay. An important shorthand would drop
-     a normal inline animation-delay, so the delay lives in the shorthand. */
-  .rw-fold-sheet-fold {
-    animation: rw-fold-peel 620ms cubic-bezier(0.4, 0.05, 0.25, 1) var(--fold-delay, 0ms) both !important;
-  }
-
-  .rw-fold-sheet-fold .rw-fold-shade {
-    animation: rw-fold-shade 620ms ease-in var(--fold-delay, 0ms) both !important;
-  }
-
-  .rw-fold-sheet-slide {
-    animation: rw-fold-slide 620ms cubic-bezier(0.35, 0.05, 0.25, 1) var(--fold-delay, 0ms) both !important;
-  }
-
-  .rw-fold-sheet-slide .rw-fold-shade {
-    animation: rw-fold-shade 620ms ease-in var(--fold-delay, 0ms) both !important;
-  }
-
-  @keyframes rw-fold-peel {
-    0% {
-      opacity: 0;
-      transform: perspective(1500px) rotateY(0deg) rotate(0deg) translateX(0);
-    }
-    6% { opacity: 1; }
-    48% {
-      opacity: 1;
-      transform: perspective(1500px) rotateY(-58deg) rotate(-4deg) translateX(-12%);
-    }
-    88% { opacity: 1; }
-    100% {
-      opacity: 0;
-      transform: perspective(1500px) rotateY(-118deg) rotate(-10deg) translateX(-52%);
-    }
-  }
-
-  @keyframes rw-fold-slide {
-    0% {
-      opacity: 0;
-      transform: translateX(8%) rotate(0deg) skewY(0deg);
-    }
-    6% { opacity: 1; }
-    48% {
-      opacity: 1;
-      transform: translateX(-14%) rotate(-2deg) skewY(-1.5deg);
-    }
-    88% { opacity: 1; }
-    100% {
-      opacity: 0;
-      transform: translateX(-74%) rotate(-6deg) skewY(-3.5deg);
-    }
+      linear-gradient(90deg, rgba(20, 10, 4, 0.62) 0%, rgba(50, 28, 8, 0.24) 16%, rgba(255, 255, 255, 0.14) 48%, rgba(0, 0, 0, 0.26) 100%);
+    animation: rw-fold-shade 480ms ease-in var(--fold-delay, 0ms) both !important;
   }
 
   @keyframes rw-fold-shade {
     0% { opacity: 0; }
-    20% { opacity: 0.75; }
-    52% { opacity: 1; }
-    100% { opacity: 0.55; }
+    100% { opacity: 0.92; }
   }
 
   /* The chosen story grows into the full book card after the fold. */

@@ -106,7 +106,9 @@ function scrollPastChrome(element) {
     .find((node) => node.getBoundingClientRect().height > 0);
   const offset = (header ? header.getBoundingClientRect().height : 0) + 10;
   const top = element.getBoundingClientRect().top + window.scrollY - offset;
-  window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
+  // A smooth move reads as the book coming up, not a sudden jump of the page.
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' });
 }
 
 // The index lives on book pages of the same size as a story page. A page holds
@@ -115,12 +117,16 @@ function scrollPastChrome(element) {
 // marked first, then the index folds away.
 const INDEX_ROWS_PER_PAGE = { base: 7, sm: 20, lg: 20 };
 
-// The picked row flashes, then a few story sheets fold and slide left one after
-// the other before the chosen story opens.
+// The picked row flashes, then the index page and a few story pages turn over
+// their left hinge one after the other before the chosen story opens. The CSS
+// uses the same numbers (rw-page-turn, rw-fold-sheet): 160ms lead, 480ms turn
+// and a 240ms stagger, which is half a turn, so a page starts turning exactly
+// when the page above it reaches edge-on.
 const FOLD_SHEETS = 5;
-const FOLD_LEAD_MS = 240;
-const FOLD_STAGGER_MS = 260;
-const FOLD_FALL_MS = 620;
+const FOLD_LEAD_MS = 160;
+const FOLD_STAGGER_MS = 240;
+const FOLD_FALL_MS = 480;
+const FOLD_TOTAL_MS = FOLD_LEAD_MS + FOLD_FALL_MS + FOLD_SHEETS * FOLD_STAGGER_MS;
 
 // The page shrinks on a short screen, so the row count follows the height too.
 // Otherwise the last rows of a full page sit under the paper edge.
@@ -157,12 +163,20 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
     pickTimers.current = [];
   }, []);
 
-  // Mark the row at once, then run the fold-and-slide pages over the book.
+  // Mark the row at once, then turn the index page and the story pages over
+  // the left hinge of the book.
   const pickStory = (idx) => {
     if (pickingRef.current) return;
     pickingRef.current = true;
     setPickedIdx(idx);
-    // The fold always plays, also on phones that ask for reduced motion;
+    // Load the chosen cover now, so the story page has its art ready when the
+    // last page turns away instead of showing a blank card.
+    const chosenTheme = themes[idx];
+    const chosenCover = chosenTheme
+      ? (chosenTheme.thumbnail_url || getWorldArtUrl(chosenTheme.slug))
+      : '';
+    if (chosenCover) new Image().src = chosenCover;
+    // The page turn always plays, also on phones that ask for reduced motion;
     // otherwise the story swaps in with no page turn at all.
     const pool = themes
       .map((item) => item.thumbnail_url || getWorldArtUrl(item.slug))
@@ -173,15 +187,14 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
     }
     const sheets = Array.from({ length: FOLD_SHEETS }, (_, step) => ({
       key: step,
-      src: pool.length ? pool[step % pool.length] : '',
-      variant: step % 2 === 0 ? 'fold' : 'slide'
+      src: pool.length ? pool[step % pool.length] : ''
     }));
     setPicking(sheets);
     pickTimers.current.push(setTimeout(() => {
       pickingRef.current = false;
       setPicking(null);
       onPick(idx);
-    }, FOLD_LEAD_MS + (sheets.length - 1) * FOLD_STAGGER_MS + FOLD_FALL_MS));
+    }, FOLD_TOTAL_MS));
   };
 
   useEffect(() => {
@@ -340,7 +353,11 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
                   );
                 }
                 return (
-                  <div key={current} className="rw-book-page rw-index-single rw-index-sheet rw-index-sheet-front" style={{ right }}>
+                  <div
+                    key={current}
+                    className={`rw-book-page rw-index-single rw-index-sheet rw-index-sheet-front${picking ? ' rw-index-sheet-picked' : ''}`}
+                    style={{ right, '--fold-delay': `${FOLD_LEAD_MS}ms` }}
+                  >
                     <span className="rw-book-page-frame" aria-hidden="true" />
                     <div className={`rw-index-page rw-index-page-${turnDir}`}>
                       <p className="rw-index-heading">{bookText(appLanguage, 'index')}</p>
@@ -376,15 +393,16 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
               })}
               {picking ? (
                 <div className="rw-fold-stage" aria-hidden="true" style={{ right: frontRight }}>
+                  <span className="rw-fold-base" />
                   {picking.map((sheet, step) => (
                     <span
                       key={sheet.key}
-                      className={`rw-fold-sheet rw-fold-sheet-${sheet.variant}`}
+                      className="rw-fold-sheet"
                       style={{
                         zIndex: 40 - step,
-                        '--fold-delay': `${FOLD_LEAD_MS + step * FOLD_STAGGER_MS}ms`,
+                        '--fold-delay': `${FOLD_LEAD_MS + (step + 1) * FOLD_STAGGER_MS}ms`,
                         backgroundImage: sheet.src
-                          ? `linear-gradient(125deg, rgba(252, 246, 234, 0.34) 0%, rgba(244, 232, 212, 0.5) 46%, rgba(214, 190, 154, 0.68) 100%), url("${sheet.src}")`
+                          ? `linear-gradient(125deg, rgba(252, 246, 234, 0.24) 0%, rgba(244, 232, 212, 0.38) 46%, rgba(214, 190, 154, 0.56) 100%), url("${sheet.src}")`
                           : undefined
                       }}
                     >
