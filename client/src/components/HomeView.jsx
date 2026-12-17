@@ -121,12 +121,14 @@ const INDEX_ROWS_PER_PAGE = { base: 7, sm: 20, lg: 20 };
 // their left hinge one after the other before the chosen story opens. The CSS
 // uses the same numbers (rw-page-turn, rw-fold-sheet): 160ms lead, 480ms turn
 // and a 240ms stagger, which is half a turn, so a page starts turning exactly
-// when the page above it reaches edge-on.
+// when the page above it reaches edge-on. The chosen story shows on the sheet
+// under the turning pages, so the last page turns away to the story itself, not
+// to blank paper. The story book takes over when that last page is edge-on.
 const FOLD_SHEETS = 5;
 const FOLD_LEAD_MS = 160;
 const FOLD_STAGGER_MS = 240;
 const FOLD_FALL_MS = 480;
-const FOLD_TOTAL_MS = FOLD_LEAD_MS + FOLD_FALL_MS + FOLD_SHEETS * FOLD_STAGGER_MS;
+const FOLD_TOTAL_MS = FOLD_LEAD_MS + FOLD_SHEETS * FOLD_STAGGER_MS + FOLD_FALL_MS / 2;
 
 // The page shrinks on a short screen, so the row count follows the height too.
 // Otherwise the last rows of a full page sit under the paper edge.
@@ -189,7 +191,7 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
       key: step,
       src: pool.length ? pool[step % pool.length] : ''
     }));
-    setPicking(sheets);
+    setPicking({ sheets, cover: chosenCover });
     pickTimers.current.push(setTimeout(() => {
       pickingRef.current = false;
       setPicking(null);
@@ -393,8 +395,13 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
               })}
               {picking ? (
                 <div className="rw-fold-stage" aria-hidden="true" style={{ right: frontRight }}>
-                  <span className="rw-fold-base" />
-                  {picking.map((sheet, step) => (
+                  <span
+                    className="rw-fold-base"
+                    style={picking.cover ? {
+                      backgroundImage: `linear-gradient(180deg, rgba(11, 8, 19, 0) 45%, rgba(11, 8, 19, 0.82) 100%), url("${picking.cover}")`
+                    } : undefined}
+                  />
+                  {picking.sheets.map((sheet, step) => (
                     <span
                       key={sheet.key}
                       className="rw-fold-sheet"
