@@ -10,56 +10,7 @@ import { getHeroArtUrl, getWorldArtUrl } from '../lib/art';
 import { genreLabel } from '../lib/genres.js';
 import { ALL_LANGUAGES, availableLanguages, filterWorlds, languageLabel } from '../lib/discoveryFilters';
 import { ChipRow, SectionHeading } from './ui';
-
-// Two stand-in rooms always sit in the live list, so the home page never looks
-// empty. A real room joins them and raises the count by one.
-const DEFAULT_LIVE_ROOMS = 2;
-
-// A room is full when every seat has a person in it. Stand-in rooms are always
-// full, so nobody reads them as joinable.
-function isRoomFull(room) {
-  const seats = Array.isArray(room?.seats) ? room.seats : [];
-  const occupied = seats.filter((seat) => seat.occupant_type === 'master' || seat.occupant_type === 'participant');
-  const humans = seats.length
-    ? occupied.length
-    : Number(room?.occupied_participant_seats || 0) + 1;
-  const capacity = Math.max(1, Number(room?.seat_capacity || room?.capacity || 6));
-  return humans >= capacity;
-}
-
-// One live room row: a red light means full, a green light means free to join.
-function LiveRoomRow({ room, isSample, appLanguage, onOpen }) {
-  const { t } = useI18n();
-  const full = isSample || isRoomFull(room);
-  const title = room.story_title || storyCopy(room.theme?.slug, appLanguage)?.title || room.title || room.theme?.title;
-  const world = room.theme?.title || '';
-  return (
-    <button
-      type="button"
-      onClick={() => onOpen(room, full)}
-      className="rw-card rw-card-lift flex w-full min-w-0 items-center gap-3 p-3 text-left transition hover:border-fuchsia-300/40"
-    >
-      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ring-1 ${full ? 'bg-rose-500/15 text-rose-200 ring-rose-400/25' : 'bg-emerald-500/15 text-emerald-200 ring-emerald-400/25'}`}>
-        <Play className="h-4 w-4" aria-hidden="true" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5">
-          <span
-            className={`h-2 w-2 shrink-0 rounded-full ${full ? 'bg-rose-400' : 'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]'}`}
-            aria-hidden="true"
-          />
-          <span className="truncate text-[13.5px] font-semibold text-ivory">{title}</span>
-        </span>
-        {world ? <span className="mt-0.5 block truncate text-[11.5px] text-slate-400">{world}</span> : null}
-      </span>
-      <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${full ? 'border-rose-300/30 bg-rose-500/10 text-rose-100' : 'border-emerald-300/25 bg-emerald-500/10 text-emerald-100'}`}>
-        <Users className="h-3 w-3" aria-hidden="true" />
-        {full ? t('discuss.full') : t('liveNow.free')}
-      </span>
-      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
-    </button>
-  );
-}
+import { LiveRoomRow, RoomFullNotice, useSampleLiveRooms } from './LiveRoomRow.jsx';
 
 // Two ways into the same story: host it as the master, or join a running one.
 const HOW_PATHS = [
@@ -1141,7 +1092,6 @@ export function HomeView({
   const [liveOpen, setLiveOpen] = useState(false);
   // A full room opens the room-full message; each tap restarts its timer.
   const [fullNoticeAt, setFullNoticeAt] = useState(0);
-  const [sampleShift, setSampleShift] = useState(0);
   const prevHomeNonceRef = useRef(homeNonce);
   const isNarrow = useIsNarrow();
 
@@ -1260,36 +1210,8 @@ export function HomeView({
     ? null
     : rooms.find((room) => room.theme?.slug === filteredThemes[storyPageIndex]?.slug) || null;
 
-  // The two stand-in rooms draw from a small pool of story ideas; the pair
-  // changes on its own every minute or two, so the list looks alive.
-  const samplePool = useMemo(() => [1, 2, 3, 4, 5, 6].map((n) => ({
-    id: `sample-rp-${n}`,
-    story_title: t(`liveNow.sampleStory${n}`),
-    theme: { title: t(`liveNow.sampleTheme${n}`) },
-    seat_capacity: 6,
-    occupied_participant_seats: 5
-  })), [t]);
-
-  useEffect(() => {
-    let timer = null;
-    const scheduleNext = () => {
-      const waitMs = 60_000 + Math.random() * 60_000;
-      timer = setTimeout(() => {
-        setSampleShift((value) => {
-          const step = 1 + Math.floor(Math.random() * Math.max(1, samplePool.length - 1));
-          return (value + step) % samplePool.length;
-        });
-        scheduleNext();
-      }, waitMs);
-    };
-    scheduleNext();
-    return () => clearTimeout(timer);
-  }, [samplePool.length]);
-
-  const defaultLiveRooms = useMemo(
-    () => Array.from({ length: DEFAULT_LIVE_ROOMS }, (_, offset) => samplePool[(sampleShift + offset) % samplePool.length]),
-    [sampleShift, samplePool]
-  );
+  // The same two stand-in rooms show on the Live Rooms page too.
+  const defaultLiveRooms = useSampleLiveRooms();
   const liveRoomCount = defaultLiveRooms.length + rooms.length;
   // The live light turns green as soon as one real room has a free seat.
   const anyFreeLiveRoom = rooms.some((room) => !isRoomFull(room));
@@ -1641,41 +1563,7 @@ export function HomeView({
       {/* A full room says so in the middle of the screen, offers a new room,
           and goes away on its own. */}
       {fullNoticeAt ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={t('liveNow.roomFullNotice')}
-          onClick={() => setFullNoticeAt(0)}
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
-        >
-          <div
-            onClick={(event) => event.stopPropagation()}
-            className="rw-card relative w-full max-w-sm p-6 text-center shadow-2xl"
-          >
-            <button
-              type="button"
-              aria-label={t('common.close')}
-              onClick={() => setFullNoticeAt(0)}
-              className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full border border-white/10 text-slate-400 transition hover:bg-white/10 hover:text-ivory"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-rose-500/15 text-rose-200 ring-1 ring-rose-400/30">
-              <Users className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <p className="mt-4 text-[14px] font-semibold text-ivory">{t('liveNow.roomFullNotice')}</p>
-            <div className="mt-5 flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={() => { setFullNoticeAt(0); onOpenStudio?.(); }}
-                className="rw-btn rw-btn-primary min-h-11 w-full justify-center text-[13px]"
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                {t('liveNow.startRoomAndEarn')}
-              </button>
-            </div>
-          </div>
-        </div>
+        <RoomFullNotice onClose={() => setFullNoticeAt(0)} onOpenStudio={onOpenStudio} />
       ) : null}
 
       {/* ── Footer ──────────────────────────────────────────── */}

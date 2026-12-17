@@ -7,12 +7,30 @@ import { languageLabel } from '../lib/discoveryFilters.js';
 import { roomDisplayTitle } from '../lib/roomTitle.js';
 import { ChipRow, EmptyState, PageHeader } from './ui';
 import { GroupCard } from './DiscussionHome';
+import { LiveRoomRow, RoomFullNotice, useSampleLiveRooms } from './LiveRoomRow.jsx';
 
 export function RoomsView({ rooms = [], mode = 'roleplay', publicStatus = 'ready', onOpenRoom, onOpenStudio, onExploreThemes, onStartGroup, resetNonce = 0, currentUser = null }) {
   const discussing = mode === 'discussion';
   const { t, appLanguage, formatNumber } = useI18n();
   const [query, setQuery] = useState('');
   const [genre, setGenre] = useState('All');
+  // The same two stand-in rooms as the home live list, with the same names.
+  const sampleRooms = useSampleLiveRooms();
+  const [fullNoticeAt, setFullNoticeAt] = useState(0);
+
+  // The room-full message goes away on its own after a short pause.
+  useEffect(() => {
+    if (!fullNoticeAt) return undefined;
+    const timer = setTimeout(() => setFullNoticeAt(0), 6000);
+    return () => clearTimeout(timer);
+  }, [fullNoticeAt]);
+  const openLiveRoom = (room, full) => {
+    if (full) {
+      setFullNoticeAt((value) => value + 1);
+      return;
+    }
+    onOpenRoom(room.id);
+  };
 
   // "Live now" in the top bar always lands on the whole live list, so it clears
   // any filter left over from an earlier visit.
@@ -209,7 +227,7 @@ export function RoomsView({ rooms = [], mode = 'roleplay', publicStatus = 'ready
         </label>
         <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-200">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-          {t('roomsPage.liveCount', { count: rooms.length })}
+          {t('roomsPage.liveCount', { count: rooms.length + sampleRooms.length })}
         </span>
       </div>
 
@@ -224,13 +242,26 @@ export function RoomsView({ rooms = [], mode = 'roleplay', publicStatus = 'ready
         ))}
       </ChipRow>
 
+      <section className="mb-5 grid gap-2 sm:grid-cols-2" aria-label={t('liveNow.storyRooms')}>
+        {sampleRooms.map((room) => (
+          <LiveRoomRow
+            key={room.id}
+            room={room}
+            isSample
+            appLanguage={appLanguage}
+            onOpen={openLiveRoom}
+          />
+        ))}
+      </section>
+
       {publicStatus === 'loading' ? (
         <p className="text-sm text-slate-300">{t('common.loading')}</p>
       ) : filtered.length === 0 ? (
+        rooms.length === 0 ? null : (
         <div className="mx-auto max-w-xl">
         <EmptyState
-          title={rooms.length === 0 ? t('rooms.emptyTitle') : t('rooms.emptyFilteredTitle')}
-          description={rooms.length === 0 ? t('rooms.emptyBody') : t('rooms.emptyFilteredBody')}
+          title={t('rooms.emptyFilteredTitle')}
+          description={t('rooms.emptyFilteredBody')}
           action={(
             <button
               type="button"
@@ -242,6 +273,7 @@ export function RoomsView({ rooms = [], mode = 'roleplay', publicStatus = 'ready
           )}
         />
         </div>
+        )
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((room) => {
@@ -324,6 +356,10 @@ export function RoomsView({ rooms = [], mode = 'roleplay', publicStatus = 'ready
           })}
         </div>
       )}
+
+      {fullNoticeAt ? (
+        <RoomFullNotice onClose={() => setFullNoticeAt(0)} onOpenStudio={onOpenStudio} />
+      ) : null}
     </div>
   );
 }
