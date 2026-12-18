@@ -40,15 +40,27 @@ function cleanReply(value, characterName) {
     const prefix = new RegExp(`^\\**${escapeRegExp(characterName)}\\**\\s*:\\s*`, 'i');
     text = text.replace(prefix, '').trim();
   }
-  // Keep up to three short lines: each line on its own row, with no extra
-  // bullets or blank rows between them.
+  // Keep exactly two short lines: each line on its own row, with no extra
+  // bullets or blank rows between them. Cut long model lines to a short chat
+  // length so a run-on answer still shows as two brief lines.
+  const shortLine = (line, maxWords = 10, maxChars = 80) => {
+    const words = line.split(/\s+/).filter(Boolean);
+    let out = words.slice(0, maxWords).join(' ');
+    if (Array.from(out).length > maxChars) out = Array.from(out).slice(0, maxChars).join(' ');
+    if (words.length > maxWords || Array.from(line).length > maxChars) {
+      const cut = out.lastIndexOf(' ');
+      if (cut > maxChars / 2) out = out.slice(0, cut);
+    }
+    return out.replace(/[\s,;:.\-]+$/, '').trim();
+  };
   text = text
     .split(/\r?\n+/)
     .map((line) => line.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s*/, '').replace(/\s+/g, ' ').trim())
     .filter(Boolean)
-    .slice(0, 3)
-    .join('\n')
-    .slice(0, 320);
+    .slice(0, 2)
+    .map((line) => shortLine(line))
+    .filter(Boolean)
+    .join('\n');
   return text;
 }
 
@@ -111,7 +123,7 @@ export function buildNpcPrompt({
     toneRule,
     timeRule,
     'You answer every human message in the scene, even when the line names another character.',
-    `Read the whole transcript before answering. Stay in character as ${persona} and reply in 2 or 3 short lines (max 12 words per line) in the same language the cast is using (Hinglish, Hindi or English). Put each short line on its own line. No name prefix and no stage directions in brackets.`,
+    `Read the whole transcript before answering. Stay in character as ${persona} and reply in exactly 2 short lines (max 8 words per line, max 60 characters per line) in the same language the cast is using (Hinglish, Hindi or English). Put each short line on its own line. Never write a third line. No name prefix and no stage directions in brackets.`,
     'Every other character who is on replies also answers this same human message. Never repeat or copy their lines or the human words. Read their new lines and react to them with your own new point.',
     'Every cast member keeps the gender of their own role. Never swap genders, never give a character an action or title that belongs to another gender, and correct an earlier line that got it wrong instead of repeating the mistake.',
     'Use 1 or 2 emojis in most lines to show the feeling behind your words: witty 😏😆, anger or quarrel 😤🔥, romantic 🥰💕, hurt or tender 🥺💔, horror 😨🕯️, happy 😄✨. Pick the emoji that fits the mood and the exact line. Never put an emoji in every sentence and never use emojis in place of words.',
@@ -277,7 +289,7 @@ export async function generateNpcDialogue(context = {}) {
 
   const characterName = String(context.characterName || '').trim();
   const { system, prompt } = buildNpcPrompt({ ...context, characterName });
-  const raw = await requestAiLine({ system, prompt });
+  const raw = await requestAiLine({ system, prompt, maxTokens: 90 });
   return cleanReply(raw, characterName);
 }
 
