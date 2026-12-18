@@ -1566,7 +1566,7 @@ export default function App() {
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b0714] via-[#0b0714]/55 to-[#0b0714]/10" />
                   </>
                 ) : null}
-                <div className="relative flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <div className="theme-badges relative flex flex-wrap items-center gap-1.5 sm:gap-2">
                   <AmbientSoundBadge
                     label={selectedThemeRoute.ambient_label}
                     className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/45 px-2.5 py-1 text-[10.5px] font-medium text-white backdrop-blur-md hover:bg-black/60 sm:px-3 sm:py-1.5 sm:text-[11px]"
@@ -1592,7 +1592,7 @@ export default function App() {
                         type="button"
                         onClick={() => setPlotOpenId(plotOpen ? null : selectedThemeRoute.id)}
                         aria-expanded={plotOpen}
-                        className={`flex w-full items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left backdrop-blur-md transition active:scale-[0.99] sm:gap-3 sm:px-3.5 sm:py-3 ${plotOpen
+                        className={`theme-plot flex w-full items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left backdrop-blur-md transition active:scale-[0.99] sm:gap-3 sm:px-3.5 sm:py-3 ${plotOpen
                           ? 'border-fuchsia-300/50 bg-black/65'
                           : 'border-fuchsia-300/25 bg-black/50 hover:border-fuchsia-300/50 hover:bg-black/65'}`}
                       >
