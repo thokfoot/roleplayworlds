@@ -989,15 +989,16 @@
     }
 
     /* The fitted paper is short on a phone, so the page keeps compact paddings
-       and rows to hold as many stories as the paper allows. */
-    .rw-index-single { padding: 11px 13px 9px; }
-    .rw-index-heading { margin-bottom: 4px; font-size: 10px; }
-    .rw-index-list { gap: 0; }
-    .rw-index-list > li,
-    .rw-index-row { min-height: 28px; }
-    .rw-index-row { padding: 2px 6px; }
-    .rw-index-row-title { font-size: 14px; }
-    .rw-book-hint { margin-top: 5px; font-size: 10px; }
+       and rows to hold as many stories as the paper allows. The book prefix
+       keeps these rules ahead of the later base rules. */
+    .rw-index-book .rw-index-single { padding: 11px 13px 9px; }
+    .rw-index-book .rw-index-single.rw-index-sheet-back { padding: 0; }
+    .rw-index-book .rw-index-heading { margin-bottom: 4px; font-size: 10px; }
+    .rw-index-book .rw-index-list { gap: 0; }
+    .rw-index-book .rw-index-list > li { min-height: 28px; }
+    .rw-index-book .rw-index-row { min-height: 28px; padding: 2px 6px; }
+    .rw-index-book .rw-index-row-title { font-size: 14px; }
+    .rw-index-book .rw-book-hint { margin-top: 5px; font-size: 10px; }
   }
 
   /* ---------- Story slider: the phone opens stories as slides ---------- */
