@@ -750,11 +750,18 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
           <p className="rw-book-page-title">{itemCopy?.title || item.title}</p>
           {chosen ? (
             <p className="rw-book-page-stats">
-              <span className="inline-flex items-center gap-1">
-                <Play className="h-3 w-3 text-fuchsia-300" aria-hidden="true" />
-                {bookText(appLanguage, 'runs')}
-                <b className="font-semibold tabular-nums text-slate-100">{formatNumber(Number(theme.run_count) || 0)}</b>
-              </span>
+              {Number(theme.run_count) > 0 ? (
+                <span className="inline-flex items-center gap-1">
+                  <Play className="h-3 w-3 text-fuchsia-300" aria-hidden="true" />
+                  {bookText(appLanguage, 'runs')}
+                  <b className="font-semibold tabular-nums text-slate-100">{formatNumber(Number(theme.run_count) || 0)}</b>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-fuchsia-200">
+                  <Sparkles className="h-3 w-3" aria-hidden="true" />
+                  {bookText(appLanguage, 'newStory')}
+                </span>
+              )}
               <span className="inline-flex items-center gap-1">
                 <Languages className="h-3 w-3 text-indigo-300" aria-hidden="true" />
                 {bookText(appLanguage, 'versions')}
@@ -1051,11 +1058,18 @@ function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, 
                     <p className="rw-book-page-title">{copy?.title || item.title}</p>
                     {chosen ? (
                       <p className="rw-book-page-stats">
-                        <span className="inline-flex items-center gap-1">
-                          <Play className="h-3 w-3 text-fuchsia-300" aria-hidden="true" />
-                          {bookText(appLanguage, 'runs')}
-                          <b className="font-semibold tabular-nums text-slate-100">{formatNumber(Number(theme.run_count) || 0)}</b>
-                        </span>
+                        {Number(theme.run_count) > 0 ? (
+                          <span className="inline-flex items-center gap-1">
+                            <Play className="h-3 w-3 text-fuchsia-300" aria-hidden="true" />
+                            {bookText(appLanguage, 'runs')}
+                            <b className="font-semibold tabular-nums text-slate-100">{formatNumber(Number(theme.run_count) || 0)}</b>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-fuchsia-200">
+                            <Sparkles className="h-3 w-3" aria-hidden="true" />
+                            {bookText(appLanguage, 'newStory')}
+                          </span>
+                        )}
                         <span className="inline-flex items-center gap-1">
                           <Languages className="h-3 w-3 text-indigo-300" aria-hidden="true" />
                           {bookText(appLanguage, 'versions')}
@@ -1590,8 +1604,8 @@ export function HomeView({
               <p className="mt-1 text-[12px] font-medium leading-snug text-emerald-200/90 sm:text-[13px]">{t('landing.hostEarn')}</p>
             </div>
           </div>
-          <button type="button" onClick={onOpenStudio} className="rw-btn rw-btn-primary min-h-12 w-full shrink-0 px-6 text-[14px] sm:w-auto">
-            <Plus className="h-4 w-4" aria-hidden="true" />
+          <button type="button" onClick={onOpenStudio} className="rw-btn rw-btn-quiet min-h-12 w-full shrink-0 px-6 text-[14px] sm:w-auto">
+            <Plus className="h-4 w-4 text-emerald-300" aria-hidden="true" />
             {t('landing.hostCta')}
           </button>
         </div>

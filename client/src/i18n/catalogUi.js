@@ -118,7 +118,7 @@ export const BOOK_COPY = {
     swipe: 'Swipe the pages to see more stories',
     tap: 'Tap a story to open it',
     before: 'Before you step in', ready: 'Ready when you are',
-    runs: 'Runs', versions: 'Versions',
+    runs: 'Runs', versions: 'Versions', newStory: 'New story',
     point1: 'Choose who you want to be.', point2: 'The story moves in real time — write, react, steer.',
     point3: 'Every episode runs about 15 minutes. The first 5 are free.'
   },
@@ -127,7 +127,7 @@ export const BOOK_COPY = {
     swipe: 'और कहानियों के लिए पन्ने स्वाइप करें',
     tap: 'कहानी खोलने के लिए उस पर टैप करें',
     before: 'अंदर कदम रखने से पहले', ready: 'जब आप तैयार हों',
-    runs: 'रन', versions: 'वर्ज़न',
+    runs: 'रन', versions: 'वर्ज़न', newStory: 'नई कहानी',
     point1: 'चुनें कि आप कौन बनना चाहते हैं।', point2: 'कहानी रियल टाइम में चलती है — लिखें, रिएक्ट करें, मोड़ दें।',
     point3: 'हर एपिसोड लगभग 15 मिनट का है। पहले 5 मुफ़्त।'
   },
