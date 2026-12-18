@@ -444,7 +444,7 @@ export function RoomChrome({
           </button>
         ) : null}
 
-        {currentUser && isLive && !previewExpired && translationMatters ? (
+        {translationMatters && ((isLive && currentUser && !previewExpired) || !isLive) ? (
           <button type="button" onClick={() => { setMenuOpen(false); onToggleTranslate(); }} aria-pressed={autoTranslate} className={rowItem}>
             <Languages className={`h-4 w-4 shrink-0 ${autoTranslate ? 'text-fuchsia-300' : 'text-slate-400'}`} aria-hidden="true" />
             {autoTranslate

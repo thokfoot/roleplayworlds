@@ -132,6 +132,26 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     return room;
   }
 
+  // Ended episodes stay open to every viewer, so translation also works after
+  // the room closes. A live room that ran out of time is expired first.
+  function getRoomForTranslationOrRespond(roomId, res) {
+    let room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(roomId);
+    if (!room) {
+      res.status(404).json({ error: 'Room not found.' });
+      return null;
+    }
+    if (room.status === 'live' && isRoomExpired(room)) {
+      expireElapsedRooms(db, broadcastToRoom);
+      room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(roomId);
+    }
+    return room;
+  }
+
+  function mayTranslateRoom(room, user) {
+    if (room.status === 'ended') return true;
+    return Boolean(user && getRoomContentAccess(db, room, user.id).allowed);
+  }
+
   function getRoomSummary(room) {
     const theme = db.prepare('SELECT * FROM themes WHERE id = ?').get(room.theme_id);
     const master = db.prepare('SELECT id, username, display_name, avatar_url, payout_kyc_status FROM users WHERE id = ?').get(room.master_user_id);
@@ -1442,15 +1462,18 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     });
   });
 
-  router.post('/:id/messages/translate', requireAuth, translationAccountLimiter, translationIpLimiter, async (req, res) => {
+  router.post('/:id/messages/translate', optionalAuth, translationAccountLimiter, translationIpLimiter, async (req, res) => {
     const roomId = Number(req.params.id);
     if (!Number.isSafeInteger(roomId) || roomId < 1) {
       return res.status(400).json({ error: 'A valid room ID is required.' });
     }
-    const room = getLiveRoomOrRespond(roomId, res);
+    const room = getRoomForTranslationOrRespond(roomId, res);
     if (!room) return;
 
-    if (!getRoomContentAccess(db, room, req.user.id).allowed) {
+    if (room.status !== 'ended' && !req.user) {
+      return res.status(401).json({ error: 'Log in to translate a live room.' });
+    }
+    if (!mayTranslateRoom(room, req.user)) {
       return res.status(403).json({ error: "You do not have access to this room's chat." });
     }
 
@@ -1471,9 +1494,11 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     const uniqueIds = [...new Set(messageIds)];
     const placeholders = uniqueIds.map(() => '?').join(', ');
     const blockedIds = new Set(
-      db.prepare('SELECT blocked_user_id FROM user_blocks WHERE blocker_user_id = ?')
-        .all(req.user.id)
-        .map((row) => row.blocked_user_id)
+      req.user
+        ? db.prepare('SELECT blocked_user_id FROM user_blocks WHERE blocker_user_id = ?')
+          .all(req.user.id)
+          .map((row) => row.blocked_user_id)
+        : []
     );
     const rows = db.prepare(`
       SELECT id, sender_user_id, masked_content
@@ -1534,14 +1559,17 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
 
   // Short room labels that live in the database (role titles, scene mood, theme
   // category) so the room page reads in one language instead of two.
-  router.post('/:id/labels/translate', requireAuth, translationAccountLimiter, translationIpLimiter, async (req, res) => {
+  router.post('/:id/labels/translate', optionalAuth, translationAccountLimiter, translationIpLimiter, async (req, res) => {
     const roomId = Number(req.params.id);
     if (!Number.isSafeInteger(roomId) || roomId < 1) {
       return res.status(400).json({ error: 'A valid room ID is required.' });
     }
-    const room = getLiveRoomOrRespond(roomId, res);
+    const room = getRoomForTranslationOrRespond(roomId, res);
     if (!room) return;
-    if (!getRoomContentAccess(db, room, req.user.id).allowed) {
+    if (room.status !== 'ended' && !req.user) {
+      return res.status(401).json({ error: 'Log in to translate a live room.' });
+    }
+    if (!mayTranslateRoom(room, req.user)) {
       return res.status(403).json({ error: "You do not have access to this room's chat." });
     }
 
@@ -1550,7 +1578,8 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       !Array.isArray(labels)
       || labels.length < 1
       || labels.length > 30
-      || labels.some((label) => typeof label !== 'string' || !label.trim() || label.length > 80)
+      || labels.some((label) => typeof label !== 'string' || !label.trim() || label.length > 900)
+      || labels.reduce((total, label) => total + label.length, 0) > 4000
     ) {
       return res.status(400).json({ error: 'Provide between 1 and 30 short labels.' });
     }

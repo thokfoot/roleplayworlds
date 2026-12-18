@@ -9,7 +9,42 @@ import { ChipRow, EmptyState, PageHeader } from './ui';
 import { GroupCard } from './DiscussionHome';
 import { LiveRoomRow, RoomFullNotice, useSampleLiveRooms } from './LiveRoomRow.jsx';
 
-export function RoomsView({ rooms = [], mode = 'roleplay', publicStatus = 'ready', onOpenRoom, onOpenStudio, onExploreThemes, onStartGroup, resetNonce = 0, currentUser = null }) {
+// Finished episodes stay open to every viewer, so the room list also shows
+// them. Opening one shows the full chat, translated to the reader's language.
+function EndedChatsSection({ rooms = [], onOpenRoom, t, appLanguage, light = false }) {
+  if (!rooms.length) return null;
+  return (
+    <section className="mt-8 space-y-3" aria-label={t('rooms.endedTitle')}>
+      <div>
+        <h2 className={`rw-display text-xl ${light ? 'text-[#221B3A]' : 'text-ivory'}`}>{t('rooms.endedTitle')}</h2>
+        <p className={`text-xs ${light ? 'text-[#4B4563]' : 'text-slate-300'}`}>{t('rooms.endedSubtitle')}</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {rooms.map((room) => {
+          const title = roomDisplayTitle(room, appLanguage);
+          return (
+            <button
+              key={room.id}
+              type="button"
+              onClick={() => onOpenRoom(room.id)}
+              className={`flex items-center justify-between gap-3 p-4 text-left transition ${light ? 'rounded-2xl border border-slate-200 bg-white hover:border-violet-300' : 'rw-card rw-card-lift'}`}
+            >
+              <span className="min-w-0">
+                <span className={`block truncate text-sm font-semibold ${light ? 'text-[#221B3A]' : 'text-ivory'}`}>{title}</span>
+                <span className={`mt-0.5 block truncate text-[11px] ${light ? 'text-slate-500' : 'text-slate-400'}`}>
+                  {room.master?.display_name || room.master?.username || ''} · {t('room.endedBadge')}
+                </span>
+              </span>
+              <span className={`shrink-0 text-[11px] font-semibold ${light ? 'text-violet-700' : 'text-fuchsia-200'}`}>{t('rooms.endedRead')}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+export function RoomsView({ rooms = [], endedRooms = [], mode = 'roleplay', publicStatus = 'ready', onOpenRoom, onOpenStudio, onExploreThemes, onStartGroup, resetNonce = 0, currentUser = null }) {
   const discussing = mode === 'discussion';
   const { t, appLanguage, formatNumber } = useI18n();
   const [query, setQuery] = useState('');
@@ -193,6 +228,7 @@ export function RoomsView({ rooms = [], mode = 'roleplay', publicStatus = 'ready
             ))}
           </div>
         )}
+        <EndedChatsSection rooms={endedRooms} onOpenRoom={onOpenRoom} t={t} appLanguage={appLanguage} light />
       </div>
     );
   }
@@ -356,6 +392,8 @@ export function RoomsView({ rooms = [], mode = 'roleplay', publicStatus = 'ready
           })}
         </div>
       )}
+
+      <EndedChatsSection rooms={endedRooms} onOpenRoom={onOpenRoom} t={t} appLanguage={appLanguage} />
 
       {fullNoticeAt ? (
         <RoomFullNotice onClose={() => setFullNoticeAt(0)} onOpenStudio={onOpenStudio} />

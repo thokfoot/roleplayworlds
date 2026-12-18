@@ -387,8 +387,11 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     if (chatContainer) chatContainer.scrollTo({ top: chatContainer.scrollHeight, behavior: 'auto' });
   }, [data?.messages?.length, aiTyping]);
 
+  const endedRoom = data?.room?.status === 'ended';
+  const mayTranslate = Boolean(currentUser) || endedRoom;
+
   useEffect(() => {
-    if (!translationMatters || !autoTranslate || !currentUser || translationUnavailable || !data?.messages?.length) {
+    if (!translationMatters || !autoTranslate || !mayTranslate || translationUnavailable || !data?.messages?.length) {
       setTranslationBusy(false);
       return undefined;
     }
@@ -466,7 +469,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       cancelled = true;
       if (runId === translationRunRef.current) translationRunRef.current += 1;
     };
-  }, [autoTranslate, currentUser?.id, data?.messages, locale.label, roomId, t, targetLanguage, translationMatters, translationUnavailable]);
+  }, [autoTranslate, currentUser?.id, mayTranslate, data?.messages, locale.label, roomId, t, targetLanguage, translationMatters, translationUnavailable]);
 
   // Role titles and the scene label live in the database in English, so the room
   // page would read half-translated. Translate those short labels into the same
@@ -481,11 +484,17 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     for (const seat of data.room.seats || []) {
       if (seat.role_title) labels.add(seat.role_title);
     }
+    // An ended episode also shows its recap and cliffhanger to every viewer,
+    // so those two lines follow the reader's language as well.
+    if (data.room.status === 'ended') {
+      if (data.room.recap_summary) labels.add(data.room.recap_summary);
+      if (data.room.cliffhanger_text) labels.add(data.room.cliffhanger_text);
+    }
     return [...labels].filter((label) => /[A-Za-z]/.test(String(label || '')));
   }, [autoTranslate, data?.room]);
 
   useEffect(() => {
-    if (!translationMatters || !autoTranslate || !currentUser || translationUnavailable || !roomLabels.length) return undefined;
+    if (!translationMatters || !autoTranslate || !mayTranslate || translationUnavailable || !roomLabels.length) return undefined;
     const pending = roomLabels.filter((label) => !labelCacheRef.current[`${targetLanguage}:${label}`]);
     if (!pending.length) return undefined;
     let cancelled = false;
@@ -505,7 +514,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, [autoTranslate, currentUser?.id, roomId, roomLabels, targetLanguage, translationMatters, translationUnavailable]);
+  }, [autoTranslate, currentUser?.id, mayTranslate, roomId, roomLabels, targetLanguage, translationMatters, translationUnavailable]);
 
   // Original text when translation is off or the label only holds a name.
   const tx = useCallback((text) => {
@@ -521,7 +530,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       setTranslationBusy(false);
       return;
     }
-    if (!currentUser) {
+    if (!currentUser && !endedRoom) {
       onRequireAuth?.();
       return;
     }
@@ -1177,12 +1186,12 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             <p className="text-xs text-slate-200">
               {!room.recap_summary || room.recap_summary === LEGACY_DEFAULT_RECAP
                 ? t('room.defaultRecap')
-                : room.recap_summary}
+                : tx(room.recap_summary)}
             </p>
             <p className="rounded-xl bg-black/40 p-2.5 text-xs italic text-amber-200">
               {t('room.cliffhangerLabel')}: {!room.cliffhanger_text || room.cliffhanger_text === LEGACY_DEFAULT_CLIFFHANGER
                 ? t('room.defaultCliffhanger')
-                : room.cliffhanger_text}
+                : tx(room.cliffhanger_text)}
             </p>
             {currentUser && !isMaster && (
               <button onClick={handleToggleFollow} className="rounded-xl bg-fuchsia-600 px-4 py-2 text-xs font-semibold text-white">
@@ -1192,7 +1201,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
           </div>
         )}
 
-        {room.primary_genre !== 'discussion' && currentUser && room.status === 'live' && !previewExpired && autoTranslate && translationMatters && !translationUnavailable && (
+        {room.primary_genre !== 'discussion' && (room.status === 'live' || room.status === 'ended') && !previewExpired && autoTranslate && translationMatters && !translationUnavailable && (
           <div className="mb-2 flex items-center justify-between gap-2 text-[10px] text-slate-400">
             <span className="flex items-center gap-1.5 text-fuchsia-200">
               <Languages className="h-3 w-3" />
@@ -1201,7 +1210,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             <span className="hidden truncate text-slate-500 sm:inline">{t('room.translationDisclosure')}</span>
           </div>
         )}
-        {(translationBusy || translationStatus) && room.status === 'live' && !previewExpired && (
+        {(translationBusy || translationStatus) && (room.status === 'live' || room.status === 'ended') && !previewExpired && (
           <div className="mb-2 flex items-center gap-1.5 text-[10px] text-slate-300" role="status">
             {translationBusy && <LoaderCircle className="h-3 w-3 animate-spin" />}
             <span>{translationStatus}</span>

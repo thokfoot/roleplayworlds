@@ -888,6 +888,9 @@ export default function App() {
         ) : nav === 'rooms' ? (
           <RoomsView
             rooms={isDiscussion(experience) ? discussionRooms : roleplayRooms}
+            endedRooms={isDiscussion(experience)
+              ? endedRooms.filter((room) => (room.primary_genre || 'roleplay') === 'discussion')
+              : endedRooms.filter((room) => (room.primary_genre || 'roleplay') !== 'discussion')}
             mode={experience}
             publicStatus={publicStatus}
             currentUser={currentUser}
