@@ -1386,7 +1386,7 @@ export function HomeView({
             onClick={() => setLiveOpen((value) => !value)}
             aria-expanded={liveOpen}
             aria-label={t('liveNow.storyRooms')}
-            className="absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-black/45 px-2.5 py-1.5 text-[10.5px] font-semibold leading-none text-slate-100 backdrop-blur-md transition hover:border-rose-300/40 hover:text-ivory"
+            className="absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-black/45 px-2.5 py-1.5 text-[10.5px] font-semibold leading-none text-slate-100 backdrop-blur-md transition after:absolute after:-inset-2 after:content-[''] hover:border-rose-300/40 hover:text-ivory"
           >
             <span className="relative flex h-2 w-2" aria-hidden="true">
               {anyFreeLiveRoom ? (
@@ -1630,7 +1630,7 @@ export function HomeView({
                 </div>
                 <div className="min-w-0 flex-1 px-3 py-3 sm:px-4 sm:pb-4 sm:pt-3">
                   <h3 className="rw-display text-[1.05rem] leading-tight text-ivory sm:text-[1.3rem]">{t(step.titleKey)}</h3>
-                  <p className="mt-1 text-[11.5px] leading-snug text-slate-300 sm:mt-1.5 sm:text-[13px]">{t(step.copyKey)}</p>
+                  <p className="mt-1 text-[12.5px] leading-snug text-slate-300 sm:mt-1.5 sm:text-[13px]">{t(step.copyKey)}</p>
                 </div>
               </li>
             ))}
@@ -1671,7 +1671,7 @@ export function HomeView({
           </div>
         </div>
 
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-slate-400">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-slate-300">
           <span>{t('trust.nonExplicit')}</span>
           <span aria-hidden="true">·</span>
           <span>{t('trust.moderated')}</span>
