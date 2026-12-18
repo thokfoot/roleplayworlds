@@ -1,6 +1,6 @@
 import { Crown, MessageSquareText, Sparkles, Users, X } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
-import { storyCopy, storyOpening } from '../i18n/storyCopy.js';
+import { storyCopy } from '../i18n/storyCopy.js';
 import { getWorldArtUrl } from '../lib/art';
 import { useDialogA11y } from '../hooks/useDialogA11y.js';
 import { AmbientSoundBadge } from './AmbientSound.jsx';
@@ -59,19 +59,18 @@ export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme
           <h3 id="theme-preview-title" className="relative mt-3 text-xl sm:text-2xl font-extrabold tracking-tight text-white">
             {localized?.title || theme.title}
           </h3>
-          <p className="relative mt-1.5 text-xs sm:text-sm text-white/85 max-w-xl leading-relaxed">
-            {localized?.tagline || theme.description}
-          </p>
         </div>
 
         {/* Body */}
         <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 text-xs">
-          {/* Opening Prompt */}
+          {/* Story setup and short intro */}
           <div className="rounded-2xl border border-fuchsia-500/20 bg-fuchsia-500/[0.06] p-4 space-y-1.5">
             <div className="flex items-center gap-1.5 font-semibold text-fuchsia-300">
-              <MessageSquareText className="h-4 w-4" /> {t('theme.openingScene')}
+              <MessageSquareText className="h-4 w-4" /> {t('theme.storySetup')}
             </div>
-            <p className="line-clamp-3 text-slate-200 leading-relaxed italic">"{storyOpening(theme.slug, appLanguage) || theme.opening_prompt}"</p>
+            <p className="text-slate-200 leading-relaxed">
+              {localized?.tagline || theme.description}
+            </p>
           </div>
 
           {/* Roles */}
