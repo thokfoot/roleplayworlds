@@ -1,4 +1,4 @@
-import { Crown, MessageSquareText, Sparkles, Users, Vote, X } from 'lucide-react';
+import { Crown, MessageSquareText, Sparkles, Users, X } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { storyCopy, storyOpening } from '../i18n/storyCopy.js';
 import { getWorldArtUrl } from '../lib/art';
@@ -65,56 +65,30 @@ export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme
         </div>
 
         {/* Body */}
-        <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 text-xs">
+        <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 text-xs">
           {/* Opening Prompt */}
           <div className="rounded-2xl border border-fuchsia-500/20 bg-fuchsia-500/[0.06] p-4 space-y-1.5">
             <div className="flex items-center gap-1.5 font-semibold text-fuchsia-300">
               <MessageSquareText className="h-4 w-4" /> {t('theme.openingScene')}
             </div>
-            <p className="text-slate-200 leading-relaxed italic">"{storyOpening(theme.slug, appLanguage) || theme.opening_prompt}"</p>
+            <p className="line-clamp-3 text-slate-200 leading-relaxed italic">"{storyOpening(theme.slug, appLanguage) || theme.opening_prompt}"</p>
           </div>
 
-          {/* Unique roles */}
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 font-semibold text-white">
-                <Users className="h-4 w-4 text-indigo-400" /> {t('theme.rolesTitle', { count: (theme.roles || []).length })}
-              </div>
-              <span className="text-[11px] text-slate-300">{t('theme.oneRoleOneChar')}</span>
-            </div>
-            <div className="flex flex-wrap justify-center gap-2">
-              {(theme.roles || []).map((r, idx) => (
-                <div
-                  key={idx}
-                  className="flex w-[calc(33.333%-6px)] min-w-[80px] flex-col items-center rounded-xl border border-white/10 bg-white/[0.03] p-2.5 text-center sm:w-auto sm:flex-1"
-                >
-                  <img
-                    src={r.avatar}
-                    alt=""
-                    className="h-11 w-11 rounded-full bg-slate-800 border border-white/15"
-                  />
-                  <span className="mt-1.5 font-medium text-white text-[11px] leading-tight">
-                    {r.role}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Poll Templates */}
-          {theme.polls?.length > 0 && (
+          {/* Roles */}
+          {(theme.roles || []).length > 0 && (
             <div className="space-y-2">
               <div className="flex items-center gap-1.5 font-semibold text-white">
-                <Vote className="h-4 w-4 text-amber-400" /> {t('theme.interactivePolls', { count: theme.polls.length })}
+                <Users className="h-4 w-4 text-indigo-400" /> {t('theme.rolesTitle', { count: theme.roles.length })}
               </div>
-              <div className="grid gap-2 sm:grid-cols-3">
-                {theme.polls.map((p, idx) => (
-                  <div key={idx} className="rounded-xl border border-white/10 bg-[#090612]/70 p-3 space-y-1">
-                    <div className="font-medium text-ivory">{p.question}</div>
-                    <div className="text-[10px] text-slate-300">
-                      {p.options?.join(' • ')}
-                    </div>
-                  </div>
+              <div className="flex flex-wrap gap-1.5">
+                {theme.roles.map((r, idx) => (
+                  <span
+                    key={idx}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] py-1 pl-1 pr-2.5 text-[11px] font-medium text-white"
+                  >
+                    <img src={r.avatar} alt="" className="h-5 w-5 rounded-full bg-slate-800 object-cover" />
+                    {r.role}
+                  </span>
                 ))}
               </div>
             </div>
