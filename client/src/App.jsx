@@ -1353,7 +1353,13 @@ export default function App() {
                         <h3 className="flex items-center gap-2 text-sm font-bold text-ivory">
                           <Wallet className="h-4 w-4 text-emerald-400" aria-hidden="true" /> {t('studio.ledgerTitle')}
                         </h3>
-                        <span className="rw-badge border border-cyan-400/25 bg-cyan-500/10 text-cyan-200">
+                        <span className={`rw-badge border ${
+                          ledger.payout_kyc_status === 'approved'
+                            ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-200'
+                            : (ledger.payout_kyc_status === 'rejected'
+                              ? 'border-rose-400/30 bg-rose-500/10 text-rose-200'
+                              : 'border-amber-400/30 bg-amber-500/10 text-amber-200')
+                        }`}>
                           {t('studio.kycBadge', {
                             status: t(`admin.kycStatus.${ledger.payout_kyc_status || 'not_started'}`)
                           })}
@@ -1361,25 +1367,42 @@ export default function App() {
                       </div>
                       <div className="grid grid-cols-3 gap-2">
                         <div className="rw-card-inset p-3">
-                          <div className="text-[10px] uppercase tracking-[0.12em] text-slate-500">{t('wallet.balanceLabel')}</div>
+                          <div className="text-[10px] uppercase tracking-[0.1em] text-slate-300">{t('wallet.balanceLabel')}</div>
                           <div className="mt-1 text-sm font-bold text-amber-300">{formatCurrency(ledger.wallet_balance || 0, 'INR', 2)}</div>
                         </div>
                         <div className="rw-card-inset p-3">
-                          <div className="text-[10px] uppercase tracking-[0.12em] text-slate-500">{t('studio.earned')}</div>
+                          <div className="text-[10px] uppercase tracking-[0.1em] text-slate-300">{t('studio.earned')}</div>
                           <div className="mt-1 text-sm font-bold text-emerald-300">{formatCurrency(ledger.summary?.total_earned_inr || 0, 'INR', 2)}</div>
                         </div>
                         <div className="rw-card-inset p-3">
-                          <div className="text-[10px] uppercase tracking-[0.12em] text-slate-500">{t('studio.paidOut')}</div>
+                          <div className="text-[10px] uppercase tracking-[0.1em] text-slate-300">{t('studio.paidOut')}</div>
                           <div className="mt-1 text-sm font-bold text-ivory">{formatCurrency(ledger.summary?.paid_out_inr || 0, 'INR', 2)}</div>
                         </div>
                       </div>
                       {paymentsEnabled ? (
-                        <button
-                          onClick={() => apiFetch('/api/payments/payout-request', { method: 'POST' }).then((r) => { flash(t('studio.settledToast', { amount: formatCurrency(r.payout?.amount_inr ?? 0, 'INR', 2) })); loadAccount(); }).catch((e) => flash(e.message))}
-                          className="rw-btn rw-btn-primary w-full text-xs"
-                        >
-                          {t('studio.requestPayoutBtn', { min: formatCurrency(100) })}
-                        </button>
+                        ledger.payout_kyc_status === 'approved' ? (
+                          <button
+                            onClick={() => apiFetch('/api/payments/payout-request', { method: 'POST' }).then((r) => { flash(t('studio.settledToast', { amount: formatCurrency(r.payout?.amount_inr ?? 0, 'INR', 2) })); loadAccount(); }).catch((e) => flash(e.message))}
+                            className="rw-btn rw-btn-primary w-full text-xs"
+                          >
+                            {t('studio.requestPayoutBtn', { min: formatCurrency(100) })}
+                          </button>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              disabled
+                              className="rw-btn rw-btn-quiet w-full cursor-not-allowed text-xs opacity-60"
+                            >
+                              {t('studio.requestPayoutBtn', { min: formatCurrency(100) })}
+                            </button>
+                            <p className="text-center text-[11px] leading-snug text-amber-200/90">
+                              {ledger.payout_kyc_status === 'pending' || ledger.payout_kyc_status === 'rejected'
+                                ? t('studio.kycPendingForPayout')
+                                : t('studio.kycNeededForPayout')}
+                            </p>
+                          </>
+                        )
                       ) : (
                         <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-3 py-2.5 text-center text-[11px] leading-relaxed text-amber-200">
                           {t('studio.closedBetaPayments')}
@@ -1396,8 +1419,14 @@ export default function App() {
                         <input id="kyc-pan" value={kycPan} onChange={(e) => setKycPan(e.target.value)} placeholder={t('studio.panPlaceholder')} required className="rw-field" />
                       </div>
                       <div className="grid grid-cols-2 gap-2">
-                        <input value={kycBank} onChange={(e) => setKycBank(e.target.value)} placeholder={t('studio.bankPlaceholder')} required aria-label={t('studio.bankPlaceholder')} className="rw-field px-2" />
-                        <input value={kycIfsc} onChange={(e) => setKycIfsc(e.target.value)} placeholder={t('studio.ifscPlaceholder')} required aria-label={t('studio.ifscPlaceholder')} className="rw-field px-2" />
+                        <div>
+                          <label className="rw-label" htmlFor="kyc-bank">{t('studio.bankLabel')}</label>
+                          <input id="kyc-bank" value={kycBank} onChange={(e) => setKycBank(e.target.value)} placeholder={t('studio.bankPlaceholder')} required className="rw-field px-2" />
+                        </div>
+                        <div>
+                          <label className="rw-label" htmlFor="kyc-ifsc">{t('studio.ifscLabel')}</label>
+                          <input id="kyc-ifsc" value={kycIfsc} onChange={(e) => setKycIfsc(e.target.value)} placeholder={t('studio.ifscPlaceholder')} required className="rw-field px-2" />
+                        </div>
                       </div>
                       <button type="submit" className="rw-btn rw-btn-quiet w-full text-xs">
                         {t('studio.submitKycBtn')}
