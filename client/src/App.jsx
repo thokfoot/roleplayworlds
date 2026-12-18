@@ -1539,7 +1539,7 @@ export default function App() {
             {t('room.entering')}
           </div>
         ) : nav === 'theme-detail' && selectedThemeRoute ? (
-          <div className="mx-auto max-w-5xl">
+          <div className="theme-page mx-auto flex min-h-[calc(100dvh-9.75rem-env(safe-area-inset-bottom))] max-w-5xl flex-col lg:block lg:min-h-0">
             <PageHeader
               compact
               eyebrow={genreLabel(selectedThemeRoute.genre || selectedThemeRoute.subgenre || 'general', appLanguage)}
@@ -1550,9 +1550,9 @@ export default function App() {
               onBack={() => setNav(themeBackTo === 'lobby' ? 'lobby' : (themeBackTo === 'genres' ? 'genres' : 'explore'))}
             />
 
-            <div className="rw-card overflow-hidden">
+            <div className="rw-card flex flex-1 flex-col overflow-hidden lg:block">
               <div
-                className="relative flex min-h-[170px] flex-col justify-between gap-3 overflow-hidden border-b border-line/70 p-3.5 sm:min-h-[270px] sm:gap-4 sm:p-7"
+                className="theme-hero relative flex min-h-[170px] flex-1 flex-col justify-between gap-3 overflow-hidden border-b border-line/70 p-3.5 sm:min-h-[270px] sm:gap-4 sm:p-7 lg:flex-none"
                 style={{ background: selectedThemeRoute.backdrop_gradient }}
               >
                 {selectedThemeRoute.slug ? (
@@ -1616,7 +1616,7 @@ export default function App() {
                 })()}
               </div>
 
-              <div className="space-y-4 p-3.5 sm:space-y-6 sm:p-6">
+              <div className="theme-card-body space-y-4 p-3.5 sm:space-y-6 sm:p-6">
                 <div>
                   <h2 className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-300 sm:mb-3.5">
                     <span className="rw-eyebrow-rule" aria-hidden="true" />
@@ -1624,7 +1624,7 @@ export default function App() {
                   </h2>
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-2.5">
                     {(selectedThemeRoute.roles || []).map((r, i) => (
-                      <div key={`${r.role}-${i}`} className="rw-card-inset flex flex-col items-center justify-center gap-1.5 p-2.5 text-center transition hover:border-fuchsia-400/30 sm:gap-2 sm:p-3.5">
+                      <div key={`${r.role}-${i}`} className="theme-role-card rw-card-inset flex flex-col items-center justify-center gap-1.5 p-2.5 text-center transition hover:border-fuchsia-400/30 sm:gap-2 sm:p-3.5">
                         <img src={r.avatar} alt="" loading="lazy" className="h-10 w-10 rounded-full bg-slate-800 object-cover ring-2 ring-fuchsia-400/30 sm:h-14 sm:w-14" />
                         <span className="text-[12px] font-semibold leading-tight text-ivory">{r.role}</span>
                       </div>
@@ -1640,21 +1640,26 @@ export default function App() {
                       setSelectedThemeId(String(selectedThemeRoute.id));
                       setNav('studio');
                     };
-                    return liveRoom ? (
-                      <div className="flex flex-col gap-2 sm:flex-row">
-                        <button onClick={() => openRoom(liveRoom.id)} className="rw-btn rw-btn-primary min-h-11 w-full justify-center px-5 text-[13px] sm:min-h-12 sm:w-auto">
-                          <Play className="h-4 w-4" aria-hidden="true" />
-                          {t('rooms.previewBtn')}
-                        </button>
-                        <button onClick={hostRoom} className="rw-btn rw-btn-quiet min-h-11 w-full justify-center px-4 text-[13px] sm:min-h-12 sm:w-auto">
-                          {t('theme.hostWithTheme')}
-                        </button>
-                      </div>
-                    ) : (
-                      <button onClick={hostRoom} className="rw-btn rw-btn-primary min-h-11 w-full justify-center px-5 text-[13px] sm:min-h-12 sm:w-auto">
-                        <Sparkles className="h-4 w-4" aria-hidden="true" />
-                        {t('theme.hostWithTheme')}
-                      </button>
+                    return (
+                      <>
+                        {liveRoom ? (
+                          <div className="flex flex-col gap-2 sm:flex-row">
+                            <button onClick={() => openRoom(liveRoom.id)} className="rw-btn rw-btn-primary min-h-11 w-full justify-center px-5 text-[13px] sm:min-h-12 sm:w-auto">
+                              <Play className="h-4 w-4" aria-hidden="true" />
+                              {t('rooms.previewBtn')}
+                            </button>
+                            <button onClick={hostRoom} className="rw-btn rw-btn-quiet min-h-11 w-full justify-center px-4 text-[13px] sm:min-h-12 sm:w-auto">
+                              {t('theme.hostWithTheme')}
+                            </button>
+                          </div>
+                        ) : (
+                          <button onClick={hostRoom} className="rw-btn rw-btn-primary min-h-11 w-full justify-center px-5 text-[13px] sm:min-h-12 sm:w-auto">
+                            <Sparkles className="h-4 w-4" aria-hidden="true" />
+                            {t('theme.hostWithTheme')}
+                          </button>
+                        )}
+                        <p className="mt-2 hidden text-center text-[11px] text-slate-400 sm:block sm:text-left">{t('theme.hostHint')}</p>
+                      </>
                     );
                   })()}
                 </div>

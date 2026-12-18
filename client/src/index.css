@@ -1911,3 +1911,30 @@
     font-size: 16px !important;
   }
 }
+
+/* Story detail page on short phone screens: tighten the header, hero and role
+   cards so the Host button stays inside the first screen. */
+@media (max-width: 1023px) and (max-height: 700px) {
+  .theme-page > header {
+    margin-bottom: 0.5rem !important;
+  }
+  .theme-page > header h1 {
+    font-size: 1.4rem !important;
+  }
+  .theme-hero {
+    min-height: 124px !important;
+    padding: 0.65rem !important;
+    gap: 0.5rem !important;
+  }
+  .theme-card-body {
+    padding: 0.65rem !important;
+  }
+  .theme-role-card {
+    padding: 0.35rem !important;
+    gap: 0.25rem !important;
+  }
+  .theme-role-card img {
+    height: 2rem !important;
+    width: 2rem !important;
+  }
+}
