@@ -181,6 +181,7 @@
   "theme.detailTitle": "Theme Detail",
   "theme.openingScene": "Opening Scene Starter",
   "theme.storySetup": "Story Setup",
+  "theme.storyPlotLabel": "Story Plot",
   "theme.rolesTitle": "{count} Unique Participant Roles",
   "theme.oneRoleOneChar": "1 Role = 1 Character",
   "theme.interactivePolls": "Interactive Plot Polls ({count})",

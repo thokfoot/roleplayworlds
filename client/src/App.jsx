@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight, Bell, Bot, ChevronDown, ChevronLeft, ChevronRight, Clock, Globe,
+  ArrowRight, Bell, Bot, ChevronDown, ChevronLeft, ChevronRight, Globe,
   Compass, Crown, Eye, Flag, Home, LayoutGrid, LogOut, MessageSquareText, MoreHorizontal, Play, Plus, Radio, Shield,
   ShieldCheck, Sparkles, Theater, Trophy, User, Users, Wallet
 } from 'lucide-react';
@@ -1543,7 +1543,6 @@ export default function App() {
             <PageHeader
               eyebrow={genreLabel(selectedThemeRoute.genre || selectedThemeRoute.subgenre || 'general', appLanguage)}
               title={storyCopy(selectedThemeRoute.slug, appLanguage)?.title || selectedThemeRoute.title}
-              subtitle={storyCopy(selectedThemeRoute.slug, appLanguage)?.tagline || selectedThemeRoute.description}
               backLabel={themeBackTo === 'lobby'
                 ? t('theme.backToHome')
                 : (themeBackTo === 'genres' ? t('nav.genresShort') : t('theme.backToWorlds'))}
@@ -1552,7 +1551,7 @@ export default function App() {
 
             <div className="rw-card overflow-hidden">
               <div
-                className="relative min-h-[170px] overflow-hidden border-b border-line/70 p-5 sm:min-h-[230px] sm:p-7"
+                className="relative flex min-h-[210px] flex-col justify-between gap-4 overflow-hidden border-b border-line/70 p-4 sm:min-h-[270px] sm:p-7"
                 style={{ background: selectedThemeRoute.backdrop_gradient }}
               >
                 {selectedThemeRoute.slug ? (
@@ -1561,19 +1560,16 @@ export default function App() {
                       src={selectedThemeRoute.thumbnail_url || getWorldArtUrl(selectedThemeRoute.slug)}
                       alt=""
                       onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                      className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-70"
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-75"
                     />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0f0b1a] via-[#0f0b1a]/45 to-transparent" />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b0714] via-[#0b0714]/55 to-[#0b0714]/10" />
                   </>
                 ) : null}
-                <div className="relative flex h-full flex-wrap items-end gap-2">
+                <div className="relative flex flex-wrap items-center gap-2">
                   <AmbientSoundBadge
                     label={selectedThemeRoute.ambient_label}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/40 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md hover:bg-black/60"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/45 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md hover:bg-black/60"
                   />
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/40 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md">
-                    <Clock className="h-3.5 w-3.5" aria-hidden="true" /> {t('theme.durationNote')}
-                  </span>
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-500/20 px-3 py-1.5 text-[11px] font-semibold text-amber-100 backdrop-blur-md">
                     {t('hero.freePreview')}
                   </span>
@@ -1590,20 +1586,28 @@ export default function App() {
                   const plotOpen = plotOpenId === selectedThemeRoute.id;
                   if (!plotLine) return null;
                   return (
-                    <div className="relative mt-3">
+                    <div className="relative">
                       <button
                         type="button"
                         onClick={() => setPlotOpenId(plotOpen ? null : selectedThemeRoute.id)}
                         aria-expanded={plotOpen}
-                        className="flex w-full items-start gap-2 rounded-xl border border-white/15 bg-black/45 px-3 py-2 text-left text-[12px] leading-snug text-white/90 backdrop-blur-md transition hover:bg-black/60"
+                        className={`flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3 text-left backdrop-blur-md transition active:scale-[0.99] ${plotOpen
+                          ? 'border-fuchsia-300/50 bg-black/65'
+                          : 'border-fuchsia-300/25 bg-black/50 hover:border-fuchsia-300/50 hover:bg-black/65'}`}
                       >
-                        <MessageSquareText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-fuchsia-300" aria-hidden="true" />
-                        <span className="flex-1">{plotLine}</span>
-                        <ChevronDown className={`mt-0.5 h-3.5 w-3.5 shrink-0 transition ${plotOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-fuchsia-500/20 text-fuchsia-200" aria-hidden="true">
+                          <MessageSquareText className="h-4 w-4" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-fuchsia-200/85">{t('theme.storyPlotLabel')}</span>
+                          <span className="mt-0.5 block text-[12.5px] leading-snug text-white/90">{plotLine}</span>
+                        </span>
+                        <ChevronDown className={`h-4 w-4 shrink-0 text-white/70 transition ${plotOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
                       </button>
                       {plotOpen && plotDetail ? (
-                        <div className="mt-2 rounded-xl border border-white/15 bg-black/60 p-3 text-[12px] leading-relaxed text-slate-100 backdrop-blur-md">
-                          {plotDetail}
+                        <div className="mt-2 rounded-2xl border border-fuchsia-300/25 bg-[#0b0714]/85 p-3.5 backdrop-blur-md">
+                          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-fuchsia-200/85">{t('theme.storyPlotLabel')}</p>
+                          <p className="mt-1.5 text-[12.5px] leading-relaxed text-slate-100">{plotDetail}</p>
                         </div>
                       ) : null}
                     </div>
@@ -1611,52 +1615,42 @@ export default function App() {
                 })()}
               </div>
 
-              <div className="space-y-5 p-5 sm:p-6">
+              <div className="space-y-6 p-4 sm:p-6">
                 <div>
-                  <h2 className="mb-3 text-[12px] font-bold uppercase tracking-[0.1em] text-slate-300">{t('theme.rolesTitle', { count: (selectedThemeRoute.roles || []).length })}</h2>
-                  <div className="flex flex-wrap justify-center gap-2.5">
+                  <h2 className="mb-3.5 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-300">{t('theme.rolesTitle', { count: (selectedThemeRoute.roles || []).length })}</h2>
+                  <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
                     {(selectedThemeRoute.roles || []).map((r, i) => (
-                      <div key={`${r.role}-${i}`} className="rw-card-inset flex w-[calc(33.333%-7px)] min-w-[88px] flex-col items-center justify-center p-2.5 text-center sm:w-auto sm:flex-1">
-                        <img src={r.avatar} alt="" loading="lazy" className="h-10 w-10 rounded-full bg-slate-800 object-cover ring-2 ring-fuchsia-400/25" />
-                        <span className="mt-2 text-[12px] font-semibold text-ivory">{r.role}</span>
+                      <div key={`${r.role}-${i}`} className="rw-card-inset flex flex-col items-center justify-center gap-2 p-3 text-center sm:p-3.5">
+                        <img src={r.avatar} alt="" loading="lazy" className="h-12 w-12 rounded-full bg-slate-800 object-cover ring-2 ring-fuchsia-400/30 sm:h-14 sm:w-14" />
+                        <span className="text-[12px] font-semibold leading-tight text-ivory">{r.role}</span>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                <div className="flex flex-wrap gap-2 border-t border-line/70 pt-5">
+                <div className="border-t border-line/70 pt-5">
                   {(() => {
                     const liveRoom = rooms.find((r) => r.theme?.slug && r.theme.slug === selectedThemeRoute.slug);
+                    const hostRoom = () => {
+                      if (!currentUser) { setAuthOpen(true); return; }
+                      setSelectedThemeId(String(selectedThemeRoute.id));
+                      setNav('studio');
+                    };
                     return liveRoom ? (
-                      <>
-                        <button onClick={() => openRoom(liveRoom.id)} className="rw-btn rw-btn-primary min-h-11 flex-1 justify-center px-5 text-[13px] sm:flex-none">
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <button onClick={() => openRoom(liveRoom.id)} className="rw-btn rw-btn-primary min-h-12 w-full justify-center px-5 text-[13px] sm:w-auto">
                           <Play className="h-4 w-4" aria-hidden="true" />
                           {t('rooms.previewBtn')}
                         </button>
-                        <button
-                          onClick={() => {
-                            if (!currentUser) { setAuthOpen(true); return; }
-                            setSelectedThemeId(String(selectedThemeRoute.id));
-                            setNav('studio');
-                          }}
-                          className="rw-btn rw-btn-quiet min-h-11 flex-1 justify-center px-4 text-[13px] sm:flex-none"
-                        >
+                        <button onClick={hostRoom} className="rw-btn rw-btn-quiet min-h-12 w-full justify-center px-4 text-[13px] sm:w-auto">
                           {t('theme.hostWithTheme')}
                         </button>
-                      </>
+                      </div>
                     ) : (
-                      <>
-                        <button
-                          onClick={() => {
-                            if (!currentUser) { setAuthOpen(true); return; }
-                            setSelectedThemeId(String(selectedThemeRoute.id));
-                            setNav('studio');
-                          }}
-                          className="rw-btn rw-btn-primary min-h-11 flex-1 justify-center px-5 text-[13px] sm:flex-none"
-                        >
-                          {t('theme.hostWithTheme')}
-                        </button>
-                      </>
+                      <button onClick={hostRoom} className="rw-btn rw-btn-primary min-h-12 w-full justify-center px-5 text-[13px] sm:w-auto">
+                        <Sparkles className="h-4 w-4" aria-hidden="true" />
+                        {t('theme.hostWithTheme')}
+                      </button>
                     );
                   })()}
                 </div>
