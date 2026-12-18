@@ -366,8 +366,63 @@ export const STORY_OPENINGS = {
   }
 };
 
+// Detailed plot setup shown when a reader taps the plot line on a story page.
+// Four short lines per story, in the reader's language.
+export const STORY_PLOTS = {
+  en: {
+    'midnight-train': 'A rain-delayed overnight train is stuck between two stations. A sealed envelope appears under Seat 4 with no name on it. Five passengers in the coupe say they were asleep. One of them is lying, and the envelope holds the reason.',
+    'late-night-cab': 'The cab leaves the city and the GPS dies. The driver takes a shortcut nobody asked for. The passengers do not agree on where they were going. By the next toll booth, everyone has a secret to hide.',
+    'office-overtime': 'The lift locks at 11 PM on the 14th floor. A presentation file is missing from the server. The night receptionist holds the only key card. Everyone on the floor has a reason to keep that file lost.',
+    'wedding-guest': 'The baraat is dancing downstairs. The afterparty is on the terrace. An uninvited ex walks in with an old photograph. The photo shows something the family paid to forget.',
+    'monsoon-cafe': 'Heavy rain seals five strangers inside a cafe. The barista locks the door and starts a game. Every round asks one person to tell a truth. Nobody can leave until the game ends.',
+    'haunted-haveli': 'A restored haveli has thirteen rooms and twelve guests. Kaka lights thirteen lamps in the courtyard every night. Room 13 stays locked, but a gramophone plays inside. The guest who opens it finds a name from the old register.',
+    'airport-encounter': 'Every flight is cancelled and the last bus has left. The terminal stays open until morning. Five travellers share the waiting area and one charging point. One of them is not who the ticket says.',
+    'college-reunion': 'Batch of 2021 meets on the hostel lawn after five years. A group photo passes from hand to hand. Everyone remembers that night differently. The photo has one face that is not on the batch list.',
+    'cozy-homestay': 'A storm cuts the power at a coffee-estate homestay. The generator dies at 9 PM. The guest register has one more name than the house has beds. One guest arrived with the wrong name, and the caretaker knows it.',
+    'film-set-backstage': 'Rain stops the shoot and the vanity van is the only dry place. Two leads refuse to share a frame. The director wants one honest take before 6 AM. The script is being rewritten on the floor, and someone is changing the ending.',
+    'bookstore-crush': 'A second-hand bookshop closes next week. A handwritten note appears in the margin of one book. A reply is left in the same book the next day. Two people keep writing, but neither has seen the other face.',
+    'cruise-deck': 'The cruise has three days at sea. The passenger manifest does not match the guest list. One cabin is occupied by a name that never boarded. At midnight the deck empties, and the cameras lose four minutes.',
+    'emberfall': 'The old king is dead and no heir is named. The regent wears a crown that does not fit. The court seal is missing before the coronation. Every noble at court has a price, and someone has already paid.',
+    'station-vega': 'A mining station is losing orbit. The crew has fuel for ninety minutes. There is one escape pod for five people. A distress signal comes from inside the hull, in a voice the crew knows.',
+    'darbar-of-amber': 'The royal court has one year of freedom left. A treaty is to be signed at dawn. The royal seal is stolen the night before. Five people in the darbar have different reasons to keep it missing.',
+    'whispering-peepal': 'A village peepal tree stands at the crossroads. After dark, the tree repeats what it hears. Last night three people heard their own voices. One of those voices died a year ago.',
+    'lost-temple': 'A flooded valley hides a temple that appears six weeks a year. Three people paid for the same map. The map has one mistake that was left on purpose. The water will rise in forty hours.',
+    'vault-12': 'Five people have six hours to open Vault 12. The alarm is already disarmed. Each one thinks only they can betray the plan. The bank opens at sunrise, and one of them is working for the other side.',
+    'hostel-207': 'Exam week starts in nine hours at Hostel 207. The geyser is broken and the warden is on rounds. A photocopy of the question paper is going around. Four juniors and one senior each have a copy, and nobody knows who brought it.',
+    'last-raid': 'The district kabaddi final is in its last fifteen minutes. The captain is playing on a bad ankle. The rival team knows every play in the book. The coach half-time talk did not work, and one player has a secret.'
+  },
+  hi: {
+    'midnight-train': 'बारिश से लेट रात की ट्रेन दो स्टेशनों के बीच रुकी है। सीट 4 के नीचे बिना नाम का एक सीलबंद लिफ़ाफ़ा मिलता है। डिब्बे के पाँच मुसाफ़िर कहते हैं कि वे सो रहे थे। उनमें से एक झूठ बोल रहा है, और लिफ़ाफ़े में उसकी वजह है।',
+    'late-night-cab': 'टैक्सी शहर से बाहर निकलती है और GPS बंद हो जाता है। ड्राइवर ऐसा शॉर्टकट लेता है जो किसी ने नहीं माँगा। मुसाफ़िरों को याद नहीं कि उन्हें कहाँ जाना था। अगले टोल तक हर किसी के पास छुपाने को एक राज़ है।',
+    'office-overtime': 'रात 11 बजे 14वीं मंज़िल पर लिफ़्ट लॉक हो जाती है। सर्वर से प्रेज़ेंटेशन फ़ाइल ग़ायब है। चाबी सिर्फ़ नाइट रिसेप्शनिस्ट के पास है। फ़्लोर पर हर किसी के पास उस फ़ाइल को गुम रखने की वजह है।',
+    'wedding-guest': 'नीचे बारात नाच रही है। ऊपर टेरेस पर आफ़्टरपार्टी है। बिन बुलाया एक्स पुरानी फ़ोटो लेकर आता है। फ़ोटो में कुछ ऐसा है जिसे परिवार ने भुलाने के पैसे दिए थे।',
+    'monsoon-cafe': 'तेज़ बारिश पाँच अजनबियों को कैफ़े में बंद कर देती है। बरिस्ता दरवाज़ा बंद करके एक खेल शुरू करता है। हर राउंड में एक को सच बोलना होता है। खेल ख़त्म होने तक कोई नहीं जा सकता।',
+    'haunted-haveli': 'हवेली में तेरह कमरे हैं और मेहमान बारह। काका रोज़ आँगन में तेरह दीये जलाते हैं। कमरा 13 बंद रहता है, पर अंदर ग्रामोफ़ोन बजता है। जो मेहमान उसे खोलता है, उसे पुराने रजिस्टर का एक नाम मिलता है।',
+    'airport-encounter': 'हर फ़्लाइट रद्द है और आख़िरी बस भी जा चुकी है। टर्मिनल सुबह तक खुला है। पाँच मुसाफ़िर एक ही वेटिंग एरिया और एक चार्जिंग पॉइंट शेयर करते हैं। उनमें से एक वह नहीं है जो टिकट पर लिखा है।',
+    'college-reunion': '2021 बैच पाँच साल बाद हॉस्टल लॉन में मिलता है। ग्रुप फ़ोटो हाथ से हाथ घूमती है। उस रात को हर कोई अलग-अलग याद करता है। फ़ोटो में एक चेहरा है जो बैच लिस्ट में नहीं है।',
+    'cozy-homestay': 'तूफ़ान कॉफ़ी एस्टेट होमस्टे की बिजली काट देता है। रात 9 बजे जनरेटर बंद हो जाता है। गेस्ट रजिस्टर में बिस्तरों से एक नाम ज़्यादा है। एक मेहमान गलत नाम से आया है, और केयरटेकर को यह पता है।',
+    'film-set-backstage': 'बारिश शूट रोक देती है और वैनिटी वैन ही एक सूखी जगह है। दो लीड एक फ़्रेम शेयर नहीं करना चाहते। डायरेक्टर को सुबह 6 बजे से पहले एक ईमानदार टेक चाहिए। स्क्रिप्ट फ़्लोर पर रीराइट हो रही है, और कोई अंत बदल रहा है।',
+    'bookstore-crush': 'सेकंड-हैंड बुकशॉप अगले हफ़्ते बंद हो रही है। एक किताब के हाशिये में हाथ से लिखा नोट आता है। अगले दिन उसी किताब में जवाब छूटता है। दो लोग लिखते रहते हैं, पर किसी ने दूसरे का चेहरा नहीं देखा।',
+    'cruise-deck': 'क्रूज़ को समुद्र में तीन दिन और चलना है। पैसेंजर मैनिफ़ेस्ट गेस्ट लिस्ट से मेल नहीं खाता। एक केबिन में ऐसे नाम का सामान है जो कभी चढ़ा ही नहीं। आधी रात को डेक खाली हो जाता है, और कैमरे चार मिनट गुम कर देते हैं।',
+    'emberfall': 'पुराना राजा मर चुका है और कोई वारिस घोषित नहीं है। रीजेंट ऐसा ताज पहनता है जो उसे जँचता नहीं। राज्याभिषेक से पहले दरबार की मोहर ग़ायब है। दरबार के हर सरदार की एक क़ीमत है, और किसी ने चुका दी है।',
+    'station-vega': 'एक माइनिंग स्टेशन की ऊँचाई घट रही है। क्रू के पास नब्बे मिनट का फ़्यूल है। पाँच लोगों के लिए एक ही एस्केप पॉड है। डिस्ट्रेस सिग्नल हल के अंदर से आता है, ऐसी आवाज़ में जो क्रू पहचानता है।',
+    'darbar-of-amber': 'शाही दरबार की आज़ादी का आख़िरी साल है। सुबह होने पर एक संधि साइन होनी है। उससे पहले रात को शाही मोहर चोरी हो जाती है। दरबार के पाँच लोगों के पास उसे गुम रखने की अलग-अलग वजह है।',
+    'whispering-peepal': 'गाँव के चौराहे पर एक पीपल का पेड़ है। अंधेरे के बाद पेड़ वही दोहराता है जो सुनता है। कल रात तीन लोगों ने अपनी ही आवाज़ सुनी। उनमें से एक आवाज़ साल भर पहले मर चुकी थी।',
+    'lost-temple': 'डूबती घाटी में एक मंदिर है जो साल में छह हफ़्ते दिखता है। तीन लोगों ने एक ही नक्शे के पैसे दिए। नक्शे में एक गलती जान-बूझकर छोड़ी गई है। पानी चालीस घंटे में बढ़ जाएगा।',
+    'vault-12': 'पाँच लोगों के पास वॉल्ट 12 खोलने के लिए छह घंटे हैं। अलार्म पहले से बंद है। हर एक सोचता है कि प्लान सिर्फ़ वही धोखा दे सकता है। सूरज निकलने पर बैंक खुलेगा, और उनमें से एक दूसरी तरफ़ के लिए काम कर रहा है।',
+    'hostel-207': 'हॉस्टल 207 में नौ घंटे बाद एग्ज़ाम वीक शुरू है। गीज़र ख़राब है और वार्डन राउंड पर है। क्वेश्चन पेपर की फ़ोटोकॉपी हाथ-बदल रही है। चार जूनियर और एक सीनियर के पास कॉपी है, और किसी को नहीं पता कौन लाया।',
+    'last-raid': 'ज़िला कबड्डी फ़ाइनल के आख़िरी पंद्रह मिनट चल रहे हैं। कैप्टन मोच वाले टखने पर खेल रहा है। विरोधी टीम को पूरा प्लेबुक याद है। कोच की हाफ़-टाइम टॉक काम नहीं आई, और एक खिलाड़ी के पास एक राज़ है।'
+  }
+};
+
 function pick(lang) {
   return STORY_COPY[lang] || STORY_COPY.en;
+}
+
+export function storyPlot(slug, lang = 'en') {
+  const key = String(slug || '');
+  const localised = STORY_PLOTS[lang] || {};
+  return localised[key] || STORY_PLOTS.en[key] || null;
 }
 
 export function storyOpening(slug, lang = 'en') {

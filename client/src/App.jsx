@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, Bell, Bot, ChevronDown, ChevronLeft, ChevronRight, Clock, Globe,
-  Compass, Crown, Eye, Flag, Home, LayoutGrid, LogOut, MoreHorizontal, Play, Plus, Radio, Shield,
+  Compass, Crown, Eye, Flag, Home, LayoutGrid, LogOut, MessageSquareText, MoreHorizontal, Play, Plus, Radio, Shield,
   ShieldCheck, Sparkles, Theater, Trophy, User, Users, Wallet
 } from 'lucide-react';
 import { apiFetch, getStoredToken, resolveMediaUrl, setStoredToken } from './api';
@@ -18,7 +18,7 @@ import { DesktopTopNav, MobileTopBar } from './components/AppChrome';
 import { getWorldArtUrl } from './lib/art';
 import { startVisitTracking } from './lib/visitTracking';
 import { GENRES, genreLabel } from './lib/genres.js';
-import { storyCopy } from './i18n/storyCopy.js';
+import { storyCopy, storyPlot } from './i18n/storyCopy.js';
 import { roomDisplayTitle } from './lib/roomTitle.js';
 import { AmbientSoundBadge } from './components/AmbientSound.jsx';
 
@@ -199,6 +199,7 @@ export default function App() {
   const [communitiesCreateOpen, setCommunitiesCreateOpen] = useState(false);
   const [createChoiceOpen, setCreateChoiceOpen] = useState(false);
   const [previewTheme, setPreviewTheme] = useState(null);
+  const [plotOpenId, setPlotOpenId] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const [myReports, setMyReports] = useState([]);
   const [ledger, setLedger] = useState(null);
@@ -1583,6 +1584,31 @@ export default function App() {
                     </span>
                   ) : null}
                 </div>
+                {(() => {
+                  const plotLine = storyCopy(selectedThemeRoute.slug, appLanguage)?.tagline || selectedThemeRoute.description;
+                  const plotDetail = storyPlot(selectedThemeRoute.slug, appLanguage) || selectedThemeRoute.opening_prompt || selectedThemeRoute.description;
+                  const plotOpen = plotOpenId === selectedThemeRoute.id;
+                  if (!plotLine) return null;
+                  return (
+                    <div className="relative mt-3">
+                      <button
+                        type="button"
+                        onClick={() => setPlotOpenId(plotOpen ? null : selectedThemeRoute.id)}
+                        aria-expanded={plotOpen}
+                        className="flex w-full items-start gap-2 rounded-xl border border-white/15 bg-black/45 px-3 py-2 text-left text-[12px] leading-snug text-white/90 backdrop-blur-md transition hover:bg-black/60"
+                      >
+                        <MessageSquareText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-fuchsia-300" aria-hidden="true" />
+                        <span className="flex-1">{plotLine}</span>
+                        <ChevronDown className={`mt-0.5 h-3.5 w-3.5 shrink-0 transition ${plotOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                      </button>
+                      {plotOpen && plotDetail ? (
+                        <div className="mt-2 rounded-xl border border-white/15 bg-black/60 p-3 text-[12px] leading-relaxed text-slate-100 backdrop-blur-md">
+                          {plotDetail}
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })()}
               </div>
 
               <div className="space-y-5 p-5 sm:p-6">
@@ -1629,12 +1655,6 @@ export default function App() {
                           className="rw-btn rw-btn-primary min-h-11 flex-1 justify-center px-5 text-[13px] sm:flex-none"
                         >
                           {t('theme.hostWithTheme')}
-                        </button>
-                        <button
-                          onClick={() => setPreviewTheme(selectedThemeRoute)}
-                          className="rw-btn rw-btn-quiet min-h-11 flex-1 justify-center px-4 text-[13px] sm:flex-none"
-                        >
-                          {t('theme.quickPreview')}
                         </button>
                       </>
                     );
