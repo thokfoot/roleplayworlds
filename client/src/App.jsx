@@ -1122,12 +1122,19 @@ export default function App() {
               eyebrow={t('studio.eyebrow')}
               title={t('menu.masterStudio')}
               subtitle={t('studio.oneRoomRule')}
-              action={currentUser.role !== 'participant' ? (
-                <button onClick={() => setNav('profile')} className="rw-btn rw-btn-quiet text-xs">
+            />
+
+            {currentUser.role !== 'participant' ? (
+              <div className="-mt-5 mb-4 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setNav('profile')}
+                  className="rw-btn rw-btn-ghost min-h-9 px-3 text-xs text-slate-300"
+                >
                   {t('profilePage.changePhoto')}
                 </button>
-              ) : null}
-            />
+              </div>
+            ) : null}
 
             {currentUser.role === 'participant' ? (
               <div className="rw-panel max-w-2xl space-y-4 p-6 sm:p-8">
