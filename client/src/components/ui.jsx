@@ -24,7 +24,7 @@ export function SectionHeading({ index, eyebrow, title, subtitle, action, id, cl
 
 export function PageHeader({ eyebrow, title, subtitle, action, backLabel, onBack, light = false, compact = false }) {
   return (
-    <header className={compact ? 'mb-3 sm:mb-6' : 'mb-7'}>
+    <header className={compact ? 'mb-4 sm:mb-6' : 'mb-7'}>
       {onBack ? (
         <button type="button" onClick={onBack} className={`rw-btn rw-btn-ghost -ml-2 px-2 text-xs ${compact ? 'mb-1 min-h-8' : 'mb-4 min-h-9'} ${light ? 'text-violet-700' : 'text-fuchsia-300'}`}>
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />

@@ -1552,7 +1552,7 @@ export default function App() {
 
             <div className="rw-card overflow-hidden">
               <div
-                className="relative flex min-h-[140px] flex-col justify-between gap-2.5 overflow-hidden border-b border-line/70 p-3 sm:min-h-[270px] sm:gap-4 sm:p-7"
+                className="relative flex min-h-[170px] flex-col justify-between gap-3 overflow-hidden border-b border-line/70 p-3.5 sm:min-h-[270px] sm:gap-4 sm:p-7"
                 style={{ background: selectedThemeRoute.backdrop_gradient }}
               >
                 {selectedThemeRoute.slug ? (
@@ -1592,7 +1592,7 @@ export default function App() {
                         type="button"
                         onClick={() => setPlotOpenId(plotOpen ? null : selectedThemeRoute.id)}
                         aria-expanded={plotOpen}
-                        className={`flex w-full items-center gap-2.5 rounded-2xl border px-3 py-2 text-left backdrop-blur-md transition active:scale-[0.99] sm:gap-3 sm:px-3.5 sm:py-3 ${plotOpen
+                        className={`flex w-full items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left backdrop-blur-md transition active:scale-[0.99] sm:gap-3 sm:px-3.5 sm:py-3 ${plotOpen
                           ? 'border-fuchsia-300/50 bg-black/65'
                           : 'border-fuchsia-300/25 bg-black/50 hover:border-fuchsia-300/50 hover:bg-black/65'}`}
                       >
@@ -1616,13 +1616,16 @@ export default function App() {
                 })()}
               </div>
 
-              <div className="space-y-4 p-3 sm:space-y-6 sm:p-6">
+              <div className="space-y-4 p-3.5 sm:space-y-6 sm:p-6">
                 <div>
-                  <h2 className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-300 sm:mb-3.5">{t('theme.rolesTitle', { count: (selectedThemeRoute.roles || []).length })}</h2>
+                  <h2 className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-300 sm:mb-3.5">
+                    <span className="rw-eyebrow-rule" aria-hidden="true" />
+                    {t('theme.rolesTitle', { count: (selectedThemeRoute.roles || []).length })}
+                  </h2>
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-2.5">
                     {(selectedThemeRoute.roles || []).map((r, i) => (
-                      <div key={`${r.role}-${i}`} className="rw-card-inset flex flex-col items-center justify-center gap-1.5 p-2 text-center sm:gap-2 sm:p-3.5">
-                        <img src={r.avatar} alt="" loading="lazy" className="h-9 w-9 rounded-full bg-slate-800 object-cover ring-2 ring-fuchsia-400/30 sm:h-14 sm:w-14" />
+                      <div key={`${r.role}-${i}`} className="rw-card-inset flex flex-col items-center justify-center gap-1.5 p-2.5 text-center transition hover:border-fuchsia-400/30 sm:gap-2 sm:p-3.5">
+                        <img src={r.avatar} alt="" loading="lazy" className="h-10 w-10 rounded-full bg-slate-800 object-cover ring-2 ring-fuchsia-400/30 sm:h-14 sm:w-14" />
                         <span className="text-[12px] font-semibold leading-tight text-ivory">{r.role}</span>
                       </div>
                     ))}
