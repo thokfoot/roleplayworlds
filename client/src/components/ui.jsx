@@ -22,11 +22,11 @@ export function SectionHeading({ index, eyebrow, title, subtitle, action, id, cl
   );
 }
 
-export function PageHeader({ eyebrow, title, subtitle, action, backLabel, onBack, light = false }) {
+export function PageHeader({ eyebrow, title, subtitle, action, backLabel, onBack, light = false, compact = false }) {
   return (
-    <header className="mb-7">
+    <header className={compact ? 'mb-3 sm:mb-6' : 'mb-7'}>
       {onBack ? (
-        <button type="button" onClick={onBack} className={`rw-btn rw-btn-ghost -ml-2 mb-4 min-h-9 px-2 text-xs ${light ? 'text-violet-700' : 'text-fuchsia-300'}`}>
+        <button type="button" onClick={onBack} className={`rw-btn rw-btn-ghost -ml-2 px-2 text-xs ${compact ? 'mb-1 min-h-8' : 'mb-4 min-h-9'} ${light ? 'text-violet-700' : 'text-fuchsia-300'}`}>
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           {backLabel}
         </button>
@@ -39,7 +39,7 @@ export function PageHeader({ eyebrow, title, subtitle, action, backLabel, onBack
               {eyebrow}
             </p>
           ) : null}
-          <h1 className={`rw-display mt-2.5 text-[clamp(2rem,4.4vw,3.4rem)] ${light ? 'text-[#221B3A]' : 'text-ivory'}`}>{title}</h1>
+          <h1 className={`rw-display ${compact ? 'mt-2 text-[clamp(1.55rem,6vw,3.4rem)] sm:mt-2.5 sm:text-[clamp(2rem,4.4vw,3.4rem)]' : 'mt-2.5 text-[clamp(2rem,4.4vw,3.4rem)]'} ${light ? 'text-[#221B3A]' : 'text-ivory'}`}>{title}</h1>
           {subtitle ? <p className={`mt-2.5 max-w-2xl text-sm leading-relaxed ${light ? 'text-[#4B4563]' : 'text-slate-300'}`}>{subtitle}</p> : null}
         </div>
         {action ? <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto [&>*]:w-full sm:[&>*]:w-auto">{action}</div> : null}

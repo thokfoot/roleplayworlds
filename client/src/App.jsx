@@ -1541,6 +1541,7 @@ export default function App() {
         ) : nav === 'theme-detail' && selectedThemeRoute ? (
           <div className="mx-auto max-w-5xl">
             <PageHeader
+              compact
               eyebrow={genreLabel(selectedThemeRoute.genre || selectedThemeRoute.subgenre || 'general', appLanguage)}
               title={storyCopy(selectedThemeRoute.slug, appLanguage)?.title || selectedThemeRoute.title}
               backLabel={themeBackTo === 'lobby'
@@ -1551,7 +1552,7 @@ export default function App() {
 
             <div className="rw-card overflow-hidden">
               <div
-                className="relative flex min-h-[210px] flex-col justify-between gap-4 overflow-hidden border-b border-line/70 p-4 sm:min-h-[270px] sm:p-7"
+                className="relative flex min-h-[140px] flex-col justify-between gap-2.5 overflow-hidden border-b border-line/70 p-3 sm:min-h-[270px] sm:gap-4 sm:p-7"
                 style={{ background: selectedThemeRoute.backdrop_gradient }}
               >
                 {selectedThemeRoute.slug ? (
@@ -1565,12 +1566,12 @@ export default function App() {
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b0714] via-[#0b0714]/55 to-[#0b0714]/10" />
                   </>
                 ) : null}
-                <div className="relative flex flex-wrap items-center gap-2">
+                <div className="relative flex flex-wrap items-center gap-1.5 sm:gap-2">
                   <AmbientSoundBadge
                     label={selectedThemeRoute.ambient_label}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/45 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md hover:bg-black/60"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/45 px-2.5 py-1 text-[10.5px] font-medium text-white backdrop-blur-md hover:bg-black/60 sm:px-3 sm:py-1.5 sm:text-[11px]"
                   />
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-500/20 px-3 py-1.5 text-[11px] font-semibold text-amber-100 backdrop-blur-md">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-500/20 px-2.5 py-1 text-[10.5px] font-semibold text-amber-100 backdrop-blur-md sm:px-3 sm:py-1.5 sm:text-[11px]">
                     {t('hero.freePreview')}
                   </span>
                   {selectedThemeRoute.is_ai_generated ? (
@@ -1591,23 +1592,23 @@ export default function App() {
                         type="button"
                         onClick={() => setPlotOpenId(plotOpen ? null : selectedThemeRoute.id)}
                         aria-expanded={plotOpen}
-                        className={`flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3 text-left backdrop-blur-md transition active:scale-[0.99] ${plotOpen
+                        className={`flex w-full items-center gap-2.5 rounded-2xl border px-3 py-2 text-left backdrop-blur-md transition active:scale-[0.99] sm:gap-3 sm:px-3.5 sm:py-3 ${plotOpen
                           ? 'border-fuchsia-300/50 bg-black/65'
                           : 'border-fuchsia-300/25 bg-black/50 hover:border-fuchsia-300/50 hover:bg-black/65'}`}
                       >
-                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-fuchsia-500/20 text-fuchsia-200" aria-hidden="true">
+                        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-fuchsia-500/20 text-fuchsia-200 sm:h-8 sm:w-8" aria-hidden="true">
                           <MessageSquareText className="h-4 w-4" />
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-fuchsia-200/85">{t('theme.storyPlotLabel')}</span>
-                          <span className="mt-0.5 block text-[12.5px] leading-snug text-white/90">{plotLine}</span>
+                          <span className="mt-0.5 block text-[11.5px] leading-snug text-white/90 sm:text-[12.5px]">{plotLine}</span>
                         </span>
                         <ChevronDown className={`h-4 w-4 shrink-0 text-white/70 transition ${plotOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
                       </button>
                       {plotOpen && plotDetail ? (
-                        <div className="mt-2 rounded-2xl border border-fuchsia-300/25 bg-[#0b0714]/85 p-3.5 backdrop-blur-md">
+                        <div className="mt-2 rounded-2xl border border-fuchsia-300/25 bg-[#0b0714]/85 p-3 backdrop-blur-md sm:p-3.5">
                           <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-fuchsia-200/85">{t('theme.storyPlotLabel')}</p>
-                          <p className="mt-1.5 text-[12.5px] leading-relaxed text-slate-100">{plotDetail}</p>
+                          <p className="mt-1 text-[11.5px] leading-relaxed text-slate-100 sm:mt-1.5 sm:text-[12.5px]">{plotDetail}</p>
                         </div>
                       ) : null}
                     </div>
@@ -1615,20 +1616,20 @@ export default function App() {
                 })()}
               </div>
 
-              <div className="space-y-6 p-4 sm:p-6">
+              <div className="space-y-4 p-3 sm:space-y-6 sm:p-6">
                 <div>
-                  <h2 className="mb-3.5 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-300">{t('theme.rolesTitle', { count: (selectedThemeRoute.roles || []).length })}</h2>
-                  <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
+                  <h2 className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-300 sm:mb-3.5">{t('theme.rolesTitle', { count: (selectedThemeRoute.roles || []).length })}</h2>
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-2.5">
                     {(selectedThemeRoute.roles || []).map((r, i) => (
-                      <div key={`${r.role}-${i}`} className="rw-card-inset flex flex-col items-center justify-center gap-2 p-3 text-center sm:p-3.5">
-                        <img src={r.avatar} alt="" loading="lazy" className="h-12 w-12 rounded-full bg-slate-800 object-cover ring-2 ring-fuchsia-400/30 sm:h-14 sm:w-14" />
+                      <div key={`${r.role}-${i}`} className="rw-card-inset flex flex-col items-center justify-center gap-1.5 p-2 text-center sm:gap-2 sm:p-3.5">
+                        <img src={r.avatar} alt="" loading="lazy" className="h-9 w-9 rounded-full bg-slate-800 object-cover ring-2 ring-fuchsia-400/30 sm:h-14 sm:w-14" />
                         <span className="text-[12px] font-semibold leading-tight text-ivory">{r.role}</span>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                <div className="border-t border-line/70 pt-5">
+                <div className="border-t border-line/70 pt-3.5 sm:pt-5">
                   {(() => {
                     const liveRoom = rooms.find((r) => r.theme?.slug && r.theme.slug === selectedThemeRoute.slug);
                     const hostRoom = () => {
@@ -1638,16 +1639,16 @@ export default function App() {
                     };
                     return liveRoom ? (
                       <div className="flex flex-col gap-2 sm:flex-row">
-                        <button onClick={() => openRoom(liveRoom.id)} className="rw-btn rw-btn-primary min-h-12 w-full justify-center px-5 text-[13px] sm:w-auto">
+                        <button onClick={() => openRoom(liveRoom.id)} className="rw-btn rw-btn-primary min-h-11 w-full justify-center px-5 text-[13px] sm:min-h-12 sm:w-auto">
                           <Play className="h-4 w-4" aria-hidden="true" />
                           {t('rooms.previewBtn')}
                         </button>
-                        <button onClick={hostRoom} className="rw-btn rw-btn-quiet min-h-12 w-full justify-center px-4 text-[13px] sm:w-auto">
+                        <button onClick={hostRoom} className="rw-btn rw-btn-quiet min-h-11 w-full justify-center px-4 text-[13px] sm:min-h-12 sm:w-auto">
                           {t('theme.hostWithTheme')}
                         </button>
                       </div>
                     ) : (
-                      <button onClick={hostRoom} className="rw-btn rw-btn-primary min-h-12 w-full justify-center px-5 text-[13px] sm:w-auto">
+                      <button onClick={hostRoom} className="rw-btn rw-btn-primary min-h-11 w-full justify-center px-5 text-[13px] sm:min-h-12 sm:w-auto">
                         <Sparkles className="h-4 w-4" aria-hidden="true" />
                         {t('theme.hostWithTheme')}
                       </button>
