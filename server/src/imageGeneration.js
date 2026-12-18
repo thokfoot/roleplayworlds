@@ -369,7 +369,7 @@ async function generateImage({ prompt, width, height, seed, config }) {
   throw new VisualProviderNotConfiguredError(config.provider);
 }
 
-export async function generateThemeVisualAssets(theme, { db = null, env = process.env, regenerate = false, onProgress = null, coverOnly = false, timeoutMs = null, targets = null } = {}) {
+export async function generateThemeVisualAssets(theme, { db = null, env = process.env, onProgress = null, coverOnly = false, timeoutMs = null } = {}) {
   const config = imageProviderConfig(env);
   if (!config.configured) throw new VisualProviderNotConfiguredError(config.provider);
   // A background run may wait out a long free queue; the caller knows how long
@@ -380,15 +380,8 @@ export async function generateThemeVisualAssets(theme, { db = null, env = proces
   const enriched = { ...theme, roles };
   // The cover is the theme's front page: a new theme only needs that pair, and
   // skipping the portraits keeps one automatic run short.
-  // A targeted regeneration changes only the chosen kind of image. Without
-  // targets, a regeneration changes every image of the theme.
-  const targetKinds = Array.isArray(targets) && targets.length ? new Set(targets) : null;
   const plan = planThemeAssets(enriched)
-    .filter((asset) => !coverOnly || asset.kind !== 'portrait')
-    .filter((asset) => !targetKinds || targetKinds.has(asset.kind));
-  // Deterministic seeds keep a resume cheap, but a regeneration must make a
-  // new picture, so it moves the seed to a fresh value for every asset.
-  const seedShift = regenerate ? crypto.randomInt(1, 1_000_000) : 0;
+    .filter((asset) => !coverOnly || asset.kind !== 'portrait');
   const themeDir = slugPart(theme.slug || theme.title);
   const outDir = path.join(config.outputDir, 'themes', themeDir);
   await fs.mkdir(outDir, { recursive: true });
@@ -402,28 +395,26 @@ export async function generateThemeVisualAssets(theme, { db = null, env = proces
       const index = cursor;
       cursor += 1;
       const asset = plan[index];
-      const seed = (assetSeedFor(enriched, index) + seedShift * 7919) % 2_000_000_000;
+      const seed = assetSeedFor(enriched, index);
       const filename = asset.kind === 'portrait'
         ? `role-${index - 1}.${'png'}`
         : `${asset.kind}.png`;
-      if (!regenerate) {
-        const reused = await existingAsset(outDir, filename);
-        if (reused) {
-          results.push({
-            kind: asset.kind,
-            asset_key: asset.key,
-            url: `/generated/themes/${themeDir}/${reused.name}?v=${reused.version}`,
-            absolute: reused.absolute,
-            bytes: reused.bytes,
-            provider: config.provider,
-            model: 'reused',
-            seed,
-            prompt: asset.prompt,
-            reused: true
-          });
-          if (onProgress) onProgress({ done: results.length, total: plan.length, asset });
-          continue;
-        }
+      const reused = await existingAsset(outDir, filename);
+      if (reused) {
+        results.push({
+          kind: asset.kind,
+          asset_key: asset.key,
+          url: `/generated/themes/${themeDir}/${reused.name}?v=${reused.version}`,
+          absolute: reused.absolute,
+          bytes: reused.bytes,
+          provider: config.provider,
+          model: 'reused',
+          seed,
+          prompt: asset.prompt,
+          reused: true
+        });
+        if (onProgress) onProgress({ done: results.length, total: plan.length, asset });
+        continue;
       }
       try {
         if (config.provider === 'pollinations') {

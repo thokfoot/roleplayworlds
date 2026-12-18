@@ -64,6 +64,6 @@ export function resolveThemeVisuals(theme = {}) {
 }
 
 // Backwards-compatible entry point used by earlier call sites.
-export async function generateThemeVisuals(theme, { db = null, env = process.env, regenerate = false } = {}) {
-  return generateThemeVisualAssets(theme, { db, env, regenerate });
+export async function generateThemeVisuals(theme, { db = null, env = process.env } = {}) {
+  return generateThemeVisualAssets(theme, { db, env });
 }

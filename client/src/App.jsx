@@ -198,7 +198,6 @@ export default function App() {
   const [reportTarget, setReportTarget] = useState(null);
   const [communitiesCreateOpen, setCommunitiesCreateOpen] = useState(false);
   const [createChoiceOpen, setCreateChoiceOpen] = useState(false);
-  const [regenChoiceOpen, setRegenChoiceOpen] = useState(false);
   const [previewTheme, setPreviewTheme] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const [myReports, setMyReports] = useState([]);
@@ -646,20 +645,6 @@ export default function App() {
       setRoomTopic('');
       await loadPublic();
       openRoom(res.room.id);
-    } catch (err) {
-      flash(err.message);
-    }
-  }
-
-  async function handleRegenerateThemeVisuals(themeId, target = 'all') {
-    try {
-      flash('Generating AI visuals…');
-      const res = await apiFetch(`/api/themes/${themeId}/visuals`, {
-        method: 'POST',
-        body: JSON.stringify({ regenerate: true, target })
-      });
-      await loadPublic();
-      flash(`Visuals regenerated with ${res.provider} in ${Math.round((res.duration_ms || 0) / 1000)}s`);
     } catch (err) {
       flash(err.message);
     }
@@ -1614,16 +1599,6 @@ export default function App() {
                 </div>
 
                 <div className="flex flex-wrap gap-2 border-t border-line/70 pt-5">
-                  {currentUser?.role === 'admin' ? (
-                    <button
-                      type="button"
-                      onClick={() => setRegenChoiceOpen(true)}
-                      className="rw-btn rw-btn-ghost min-h-11 px-4 text-[13px] text-cyan-200"
-                    >
-                      <Sparkles className="h-4 w-4" aria-hidden="true" />
-                      Regenerate AI visuals
-                    </button>
-                  ) : null}
                   {(() => {
                     const liveRoom = rooms.find((r) => r.theme?.slug && r.theme.slug === selectedThemeRoute.slug);
                     return liveRoom ? (
@@ -1743,49 +1718,6 @@ export default function App() {
           </div>
         </nav>
       )}
-
-      {/* The admin picks which image to change before a new one is generated. */}
-      {regenChoiceOpen && selectedThemeRoute ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Which image should change?"
-          onClick={() => setRegenChoiceOpen(false)}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 backdrop-blur-sm sm:items-center"
-        >
-          <div onClick={(event) => event.stopPropagation()} className="rw-glass w-full max-w-sm rounded-2xl p-4">
-            <p className="rw-display text-[1.35rem] leading-tight text-ivory">Which image should change?</p>
-            <div className="mt-4 space-y-2">
-              {[
-                { target: 'cover', label: 'Cover image', body: 'The big picture at the top of this page' },
-                { target: 'background', label: 'Background image', body: 'The backdrop behind the story world' },
-                { target: 'portraits', label: 'Character portraits', body: 'The round role pictures of this world' },
-                { target: 'all', label: 'All images', body: 'Cover, background and every character portrait' }
-              ].map((choice) => (
-                <button
-                  key={choice.target}
-                  type="button"
-                  onClick={() => {
-                    setRegenChoiceOpen(false);
-                    handleRegenerateThemeVisuals(selectedThemeRoute.id, choice.target);
-                  }}
-                  className="rw-card w-full px-4 py-3 text-left transition hover:border-fuchsia-400/40"
-                >
-                  <span className="block text-sm font-bold text-ivory">{choice.label}</span>
-                  <span className="mt-0.5 block text-[12px] text-slate-300">{choice.body}</span>
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => setRegenChoiceOpen(false)}
-                className="rw-btn rw-btn-quiet w-full justify-center py-2.5 text-[13px]"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
 
       {/* The centre Create button asks one question first: a room or a community. */}
       {createChoiceOpen ? (

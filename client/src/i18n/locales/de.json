@@ -1345,7 +1345,7 @@
   "studio.closedBetaPayments": "Geschlossene Beta: Zahlungen und Auszahlungen sind deaktiviert, bis die Live-Überweisungsintegration aktiviert ist.",
   "studio.panLabel": "PAN",
   "studio.templateEyebrow": "Vorlage",
-  "studio.themeVisualNote": "Bei der Konfiguration der Bildgenerierung wird automatisch eine passende Bildwelt angehängt; Bis dahin wird kuratiertes Fallback-Kunstwerk verwendet. Sie können es später aus dem Themendatensatz neu generieren.",
+  "studio.themeVisualNote": "Bei der Konfiguration der Bildgenerierung wird automatisch eine passende Bildwelt angehängt; bis dahin wird kuratiertes Fallback-Kunstwerk verwendet.",
   "studio.loadError": "Öffentliche Räume und Themen konnten nicht geladen werden.",
   "admin.usa.customer": "Kunde",
   "admin.usa.visits": "Besuche",

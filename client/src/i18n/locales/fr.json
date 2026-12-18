@@ -1345,7 +1345,7 @@
   "studio.closedBetaPayments": "Bêta fermée : les paiements et les versements sont désactivés jusqu'à ce que l'intégration des virements bancaires en direct soit activée.",
   "studio.panLabel": "PAN",
   "studio.templateEyebrow": "Modèle",
-  "studio.themeVisualNote": "Un monde visuel correspondant est automatiquement attaché lorsque la génération d'images est configurée ; jusque-là, des illustrations de secours organisées sont utilisées. Vous pourrez le régénérer ultérieurement à partir de l'enregistrement du thème.",
+  "studio.themeVisualNote": "Un monde visuel correspondant est automatiquement attaché lorsque la génération d'images est configurée ; jusque-là, des illustrations de secours organisées sont utilisées.",
   "studio.loadError": "Échec du chargement des salles et des thèmes publics.",
   "admin.usa.customer": "Client",
   "admin.usa.visits": "Visites",

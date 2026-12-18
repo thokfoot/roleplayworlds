@@ -1345,7 +1345,7 @@
   "studio.closedBetaPayments": "비공개 베타: 실시간 은행 송금 통합이 활성화될 때까지 결제 및 지급이 비활성화됩니다.",
   "studio.panLabel": "PAN",
   "studio.templateEyebrow": "템플릿",
-  "studio.themeVisualNote": "이미지 생성이 구성되면 일치하는 시각적 세계가 자동으로 연결됩니다. 그때까지는 선별된 대체 아트워크가 사용됩니다. 나중에 테마 레코드에서 다시 생성할 수 있습니다.",
+  "studio.themeVisualNote": "이미지 생성이 구성되면 일치하는 시각적 세계가 자동으로 연결됩니다. 그때까지는 선별된 대체 아트워크가 사용됩니다.",
   "studio.loadError": "공개방 및 테마를 로드하지 못했습니다.",
   "admin.usa.customer": "고객",
   "admin.usa.visits": "방문",

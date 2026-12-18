@@ -1345,7 +1345,7 @@
   "studio.closedBetaPayments": "Beta cerrada: los pagos y pagos están deshabilitados hasta que se habilite la integración de transferencias bancarias en vivo.",
   "studio.panLabel": "PAN",
   "studio.templateEyebrow": "Plantilla",
-  "studio.themeVisualNote": "Un mundo visual coincidente se adjunta automáticamente cuando se configura la generación de imágenes; hasta entonces, se utilizan obras de arte alternativas seleccionadas. Puedes regenerarlo más tarde desde el registro del tema.",
+  "studio.themeVisualNote": "Un mundo visual coincidente se adjunta automáticamente cuando se configura la generación de imágenes; hasta entonces, se utilizan obras de arte alternativas seleccionadas.",
   "studio.loadError": "No se pudieron cargar las salas públicas y los temas.",
   "admin.usa.customer": "Cliente",
   "admin.usa.visits": "Visitas",

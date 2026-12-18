@@ -1345,7 +1345,7 @@
   "studio.closedBetaPayments": "Beta Tertutup: pembayaran dan pembayaran dinonaktifkan hingga integrasi transfer bank langsung diaktifkan.",
   "studio.panLabel": "PAN",
   "studio.templateEyebrow": "Templat",
-  "studio.themeVisualNote": "Dunia visual yang cocok terpasang secara otomatis ketika pembuatan gambar dikonfigurasi; sampai kemudian karya seni fallback yang dikurasi digunakan. Anda dapat membuatnya kembali nanti dari catatan tema.",
+  "studio.themeVisualNote": "Dunia visual yang cocok terpasang secara otomatis ketika pembuatan gambar dikonfigurasi; sampai kemudian karya seni fallback yang dikurasi digunakan.",
   "studio.loadError": "Gagal memuat ruang publik dan tema.",
   "admin.usa.customer": "Pelanggan",
   "admin.usa.visits": "Kunjungan",

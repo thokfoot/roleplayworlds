@@ -1345,7 +1345,7 @@
   "studio.closedBetaPayments": "クローズドベータ: ライブ銀行振込統合が有効になるまで、支払いと支払いは無効になります。",
   "studio.panLabel": "PAN",
   "studio.templateEyebrow": "テンプレート",
-  "studio.themeVisualNote": "画像生成が設定されると、一致するビジュアルワールドが自動的にアタッチされます。それまでは、厳選されたフォールバック アートワークが使用されます。後でテーマ レコードから再生成できます。",
+  "studio.themeVisualNote": "画像生成が設定されると、一致するビジュアルワールドが自動的にアタッチされます。それまでは、厳選されたフォールバック アートワークが使用されます。",
   "studio.loadError": "パブリック ルームとテーマの読み込みに失敗しました。",
   "admin.usa.customer": "顧客",
   "admin.usa.visits": "訪問",

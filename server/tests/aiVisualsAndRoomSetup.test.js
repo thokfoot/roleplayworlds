@@ -120,7 +120,7 @@ function withProviderEnv(stub, outputDir, overrides = {}) {
   };
 }
 
-test('AI theme generation stores a coherent world, reuses it, and only admins may regenerate', async () => {
+test('AI theme generation stores a coherent world and reuses it without re-billing', async () => {
   const srv = await startTestServer();
   const stub = await startProviderStub();
   const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rw-generated-'));
@@ -169,23 +169,16 @@ test('AI theme generation stores a coherent world, reuses it, and only admins ma
     assert.equal(cached.data.cached, true);
     assert.equal(stub.calls, callsAfterFirst);
 
-    // The owner cannot force a re-bill; an admin can.
-    const ownerRegenerate = await api(srv.baseUrl, `/api/themes/${themeId}/visuals`, {
-      method: 'POST',
-      token: master.token,
-      body: { regenerate: true }
-    });
-    assert.equal(ownerRegenerate.status, 403);
-
+    // No role can force a re-bill, not even an admin.
     const admin = makeUser(srv.db, '9300000102', 'admin_ai', 'admin');
-    const adminRegenerate = await api(srv.baseUrl, `/api/themes/${themeId}/visuals`, {
+    const adminRepeat = await api(srv.baseUrl, `/api/themes/${themeId}/visuals`, {
       method: 'POST',
       token: admin.token,
-      body: { regenerate: true }
+      body: { regenerate: true, target: 'all' }
     });
-    assert.equal(adminRegenerate.status, 200);
-    assert.equal(adminRegenerate.data.cached, false);
-    assert.ok(stub.calls > callsAfterFirst);
+    assert.equal(adminRepeat.status, 200);
+    assert.equal(adminRepeat.data.cached, true);
+    assert.equal(stub.calls, callsAfterFirst);
 
     // The real profile photograph is never rewritten by generation.
     const masterAfter = srv.db.prepare('SELECT avatar_url FROM users WHERE id = ?').get(master.user.id);

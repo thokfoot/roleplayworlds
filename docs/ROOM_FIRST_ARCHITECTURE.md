@@ -161,7 +161,7 @@ dropped, so the data and screens still work if reached directly.
 ## Verification (6 December 2026)
 
 - `cd server && npm test` — 90/90 pass, exit 0 (includes
-  `tests/aiVisualsAndRoomSetup.test.js`: generation + cache + admin-only regeneration,
+  `tests/aiVisualsAndRoomSetup.test.js`: generation + cache (no regeneration),
   avatar options, room setup fields, capacity and scheduled-start enforcement).
 - `cd client && npm run build` — pass, exit 0 (chunk-size warning only);
   `client/dist/generated/` contains the theme and avatar images.
@@ -186,7 +186,7 @@ dropped, so the data and screens still work if reached directly.
   1 host + 5 AI cast seats whose avatars are the generated portraits.
 - **Live UI** (Vite dev server proxied to the demo API): Home, Genres & Themes,
   genre detail (Mystery), theme detail with the "AI-generated world · pollinations"
-  badge and "Regenerate AI visuals" (admin), Studio room setup, and the live room with
+  badge, Studio room setup, and the live room with
   the generated background, AI badges and working WebSocket chat.
 - Screenshots in `docs/screenshots/`:
   `room-first-genres-desktop-1280.png`, `room-first-genre-detail-desktop-1280.png`,

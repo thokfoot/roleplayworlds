@@ -1415,7 +1415,7 @@
   "studio.closedBetaPayments": "Closed Beta: payments and payouts are disabled until live bank transfer integration is enabled.",
   "studio.panLabel": "PAN",
   "studio.templateEyebrow": "Template",
-  "studio.themeVisualNote": "A matching visual world is attached automatically when image generation is configured; until then curated fallback artwork is used. You can regenerate it later from the theme record.",
+  "studio.themeVisualNote": "A matching visual world is attached automatically when image generation is configured; until then curated fallback artwork is used.",
   "studio.loadError": "Failed to load public rooms and themes.",
   "admin.usa.customer": "Customer",
   "admin.usa.visits": "Visits",

@@ -1345,7 +1345,7 @@
   "studio.closedBetaPayments": "Beta Fechado: pagamentos e saques ficam desativados até que a integração de transferência bancária ao vivo seja habilitada.",
   "studio.panLabel": "PAN",
   "studio.templateEyebrow": "Modelo",
-  "studio.themeVisualNote": "Um mundo visual correspondente é anexado automaticamente quando a geração de imagens é configurada; até então, a arte substituta com curadoria é usada. Você pode regenerá-lo posteriormente a partir do registro do tema.",
+  "studio.themeVisualNote": "Um mundo visual correspondente é anexado automaticamente quando a geração de imagens é configurada; até então, a arte substituta com curadoria é usada.",
   "studio.loadError": "Falha ao carregar salas e temas públicos.",
   "admin.usa.customer": "Cliente",
   "admin.usa.visits": "Visitas",

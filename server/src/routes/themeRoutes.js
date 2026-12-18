@@ -170,7 +170,7 @@ export function createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }
 
   // The public catalogue (curated twenty) is identical for every visitor and
   // changes only on admin/master writes, so cache its serialised form and drop
-  // it whenever a theme is created or its visuals are regenerated.
+  // it whenever a theme is created or its visuals are generated.
   let catalogueCache = null;
   const invalidateCatalogue = () => { catalogueCache = null; };
 
@@ -360,9 +360,9 @@ export function createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }
     return res.status(201).json({ theme: serialiseTheme(created) });
   });
 
-  // Generation is explicit. Opening a theme never regenerates or re-bills an
-  // image: a generated theme returns its stored assets. Only an admin may force
-  // a fresh generation; a Story Master may generate their own theme once.
+  // Generation is explicit and happens once. Opening a theme never re-bills an
+  // image: a generated theme returns its stored assets. A Story Master may
+  // generate visuals for their own theme one time only.
   router.post('/:id/visuals', requireAuth, requireRole('master', 'admin'), async (req, res) => {
     const theme = db.prepare('SELECT * FROM themes WHERE id = ?').get(req.params.id);
     if (!theme) return res.status(404).json({ error: 'Theme not found.' });
@@ -373,21 +373,10 @@ export function createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }
       return res.status(403).json({ error: 'You can only generate visuals for your own themes.' });
     }
 
-    const regenerate = Boolean(req.body?.regenerate);
-    if (regenerate && req.user.role !== 'admin') {
-      return res.status(403).json({ error: 'Only an admin can regenerate existing theme visuals.' });
-    }
-    // The admin picks which image to change: cover, background, portraits or all.
-    const rawTarget = String(req.body?.target || '').trim().toLowerCase();
-    const target = ['cover', 'background', 'portraits', 'all'].includes(rawTarget) ? rawTarget : 'all';
-    const targets = target === 'all'
-      ? null
-      : (target === 'cover' ? ['thumbnail'] : (target === 'background' ? ['background'] : ['portrait']));
-
     const existingAssets = db.prepare('SELECT * FROM theme_assets WHERE theme_id = ?').all(theme.id);
     const hasCoreAssets = existingAssets.some((a) => a.kind === 'thumbnail')
       && existingAssets.some((a) => a.kind === 'background');
-    if (theme.visual_status === 'generated' && hasCoreAssets && !regenerate) {
+    if (theme.visual_status === 'generated' && hasCoreAssets) {
       return res.json({
         cached: true,
         theme: serialiseTheme(theme),
@@ -400,14 +389,13 @@ export function createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }
       const result = await generateThemeVisualAssets({
         ...theme,
         roles: JSON.parse(theme.roles_json || '[]')
-      }, { db, regenerate, targets });
+      }, { db });
       applyGeneratedVisuals(db, theme, result);
 
       invalidateCatalogue();
       const updated = db.prepare('SELECT * FROM themes WHERE id = ?').get(theme.id);
       return res.json({
         cached: false,
-        target,
         provider: result.provider,
         model: result.model,
         anonymous: result.anonymous,
