@@ -47,7 +47,8 @@ export function ExperienceSwitch({ experience = 'roleplay', onChange, compact = 
     { id: 'discussion', Icon: MessagesSquare, labelKey: 'experience.discussionShort', fullKey: 'experience.discussion' }
   ];
   // One pill with both sides side by side, on phone and desktop. One tap picks
-  // a side; the phone shows icons only to save header space.
+  // a side. Below sm the phone shows icons only, so the brand name and the
+  // Sign Up button keep their room. From sm up the labels show again.
   return (
     <div
       role="group"
@@ -65,7 +66,7 @@ export function ExperienceSwitch({ experience = 'roleplay', onChange, compact = 
             aria-pressed={active}
             title={t(fullKey)}
             aria-label={t(fullKey)}
-            className={`inline-flex items-center justify-center rounded-full font-semibold transition ${compact ? 'min-h-9 gap-1 px-2 text-[10px]' : 'min-h-8 gap-1.5 px-2 text-[11px] xl:px-2.5'} ${
+            className={`inline-flex items-center justify-center rounded-full font-semibold transition ${compact ? 'min-h-9 min-w-9 gap-1 px-2 text-[10px]' : 'min-h-8 gap-1.5 px-2 text-[11px] xl:px-2.5'} ${
               active
                 ? (experience === 'discussion'
                   ? 'bg-violet-600 text-white shadow-[0_2px_10px_-4px_rgba(124,58,237,0.8)]'
@@ -76,7 +77,7 @@ export function ExperienceSwitch({ experience = 'roleplay', onChange, compact = 
             }`}
           >
             <Icon className={compact ? 'h-3.5 w-3.5' : 'h-3.5 w-3.5'} aria-hidden="true" />
-            <span>{t(labelKey)}</span>
+            <span className={compact ? 'hidden sm:inline' : ''}>{t(labelKey)}</span>
           </button>
         );
       })}
