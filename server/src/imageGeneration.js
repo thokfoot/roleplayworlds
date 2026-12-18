@@ -488,7 +488,7 @@ export async function generateThemeVisualAssets(theme, { db = null, env = proces
 
   return {
     provider: config.provider,
-    model: thumbnail.model,
+    model: (thumbnail || background)?.model || '',
     seed: (thumbnail || background)?.seed ?? assetSeedFor(enriched, 0),
     thumbnail_url: thumbnail?.url || theme.thumbnail_url || '',
     background_url: background?.url || theme.background_url || '',
