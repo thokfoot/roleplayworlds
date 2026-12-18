@@ -986,6 +986,12 @@
     .rw-hero-phone {
       aspect-ratio: auto;
       height: clamp(150px, 26dvh, 238px);
+      /* The hero art runs edge to edge on a phone screen. */
+      margin-left: -1rem;
+      margin-right: -1rem;
+      border-left-width: 0;
+      border-right-width: 0;
+      border-radius: 0;
     }
 
     /* The fitted paper is short on a phone, so the page keeps compact paddings
