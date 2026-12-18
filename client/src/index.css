@@ -980,6 +980,15 @@
     .rw-book-hint { display: none; }
   }
 
+  /* The phone hero follows the screen height instead of a fixed shape, so the
+     index book below it still fits above the bottom bar on short screens. */
+  @media (max-width: 639px) {
+    .rw-hero-phone {
+      aspect-ratio: auto;
+      height: clamp(150px, 26dvh, 238px);
+    }
+  }
+
   /* ---------- Story slider: the phone opens stories as slides ---------- */
   /* A sideways swipe moves the track by one slide; no 3D fold. */
   .rw-slider {

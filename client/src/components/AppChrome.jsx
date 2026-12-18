@@ -583,7 +583,7 @@ export function MobileTopBar({ currentUser, onNavigate, onOpenAuth, involvedStor
   const { t, appLanguage, setAppLanguage, registry, messages } = useI18n();
   return (
     <>
-    <header className={`sticky top-0 z-40 border-b backdrop-blur-xl lg:hidden ${experience === 'discussion' ? 'border-slate-200 bg-white/90' : 'border-white/[0.07] bg-[#08060d]/65'}`}>
+    <header data-mobile-header className={`sticky top-0 z-40 border-b backdrop-blur-xl lg:hidden ${experience === 'discussion' ? 'border-slate-200 bg-white/90' : 'border-white/[0.07] bg-[#08060d]/65'}`}>
       <div className="flex items-center justify-between gap-2 px-4 py-2.5">
         <Brand onClick={() => onNavigate('lobby')} compact social={experience === 'discussion'} />
         <div className="flex shrink-0 items-center gap-1.5">

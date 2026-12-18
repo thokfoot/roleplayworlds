@@ -137,6 +137,11 @@ function indexRowsPerPage(width, height) {
 
 function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
   const { t } = useI18n();
+  const bookRef = useRef(null);
+  const spreadRef = useRef(null);
+  // On a phone the paper height is measured from the screen, so the whole book
+  // stays above the fixed bottom bar. Null means the CSS size (desktop).
+  const [paperH, setPaperH] = useState(null);
   const [perPage, setPerPage] = useState(() => (
     typeof window === 'undefined'
       ? INDEX_ROWS_PER_PAGE.base
@@ -201,6 +206,48 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
     return () => window.removeEventListener('resize', update);
   }, []);
 
+  // The phone screen is read again on resize and rotation. The paper shrinks
+  // until the book bottom sits above the bottom bar, and the row fit below
+  // then shows as many stories as the smaller paper holds.
+  useLayoutEffect(() => {
+    const measure = () => {
+      if (window.innerWidth >= 1024) { setPaperH(null); return; }
+      const book = bookRef.current;
+      const spread = spreadRef.current;
+      if (!book || !spread) return;
+      const nav = document.querySelector('[data-mobile-nav]');
+      const navH = nav ? nav.getBoundingClientRect().height : 0;
+      const header = document.querySelector('[data-mobile-header]');
+      const headerH = header ? header.getBoundingClientRect().height : 0;
+      const docTop = book.getBoundingClientRect().top + window.scrollY;
+      // Room from the book top (page not scrolled) to the bottom bar.
+      const roomAtTop = window.innerHeight - navH - docTop - 10;
+      // Room when the book is scrolled up under the header.
+      const roomOnScreen = window.innerHeight - headerH - navH - 12;
+      // If the book is far down the page (for example the live rooms list is
+      // open), use the screen room so the book never becomes too small.
+      const room = roomAtTop >= 250 ? Math.min(roomAtTop, roomOnScreen) : roomOnScreen;
+      if (room <= 0) { setPaperH(null); return; }
+      const chrome = book.offsetHeight - spread.offsetHeight;
+      const next = Math.max(140, Math.round(room - chrome));
+      setPaperH((prev) => (prev === next ? prev : next));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    window.addEventListener('orientationchange', measure);
+    // A list that opens above the book moves it down, so measure again then.
+    let observer = null;
+    if (typeof ResizeObserver !== 'undefined' && document.querySelector('main')) {
+      observer = new ResizeObserver(measure);
+      observer.observe(document.querySelector('main'));
+    }
+    return () => {
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('orientationchange', measure);
+      observer?.disconnect();
+    };
+  }, []);
+
   const pages = useMemo(() => {
     const chunks = [];
     for (let start = 0; start < themes.length; start += perPage) {
@@ -240,7 +287,7 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
     if (!rowHeight) return;
     const fit = columns * Math.max(1, Math.floor((list.clientHeight + gap) / rowHeight));
     if (fit >= 2 && fit !== perPage) setPerPage(fit);
-  }, [perPage, themes, sizeTick, fillSheet]);
+  }, [perPage, themes, sizeTick, fillSheet, paperH]);
 
   const turnTo = (next) => {
     if (next < 0 || next >= pages.length || next === current) return;
@@ -285,7 +332,7 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
   };
 
   return (
-    <div className="rw-book rw-index-book" {...gestureProps}>
+    <div className="rw-book rw-index-book" ref={bookRef} {...gestureProps}>
       <div className="rw-book-bar">
         {pages.length > 1 ? <span className="rw-book-counter">{current + 1} / {pages.length}</span> : null}
         {pages.length > 1 ? (
@@ -326,6 +373,8 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
               if (e.key === 'ArrowLeft') { e.preventDefault(); turnTo(current - 1); }
             }}
             className="rw-book-spread rw-book-spread-single"
+            ref={spreadRef}
+            style={paperH ? { height: paperH, aspectRatio: 'auto' } : undefined}
           >
             <div className="rw-index-stack">
               {stackIndexes.map((pageIndex) => {
@@ -1323,7 +1372,7 @@ export function HomeView({
     <div className="mx-auto w-full min-w-0 max-w-6xl">
       {/* ── Hero · phone ─────────────────────────────────────── */}
       <section className="lg:hidden">
-        <div className="relative aspect-[3/2] overflow-hidden rounded-[1.4rem] border border-white/[0.1] shadow-[0_30px_80px_-52px_rgba(0,0,0,0.95)]">
+        <div className="rw-hero-phone relative aspect-[3/2] overflow-hidden rounded-[1.4rem] border border-white/[0.1] shadow-[0_30px_80px_-52px_rgba(0,0,0,0.95)]">
           {/* Phones get the same art zoomed from the bottom, so the empty ceiling
               of the frame never sits above the headline as a blank band. */}
           <HeroArt slides={heroSlides} index={heroIndex} imgClassName="origin-bottom scale-[1.34]" />
