@@ -1676,7 +1676,7 @@ export default function App() {
 
       {mobileBottomNavVisible && (
         <nav aria-label={t('nav.home')} data-mobile-nav className="fixed inset-x-0 bottom-0 z-30 lg:hidden">
-          <div className="mx-auto max-w-md pb-[calc(8px+env(safe-area-inset-bottom))]">
+          <div className="mx-auto max-w-md pb-[calc(4px+env(safe-area-inset-bottom))]">
             <div className={`relative flex h-[72px] items-center justify-between overflow-visible rounded-[1.4rem] border px-1.5 backdrop-blur-xl ${socialChrome
               ? 'border-slate-200 bg-white/95 shadow-[0_-10px_40px_-18px_rgba(49,26,94,0.35)]'
               : 'border-white/10 bg-[#0c0916]/85 shadow-[0_-10px_40px_-14px_rgba(0,0,0,0.95)]'}`}>
