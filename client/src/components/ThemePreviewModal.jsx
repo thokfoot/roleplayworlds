@@ -12,7 +12,7 @@ export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme
   if (!theme) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center overflow-y-auto bg-black/80 p-3 backdrop-blur-md">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/80 p-3 backdrop-blur-md">
       <div
         ref={dialogRef}
         role="dialog"
