@@ -40,8 +40,16 @@ function cleanReply(value, characterName) {
     const prefix = new RegExp(`^\\**${escapeRegExp(characterName)}\\**\\s*:\\s*`, 'i');
     text = text.replace(prefix, '').trim();
   }
-  text = text.replace(/\s+/g, ' ').trim();
-  return text.slice(0, 500);
+  // Keep up to three short lines: each line on its own row, with no extra
+  // bullets or blank rows between them.
+  text = text
+    .split(/\r?\n+/)
+    .map((line) => line.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s*/, '').replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .slice(0, 3)
+    .join('\n')
+    .slice(0, 320);
+  return text;
 }
 
 export function buildNpcPrompt({
@@ -102,8 +110,9 @@ export function buildNpcPrompt({
     autoPilotRule,
     toneRule,
     timeRule,
-    'Speak only when the room asks you or when the scene needs you. Answer the person who asked and stay quiet otherwise.',
-    `Read the whole transcript before answering. Stay in character as ${persona} and reply with ONE short dialogue line (max 45 words) in the same language the cast is using (Hinglish, Hindi or English). No name prefix and no stage directions in brackets.`,
+    'You answer every human message in the scene, even when the line names another character.',
+    `Read the whole transcript before answering. Stay in character as ${persona} and reply in 2 or 3 short lines (max 12 words per line) in the same language the cast is using (Hinglish, Hindi or English). Put each short line on its own line. No name prefix and no stage directions in brackets.`,
+    'Every other character who is on replies also answers this same human message. Never repeat or copy their lines or the human words. Read their new lines and react to them with your own new point.',
     'Every cast member keeps the gender of their own role. Never swap genders, never give a character an action or title that belongs to another gender, and correct an earlier line that got it wrong instead of repeating the mistake.',
     'Use 1 or 2 emojis in most lines to show the feeling behind your words: witty 😏😆, anger or quarrel 😤🔥, romantic 🥰💕, hurt or tender 🥺💔, horror 😨🕯️, happy 😄✨. Pick the emoji that fits the mood and the exact line. Never put an emoji in every sentence and never use emojis in place of words.',
     'Never repeat a sentence, question or joke that already appears in the transcript. Every line must add something new: a detail, a question, a choice or a reaction that moves the scene forward.',

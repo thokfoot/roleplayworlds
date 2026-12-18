@@ -273,20 +273,34 @@ export function RoomChrome({
                 </button>
               );
             }
+            // The Master switches a character's replies on or off with one tap
+            // on its portrait. The Master's own seat is never switched off.
+            const canToggleReply = isMaster && !isSeatMaster;
+            const replyOff = canToggleReply && !replyOn;
+            const replyLabel = `${name} — ${t('room.replyControl')}: ${replyOn ? t('room.aiCastOn') : t('room.aiCastOff')}`;
             return (
               <div key={`rail-${seat.id}`} className="relative shrink-0">
                 <button
                   type="button"
-                  onClick={() => setOpenSeatIds((prev) => {
-                    const next = new Set(prev);
-                    if (next.has(seat.id)) next.delete(seat.id); else next.add(seat.id);
-                    return next;
-                  })}
-                  aria-label={name}
-                  aria-expanded={open}
-                  className={`relative grid h-9 w-9 place-items-center overflow-hidden rounded-full border bg-slate-900 transition-opacity duration-200 ${
+                  onClick={() => {
+                    if (canToggleReply) {
+                      onToggleSeatReply?.(seat);
+                      return;
+                    }
+                    setOpenSeatIds((prev) => {
+                      const next = new Set(prev);
+                      if (next.has(seat.id)) next.delete(seat.id); else next.add(seat.id);
+                      return next;
+                    });
+                  }}
+                  disabled={canToggleReply && replyBusySeat === seat.seat_number}
+                  aria-label={canToggleReply ? replyLabel : name}
+                  title={canToggleReply ? replyLabel : name}
+                  aria-pressed={canToggleReply ? replyOn : undefined}
+                  aria-expanded={canToggleReply ? undefined : open}
+                  className={`relative grid h-9 w-9 place-items-center overflow-hidden rounded-full border bg-slate-900 transition duration-200 disabled:opacity-60 ${
                     open ? 'border-fuchsia-300 opacity-60' : isSelf ? 'border-fuchsia-400/60 opacity-100' : 'border-white/20 opacity-100'
-                  } ${isSeatMaster ? 'ring-2 ring-amber-400/60' : isAi ? 'ring-1 ring-cyan-400/60' : ''}`}
+                  } ${replyOff ? 'opacity-40 grayscale' : ''} ${isSeatMaster ? 'ring-2 ring-amber-400/60' : isAi ? 'ring-1 ring-cyan-400/60' : ''}`}
                 >
                   <RoundAvatar
                     src={seat.character_avatar_snapshot || seat.role_avatar}
@@ -296,21 +310,15 @@ export function RoomChrome({
                     blurred={false}
                   />
                 </button>
-                {isMaster ? (
-                  <button
-                    type="button"
-                    onClick={(event) => { event.stopPropagation(); onToggleSeatReply?.(seat); }}
-                    disabled={replyBusySeat === seat.seat_number}
-                    aria-label={t('room.replyControl')}
-                    aria-pressed={replyOn}
-                    title={`${t('room.replyControl')}: ${replyOn ? t('room.aiCastOn') : t('room.aiCastOff')}`}
-                    className="absolute bottom-0 right-0 z-10 grid h-5 w-5 place-items-center rounded-full bg-[#090612]/80 disabled:opacity-60"
+                {canToggleReply ? (
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute bottom-0 right-0 z-10 grid h-4 w-4 place-items-center rounded-full bg-[#090612]/80 ${open ? 'opacity-100' : 'opacity-100'}`}
                   >
                     <span
-                      aria-hidden="true"
                       className={`h-2.5 w-2.5 rounded-full ${replyOn ? 'bg-emerald-400' : 'bg-orange-500'}`}
                     />
-                  </button>
+                  </span>
                 ) : null}
                 {open ? (
                   <div className="absolute left-full top-1/2 z-40 ml-2 w-48 -translate-y-1/2 rounded-xl border border-white/15 bg-[#140d24]/95 p-2.5 text-left opacity-100 shadow-2xl backdrop-blur">
@@ -319,7 +327,7 @@ export function RoomChrome({
                     <p className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.1em] text-slate-400">
                       {isAi ? t('room.castAiTag') : isSeatMaster ? t('room.castMasterTag') : t('room.castHumanTag')}
                     </p>
-                    {isMaster ? (
+                    {canToggleReply ? (
                       <button
                         type="button"
                         onClick={(event) => { event.stopPropagation(); onToggleSeatReply?.(seat); }}

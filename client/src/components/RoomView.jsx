@@ -1384,7 +1384,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                       )}
                     </div>
 
-                    <div style={bubbleStyle} className={`rounded-2xl px-3 py-2 text-start text-xs sm:text-sm leading-relaxed ${bubbleClass}`}>
+                    <div style={bubbleStyle} className={`whitespace-pre-line rounded-2xl px-3 py-2 text-start text-xs sm:text-sm leading-relaxed ${bubbleClass}`}>
                       {messageContent}
                       {autoTranslate && translation && (
                         <button
