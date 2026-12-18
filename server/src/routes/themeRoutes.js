@@ -377,6 +377,12 @@ export function createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }
     if (regenerate && req.user.role !== 'admin') {
       return res.status(403).json({ error: 'Only an admin can regenerate existing theme visuals.' });
     }
+    // The admin picks which image to change: cover, background, portraits or all.
+    const rawTarget = String(req.body?.target || '').trim().toLowerCase();
+    const target = ['cover', 'background', 'portraits', 'all'].includes(rawTarget) ? rawTarget : 'all';
+    const targets = target === 'all'
+      ? null
+      : (target === 'cover' ? ['thumbnail'] : (target === 'background' ? ['background'] : ['portrait']));
 
     const existingAssets = db.prepare('SELECT * FROM theme_assets WHERE theme_id = ?').all(theme.id);
     const hasCoreAssets = existingAssets.some((a) => a.kind === 'thumbnail')
@@ -394,13 +400,14 @@ export function createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }
       const result = await generateThemeVisualAssets({
         ...theme,
         roles: JSON.parse(theme.roles_json || '[]')
-      }, { db, regenerate });
+      }, { db, regenerate, targets });
       applyGeneratedVisuals(db, theme, result);
 
       invalidateCatalogue();
       const updated = db.prepare('SELECT * FROM themes WHERE id = ?').get(theme.id);
       return res.json({
         cached: false,
+        target,
         provider: result.provider,
         model: result.model,
         anonymous: result.anonymous,
