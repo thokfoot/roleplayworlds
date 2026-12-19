@@ -306,6 +306,11 @@ export function RoomChrome({
             const name = seat.character_name_snapshot || role;
             const replyOn = Number(seat.reply_enabled ?? 1) === 1;
             const open = openSeatIds.has(seat.id);
+            // A spectator picks a character straight from the rail. A tap on a
+            // free seat joins; a tap on a player's seat says it is taken.
+            const canJoinByTap = !isMaster && !mySeat;
+            const freeGlow = 'border-emerald-400/80 ring-2 ring-emerald-400 shadow-[0_0_14px_2px_rgba(52,211,153,0.65)]';
+            const takenGlow = 'border-rose-500/80 ring-2 ring-rose-500 shadow-[0_0_14px_2px_rgba(244,63,94,0.6)]';
             if (isEmpty && !isMaster && mySeat) return null;
             if (isEmpty) {
               return (
@@ -315,7 +320,7 @@ export function RoomChrome({
                   onClick={() => onSeatPress?.(seat)}
                   aria-label={t('room.roleAvailable')}
                   title={t('room.roleAvailable')}
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-dashed border-white/30 bg-white/[0.06] text-slate-300 transition hover:border-fuchsia-400/60 hover:text-fuchsia-200"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-dashed border-emerald-400/80 bg-emerald-500/15 text-emerald-100 shadow-[0_0_14px_2px_rgba(52,211,153,0.55)] transition hover:bg-emerald-500/30"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -326,11 +331,20 @@ export function RoomChrome({
             const canToggleReply = isMaster && !isSeatMaster;
             const replyOff = canToggleReply && !replyOn;
             const replyLabel = `${name} — ${t('room.replyControl')}: ${replyOn ? t('room.aiCastOn') : t('room.aiCastOff')}`;
+            // Green glow: free (AI) seat that a viewer can take. Red glow: a
+            // seat a real player holds.
+            const glow = !isMaster
+              ? (isAi ? freeGlow : takenGlow)
+              : (isSeatMaster ? 'border-white/20 ring-2 ring-amber-400/60' : isAi ? 'border-white/20 ring-1 ring-cyan-400/60' : 'border-white/20');
             return (
               <div key={`rail-${seat.id}`} className="relative shrink-0">
                 <button
                   type="button"
                   onClick={() => {
+                    if (canJoinByTap) {
+                      onSeatPress?.(seat);
+                      return;
+                    }
                     if (canToggleReply) {
                       onToggleSeatReply?.(seat);
                       return;
@@ -342,13 +356,13 @@ export function RoomChrome({
                     });
                   }}
                   disabled={canToggleReply && replyBusySeat === seat.seat_number}
-                  aria-label={canToggleReply ? replyLabel : name}
-                  title={canToggleReply ? replyLabel : name}
+                  aria-label={canJoinByTap ? `${name} — ${isAi ? t('room.castAiTag') : t('room.castHumanTag')}` : canToggleReply ? replyLabel : name}
+                  title={canJoinByTap ? `${name} — ${isAi ? t('room.castAiTag') : t('room.castHumanTag')}` : canToggleReply ? replyLabel : name}
                   aria-pressed={canToggleReply ? replyOn : undefined}
-                  aria-expanded={canToggleReply ? undefined : open}
-                  className={`relative grid h-9 w-9 place-items-center overflow-hidden rounded-full border bg-slate-900 transition duration-200 disabled:opacity-60 ${
-                    open ? 'border-fuchsia-300 opacity-60' : isSelf ? 'border-fuchsia-400/60 opacity-100' : 'border-white/20 opacity-100'
-                  } ${replyOff ? 'opacity-40 grayscale' : ''} ${isSeatMaster ? 'ring-2 ring-amber-400/60' : isAi ? 'ring-1 ring-cyan-400/60' : ''}`}
+                  aria-expanded={canToggleReply || canJoinByTap ? undefined : open}
+                  className={`relative grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-slate-900 transition duration-200 disabled:opacity-60 ${glow} ${
+                    open ? 'opacity-60' : isSelf ? 'opacity-100' : 'opacity-100'
+                  } ${replyOff ? 'opacity-40 grayscale' : ''}`}
                 >
                   <RoundAvatar
                     src={seat.character_avatar_snapshot || seat.role_avatar}

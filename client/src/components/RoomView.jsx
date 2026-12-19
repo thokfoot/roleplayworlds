@@ -608,6 +608,11 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       return;
     }
     if (mySeat) return;
+    setError('');
+    if (seat.occupant_type === 'participant' || seat.occupant_type === 'master') {
+      setError(t('room.seatOccupiedHint'));
+      return;
+    }
     if (seat.occupant_type !== 'empty' && seat.occupant_type !== 'ai_npc') return;
 
     const requiredRoleGender = String(seat.role_gender || 'any').toLowerCase();
