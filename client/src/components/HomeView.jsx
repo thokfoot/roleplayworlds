@@ -10,7 +10,7 @@ import { getHeroArtUrl, getWorldArtUrl } from '../lib/art';
 import { genreLabel } from '../lib/genres.js';
 import { ALL_LANGUAGES, availableLanguages, filterWorlds, languageLabel } from '../lib/discoveryFilters';
 import { ChipRow, SectionHeading } from './ui';
-import { LiveRoomRow, RoomFullNotice, useSampleLiveRooms } from './LiveRoomRow.jsx';
+import { LiveRoomRow, RoomFullNotice, isRoomFull, useSampleLiveRooms } from './LiveRoomRow.jsx';
 
 // The three onboarding steps, each with a picture so the flow reads at a glance.
 const HOW_STEPS = [
