@@ -30,3 +30,35 @@ export const HI_LEGAL_DOCS = {
     ]
   }
 };
+
+// Roman-script (Hinglish) copy of the Hindi legal draft. English stays the
+// source of truth; this text needs the same legal review as the Hindi draft.
+export const HINGLISH_LEGAL_DOCS = {
+  privacy: {
+    sections: [
+      ['ham kya jama karte hain', 'aapke accounts ki jaanakaari (mobile number, disple naam, yoojaranem, bataai gai janm tithi, optional baayo aur avataar), aapke banaye kiradar, aapke join ya host kie room, room mein bheje message, report aur moderation rikord, aur safety v durupayog rokane ke liye buniyaadi takaniki log (IP pata, samay, divaais ya braaujar ka prakaar).'],
+      ['ham ise kaise istemal karte hain', 'account banaane aur surakshit rakhane, van-time password bhejane, live story room aur chat chalaane, content ki nigaraani, community niyam laagoo karne, sahaayata dene aur seva ko bharosemand rakhane ke liye. ham niji data nahi bechate aur room ke sandeshon ka istemal vijnyaapan ke liye nahi karte.'],
+      ['payment aur media', 'payment abhi band hain, isalie ham kaard, baink ya UPI ki jaanakaari nahi lete. media apalod chalu hain. room ki story media aur profile photo prakaashit hone se pahale admin jaanchata hai, aur bina manzoori ke apalod ki gai tasviren group chat mein kabhi nahi daali jaatin.'],
+      ['sangrahan aur avadhi', 'accounts aur room ka data hamaare detaabes mein rahata hai. van-time password 10 minute mein khatm ho jaate hain. chat aur moderation rikord account chalu rahane tak aur usake baad safety, vivaad aur kaanooni kaaranon se uchit samay tak rakhe jaate hain. baikaap enkripted hain.'],
+      ['saajha karna', 'ham data sirf un imphraastrakchar pradaataaon ke saath saajha karte hain jo seva host karte hain aur, jahaan kaanoon kahata hai, adhikaariyon ke saath. ham vijnyaapanadaataaon ke saath niji data saajha nahi karte.'],
+      ['aapke vikalp', 'aap apni profile badal sakte hain, room chhod sakte hain, aur app ke sahaayata v report channel se apna account data sudhaarane ya mitaane ko kah sakte hain. kuch rikord kaanoon ke anusaar ya durupayog ki jaanch ke liye rakhe ja sakte hain.'],
+      ['bachche', 'yah seva 18 varsh aur usase oopar ke logon ke liye hai. ham jaan-boojhakar bachchon ka data nahi lete. agar aapko lage ki koi naabaalig seva istemal kar raha hai, to app mein report karein taaki ham account hata sakein.'],
+      ['sampark', 'praaivesi se judi maangon ke liye app ka sahaayata v report channel istemal karein. ham 30 din mein javaab dene ki koshish karte hain.']
+    ]
+  },
+  terms: {
+    sections: [
+      ['svikriti', 'account banaakar ya Connecting Rooms istemal karake aap in sharton aur hamaari community gaaidalaains se sahamat hote hain. agar aap sahamat nahi hain, to seva istemal n karein.'],
+      ['yogyata', 'aapki umr kam se kam 18 varsh honi chahiye aur aap kaanooni anubandh karne yogy hone chahiye. apne accounts ki jaanakaari sahi rakhane aur accounts se hone vaali gatividhi ki jimmedaari aapki hai.'],
+      ['accounts aur pahunch', 'accounts niji hain. ekses code, van-time password ya session kisi ke saath saajha n karein. admin in sharton ko todane vaale accounts nilambit ya band kar sakte hain, aur kabhi bhi ekses code cancel kar sakte hain.'],
+      ['svikaary upayog', 'Connecting Rooms non-explicit romantic aur naatakiy katha ke liye hai. aap naabaaligon se judi yaun content, asali dhamaki, pareshaan karna, ghrina bhaashan ya kaanoon todane vaali content nahi daal sakte. seva ko todane, skraip karne, jyaada bhaar daalane ya rivars injiniyar karne, ya moderation v ekses niyantran ko baayapaas karne ki koshish n karein.'],
+      ['aapki content', 'aapke banaye kiradar aur message aapke rahate hain. seva chalaane ke liye aap hamen us content ko sahejane, dikhaane aur jaanchane ka simit adhikaar dete hain. aap jo daalate hain, usake adhikaar aapki jimmedaari hain.'],
+      ['varchual aaitam aur payment', 'payment abhi band hain. agar aage payment vaale feature chalu hon, to chekaaaut par dikhane vaale daam aur riphand niyam in sharton ke saath laagoo honge.'],
+      ['moderation', 'safety ke liye ham content aur room ki jaanch, chhipaana, hataana ya simit karna, aur khaaton ko mute, nilambit ya ban kar sakte hain. modaretar report par kaam karte hain aur safety ke liye otometik tool istemal kar sakte hain.'],
+      ['upalabdhata aur badalaav', 'seva jaisi hai vaisi di jaati hai. ham feature badal, rok ya band kar sakte hain, aur in sharton mein bade badalaav ki soochana dene ki koshish karte hain.'],
+      ['jimmedaari', 'kaanoon jahaan anumati deta hai, ham apratyaksh ya parinaami nukasaan, ya doosare yoojaron ki content ke liye jimmedaar nahi hain. in sharton mein kuch bhi un adhikaaron ko simit nahi karta jinhen kaanoon simit nahi kar sakta.'],
+      ['laagoo kaanoon', 'ye sharten bhaarat ke kaanoon se chalati hain, aur vivaad bhaarat ki adaalaton mein jaaenge, jab tak anivaary sthaaniy kaanoon kuch aur n kahe.'],
+      ['sampark', 'in sharton ke savaal app ke sahaayata v report channel se bhejein.']
+    ]
+  }
+};

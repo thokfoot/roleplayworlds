@@ -17,6 +17,14 @@ export const GENRE_COPY = {
     hobbies: 'शौक़', drama: 'ड्रामा', crime: 'अपराध', sports: 'खेल',
     general: 'सामान्य चर्चा'
   },
+  hinglish: {
+    fantasy: 'phaintesi', romance: 'romaans', mystery: 'rahasy', thriller: 'thrilar',
+    horror: 'daraavani', adventure: 'romaanch', 'sci-fi': 'saains phikshan', comedy: 'komedi',
+    historical: 'aitihaasik', supernatural: 'alaukik', anime: 'enime-prerit', gaming: 'geming',
+    casual: 'halki baatcheet', friendship: 'dosti', travel: 'saphar', education: 'padhaai',
+    hobbies: 'shauk', drama: 'draama', crime: 'aparaadh', sports: 'khel',
+    general: 'saamaany charcha'
+  },
   es: {
     fantasy: 'Fantasía', romance: 'Romance', mystery: 'Misterio', thriller: 'Suspense',
     horror: 'Terror', adventure: 'Aventura', 'sci-fi': 'Ciencia ficción', comedy: 'Comedia',
@@ -130,6 +138,15 @@ export const BOOK_COPY = {
     runs: 'रन', versions: 'वर्ज़न', newStory: 'नई कहानी',
     point1: 'चुनें कि आप कौन बनना चाहते हैं।', point2: 'कहानी रियल टाइम में चलती है — लिखें, रिएक्ट करें, मोड़ दें।',
     point3: 'हर एपिसोड लगभग 15 मिनट का है। पहले 5 मुफ़्त।'
+  },
+  hinglish: {
+    index: 'indeks', back: 'indeks par wapas', turn: 'panna palatane ke liye taip karein', setting: 'setting', cast: 'kiradar',
+    swipe: 'aur kahaaniyon ke liye panne svaaip karein',
+    tap: 'kahani kholane ke liye us par taip karein',
+    before: 'andar kadam rakhane se pahale', ready: 'jab aap taiyaar hon',
+    runs: 'ran', versions: 'varjan', newStory: 'nayi kahani',
+    point1: 'chunein ki aap kaun banana chaahate hain.', point2: 'kahani riyal time mein chalati hai — likhen, riekt karein, mod dein.',
+    point3: 'har episode lagabhag 15 minute ka hai. pahale 5 free.'
   },
   es: {
     index: 'Índice', back: 'Volver al índice', turn: 'Toca la página para pasar', setting: 'El escenario', cast: 'El reparto',

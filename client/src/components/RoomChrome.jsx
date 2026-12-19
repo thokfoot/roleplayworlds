@@ -147,13 +147,13 @@ export function RoomChrome({
     return () => document.removeEventListener('keydown', onKey);
   }, []);
 
-  const iconBtn = 'grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/[0.06] transition hover:bg-white/15 min-[420px]:h-9 min-[420px]:w-9';
+  const iconBtn = 'grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/[0.06] transition hover:bg-white/15';
 
   return (
     <>
       {/* Header: always visible, so the story name stays on screen. */}
       <div className="relative z-30 shrink-0 border-b border-white/10 bg-[#0b0714]/95 backdrop-blur">
-        <div className="flex items-center gap-1.5 px-2 py-1.5">
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 px-2 py-1.5">
           <button
             type="button"
             onClick={onBack}
@@ -162,13 +162,50 @@ export function RoomChrome({
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </button>
-          <h2 className="min-w-0 flex-1 line-clamp-2 text-[13px] font-bold leading-snug text-white" title={title}>
+          <h2 className="min-w-0 flex-1 basis-24 line-clamp-2 text-[13px] font-bold leading-snug text-white" title={title}>
             {title}
           </h2>
           <span className="flex shrink-0 items-center gap-1 rounded-lg bg-black/55 px-1.5 py-1 font-mono text-[10px] font-semibold text-amber-300">
             <Clock className="h-3 w-3" aria-hidden="true" />
             {isLive ? timerLabel : t('room.endedBadge')}
           </span>
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            {currentUser && !previewExpired ? (
+              <button
+                type="button"
+                onClick={onOpenSummary}
+                aria-label={t('room.storyInfoBtn')}
+                title={t('room.storyInfoBtn')}
+                className={`${iconBtn} text-fuchsia-200`}
+              >
+                <ScrollText className="h-4 w-4" aria-hidden="true" />
+              </button>
+            ) : null}
+            {ambientLabel ? (
+              <button
+                type="button"
+                onClick={() => onToggleAmbient?.()}
+                aria-pressed={ambientOn}
+                aria-label={`${t('ambient.label')} · ${ambientLabel}`}
+                title={`${t('ambient.label')} · ${ambientLabel}`}
+                className={`${iconBtn} ${ambientOn ? 'bg-fuchsia-500/25 text-fuchsia-100' : 'text-slate-300'}`}
+              >
+                {ambientOn
+                  ? <Volume2 className="h-4 w-4" aria-hidden="true" />
+                  : <VolumeX className="h-4 w-4" aria-hidden="true" />}
+              </button>
+            ) : null}
+            {currentUser ? (
+              <button
+                type="button"
+                onClick={onReport}
+                aria-label={t('room.reportRoom')}
+                title={t('room.reportRoom')}
+                className={`${iconBtn} text-rose-200`}
+              >
+                <Flag className="h-4 w-4" aria-hidden="true" />
+              </button>
+            ) : null}
           {currentUser && isLive && !previewExpired ? (
             <button
               type="button"
@@ -226,56 +263,9 @@ export function RoomChrome({
               ))}
             </select>
           ) : null}
+          </div>
         </div>
       </div>
-
-      {/* Floating controls on the right side: story info, background sound and
-          report. The story button lives here so it never covers the banners. */}
-      {(ambientLabel || currentUser) ? (
-        <div className="absolute right-2 top-1/2 z-20 flex -translate-y-1/2 flex-col items-end gap-2">
-          {currentUser && !previewExpired ? (
-            <button
-              type="button"
-              onClick={onOpenSummary}
-              aria-label={t('room.storyInfoBtn')}
-              title={t('room.storyInfoBtn')}
-              className="flex h-10 items-center gap-1.5 rounded-full border border-fuchsia-400/40 bg-[#140d24]/90 px-3 text-[11px] font-semibold text-fuchsia-100 shadow-lg backdrop-blur transition hover:bg-fuchsia-500/20"
-            >
-              <ScrollText className="h-4 w-4 shrink-0 text-fuchsia-300" aria-hidden="true" />
-              {t('room.storyInfoBtn')}
-            </button>
-          ) : null}
-          {ambientLabel ? (
-            <button
-              type="button"
-              onClick={() => onToggleAmbient?.()}
-              aria-pressed={ambientOn}
-              aria-label={`${t('ambient.label')} · ${ambientLabel}`}
-              title={`${t('ambient.label')} · ${ambientLabel}`}
-              className={`grid h-10 w-10 place-items-center rounded-full border shadow-lg backdrop-blur transition ${
-                ambientOn
-                  ? 'border-fuchsia-400/60 bg-fuchsia-500/25 text-fuchsia-100'
-                  : 'border-white/15 bg-[#140d24]/90 text-slate-300 hover:bg-white/10'
-              }`}
-            >
-              {ambientOn
-                ? <Volume2 className="h-4 w-4" aria-hidden="true" />
-                : <VolumeX className="h-4 w-4" aria-hidden="true" />}
-            </button>
-          ) : null}
-          {currentUser ? (
-            <button
-              type="button"
-              onClick={onReport}
-              aria-label={t('room.reportRoom')}
-              title={t('room.reportRoom')}
-              className="grid h-10 w-10 place-items-center rounded-full border border-rose-400/40 bg-[#140d24]/90 text-rose-200 shadow-lg backdrop-blur transition hover:bg-rose-500/20"
-            >
-              <Flag className="h-4 w-4" aria-hidden="true" />
-            </button>
-          ) : null}
-        </div>
-      ) : null}
 
       {/* Cast rail: hidden behind a side arrow. A tap on the arrow opens the
           rail with clear round portraits. A tap on a portrait opens its name
@@ -312,8 +302,8 @@ export function RoomChrome({
             // free (AI) seat asks to join; a tap on a player's seat opens the
             // card with a private side-chat option.
             const canJoinByTap = !isMaster && !mySeat && isAi;
-            const freeGlow = 'border-emerald-400/80 ring-2 ring-emerald-400 shadow-[0_0_14px_2px_rgba(52,211,153,0.65)]';
-            const takenGlow = 'border-rose-500/80 ring-2 ring-rose-500 shadow-[0_0_14px_2px_rgba(244,63,94,0.6)]';
+            const freeGlow = 'border-emerald-300 ring-2 ring-emerald-400 ring-offset-2 ring-offset-[#0b0714] shadow-[0_0_14px_2px_rgba(52,211,153,0.65)]';
+            const takenGlow = 'border-rose-300 ring-2 ring-rose-400 ring-offset-2 ring-offset-[#0b0714] shadow-[0_0_14px_2px_rgba(244,63,94,0.6)]';
             if (isEmpty && !isMaster && mySeat) return null;
             if (isEmpty) {
               return (
@@ -323,7 +313,7 @@ export function RoomChrome({
                   onClick={() => onSeatPress?.(seat)}
                   aria-label={t('room.roleAvailable')}
                   title={t('room.roleAvailable')}
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-dashed border-emerald-400/80 bg-emerald-500/15 text-emerald-100 shadow-[0_0_14px_2px_rgba(52,211,153,0.55)] transition hover:bg-emerald-500/30"
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-dashed border-emerald-300 bg-emerald-500/15 text-emerald-100 ring-2 ring-emerald-400/80 ring-offset-2 ring-offset-[#0b0714] shadow-[0_0_14px_2px_rgba(52,211,153,0.55)] transition hover:bg-emerald-500/30"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -342,7 +332,11 @@ export function RoomChrome({
             // seat a real player holds.
             const glow = !isMaster
               ? (isAi ? freeGlow : takenGlow)
-              : (isSeatMaster ? 'border-white/20 ring-2 ring-amber-400/60' : isAi ? 'border-white/20 ring-1 ring-cyan-400/60' : 'border-white/20');
+              : (isSeatMaster
+                ? 'border-amber-200 ring-2 ring-amber-300 ring-offset-2 ring-offset-[#0b0714]'
+                : isAi
+                  ? 'border-cyan-200 ring-2 ring-cyan-300 ring-offset-2 ring-offset-[#0b0714]'
+                  : 'border-fuchsia-200 ring-2 ring-fuchsia-400 ring-offset-2 ring-offset-[#0b0714]');
             return (
               <div key={`rail-${seat.id}`} className="relative shrink-0">
                 <button
@@ -367,7 +361,7 @@ export function RoomChrome({
                   title={canJoinByTap ? `${name} — ${isAi ? t('room.castAiTag') : t('room.castHumanTag')}` : oneTapReply ? replyLabel : name}
                   aria-pressed={oneTapReply ? replyOn : undefined}
                   aria-expanded={oneTapReply || canJoinByTap ? undefined : open}
-                  className={`relative grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-slate-900 transition duration-200 disabled:opacity-60 ${glow} ${
+                  className={`relative grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-slate-900 transition duration-200 disabled:opacity-60 ${glow} ${
                     open ? 'opacity-60' : isSelf ? 'opacity-100' : 'opacity-100'
                   } ${replyOff ? 'opacity-40 grayscale' : ''}`}
                 >
@@ -375,7 +369,7 @@ export function RoomChrome({
                     src={seat.character_avatar_snapshot || seat.role_avatar}
                     label={name}
                     ring=""
-                    className="h-9 w-9 rounded-full"
+                    className="h-10 w-10 rounded-full"
                     blurred={false}
                   />
                 </button>

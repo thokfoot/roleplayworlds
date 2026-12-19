@@ -1,7 +1,7 @@
 import { X } from 'lucide-react';
 import { useDialogA11y } from '../hooks/useDialogA11y.js';
 import { useI18n } from '../i18n/I18nProvider.jsx';
-import { HI_LEGAL_DOCS } from '../i18n/legalCopy.js';
+import { HI_LEGAL_DOCS, HINGLISH_LEGAL_DOCS } from '../i18n/legalCopy.js';
 
 // Legal copy is maintained in English. Have it reviewed by qualified counsel before launch.
 const DOCS = {
@@ -42,7 +42,9 @@ export function LegalModal({ doc, onClose }) {
   const { t, appLanguage } = useI18n();
   // English is the source of truth. Hindi has its own reviewed draft; every
   // other language shows the English text with a clear notice.
-  const localized = appLanguage === 'hi' ? HI_LEGAL_DOCS[doc] : null;
+  const localized = appLanguage === 'hi'
+    ? HI_LEGAL_DOCS[doc]
+    : appLanguage === 'hinglish' ? HINGLISH_LEGAL_DOCS[doc] : null;
   const base = DOCS[doc] || null;
   const content = base
     ? { ...base, sections: localized?.sections || base.sections }
@@ -76,7 +78,7 @@ export function LegalModal({ doc, onClose }) {
           </button>
         </div>
 
-        {appLanguage !== 'en' && appLanguage !== 'hi' ? (
+        {appLanguage !== 'en' && appLanguage !== 'hi' && appLanguage !== 'hinglish' ? (
           <p className="mt-3 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-100">
             {t('legal.englishOnly')}
           </p>

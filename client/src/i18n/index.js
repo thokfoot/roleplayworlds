@@ -3,6 +3,7 @@ import en from './locales/en.json';
 export const LOCALE_REGISTRY = [
   { code: 'en', intl: 'en-IN', label: 'English', dir: 'ltr' },
   { code: 'hi', intl: 'hi-IN', label: 'हिन्दी', dir: 'ltr' },
+  { code: 'hinglish', intl: 'en-IN', label: 'Hinglish', dir: 'ltr' },
   { code: 'es', intl: 'es-ES', label: 'Español', dir: 'ltr' },
   { code: 'pt-BR', intl: 'pt-BR', label: 'Português (Brasil)', dir: 'ltr' },
   { code: 'fr', intl: 'fr-FR', label: 'Français', dir: 'ltr' },
@@ -20,6 +21,7 @@ export const LOCALE_REGISTRY = [
 // downloads only when it is chosen, so the first page stays small.
 const LOCALE_LOADERS = {
   hi: () => import('./locales/hi.json'),
+  hinglish: () => import('./locales/hinglish.json'),
   es: () => import('./locales/es.json'),
   'pt-BR': () => import('./locales/pt-BR.json'),
   fr: () => import('./locales/fr.json'),

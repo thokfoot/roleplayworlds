@@ -1,3 +1,5 @@
+import { romanizeDevanagari } from './hinglish.js';
+
 function decodeGoogleText(value) {
   return String(value || '').replace(/&(?:amp|lt|gt|quot|#39|#x27);/gi, (entity) => {
     const entities = {
@@ -65,8 +67,16 @@ async function requestPublicTranslations(texts, targetLanguage, fetchImpl, sourc
   }
 }
 
-export async function requestGoogleTranslations(texts, targetLanguage, apiKey, fetchImpl = globalThis.fetch, { source = '' } = {}) {
+export async function requestGoogleTranslations(texts, targetLanguage, apiKey, fetchImpl = globalThis.fetch, options = {}) {
   if (!Array.isArray(texts) || texts.length === 0) return [];
+  // No translation provider writes Roman Hindi directly: translate to Hindi and
+  // romanise the Devanagari answer. Roman Hindi input comes back unchanged, so
+  // it already reads as Hinglish after this step.
+  if (String(targetLanguage || '').toLowerCase() === 'hinglish') {
+    const hindi = await requestGoogleTranslations(texts, 'hi', apiKey, fetchImpl, options);
+    return hindi.map((text) => romanizeDevanagari(text));
+  }
+  const { source = '' } = options;
   if (!apiKey) return requestPublicTranslations(texts, targetLanguage, fetchImpl, source);
 
   const endpoint = new URL('https://translation.googleapis.com/language/translate/v2');

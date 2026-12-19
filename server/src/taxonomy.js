@@ -6,7 +6,7 @@
 // member counts are ever created from this file.
 
 export const SUPPORTED_LANGUAGES = [
-  'en', 'hi', 'es', 'pt-BR', 'fr', 'de', 'ar', 'id', 'ja', 'ko', 'bn', 'ta'
+  'en', 'hi', 'hinglish', 'es', 'pt-BR', 'fr', 'de', 'ar', 'id', 'ja', 'ko', 'bn', 'ta'
 ];
 
 // Product simplification: there are exactly two primary genres. Discussion is

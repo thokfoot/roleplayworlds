@@ -37,6 +37,7 @@ const TABLES = {};
 const PENDING = {};
 const LOADERS = {
   hi: () => import('./serverMessages.hi.json'),
+  hinglish: () => import('./serverMessages.hinglish.json'),
   es: () => import('./serverMessages.es.json'),
   'pt-BR': () => import('./serverMessages.pt-BR.json'),
   fr: () => import('./serverMessages.fr.json'),

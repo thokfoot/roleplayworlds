@@ -72,6 +72,28 @@ export const STORY_COPY = {
     ["हॉस्टल 207: एग्ज़ाम वीक", "चार जूनियर, एक सीनियर, ख़राब गीज़र, और नौ घंटे बाद एग्ज़ाम।"],
     ["आख़िरी रेड: कबड्डी फ़ाइनल", "ज़िला फ़ाइनल, मोच वाला कैप्टन, और विरोधी टीम जिसे पूरा प्लेबुक याद है।"]
   ],
+  hinglish: [
+    ["aadhi raat ki tren: second esi dibba", "baarish se let raat ki tren, ek silaband liphaapha aur paanch musaaphir jo kahate hain ki so rahe the."],
+    ["der raat ki taiksi: haaive shortakat", "shahar ke baahar GPS band, draaivar ne shortakat liya, aur kisi ko yaad nahi ki kahaan jaana tha."],
+    ["ophis ke baad: chaudahavin manjil", "raat 11 baje lipht lock, aur chaabi sirf raat ki risepshanist ke paas hai."],
+    ["badi shaadi: teres aaphtarapaarti", "niche baaraat, oopar aaphtarapaarti, aur bin bulaaya eks puraani photo lekar aa pahuncha."],
+    ["maanasoon kaiphe: aakhiri tebal", "baarish ne paanch ajanabiyon ko kaiphe mein band kar diya, aur barista ne aisa khel shuru kiya jisase koi nikal nahi sakta."],
+    ["bhootiya haveli: kamara 13", "terah kamaron vaali haveli, aur aangan mein vo diye jo un mehamaanon ke liye jalate hain jo kabhi chek-aaut nahi kie."],
+    ["tarminal: aakhiri ravaanagi", "har phlaait cancel, har bas bhari, aur tarminal subah tak khula hai."],
+    ["kolej riyooniyan: paanch saal baad", "2021 baich, ek hostal lon, aur ek group photo jise sab alag-alag yaad karte hain."],
+    ["hil ritrit: paavar kat", "kophi estet ka homaste, toophaan, bijali gul, aur ek mehamaan jo galat naam se aaya."],
+    ["philm set vainiti: kat aur kemistri", "baarish mein ataka shoot, do lid jo ek-doosare ko bardaasht nahi karte, aur ek imaanadaar tek chaahata daayarektar."],
+    ["puraani kitaabon ki dukaan: chhupe nots", "second-haind bukashop, haashiye mein haath se likha not, aur usi kitaab mein chhoda gaya javaab."],
+    ["gova krooj: aadhi raat ka dek", "samudr mein tin din, guest list se n milata mainiphest, aur aadhi raat mein khaali hota dek."],
+    ["embaraphol: eshen kort", "bina vaaris ka raajy, naapasand taaj pahane rijent, aur aisa darabaar jahaan har ehasaan ki kimat hai."],
+    ["steshan vega: orbit kshay", "oonchaai khota maaining steshan, paanch ka kroo, aur hal ke andar se aaya distres signal."],
+    ["darabaar-e-ambar: chori hui mohar", "aajaadi ke aakhiri saal ka shaahi darabaar, gum mohar, aur paanch log jinaki vaphaadaari ki kimat alag hai."],
+    ["phusaphusaata pipal", "ek gaanv jahaan chauraahe ka pipal andhere ke baad jo sunata hai, dohara deta hai."],
+    ["khoya mandir abhiyaan", "doobati ghaati, saal mein chhah haphte dikhane vaala mandir, aur ek naksha jisake liye tin logon ne paise die."],
+    ["volt 12: andarooni khel", "chhah ghante, ek volt, aur paanch log jo har ek sochata hai ki plaan sirf vahi dhokha de sakta hai."],
+    ["hostal 207: egjaam vik", "chaar jooniyar, ek siniyar, kharaab gijar, aur nau ghante baad egjaam."],
+    ["aakhiri red: kabaddi phaainal", "jila phaainal, moch vaala kaiptan, aur virodhi tim jise poora plebuk yaad hai."]
+  ],
   es: [
     ["Tren de medianoche: Compartimento de 2.ª clase", "Un tren nocturno retrasado por la lluvia, un sobre sellado y cinco pasajeros que dicen haber dormido."],
     ["Taxi nocturno: Atajo por la autopista", "El GPS muere fuera de la ciudad, el conductor toma un atajo y nadie coincide en el destino."],
@@ -363,6 +385,28 @@ export const STORY_OPENINGS = {
     'vault-12': 'अलार्म पहले से डिसार्म है \u2014 मतलब क्रू में से किसी ने घंटों पहले ही यह काम कर दिया...',
     'hostel-207': 'क्वेश्चन पेपर लीक हो गया, वार्डन राउंड पर है, और किसी को नहीं पता फ़ोटोकॉपी कौन लाया...',
     'last-raid': 'पंद्रह मिनट बचे हैं, एक पॉइंट पीछे, और कोच की हाफ़-टाइम टॉक काम नहीं आई...'
+  },
+  hinglish: {
+    'midnight-train': 'raat ke 11:45 baj rahe hain. baahar tej baarish hai aur dibbe ki laait achaanak phlikar karti hai. seat 4 ke niche ek silaband liphaapha mila hai...',
+    'late-night-cab': 'GPS signal gaayab ho gaya hai. draaivar ne shortakat liya hai aur kaar mein puraana romantic gaana baj raha hai...',
+    'office-overtime': 'lipht lock ho chuki hai. 14vin manjil par sirf kophi mashin, ek gumashuda prejenteshan file aur hotal ka naait risepshanist bacha hai...',
+    'wedding-guest': 'niche DJ chal raha hai, par teres par achaanak anainavaaited eks entri maarata hai aur haath mein ek puraani photo hai...',
+    'monsoon-cafe': 'baahar baarish itani tej hai ki koi ghar nahi ja sakta. barista ne sabake liye phri hot chokalet rakhi hai aur ek gem shuru kiya hai...',
+    'haunted-haveli': 'kaaka ne room 13 ke saamane jaana mana kiya hai. aadhi raat ko us kamare ka daravaaja khula hai aur graamophon baj raha hai...',
+    'airport-encounter': 'saari phlaaits kainsal hain aur laast bas bhi chhoot chuki hai. tarminal subah tak khula hai, aur do ajanabi ek chaarjing point sheyar kar rahe hain...',
+    'college-reunion': 'riyooniyan tost ke saath shuru hua aur group photo haath se haath ghoom rahi hai. us photo mein ek insaan hai jo kabhi grejuet nahi hua...',
+    'cozy-homestay': 'raat 9 baje janaretar band ho gaya. guest rajistar mein ghar ki kaipesiti se ek naam jyaada hai...',
+    'film-set-backstage': 'vainiti vain hi ekamaatr sookhi jagah hai. subah 6 baje kemistri test hai aur skript phlor par hi riraait ho rahi hai...',
+    'bookstore-crush': 'dukaan agale haphte band ho rahi hai. usi kitaab ke maarjin mein pichhale do saal se nots aa-ja rahe hain...',
+    'cruise-deck': 'kisi ne dhakka diya, koi gir gaya, aur jahaaj agale chaalis ghante tak port par nahi rukega...',
+    'emberfall': 'puraane raaja ki sil gaayab hai. jo bhi subah hone se pahale use dhoondh le, agala shaasak vahi hoga...',
+    'station-vega': 'phyool sirf nabbe minute ka bacha hai, eskep pod ek hai, aur distres signal us bhasha mein ulati ginati kar raha hai jo kisi ne prograam nahi ki...',
+    'darbar-of-amber': 'sandhi par subah hone vaali hai. mohar ke bina vah sandhi sirf kaagaj hai...',
+    'whispering-peepal': 'kal raat tin logon ne ped se apni hi aavaaj suni. unamen se ek saal pahale mar chuka tha...',
+    'lost-temple': 'paani chaalis ghante mein badh jaaega, aur nakshe mein ek galati jaan-boojhakar chhodi gai hai...',
+    'vault-12': 'alaarm pahale se disaarm hai \u2014 matalab kroo mein se kisi ne ghanton pahale hi yah kaam kar diya...',
+    'hostel-207': 'kveshchan pepar lik ho gaya, vaardan raaund par hai, aur kisi ko nahi pata photokopi kaun laaya...',
+    'last-raid': 'pandrah minute bache hain, ek point pichhe, aur koch ki haaph-time tok kaam nahi aai...'
   }
 };
 
@@ -412,6 +456,28 @@ export const STORY_PLOTS = {
     'vault-12': 'पाँच लोगों के पास वॉल्ट 12 खोलने के लिए छह घंटे हैं। अलार्म पहले से बंद है। हर एक सोचता है कि प्लान सिर्फ़ वही धोखा दे सकता है। सूरज निकलने पर बैंक खुलेगा, और उनमें से एक दूसरी तरफ़ के लिए काम कर रहा है।',
     'hostel-207': 'हॉस्टल 207 में नौ घंटे बाद एग्ज़ाम वीक शुरू है। गीज़र ख़राब है और वार्डन राउंड पर है। क्वेश्चन पेपर की फ़ोटोकॉपी हाथ-बदल रही है। चार जूनियर और एक सीनियर के पास कॉपी है, और किसी को नहीं पता कौन लाया।',
     'last-raid': 'ज़िला कबड्डी फ़ाइनल के आख़िरी पंद्रह मिनट चल रहे हैं। कैप्टन मोच वाले टखने पर खेल रहा है। विरोधी टीम को पूरा प्लेबुक याद है। कोच की हाफ़-टाइम टॉक काम नहीं आई, और एक खिलाड़ी के पास एक राज़ है।'
+  },
+  hinglish: {
+    'midnight-train': 'baarish se let raat ki tren do steshanon ke bich ruki hai. seat 4 ke niche bina naam ka ek silaband liphaapha milata hai. dibbe ke paanch musaaphir kahate hain ki ve so rahe the. unamen se ek jhooth bol raha hai, aur liphaaphe mein usaki vajah hai.',
+    'late-night-cab': 'taiksi shahar se baahar nikalati hai aur GPS band ho jaata hai. draaivar aisa shortakat leta hai jo kisi ne nahi maanga. musaaphiron ko yaad nahi ki unhen kahaan jaana tha. agale tol tak har kisi ke paas chhupaane ko ek raaj hai.',
+    'office-overtime': 'raat 11 baje 14vin manjil par lipht lock ho jaati hai. sarvar se prejenteshan file gaayab hai. chaabi sirf naait risepshanist ke paas hai. phlor par har kisi ke paas us file ko gum rakhane ki vajah hai.',
+    'wedding-guest': 'niche baaraat naach rahi hai. oopar teres par aaphtarapaarti hai. bin bulaaya eks puraani photo lekar aata hai. photo mein kuch aisa hai jise parivaar ne bhulaane ke paise die the.',
+    'monsoon-cafe': 'tej baarish paanch ajanabiyon ko kaiphe mein band kar deti hai. barista daravaaja band karake ek khel shuru karta hai. har raaund mein ek ko sach bolana hota hai. khel khatm hone tak koi nahi ja sakta.',
+    'haunted-haveli': 'haveli mein terah kamare hain aur mehamaan baarah. kaaka roj aangan mein terah diye jalaate hain. kamara 13 band rahata hai, par andar graamophon bajata hai. jo mehamaan use kholata hai, use puraane rajistar ka ek naam milata hai.',
+    'airport-encounter': 'har phlaait cancel hai aur aakhiri bas bhi ja chuki hai. tarminal subah tak khula hai. paanch musaaphir ek hi veting eriya aur ek chaarjing point sheyar karte hain. unamen se ek vah nahi hai jo ticket par likha hai.',
+    'college-reunion': '2021 baich paanch saal baad hostal lon mein milata hai. group photo haath se haath ghoomati hai. us raat ko har koi alag-alag yaad karta hai. photo mein ek chehara hai jo baich list mein nahi hai.',
+    'cozy-homestay': 'toophaan kophi estet homaste ki bijali kaat deta hai. raat 9 baje janaretar band ho jaata hai. guest rajistar mein bistaron se ek naam jyaada hai. ek mehamaan galat naam se aaya hai, aur keyaratekar ko yah pata hai.',
+    'film-set-backstage': 'baarish shoot rok deti hai aur vainiti vain hi ek sookhi jagah hai. do lid ek phrem sheyar nahi karna chaahate. daayarektar ko subah 6 baje se pahale ek imaanadaar tek chahiye. skript phlor par riraait ho rahi hai, aur koi ant badal raha hai.',
+    'bookstore-crush': 'second-haind bukashop agale haphte band ho rahi hai. ek kitaab ke haashiye mein haath se likha not aata hai. agale din usi kitaab mein javaab chhootata hai. do log likhate rahate hain, par kisi ne doosare ka chehara nahi dekha.',
+    'cruise-deck': 'krooj ko samudr mein tin din aur chalana hai. paisenjar mainiphest guest list se mel nahi account. ek kebin mein aise naam ka saamaan hai jo kabhi chadha hi nahi. aadhi raat ko dek khaali ho jaata hai, aur kaimare chaar minute gum kar dete hain.',
+    'emberfall': 'puraana raaja mar chuka hai aur koi vaaris ghoshit nahi hai. rijent aisa taaj pahanata hai jo use janchata nahi. raajyaabhishek se pahale darabaar ki mohar gaayab hai. darabaar ke har saradaar ki ek kimat hai, aur kisi ne chuka di hai.',
+    'station-vega': 'ek maaining steshan ki oonchaai ghat rahi hai. kroo ke paas nabbe minute ka phyool hai. paanch logon ke liye ek hi eskep pod hai. distres signal hal ke andar se aata hai, aisi aavaaj mein jo kroo pahachaanata hai.',
+    'darbar-of-amber': 'shaahi darabaar ki aajaadi ka aakhiri saal hai. subah hone par ek sandhi sign honi hai. usase pahale raat ko shaahi mohar chori ho jaati hai. darabaar ke paanch logon ke paas use gum rakhane ki alag-alag vajah hai.',
+    'whispering-peepal': 'gaanv ke chauraahe par ek pipal ka ped hai. andhere ke baad ped vahi doharaata hai jo sunata hai. kal raat tin logon ne apni hi aavaaj suni. unamen se ek aavaaj saal bhar pahale mar chuki thi.',
+    'lost-temple': 'doobati ghaati mein ek mandir hai jo saal mein chhah haphte dikhata hai. tin logon ne ek hi nakshe ke paise die. nakshe mein ek galati jaan-boojhakar chhodi gai hai. paani chaalis ghante mein badh jaaega.',
+    'vault-12': 'paanch logon ke paas volt 12 kholane ke liye chhah ghante hain. alaarm pahale se band hai. har ek sochata hai ki plaan sirf vahi dhokha de sakta hai. sooraj nikalane par baink khulega, aur unamen se ek doosari taraph ke liye kaam kar raha hai.',
+    'hostel-207': 'hostal 207 mein nau ghante baad egjaam vik shuru hai. gijar kharaab hai aur vaardan raaund par hai. kveshchan pepar ki photokopi haath-badal rahi hai. chaar jooniyar aur ek siniyar ke paas copy hai, aur kisi ko nahi pata kaun laaya.',
+    'last-raid': 'jila kabaddi phaainal ke aakhiri pandrah minute chal rahe hain. kaiptan moch vaale takhane par khel raha hai. virodhi tim ko poora plebuk yaad hai. koch ki haaph-time tok kaam nahi aai, aur ek khiladi ke paas ek raaj hai.'
   }
 };
 
