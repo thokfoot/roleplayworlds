@@ -116,6 +116,8 @@ export function RoomChrome({
   isFollowing,
   onOpenAiPanel,
   onSeatPress,
+  onSeatChat,
+  onKickSeat,
   onToggleSeatReply,
   replyBusySeat = null,
   onReport,
@@ -308,8 +310,9 @@ export function RoomChrome({
             const replyOn = Number(seat.reply_enabled ?? 1) === 1;
             const open = openSeatIds.has(seat.id);
             // A spectator picks a character straight from the rail. A tap on a
-            // free seat joins; a tap on a player's seat says it is taken.
-            const canJoinByTap = !isMaster && !mySeat;
+            // free (AI) seat asks to join; a tap on a player's seat opens the
+            // card with a private side-chat option.
+            const canJoinByTap = !isMaster && !mySeat && isAi;
             const freeGlow = 'border-emerald-400/80 ring-2 ring-emerald-400 shadow-[0_0_14px_2px_rgba(52,211,153,0.65)]';
             const takenGlow = 'border-rose-500/80 ring-2 ring-rose-500 shadow-[0_0_14px_2px_rgba(244,63,94,0.6)]';
             if (isEmpty && !isMaster && mySeat) return null;
@@ -327,11 +330,15 @@ export function RoomChrome({
                 </button>
               );
             }
-            // The Master switches a character's replies on or off with one tap
-            // on its portrait. The Master's own seat is never switched off.
+            // AI seats keep the one-tap reply switch for the Master. A human
+            // seat opens its card so the Master can switch replies, remove the
+            // player, or send a private message.
             const canToggleReply = isMaster && !isSeatMaster;
+            const oneTapReply = canToggleReply && isAi;
             const replyOff = canToggleReply && !replyOn;
             const replyLabel = `${name} — ${t('room.replyControl')}: ${replyOn ? t('room.aiCastOn') : t('room.aiCastOff')}`;
+            const canSeatChat = Boolean(seat.user_id && currentUser && Number(seat.user_id) !== Number(currentUser.id));
+            const canKick = isMaster && !isSeatMaster && !isAi && Boolean(seat.user_id);
             // Green glow: free (AI) seat that a viewer can take. Red glow: a
             // seat a real player holds.
             const glow = !isMaster
@@ -346,7 +353,7 @@ export function RoomChrome({
                       onSeatPress?.(seat);
                       return;
                     }
-                    if (canToggleReply) {
+                    if (oneTapReply) {
                       onToggleSeatReply?.(seat);
                       return;
                     }
@@ -356,11 +363,11 @@ export function RoomChrome({
                       return next;
                     });
                   }}
-                  disabled={canToggleReply && replyBusySeat === seat.seat_number}
-                  aria-label={canJoinByTap ? `${name} — ${isAi ? t('room.castAiTag') : t('room.castHumanTag')}` : canToggleReply ? replyLabel : name}
-                  title={canJoinByTap ? `${name} — ${isAi ? t('room.castAiTag') : t('room.castHumanTag')}` : canToggleReply ? replyLabel : name}
-                  aria-pressed={canToggleReply ? replyOn : undefined}
-                  aria-expanded={canToggleReply || canJoinByTap ? undefined : open}
+                  disabled={oneTapReply && replyBusySeat === seat.seat_number}
+                  aria-label={canJoinByTap ? `${name} — ${isAi ? t('room.castAiTag') : t('room.castHumanTag')}` : oneTapReply ? replyLabel : name}
+                  title={canJoinByTap ? `${name} — ${isAi ? t('room.castAiTag') : t('room.castHumanTag')}` : oneTapReply ? replyLabel : name}
+                  aria-pressed={oneTapReply ? replyOn : undefined}
+                  aria-expanded={oneTapReply || canJoinByTap ? undefined : open}
                   className={`relative grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-slate-900 transition duration-200 disabled:opacity-60 ${glow} ${
                     open ? 'opacity-60' : isSelf ? 'opacity-100' : 'opacity-100'
                   } ${replyOff ? 'opacity-40 grayscale' : ''}`}
@@ -373,7 +380,7 @@ export function RoomChrome({
                     blurred={false}
                   />
                 </button>
-                {canToggleReply ? (
+                {canToggleReply && oneTapReply ? (
                   <span
                     aria-hidden="true"
                     className={`pointer-events-none absolute bottom-0 right-0 z-10 grid h-4 w-4 place-items-center rounded-full bg-[#090612]/80 ${open ? 'opacity-100' : 'opacity-100'}`}
@@ -384,7 +391,7 @@ export function RoomChrome({
                   </span>
                 ) : null}
                 {open ? (
-                  <div className="absolute left-full top-1/2 z-40 ml-2 w-48 -translate-y-1/2 rounded-xl border border-white/15 bg-[#140d24]/95 p-2.5 text-left opacity-100 shadow-2xl backdrop-blur">
+                  <div className="absolute left-full top-1/2 z-40 ml-2 w-52 -translate-y-1/2 rounded-xl border border-white/15 bg-[#140d24]/95 p-2.5 text-left opacity-100 shadow-2xl backdrop-blur">
                     <p className="truncate text-[11px] font-bold text-white">{name}</p>
                     <p className="mt-0.5 truncate text-[10px] text-amber-200">{role}</p>
                     <p className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.1em] text-slate-400">
@@ -406,6 +413,31 @@ export function RoomChrome({
                         <span className={`rounded-full px-1.5 py-0.5 ${replyOn ? 'bg-emerald-400 text-black' : 'bg-orange-500 text-black'}`}>
                           {replyOn ? t('room.aiCastOn') : t('room.aiCastOff')}
                         </span>
+                      </button>
+                    ) : null}
+                    {canSeatChat ? (
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onSeatChat?.(seat.user_id);
+                        }}
+                        className="mt-2 flex min-h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-2 text-[10px] font-bold text-cyan-100 transition hover:bg-cyan-500/25"
+                      >
+                        <MessagesSquare className="h-3 w-3" aria-hidden="true" />
+                        {t('room.sideChatNow')}
+                      </button>
+                    ) : null}
+                    {canKick ? (
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onKickSeat?.(seat);
+                        }}
+                        className="mt-2 flex min-h-8 w-full items-center justify-center rounded-lg border border-rose-400/40 bg-rose-500/15 px-2 text-[10px] font-bold text-rose-100 transition hover:bg-rose-500/25"
+                      >
+                        {t('room.removeFromRoom')}
                       </button>
                     ) : null}
                   </div>

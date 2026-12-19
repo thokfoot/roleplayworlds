@@ -152,6 +152,37 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     return Boolean(user && getRoomContentAccess(db, room, user.id).allowed);
   }
 
+  function stripPersonaName(value) {
+    return String(value || '').replace(/\s*\(Persona\s*\d+\)\s*$/i, '').trim();
+  }
+
+  // A story seat belongs to its pre-decided character. A custom name typed by
+  // the player is kept, but a default passport label like "Rohan (Persona 1)"
+  // never reaches the story or the AI cast.
+  function resolveCastJoinName(room, seat, user, character, requestedName) {
+    const raw = String(requestedName || '').trim().slice(0, 40);
+    const isRoleplay = (room.primary_genre || 'roleplay') !== 'discussion';
+    const looksLikePersona = /\(Persona\s*\d+\)\s*$/i.test(raw);
+    const usableCustom = raw.length >= 2 && !looksLikePersona;
+    let name = '';
+    if (usableCustom) name = raw;
+    else if (isRoleplay) name = seat?.role_name || seat?.role_title || '';
+    else name = stripPersonaName(character?.name) || stripPersonaName(user?.display_name) || '';
+    if (name.length < 2) name = seat?.role_name || stripPersonaName(user?.display_name) || 'Guest';
+    return correctNameForRole(name, seat?.role_gender, seat?.role_name) || name;
+  }
+
+  function pendingRequesterIds(roomId) {
+    const ids = new Set();
+    for (const row of db.prepare("SELECT user_id FROM room_cast_requests WHERE room_id = ? AND status = 'pending'").all(roomId)) {
+      ids.add(Number(row.user_id));
+    }
+    for (const row of db.prepare("SELECT user_id FROM room_spectators WHERE room_id = ? AND status = 'pending_approval'").all(roomId)) {
+      ids.add(Number(row.user_id));
+    }
+    return ids;
+  }
+
   function getRoomSummary(room) {
     const theme = db.prepare('SELECT * FROM themes WHERE id = ?').get(room.theme_id);
     const master = db.prepare('SELECT id, username, display_name, avatar_url, payout_kyc_status FROM users WHERE id = ?').get(room.master_user_id);
@@ -877,6 +908,31 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         `).all(roomId)
       : [];
 
+    // Pending cast-seat requests (visible to Master). A player who asks to
+    // enter the story as a character waits here until the Master allows it.
+    const pendingCastRequests = req.user && req.user.id === room.master_user_id
+      ? db.prepare(`
+          SELECT r.id, r.user_id, r.seat_number, r.character_name, r.status, r.created_at,
+                 u.username, u.display_name, u.avatar_url,
+                 s.role_name, s.role_title
+          FROM room_cast_requests r
+          JOIN users u ON u.id = r.user_id
+          LEFT JOIN room_seats s ON s.room_id = r.room_id AND s.seat_number = r.seat_number
+          WHERE r.room_id = ? AND r.status = 'pending'
+          ORDER BY r.id ASC
+        `).all(roomId)
+      : [];
+    const viewerCastRequest = req.user
+      ? db.prepare(`
+          SELECT r.id, r.seat_number, r.character_name, r.status, r.created_at, r.decided_at,
+                 s.role_name, s.role_title
+          FROM room_cast_requests r
+          LEFT JOIN room_seats s ON s.room_id = r.room_id AND s.seat_number = r.seat_number
+          WHERE r.room_id = ? AND r.user_id = ?
+          ORDER BY r.id DESC LIMIT 1
+        `).get(roomId, req.user.id) || null
+      : null;
+
     // Approved media gallery for this room
     const approvedMedia = mayViewContent
       ? db.prepare("SELECT id, media_type, original_filename, created_at FROM media_items WHERE room_id = ? AND moderation_status = 'approved' ORDER BY id DESC").all(roomId)
@@ -916,13 +972,17 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
           : null,
         preview_seconds_remaining: previewSecondsRemaining,
         is_master: req.user ? req.user.id === room.master_user_id : false,
-        is_following_master: isFollowingMaster
+        is_following_master: isFollowingMaster,
+        cast_request: viewerCastRequest
       },
-      pending_spectators: pendingSpectators
+      pending_spectators: pendingSpectators,
+      pending_cast_requests: pendingCastRequests
     });
   });
 
-  // Join an empty cast seat (only requires no payment if room.cast_price_inr === 0; paid seats use /api/payments/checkout)
+  // Ask to enter an empty cast seat. The Master must allow the request before
+  // the player takes the character. Paid seats still need their ticket first.
+  // Pending requests count toward the cast capacity, so a full room stays full.
   router.post('/:id/join-cast', requireAuth, (req, res) => {
     const roomId = Number(req.params.id);
     const seatNumber = Number(req.body.seat_number);
@@ -943,18 +1003,26 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
 
     const castCapacity = Math.max(1, Number(room.capacity || 6) - 1);
     // AI characters only hold a seat open: they never take a real player's
-    // place, so only human participants count towards a full cast.
-    const occupiedCast = db.prepare(`
+    // place, so only human participants and pending human requests count.
+    const occupiedSeats = db.prepare(`
       SELECT COUNT(*) AS count FROM room_seats
       WHERE room_id = ? AND seat_number > 1 AND occupant_type = 'participant'
     `).get(roomId).count;
-    if (occupiedCast >= castCapacity) {
+    const pendingRequests = db.prepare(`
+      SELECT COUNT(*) AS count FROM room_cast_requests
+      WHERE room_id = ? AND status = 'pending'
+    `).get(roomId).count;
+    if (occupiedSeats + pendingRequests >= castCapacity) {
       return res.status(409).json({ error: `All ${castCapacity} cast seats for this room are filled.`, code: 'ROOM_FULL' });
     }
 
     const existingSeat = db.prepare('SELECT * FROM room_seats WHERE room_id = ? AND user_id = ?').get(roomId, req.user.id);
     if (existingSeat) {
       return res.status(409).json({ error: 'One account cannot occupy duplicate cast seats in the same room.' });
+    }
+    const existingRequest = db.prepare("SELECT id FROM room_cast_requests WHERE room_id = ? AND user_id = ? AND status = 'pending'").get(roomId, req.user.id);
+    if (existingRequest) {
+      return res.status(409).json({ error: 'You already have a join request waiting for the Master.' });
     }
 
     const kickedSpec = db.prepare("SELECT id FROM room_spectators WHERE room_id = ? AND user_id = ? AND status = 'kicked'").get(roomId, req.user.id);
@@ -968,6 +1036,10 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     }
     if (targetSeat.occupant_type !== 'empty' && targetSeat.occupant_type !== 'ai_npc') {
       return res.status(409).json({ error: 'This character role is already occupied.' });
+    }
+    const seatRequest = db.prepare("SELECT id FROM room_cast_requests WHERE room_id = ? AND seat_number = ? AND status = 'pending'").get(roomId, seatNumber);
+    if (seatRequest) {
+      return res.status(409).json({ error: 'This character role already has a join request waiting for the Master.' });
     }
 
     const requiredRoleGender = String(targetSeat.role_gender || 'any').toLowerCase();
@@ -1016,14 +1088,8 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       }
     }
 
-    const customCharName = String(req.body.character_name || '').trim().slice(0, 40);
-    const chosenCharName = customCharName.length >= 2 ? customCharName : character.name;
-    // A fixed-gender role never takes a clearly opposite-gender name: the story
-    // character's own name replaces it without asking the player.
-    const resolvedCharName = correctNameForRole(chosenCharName, targetSeat.role_gender, targetSeat.role_name)
-      || chosenCharName;
+    const resolvedCharName = resolveCastJoinName(room, targetSeat, req.user, character, req.body.character_name);
 
-    let joined;
     try {
       db.exec('BEGIN IMMEDIATE');
       const roomNow = db.prepare('SELECT * FROM rooms WHERE id = ?').get(roomId);
@@ -1032,42 +1098,91 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         expireElapsedRooms(db, broadcastToRoom);
         return res.status(410).json({ error: 'Live room not found or episode has ended.' });
       }
-      if (db.prepare('SELECT id FROM room_seats WHERE room_id = ? AND user_id = ?').get(roomId, req.user.id)) {
-        db.exec('ROLLBACK');
-        return res.status(409).json({ error: 'One account cannot occupy duplicate cast seats in the same room.' });
+      const info = db.prepare(`
+        INSERT INTO room_cast_requests (room_id, user_id, seat_number, character_id, character_name, status, created_at)
+        VALUES (?, ?, ?, ?, ?, 'pending', ?)
+      `).run(roomId, req.user.id, seatNumber, character.id, resolvedCharName, new Date().toISOString());
+      db.exec('COMMIT');
+      const request = db.prepare('SELECT * FROM room_cast_requests WHERE id = ?').get(Number(info.lastInsertRowid));
+      broadcastToRoom(roomId, 'room_updated', { roomId });
+      return res.status(202).json({
+        ok: true,
+        pending: true,
+        request: {
+          id: request.id,
+          seat_number: request.seat_number,
+          character_name: request.character_name,
+          status: request.status,
+          created_at: request.created_at
+        },
+        message: 'Your join request was sent to the Master.'
+      });
+    } catch (err) {
+      try { db.exec('ROLLBACK'); } catch {}
+      const msg = String(err.message || '');
+      if (msg.includes('idx_room_cast_requests_pending_user')) {
+        return res.status(409).json({ error: 'You already have a join request waiting for the Master.' });
       }
-      if (castPriceForUser(db, roomNow.cast_price_inr, req.user.id) > 0) {
-        const activePassNow = getActiveRoomPass(db, req.user.id, roomId);
-        const hasCastPassNow = hasFullAccessPass(req.user)
-          || Boolean(activePassNow && ['cast_seat', 'all_access'].includes(activePassNow.pass_type));
-        const paidNow = db.prepare(`
-          SELECT id FROM payments
-          WHERE user_id = ? AND room_id = ? AND purchase_type = 'cast_seat' AND status = 'paid'
-          ORDER BY id DESC LIMIT 1
-        `).get(req.user.id, roomId);
-        if (!hasCastPassNow && !paidNow) {
-          const priceNow = castPriceForUser(db, roomNow.cast_price_inr, req.user.id);
-          db.exec('ROLLBACK');
-          return res.status(402).json({
-            error: `Cast seat requires ₹${priceNow} ticket payment first.`,
-            payment_required: true,
-            price_inr: priceNow
-          });
-        }
+      if (msg.includes('idx_room_cast_requests_pending_seat')) {
+        return res.status(409).json({ error: 'This character role already has a join request waiting for the Master.' });
       }
-      joined = db.prepare(`
+      throw err;
+    }
+  });
+
+  // Master allows or denies a pending cast-seat request. Allowing seats the
+  // player under the story's pre-decided character name.
+  router.post('/:id/cast-requests/:userId/approve', requireAuth, (req, res) => {
+    const roomId = Number(req.params.id);
+    const targetUserId = Number(req.params.userId);
+    const room = getLiveRoomOrRespond(roomId, res);
+    if (!room) return;
+    if (room.master_user_id !== req.user.id) {
+      return res.status(403).json({ error: 'Only the room Master can approve join requests.' });
+    }
+    const request = db.prepare(
+      "SELECT * FROM room_cast_requests WHERE room_id = ? AND user_id = ? AND status = 'pending' ORDER BY id DESC LIMIT 1"
+    ).get(roomId, targetUserId);
+    if (!request) return res.status(404).json({ error: 'No pending join request for this player.' });
+    const approve = req.body.approve !== false;
+    const now = new Date().toISOString();
+    if (!approve) {
+      db.prepare("UPDATE room_cast_requests SET status = 'denied', decided_at = ? WHERE id = ?").run(now, request.id);
+      broadcastToRoom(roomId, 'room_updated', { roomId });
+      return res.json({ ok: true, approved: false });
+    }
+
+    const targetSeat = db.prepare('SELECT * FROM room_seats WHERE room_id = ? AND seat_number = ?').get(roomId, request.seat_number);
+    if (!targetSeat || (targetSeat.occupant_type !== 'empty' && targetSeat.occupant_type !== 'ai_npc') || targetSeat.user_id) {
+      return res.status(409).json({ error: 'This character role is already occupied.' });
+    }
+    const targetUser = db.prepare('SELECT * FROM users WHERE id = ?').get(targetUserId);
+    if (!targetUser || targetUser.account_status === 'banned' || targetUser.account_status === 'suspended') {
+      return res.status(409).json({ error: 'This player cannot enter the room right now.' });
+    }
+    const character = request.character_id
+      ? db.prepare('SELECT * FROM characters WHERE id = ? AND user_id = ?').get(request.character_id, targetUserId)
+      : null;
+    const resolvedCharName = resolveCastJoinName(room, targetSeat, targetUser, character, request.character_name);
+    const avatar = (character && character.avatar_url) || targetSeat.role_avatar || '';
+
+    try {
+      db.exec('BEGIN IMMEDIATE');
+      const joined = db.prepare(`
         UPDATE room_seats
         SET occupant_type = 'participant', user_id = ?, character_id = ?,
             character_name_snapshot = ?, character_avatar_snapshot = ?, is_muted = 0, reply_enabled = 1, joined_at = ?
         WHERE id = ? AND occupant_type IN ('empty','ai_npc') AND user_id IS NULL
-      `).run(req.user.id, character.id, resolvedCharName, character.avatar_url, new Date().toISOString(), targetSeat.id);
+      `).run(targetUserId, character ? character.id : null, resolvedCharName, avatar, now, targetSeat.id);
       if (joined.changes !== 1) {
         db.exec('ROLLBACK');
         return res.status(409).json({ error: 'This character role is already occupied.' });
       }
-
-      db.prepare('UPDATE characters SET episodes_played = episodes_played + 1 WHERE id = ?').run(character.id);
-
+      db.prepare("UPDATE room_cast_requests SET status = 'approved', decided_at = ?, character_name = ? WHERE id = ?")
+        .run(now, resolvedCharName, request.id);
+      if (character) {
+        db.prepare('UPDATE characters SET episodes_played = episodes_played + 1 WHERE id = ?').run(character.id);
+      }
       const joinedRoleTitle = targetSeat.role_title || targetSeat.role_name;
       const joinText = (room.primary_genre || 'roleplay') === 'discussion'
         ? `${resolvedCharName} joined the group as ${joinedRoleTitle}.`
@@ -1075,20 +1190,23 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       db.prepare(`
         INSERT INTO room_messages (room_id, sender_user_id, sender_character_id, sender_type, character_name_snapshot, character_avatar_snapshot, role_name_snapshot, masked_content, original_content)
         VALUES (?, ?, ?, 'system', ?, ?, ?, ?, ?)
-      `).run(roomId, req.user.id, character.id, resolvedCharName, character.avatar_url, joinedRoleTitle, joinText, joinText);
+      `).run(roomId, targetUserId, character ? character.id : null, resolvedCharName, avatar, joinedRoleTitle, joinText, joinText);
+      // An allowed cast member can also watch the episode in full.
+      db.prepare(`
+        INSERT INTO room_spectators (room_id, user_id, status, preview_started_at, paid_at)
+        VALUES (?, ?, 'paid', ?, ?)
+        ON CONFLICT(room_id, user_id) DO UPDATE SET
+          status = CASE WHEN room_spectators.status = 'kicked' THEN 'kicked' ELSE 'paid' END,
+          paid_at = COALESCE(room_spectators.paid_at, excluded.paid_at)
+      `).run(roomId, targetUserId, now, now);
       db.exec('COMMIT');
     } catch (err) {
       try { db.exec('ROLLBACK'); } catch {}
-      if (String(err.message).includes('idx_room_seats_one_seat_per_user')
-        || String(err.message).includes('room_seats.room_id, room_seats.user_id')) {
-        return res.status(409).json({ error: 'One account cannot occupy duplicate cast seats in the same room.' });
-      }
       throw err;
     }
-
     broadcastToRoom(roomId, 'room_updated', { roomId });
     const seats = db.prepare('SELECT * FROM room_seats WHERE room_id = ? ORDER BY seat_number ASC').all(roomId);
-    return res.json({ ok: true, seats });
+    return res.json({ ok: true, approved: true, seats });
   });
 
   // Switch which story under this title is being played. Allowed only while the
@@ -2099,7 +2217,8 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       res.status(404).json({ error: 'Room not found.' });
       return null;
     }
-    if (!getRoomContentAccess(db, room, req.user.id).allowed) {
+    if (!getRoomContentAccess(db, room, req.user.id).allowed
+      && !pendingRequesterIds(roomId).has(Number(req.user.id))) {
       res.status(403).json({ error: 'Side chat is only for people inside this room.' });
       return null;
     }
@@ -2107,10 +2226,16 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
   }
 
   // People you can open a side chat with: the Master, the cast and everyone
-  // currently watching the room.
+  // currently watching the room. A pending requester can talk only to the
+  // Master, and the Master can message a pending requester straight away.
   router.get('/:id/side-people', requireAuth, (req, res) => {
     const roomId = Number(req.params.id);
-    if (!sideChatRoomOrRespond(roomId, req, res)) return;
+    const room = sideChatRoomOrRespond(roomId, req, res);
+    if (!room) return;
+    const viewerId = Number(req.user.id);
+    const isMasterViewer = viewerId === Number(room.master_user_id);
+    const pendingIds = pendingRequesterIds(roomId);
+    const viewerPending = pendingIds.has(viewerId) && !isMasterViewer;
 
     const cast = db.prepare(`
       SELECT s.user_id, s.role_title, s.role_name, s.character_name_snapshot,
@@ -2128,6 +2253,10 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       kind: row.seat_number === 1 ? 'master' : 'cast'
     }));
 
+    if (viewerPending) {
+      return res.json({ people: cast.filter((person) => person.kind === 'master') });
+    }
+
     const audience = db.prepare(`
       SELECT u.id AS user_id, u.username, u.display_name, u.avatar_url
       FROM room_spectators rs
@@ -2144,10 +2273,33 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       kind: 'audience'
     }));
 
+    const pendingPeople = isMasterViewer
+      ? [...pendingIds].map((id) => {
+          const row = db.prepare('SELECT id AS user_id, username, display_name, avatar_url FROM users WHERE id = ?').get(id);
+          if (!row) return null;
+          const castRow = db.prepare(`
+            SELECT r.character_name, s.role_title, s.role_name
+            FROM room_cast_requests r
+            LEFT JOIN room_seats s ON s.room_id = r.room_id AND s.seat_number = r.seat_number
+            WHERE r.room_id = ? AND r.user_id = ? AND r.status = 'pending'
+            ORDER BY r.id DESC LIMIT 1
+          `).get(roomId, id);
+          const roleLabel = castRow?.role_title || castRow?.role_name || '';
+          return {
+            user_id: row.user_id,
+            username: row.username,
+            display_name: castRow?.character_name || row.display_name,
+            avatar_url: row.avatar_url,
+            role: castRow ? `Join request: ${roleLabel}` : 'Join request',
+            kind: 'pending'
+          };
+        }).filter(Boolean)
+      : [];
+
     const seen = new Set();
-    const people = [...cast, ...audience].filter((person) => {
+    const people = [...cast, ...pendingPeople, ...audience].filter((person) => {
       const id = Number(person.user_id);
-      if (id === Number(req.user.id) || seen.has(id)) return false;
+      if (id === viewerId || seen.has(id)) return false;
       seen.add(id);
       return true;
     });
@@ -2175,7 +2327,14 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     const roomId = Number(req.params.id);
     if (!sideChatRoomOrRespond(roomId, req, res)) return;
 
-    const allowed = everyoneInRoom(roomId);
+    const roomRow = db.prepare('SELECT master_user_id FROM rooms WHERE id = ?').get(roomId);
+    const masterId = Number(roomRow.master_user_id);
+    const pendingIds = pendingRequesterIds(roomId);
+    const viewerPending = pendingIds.has(Number(req.user.id)) && Number(req.user.id) !== masterId;
+    const allowed = viewerPending ? new Set([masterId]) : everyoneInRoom(roomId);
+    if (Number(req.user.id) === masterId) {
+      for (const id of pendingIds) allowed.add(id);
+    }
     const requested = Array.isArray(req.body.member_user_ids)
       ? req.body.member_user_ids.map((id) => Number(id)).filter((id) => Number.isSafeInteger(id) && id > 0)
       : [];
@@ -2232,7 +2391,15 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     if (!Number.isSafeInteger(targetId) || targetId <= 0) {
       return res.status(400).json({ error: 'Pick someone from this room to add.' });
     }
-    if (!everyoneInRoom(roomId).has(targetId)) {
+    const roomRow = db.prepare('SELECT master_user_id FROM rooms WHERE id = ?').get(roomId);
+    const masterId = Number(roomRow.master_user_id);
+    const pendingIds = pendingRequesterIds(roomId);
+    const viewerPending = pendingIds.has(Number(req.user.id)) && Number(req.user.id) !== masterId;
+    const allowedTargets = viewerPending ? new Set([masterId]) : everyoneInRoom(roomId);
+    if (Number(req.user.id) === masterId) {
+      for (const id of pendingIds) allowedTargets.add(id);
+    }
+    if (!allowedTargets.has(targetId)) {
       return res.status(400).json({ error: 'That person is not in this room.' });
     }
 

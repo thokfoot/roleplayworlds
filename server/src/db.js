@@ -155,7 +155,7 @@ export function createUserWithStarterCharacter(db, {
     VALUES (?, ?, ?, ?, ?, ?)
   `).run(
     user.id,
-    `${finalDisplayName} (Persona 1)`,
+    finalDisplayName,
     '/avatars/char-vikram.jpg?v=1',
     'Ready for a gripping story.',
     'Curious, expressive',

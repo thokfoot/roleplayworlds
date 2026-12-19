@@ -75,7 +75,13 @@ test('Room polls, chat image and voice uploads work for a seated player and in s
       token: playerToken,
       body: { seat_number: 3, character_id: chars.data.characters[0].id }
     });
-    assert.equal(join.status, 200);
+    assert.equal(join.status, 202);
+    const joinApproved = await api(srv.baseUrl, `/api/rooms/1/cast-requests/${player.data.user.id}/approve`, {
+      method: 'POST',
+      token: masterToken,
+      body: { approve: true }
+    });
+    assert.equal(joinApproved.status, 200);
 
     // A seated player can start a poll in the room chat.
     const poll = await api(srv.baseUrl, '/api/rooms/1/polls', {
@@ -177,7 +183,13 @@ test('Master switches replies on and off per character, for human and AI seats',
       token: playerToken,
       body: { seat_number: 3, character_id: chars.data.characters[0].id }
     });
-    assert.equal(join.status, 200);
+    assert.equal(join.status, 202);
+    const joinApproved = await api(srv.baseUrl, `/api/rooms/1/cast-requests/${player.data.user.id}/approve`, {
+      method: 'POST',
+      token: masterToken,
+      body: { approve: true }
+    });
+    assert.equal(joinApproved.status, 200);
 
     // Human character: off blocks the player's line, on lets it through again.
     const offHuman = await api(srv.baseUrl, '/api/rooms/1/seats/3/reply', {

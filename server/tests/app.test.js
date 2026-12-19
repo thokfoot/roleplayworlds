@@ -624,7 +624,13 @@ test('End-to-end Connecting Rooms API: auth, 6-seat room, masking + silent alert
       token: userToken,
       body: { seat_number: 2, character_id: charId }
     });
-    assert.equal(joinRes.status, 200);
+    assert.equal(joinRes.status, 202);
+    const approveJoin = await api(srv.baseUrl, `/api/rooms/1/cast-requests/${userLogin.data.user.id}/approve`, {
+      method: 'POST',
+      token: masterToken,
+      body: { approve: true }
+    });
+    assert.equal(approveJoin.status, 200);
 
     // Prevent duplicate cast seat by same account in same room
     const dupJoin = await api(srv.baseUrl, '/api/rooms/1/join-cast', {
@@ -884,13 +890,31 @@ test('Admin Console backend: bypass logins, complimentary room passes, room mana
     assert.equal(roomWithPass.data.viewer_state.spectator.status, 'paid');
     assert.equal(roomWithPass.data.viewer_state.complimentary_pass.pass_type, 'all_access');
 
-    // Join paid cast seat for free via pass
+    // Join paid cast seat for free via pass: the Master still allows the entry.
+    const kabirId = srv.db.prepare("SELECT id FROM users WHERE username = 'master_kabir'").get().id;
+    const kabirBypass = await api(srv.baseUrl, '/api/admin/bypass-tokens', {
+      method: 'POST',
+      token: adminToken,
+      body: { target_user_id: kabirId, max_uses: 1, label: 'Room 2 master approval' }
+    });
+    assert.equal(kabirBypass.status, 201);
+    const kabirRedeem = await api(srv.baseUrl, '/api/auth/bypass-login', {
+      method: 'POST',
+      body: { bypass_token: kabirBypass.data.raw_token }
+    });
+    assert.equal(kabirRedeem.status, 200);
     const joinWithPass = await api(srv.baseUrl, '/api/rooms/2/join-cast', {
       method: 'POST',
       token: vipToken,
       body: { seat_number: 2, character_id: vipCharId }
     });
-    assert.equal(joinWithPass.status, 200);
+    assert.equal(joinWithPass.status, 202);
+    const approveWithPass = await api(srv.baseUrl, `/api/rooms/2/cast-requests/${redeemRes.data.user.id}/approve`, {
+      method: 'POST',
+      token: kabirRedeem.data.token,
+      body: { approve: true }
+    });
+    assert.equal(approveWithPass.status, 200);
 
     // 4. Admin Rooms management: update prices/access, vacate seat, close room
     const patchRoom = await api(srv.baseUrl, '/api/admin/rooms/2', {
@@ -1206,8 +1230,8 @@ test('Room creation and cast seating remain unique under concurrent requests', a
       api(srv.baseUrl, `/api/rooms/${newRoom.id}/join-cast`, { method: 'POST', token: rohan.data.token, body: { seat_number: 2, character_id: charId } }),
       api(srv.baseUrl, `/api/rooms/${newRoom.id}/join-cast`, { method: 'POST', token: rohan.data.token, body: { seat_number: 3, character_id: charId } })
     ]);
-    assert.deepEqual(sameAccountJoins.map((result) => result.status).sort(), [200, 409]);
-    assert.equal(srv.db.prepare('SELECT COUNT(*) AS count FROM room_seats WHERE room_id = ? AND user_id = 4').get(newRoom.id).count, 1);
+    assert.deepEqual(sameAccountJoins.map((result) => result.status).sort(), [202, 409]);
+    assert.equal(srv.db.prepare("SELECT COUNT(*) AS count FROM room_cast_requests WHERE room_id = ? AND user_id = 4 AND status = 'pending'").get(newRoom.id).count, 1);
 
     const kabir = await api(srv.baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'master_kabir' } });
     const admin = await api(srv.baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'admin_arya' } });
@@ -1221,8 +1245,8 @@ test('Room creation and cast seating remain unique under concurrent requests', a
       api(srv.baseUrl, `/api/rooms/${newRoom.id}/join-cast`, { method: 'POST', token: kabir.data.token, body: { seat_number: 4, character_id: kabirCharId } }),
       api(srv.baseUrl, `/api/rooms/${newRoom.id}/join-cast`, { method: 'POST', token: admin.data.token, body: { seat_number: 4, character_id: adminCharId } })
     ]);
-    assert.deepEqual(sameSeatJoins.map((result) => result.status).sort(), [200, 409]);
-    assert.equal(srv.db.prepare('SELECT COUNT(*) AS count FROM room_seats WHERE room_id = ? AND seat_number = 4 AND occupant_type = \'participant\'').get(newRoom.id).count, 1);
+    assert.deepEqual(sameSeatJoins.map((result) => result.status).sort(), [202, 409]);
+    assert.equal(srv.db.prepare("SELECT COUNT(*) AS count FROM room_cast_requests WHERE room_id = ? AND seat_number = 4 AND status = 'pending'").get(newRoom.id).count, 1);
     srv.db.prepare("UPDATE rooms SET status = 'ended' WHERE id = ?").run(newRoom.id);
     const duplicateRoles = await api(srv.baseUrl, '/api/rooms', {
       method: 'POST',
@@ -1357,7 +1381,13 @@ test('Suspensions and bans revoke active sockets, vacate participant seats, and 
       token: participant.data.token,
       body: { seat_number: 2, character_id: participantChar }
     });
-    assert.equal(joined.status, 200);
+    assert.equal(joined.status, 202);
+    const approveJoined = await api(baseUrl, `/api/rooms/1/cast-requests/${participant.data.user.id}/approve`, {
+      method: 'POST',
+      token: master.data.token,
+      body: { approve: true }
+    });
+    assert.equal(approveJoined.status, 200);
 
     const participantSocket = await openSocket(participant.data.token, 4);
     const participantClosed = new Promise((resolve) => participantSocket.once('close', (code) => resolve(code)));
@@ -2186,7 +2216,14 @@ test('User & Master profile photo upload: Admin approval updates profile ONLY an
       token: rohanToken,
       body: { seat_number: 2, character_id: rohanChar.id }
     });
-    assert.equal(joinRes.status, 200);
+    assert.equal(joinRes.status, 202);
+    const kabirLogin = await api(srv.baseUrl, '/api/auth/demo-login', { method: 'POST', body: { username: 'master_kabir' } });
+    const approveJoinRes = await api(srv.baseUrl, `/api/rooms/2/cast-requests/${rohanLogin.data.user.id}/approve`, {
+      method: 'POST',
+      token: kabirLogin.data.token,
+      body: { approve: true }
+    });
+    assert.equal(approveJoinRes.status, 200);
 
     // 4. Admin previews and approves rohan_rp's profile image
     const queueRes = await api(srv.baseUrl, '/api/admin/profile-images', { token: adminToken });
@@ -2352,8 +2389,14 @@ test('AI NPC characters display * label, emit typing indicator, and reply with h
       token: rohanLogin.data.token,
       body: { seat_number: 2, character_id: rohanChars.data.characters[0].id, character_name: 'Arjun' }
     });
-    assert.equal(joinCustom.status, 200);
-    assert.equal(joinCustom.data.seats[1].character_name_snapshot, 'Arjun');
+    assert.equal(joinCustom.status, 202);
+    const approveCustom = await api(baseUrl, `/api/rooms/${customRoom.data.room.id}/cast-requests/${rohanLogin.data.user.id}/approve`, {
+      method: 'POST',
+      token: kabirToken,
+      body: { approve: true }
+    });
+    assert.equal(approveCustom.status, 200);
+    assert.equal(approveCustom.data.seats[1].character_name_snapshot, 'Arjun');
 
     // Enable TTE Officer AI with default persona name ("Sumit") & trigger human-paced reply
     await api(baseUrl, `/api/rooms/${customRoom.data.room.id}/seats/3/ai-npc`, {

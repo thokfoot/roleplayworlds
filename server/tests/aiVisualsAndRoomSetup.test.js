@@ -339,7 +339,7 @@ test('Capacity and schedule are enforced when joining a cast seat', async () => 
       token: first.token,
       body: { seat_number: 2, character_id: characterIdFor(srv.db, first.user.id) }
     });
-    assert.equal(joinOne.status, 200, JSON.stringify(joinOne.data));
+    assert.equal(joinOne.status, 202, JSON.stringify(joinOne.data));
 
     const joinTwo = await api(srv.baseUrl, `/api/rooms/${roomId}/join-cast`, {
       method: 'POST',

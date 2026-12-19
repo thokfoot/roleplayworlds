@@ -1360,6 +1360,38 @@ export const SCHEMA_MIGRATIONS = [
         );
       `);
     }
+  },
+  {
+    version: 35,
+    name: 'cast-join-approval-and-clean-persona-names',
+    up: (db) => {
+      // A player who wants to enter the story as a character asks the Master
+      // first. The request waits here until the Master allows or denies it.
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS room_cast_requests (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          room_id INTEGER NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+          user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          seat_number INTEGER NOT NULL,
+          character_id INTEGER REFERENCES characters(id) ON DELETE SET NULL,
+          character_name TEXT NOT NULL DEFAULT '',
+          status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','denied','cancelled')),
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          decided_at TEXT
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_room_cast_requests_pending_user
+          ON room_cast_requests(room_id, user_id) WHERE status = 'pending';
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_room_cast_requests_pending_seat
+          ON room_cast_requests(room_id, seat_number) WHERE status = 'pending';
+      `);
+      // Old auto-created Character Passports carried a "(Persona 1)" suffix.
+      // The story names a player from the seat's own pre-decided character.
+      db.prepare(`
+        UPDATE characters
+        SET name = TRIM(SUBSTR(name, 1, INSTR(name, ' (Persona ') - 1))
+        WHERE name LIKE '% (Persona %)' AND INSTR(name, ' (Persona ') > 1
+      `).run();
+    }
   }
 ];
 

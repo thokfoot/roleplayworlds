@@ -321,6 +321,16 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     }
   }, [data, currentUser, roomId, fetchRoom]);
 
+  // A pending join request is answered by the Master, not by this socket: poll
+  // the room so approval or denial shows up without a reload.
+  useEffect(() => {
+    const waitingCast = data?.viewer_state?.cast_request?.status === 'pending';
+    const waitingSpectator = data?.viewer_state?.spectator?.status === 'pending_approval';
+    if (!currentUser || (!waitingCast && !waitingSpectator)) return undefined;
+    const timer = setInterval(() => fetchRoom(), 4000);
+    return () => clearInterval(timer);
+  }, [currentUser, data?.viewer_state?.cast_request?.status, data?.viewer_state?.spectator?.status, fetchRoom]);
+
   useEffect(() => {
     if (!socketEligible) return undefined;
 
@@ -635,7 +645,9 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       const firstChar = characters[0];
       setSelectedSeatForFreeJoin(seat);
       setFreeJoinCharId(firstChar?.id || '');
-      setFreeJoinCharName(firstChar?.name || currentUser.display_name || '');
+      // The story's own character name is the default name. The passport is
+      // only the face for the seat.
+      setFreeJoinCharName(seat.role_name || seat.role_title || currentUser.display_name || '');
     } else if (!paymentsEnabled) {
       setError(t('room.paidCastDisabled'));
     } else {
@@ -776,6 +788,21 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       });
       setSelectedSeatForFreeJoin(null);
       fetchRoom();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function kickSeatUser(seat) {
+    if (!isMaster || !seat?.user_id) return;
+    const label = seat.character_name_snapshot || seat.role_title || seat.role_name || '';
+    if (typeof window !== 'undefined' && !window.confirm(t('room.removePlayerConfirm', { name: label }))) return;
+    try {
+      await apiFetch(`/api/rooms/${roomId}/moderation/kick`, {
+        method: 'POST',
+        body: JSON.stringify({ user_id: seat.user_id })
+      });
+      await fetchRoom();
     } catch (err) {
       setError(err.message);
     }
@@ -977,7 +1004,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     </div>
   );
 
-  const { room, messages, polls, pending_spectators: pendingSpectators } = data;
+  const { room, messages, polls, pending_spectators: pendingSpectators, pending_cast_requests: pendingCastRequests = [] } = data;
+  const myCastRequest = data?.viewer_state?.cast_request || null;
   const viewerCastPrice = castPriceForViewer(room, currentUser);
   const aiCastOn = Number(room.ai_cast_enabled ?? 1) === 1;
   const storyDescription = String(room.description || room.story_premise || room.topic || '').trim();
@@ -1039,6 +1067,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         isFollowing={Boolean(data.viewer_state.is_following_master)}
         onOpenAiPanel={() => setShowAiPanel(true)}
         onSeatPress={(seat) => handleSeatClick(seat)}
+        onSeatChat={(userId) => openSideChatWith(userId)}
+        onKickSeat={(seat) => kickSeatUser(seat)}
         onToggleSeatReply={toggleSeatReply}
         replyBusySeat={replyBusySeat}
         onReport={() => onOpenReport({
@@ -1096,31 +1126,89 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         </div>
       )}
 
-      {/* Pending Spectator Approvals (for Private Master Rooms) */}
-      {isMaster && pendingSpectators.length > 0 && (
+      {/* Pending join and spectator requests: the Master allows, denies, or
+          sends a private side message straight from the request row. */}
+      {isMaster && (pendingSpectators.length > 0 || pendingCastRequests.length > 0) && (
         <div className="shrink-0 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs">
-          <div className="font-semibold text-amber-200 mb-1">
-            {t('room.spectatorRequests', { count: formatNumber(pendingSpectators.length) })}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {pendingSpectators.map((sp) => (
-              <div key={sp.user_id} className="flex items-center gap-2 rounded-lg bg-black/40 px-2.5 py-1">
-                <span>@{sp.username}</span>
-                <button
-                  onClick={() => apiFetch(`/api/rooms/${roomId}/spectators/${sp.user_id}/approve`, { method: 'POST', body: JSON.stringify({ approve: true }) }).then(fetchRoom)}
-                  className="text-emerald-400 hover:underline"
-                >
-                  {t('room.allow')}
-                </button>
-                <button
-                  onClick={() => apiFetch(`/api/rooms/${roomId}/spectators/${sp.user_id}/approve`, { method: 'POST', body: JSON.stringify({ approve: false }) }).then(fetchRoom)}
-                  className="text-rose-400 hover:underline"
-                >
-                  {t('room.deny')}
-                </button>
+          {pendingCastRequests.length > 0 && (
+            <>
+              <div className="font-semibold text-amber-200 mb-1">
+                {t('room.castRequests', { count: formatNumber(pendingCastRequests.length) })}
               </div>
-            ))}
-          </div>
+              <div className="mb-2 flex flex-wrap gap-2">
+                {pendingCastRequests.map((cr) => (
+                  <div key={`cast-req-${cr.id}`} className="flex flex-wrap items-center gap-2 rounded-lg bg-black/40 px-2.5 py-1">
+                    <span className="font-semibold text-white">{cr.character_name || cr.display_name || `@${cr.username}`}</span>
+                    <span className="text-[10px] text-amber-200">
+                      {t('room.castRequestWants', { role: cr.role_title || cr.role_name || '' })}
+                    </span>
+                    <button
+                      onClick={() => apiFetch(`/api/rooms/${roomId}/cast-requests/${cr.user_id}/approve`, { method: 'POST', body: JSON.stringify({ approve: true }) }).then(fetchRoom)}
+                      className="text-emerald-400 hover:underline"
+                    >
+                      {t('room.allow')}
+                    </button>
+                    <button
+                      onClick={() => apiFetch(`/api/rooms/${roomId}/cast-requests/${cr.user_id}/approve`, { method: 'POST', body: JSON.stringify({ approve: false }) }).then(fetchRoom)}
+                      className="text-rose-400 hover:underline"
+                    >
+                      {t('room.deny')}
+                    </button>
+                    <button
+                      onClick={() => openSideChatWith(cr.user_id)}
+                      className="text-cyan-300 hover:underline"
+                    >
+                      {t('room.requestMessage')}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+          {pendingSpectators.length > 0 && (
+            <>
+              <div className="font-semibold text-amber-200 mb-1">
+                {t('room.spectatorRequests', { count: formatNumber(pendingSpectators.length) })}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {pendingSpectators.map((sp) => (
+                  <div key={sp.user_id} className="flex flex-wrap items-center gap-2 rounded-lg bg-black/40 px-2.5 py-1">
+                    <span>@{sp.username}</span>
+                    <button
+                      onClick={() => apiFetch(`/api/rooms/${roomId}/spectators/${sp.user_id}/approve`, { method: 'POST', body: JSON.stringify({ approve: true }) }).then(fetchRoom)}
+                      className="text-emerald-400 hover:underline"
+                    >
+                      {t('room.allow')}
+                    </button>
+                    <button
+                      onClick={() => apiFetch(`/api/rooms/${roomId}/spectators/${sp.user_id}/approve`, { method: 'POST', body: JSON.stringify({ approve: false }) }).then(fetchRoom)}
+                      className="text-rose-400 hover:underline"
+                    >
+                      {t('room.deny')}
+                    </button>
+                    <button
+                      onClick={() => openSideChatWith(sp.user_id)}
+                      className="text-cyan-300 hover:underline"
+                    >
+                      {t('room.requestMessage')}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* A player who asked to enter the story sees the request status here. */}
+      {!isMaster && !mySeat && room.status === 'live' && myCastRequest && myCastRequest.status === 'pending' && (
+        <div className="shrink-0 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-200">
+          {t('room.castRequestWaiting', { role: myCastRequest.role_title || myCastRequest.role_name || myCastRequest.character_name || '' })}
+        </div>
+      )}
+      {!isMaster && !mySeat && room.status === 'live' && myCastRequest && myCastRequest.status === 'denied' && (
+        <div className="shrink-0 border-b border-rose-500/30 bg-rose-500/10 px-4 py-2 text-xs text-rose-200">
+          {t('room.castRequestDenied')}
         </div>
       )}
 
