@@ -617,7 +617,9 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                   id="auth-access-code"
                   value={bypassCode}
                   onChange={(e) => setBypassCode(e.target.value)}
-                  placeholder="rwbp_…"
+                  placeholder="123456"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
                   required
                   className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 font-mono text-white"
                 />

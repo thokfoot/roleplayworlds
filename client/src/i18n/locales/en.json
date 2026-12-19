@@ -1804,7 +1804,7 @@
   "authm.googleBody": "Google sign-in is free and links to one Connecting Rooms account by your verified email.",
   "authm.googleNotConfigured": "Google sign-in is not configured on this deployment. Add GOOGLE_CLIENT_ID to enable it, or use email.",
   "authm.accessCodeLabel": "Admin / invite access code",
-  "authm.accessCodeHint": "Issued by a Root Admin from the Admin console. Codes are single-use and expire.",
+  "authm.accessCodeHint": "Enter the 6-digit key from a Root Admin. Each key works one time. It signs you in with the role of the key.",
   "authm.signingIn": "Signing in…",
   "authm.signInWithCode": "Sign in with access code",
   "authm.appealBody": "For an existing account that was restricted. This legacy path uses the phone number already on that account; it is never collected from new members.",

@@ -12,6 +12,9 @@ import { deliverOtp, hasOtpDeliveryChannel, isTelegramConfigured } from '../otpD
 import { alertTimeLabel, notifyAdmin } from '../adminAlerts.js';
 import { LOGIN_METHODS, recordLoginEvent } from '../loginEvents.js';
 import { LINK_TTL_MINUTES } from './telegramRoutes.js';
+import {
+  hashPassCode, inspectAccessPass, normalizePassCode, redeemAccessPass
+} from '../accessPasses.js';
 
 export function createAuthRoutes(db, { requireAuth }) {
   const router = express.Router();
@@ -407,7 +410,64 @@ export function createAuthRoutes(db, { requireAuth }) {
   // Admin-issued Bypass Login redemption (works in all environments for authorized invite tokens)
   router.post('/bypass-login', bypassIpLimiter, (req, res) => {
     const rawToken = String(req.body.bypass_token || req.body.token || '').trim();
-    if (!rawToken || rawToken.length < 12) {
+    if (!rawToken) {
+      return res.status(400).json({ error: 'Valid bypass access token is required.' });
+    }
+
+    // A 6-digit Special Access Pass key (made in the account settings or the
+    // Admin console) works here as a one-time login key. It opens a new account
+    // and the pass gives that account its role. The redemption is recorded, so
+    // the admin sees the key as used and can revoke it.
+    const normalizedCode = normalizePassCode(rawToken);
+    if (/^\d{6}$/.test(normalizedCode)) {
+      const info = inspectAccessPass(db, normalizedCode);
+      if (!info.valid) {
+        return res.status(info.code === 'PASS_INVALID' ? 400 : 401)
+          .json({ error: info.message, code: info.code });
+      }
+      const passRow = db.prepare('SELECT * FROM access_passes WHERE code_hash = ?')
+        .get(hashPassCode(normalizedCode));
+      if (!passRow) {
+        return res.status(400).json({ error: 'This pass code is not valid.', code: 'PASS_INVALID' });
+      }
+      const isAdminPass = passRow.pass_type === 'admin';
+      const fresh = createUserWithStarterCharacter(db, {
+        username: `${isAdminPass ? 'admin' : 'master'}_${crypto.randomBytes(3).toString('hex')}`,
+        displayName: isAdminPass ? 'Admin' : 'Story Master'
+      });
+      const redeemed = redeemAccessPass(db, {
+        rawCode: normalizedCode,
+        user: fresh,
+        ipHash: ipHash(req),
+        source: 'login_code'
+      });
+      if (redeemed.status !== 200) {
+        try {
+          db.prepare('DELETE FROM characters WHERE user_id = ?').run(fresh.id);
+          db.prepare('DELETE FROM users WHERE id = ?').run(fresh.id);
+        } catch {
+          // The unused account is harmless if cleanup fails.
+        }
+        return res.status(redeemed.status).json({ error: redeemed.message, code: redeemed.code });
+      }
+      const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(fresh.id);
+      logSecurityAudit(db, {
+        actorUserId: updated.id,
+        scope: 'access_pass',
+        action: 'pass_redeemed',
+        target: `pass#${passRow.id}`,
+        reason: `${passRow.pass_type} pass redeemed from the login screen`
+      });
+      const token = signToken(updated);
+      logSignIn(req, updated, LOGIN_METHODS.ACCESS_CODE);
+      return res.json({
+        token,
+        user: sanitizeUser(updated),
+        bypass_label: isAdminPass ? 'Admin Pass' : 'Master Pass'
+      });
+    }
+
+    if (rawToken.length < 12) {
       return res.status(400).json({ error: 'Valid bypass access token is required.' });
     }
     const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
