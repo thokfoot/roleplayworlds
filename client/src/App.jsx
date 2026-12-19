@@ -1001,6 +1001,7 @@ export default function App() {
             }}
             onBack={() => setNav('lobby')}
             onToast={(msg) => flash(msg)}
+            onLogout={logout}
           />
         ) : nav === 'characters' && currentUser ? (
           <div className="mx-auto max-w-6xl">

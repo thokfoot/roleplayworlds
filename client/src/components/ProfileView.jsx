@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, CheckCircle2, Clock, IndianRupee, Lock, Plus, ShieldCheck, Upload, Wallet, XCircle } from 'lucide-react';
+import { Camera, CheckCircle2, Clock, IndianRupee, Lock, LogOut, Plus, ShieldCheck, Upload, Wallet, XCircle } from 'lucide-react';
 import { apiFetch, resolveMediaUrl } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { PageHeader } from './ui';
 import { SecuritySettings } from './SecuritySettings';
 
-export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
+export function ProfileView({ currentUser, onUserUpdated, onBack, onToast, onLogout }) {
   const { t, formatCurrency, formatDateTime } = useI18n();
   const [displayName, setDisplayName] = useState(currentUser?.display_name || '');
   const [bio, setBio] = useState(currentUser?.bio || '');
@@ -493,6 +493,23 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast }) {
       <div className="mt-5">
         <SecuritySettings currentUser={currentUser} onUserUpdated={onUserUpdated} onToast={onToast} />
       </div>
+
+      {onLogout ? (
+        <section className="rw-card mt-5 flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h3 className="text-sm font-bold text-ivory">{t('menu.signOut')}</h3>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-slate-400">{t('profilePage.signOutNote')}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="rw-btn rw-btn-ghost min-h-10 shrink-0 px-4 text-xs text-rose-300"
+          >
+            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+            {t('menu.signOut')}
+          </button>
+        </section>
+      ) : null}
     </div>
   );
 }
