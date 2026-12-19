@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Crown, Flag, Languages, Menu, MessagesSquare,
-  Plus, ScrollText, Users, Volume2, VolumeX, X
+  ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Clock, Crown, Flag, Languages, MessagesSquare,
+  Plus, ScrollText, Users, Volume2, VolumeX
 } from 'lucide-react';
 
 // The moods of a live chat, in the order the chips show them.
@@ -122,7 +122,6 @@ export function RoomChrome({
   onToggleTranslate,
   onStorySelect
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
   const [openSeatIds, setOpenSeatIds] = useState(() => new Set());
   const [railOpen, setRailOpen] = useState(false);
   const railTimer = useRef(null);
@@ -136,48 +135,22 @@ export function RoomChrome({
     keepRailOpen();
     return () => clearTimeout(railTimer.current);
   }, [railOpen]);
-  // The header steps out of the way while the chat is read and returns on a tap
-  // or on hover, so the story gets the screen height.
-  const [headerVisible, setHeaderVisible] = useState(true);
-  const hideTimer = useRef(null);
-
-  useEffect(() => {
-    if (!headerVisible) return undefined;
-    hideTimer.current = setTimeout(() => setHeaderVisible(false), 6000);
-    return () => clearTimeout(hideTimer.current);
-  }, [headerVisible]);
-
   useEffect(() => {
     const onKey = (event) => {
       if (event.key !== 'Escape') return;
-      setMenuOpen(false);
       setOpenSeatIds(new Set());
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, []);
 
-  const rowItem = 'flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2 text-start text-xs font-semibold text-slate-100 hover:bg-white/10';
+  const iconBtn = 'grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/[0.06] transition hover:bg-white/15 min-[420px]:h-9 min-[420px]:w-9';
 
   return (
     <>
-      <div
-        onPointerEnter={() => setHeaderVisible(true)}
-        onFocus={() => setHeaderVisible(true)}
-        className={`relative z-30 shrink-0 overflow-hidden border-b border-white/10 bg-[#0b0714]/95 backdrop-blur transition-all duration-300 ${
-          headerVisible ? 'max-h-24 opacity-100' : 'max-h-0 border-b-0 opacity-0'
-        }`}
-      >
+      {/* Header: always visible, so the story name stays on screen. */}
+      <div className="relative z-30 shrink-0 border-b border-white/10 bg-[#0b0714]/95 backdrop-blur">
         <div className="flex items-center gap-1.5 px-2 py-1.5">
-          <button
-            type="button"
-            onClick={() => setMenuOpen(true)}
-            aria-label={t('room.moreOptions')}
-            title={t('room.moreOptions')}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/[0.06] text-white hover:bg-white/15"
-          >
-            <Menu className="h-4 w-4" aria-hidden="true" />
-          </button>
           <button
             type="button"
             onClick={onBack}
@@ -193,30 +166,67 @@ export function RoomChrome({
             <Clock className="h-3 w-3" aria-hidden="true" />
             {isLive ? timerLabel : t('room.endedBadge')}
           </span>
-          <button
-            type="button"
-            onClick={() => setHeaderVisible(false)}
-            aria-label={t('room.hideHeader')}
-            title={t('room.hideHeader')}
-            className="grid h-8 w-7 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white"
-          >
-            <ChevronDown className="h-4 w-4 rotate-180" aria-hidden="true" />
-          </button>
+          {currentUser && isLive && !previewExpired ? (
+            <button
+              type="button"
+              onClick={onOpenSideChat}
+              aria-label={t('room.sideChatTitle')}
+              title={t('room.sideChatTitle')}
+              className={`${iconBtn} text-cyan-300`}
+            >
+              <MessagesSquare className="h-4 w-4" aria-hidden="true" />
+            </button>
+          ) : null}
+          {currentUser && !isMaster ? (
+            <button
+              type="button"
+              onClick={onToggleFollow}
+              aria-pressed={isFollowing}
+              aria-label={isFollowing ? t('room.following') : t('room.followPlus')}
+              title={isFollowing ? t('room.following') : t('room.followPlus')}
+              className={`${iconBtn} ${isFollowing ? 'text-emerald-300' : 'text-slate-300'}`}
+            >
+              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+            </button>
+          ) : null}
+          {isMaster && isLive && onOpenMasterPanel ? (
+            <button
+              type="button"
+              onClick={onOpenMasterPanel}
+              aria-label={t('room.studioBtn')}
+              title={t('room.studioBtn')}
+              className={`${iconBtn} text-amber-300`}
+            >
+              <Crown className="h-4 w-4" aria-hidden="true" />
+            </button>
+          ) : null}
+          {translationMatters && ((isLive && currentUser && !previewExpired) || !isLive) ? (
+            <button
+              type="button"
+              onClick={onToggleTranslate}
+              aria-pressed={autoTranslate}
+              aria-label={autoTranslate ? t('room.translationOn', { language: localeLabel }) : t('room.translateTo', { language: localeLabel })}
+              title={autoTranslate ? t('room.translationOn', { language: localeLabel }) : t('room.translateTo', { language: localeLabel })}
+              className={`${iconBtn} ${autoTranslate ? 'bg-fuchsia-500/25 text-fuchsia-200' : 'text-slate-300'}`}
+            >
+              <Languages className="h-4 w-4" aria-hidden="true" />
+            </button>
+          ) : null}
+          {isMaster && isLive && !storyLocked && !isDiscussion && storyOptions.length > 1 ? (
+            <select
+              value={storyKey || 'main'}
+              onChange={(event) => onStorySelect(event.target.value)}
+              aria-label={t('room.switchStoryAria')}
+              title={t('room.switchStoryAria')}
+              className="h-9 max-w-[5.5rem] shrink-0 rounded-lg border border-cyan-400/40 bg-[#090612] px-1 text-[10px] text-cyan-100"
+            >
+              {storyOptions.map((story) => (
+                <option key={story.key} value={story.key}>{story.title}</option>
+              ))}
+            </select>
+          ) : null}
         </div>
       </div>
-
-      {/* Bring the header back after it hid itself. */}
-      {!headerVisible ? (
-        <button
-          type="button"
-          onClick={() => setHeaderVisible(true)}
-          aria-label={t('room.showHeader')}
-          title={t('room.showHeader')}
-          className="absolute left-1/2 top-0 z-30 -translate-x-1/2 rounded-b-xl border border-t-0 border-white/15 bg-[#0b0714]/90 px-3 py-0.5 text-slate-300 shadow-lg hover:text-white"
-        >
-          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
-      ) : null}
 
       {/* Floating story button on the top side: story description and the
           story so far in one place. */}
@@ -278,9 +288,9 @@ export function RoomChrome({
           onClick={() => setRailOpen(true)}
           aria-label={t('room.castPanelTitle')}
           title={t('room.castPanelTitle')}
-          className="absolute left-0 top-1/2 z-20 grid h-9 w-6 -translate-y-1/2 place-items-center rounded-r-xl border border-l-0 border-white/15 bg-transparent text-slate-200 opacity-55 transition hover:bg-black/35 hover:opacity-100"
+          className="absolute left-0 top-1/2 z-20 grid h-14 w-8 -translate-y-1/2 place-items-center rounded-r-2xl border border-l-0 border-fuchsia-400/70 bg-fuchsia-500/35 text-white shadow-[0_0_16px_rgba(217,70,239,0.45)] backdrop-blur transition hover:bg-fuchsia-500/60"
         >
-          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          <ChevronRight className="h-5 w-5" aria-hidden="true" />
         </button>
       ) : null}
       {seats.length > 0 && railOpen ? (
@@ -295,7 +305,7 @@ export function RoomChrome({
             onClick={() => { closeRail(); }}
             aria-label={t('room.castPanelTitle')}
             title={t('room.castPanelTitle')}
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-white/15 bg-black/20 text-slate-200 opacity-70 transition hover:bg-black/50 hover:opacity-100"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-fuchsia-400/60 bg-fuchsia-500/30 text-white shadow-md transition hover:bg-fuchsia-500/55"
           >
             <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -403,83 +413,6 @@ export function RoomChrome({
         </div>
       ) : null}
 
-      {/* Menu drawer: every room option in one left panel. */}
-      <div
-        className={`fixed inset-0 z-40 bg-black/60 transition-opacity ${menuOpen ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
-        onClick={() => setMenuOpen(false)}
-        aria-hidden="true"
-      />
-      <aside
-        aria-label={t('room.moreOptions')}
-        aria-hidden={!menuOpen}
-        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] overflow-y-auto border-r border-white/10 bg-[#0b0714] p-2 shadow-2xl transition-transform duration-300 ${
-          menuOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
-      >
-        <div className="flex items-center justify-between px-1.5 pb-1.5 pt-1">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{t('room.moreOptions')}</span>
-          <button
-            type="button"
-            onClick={() => setMenuOpen(false)}
-            aria-label={t('common.close')}
-            className="grid h-8 w-8 place-items-center rounded-lg bg-white/10 text-white hover:bg-white/20"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-
-        {currentUser && isLive && !previewExpired ? (
-          <button type="button" onClick={() => { setMenuOpen(false); onOpenSideChat(); }} className={rowItem}>
-            <MessagesSquare className="h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
-            {t('room.sideChatTitle')}
-          </button>
-        ) : null}
-
-        {currentUser && !isMaster ? (
-          <button type="button" onClick={() => { setMenuOpen(false); onToggleFollow(); }} aria-pressed={isFollowing} className={rowItem}>
-            <CheckCircle2 className={`h-4 w-4 shrink-0 ${isFollowing ? 'text-emerald-300' : 'text-slate-400'}`} aria-hidden="true" />
-            {isFollowing ? t('room.following') : t('room.followPlus')}
-          </button>
-        ) : null}
-
-        {isMaster && isLive && onOpenMasterPanel ? (
-          <button type="button" onClick={() => { setMenuOpen(false); onOpenMasterPanel(); }} className={rowItem}>
-            <Crown className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
-            {t('room.studioBtn')}
-          </button>
-        ) : null}
-
-        {translationMatters && ((isLive && currentUser && !previewExpired) || !isLive) ? (
-          <button type="button" onClick={() => { setMenuOpen(false); onToggleTranslate(); }} aria-pressed={autoTranslate} className={rowItem}>
-            <Languages className={`h-4 w-4 shrink-0 ${autoTranslate ? 'text-fuchsia-300' : 'text-slate-400'}`} aria-hidden="true" />
-            {autoTranslate
-              ? t('room.translationOn', { language: localeLabel })
-              : t('room.translateTo', { language: localeLabel })}
-          </button>
-        ) : null}
-
-        {isMaster && isLive && !storyLocked && !isDiscussion && storyOptions.length > 1 ? (
-          <div className="mt-1 rounded-lg border border-white/10 bg-black/40 p-2">
-            <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-cyan-200">
-              {t('room.storyLabel') || 'Story'}
-            </div>
-            <select
-              value={storyKey || 'main'}
-              onChange={(event) => { setMenuOpen(false); onStorySelect(event.target.value); }}
-              aria-label={t('room.switchStoryAria')}
-              className="min-h-9 w-full rounded-lg border border-white/15 bg-[#090612] px-2 text-[12px] text-white"
-            >
-              {storyOptions.map((story) => (
-                <option key={story.key} value={story.key}>{story.title}</option>
-              ))}
-            </select>
-          </div>
-        ) : null}
-
-        {viewerSeated ? (
-          <p className="px-2 pt-1 text-[10px] leading-relaxed text-slate-500">{t('room.moodChangeHint')}</p>
-        ) : null}
-      </aside>
     </>
   );
 }
