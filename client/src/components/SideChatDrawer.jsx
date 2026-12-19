@@ -243,13 +243,13 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
   const availablePeople = people.filter((person) => !memberIds.has(Number(person.user_id)));
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 sm:items-stretch sm:justify-end" role="presentation" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-stretch justify-end bg-black/60" role="presentation" onClick={onClose}>
       <aside
         role="dialog"
         aria-modal="true"
         aria-label={t('room.sideChatTitle')}
         onClick={(event) => event.stopPropagation()}
-        className="flex max-h-[62dvh] w-full flex-col overflow-hidden rounded-b-3xl border-b border-white/10 bg-[#0b0814]/95 backdrop-blur-xl sm:h-full sm:max-h-none sm:max-w-sm sm:rounded-none sm:border-b-0 sm:border-l"
+        className="flex h-full w-[min(24rem,92vw)] flex-col overflow-hidden border-l border-white/10 bg-[#0b0814]/95 backdrop-blur-xl sm:w-96"
       >
         <header className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3 py-2.5">
           <div className="flex min-w-0 items-center gap-2">

@@ -490,6 +490,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       if (data.room.recap_summary) labels.add(data.room.recap_summary);
       if (data.room.cliffhanger_text) labels.add(data.room.cliffhanger_text);
     }
+    const storyDescription = String(data.room.description || data.room.story_premise || data.room.topic || '').trim();
+    if (storyDescription && storyDescription.length <= 900) labels.add(storyDescription);
     return [...labels].filter((label) => /[A-Za-z]/.test(String(label || '')));
   }, [autoTranslate, data?.room]);
 
@@ -972,6 +974,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const { room, messages, polls, pending_spectators: pendingSpectators } = data;
   const viewerCastPrice = castPriceForViewer(room, currentUser);
   const aiCastOn = Number(room.ai_cast_enabled ?? 1) === 1;
+  const storyDescription = String(room.description || room.story_premise || room.topic || '').trim();
   const activePoll = polls.find((p) => p.is_active);
   function seatRowForMessage(message) {
     const seats = room.seats || [];
@@ -1824,6 +1827,25 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                     ) : null}
                   </div>
                 ) : null}
+                {castInfo.isMine && !castInfo.isAi && !castInfo.autoPilot && room.status === 'live' ? (
+                  <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
+                    <p className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-200">
+                      <Bot className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t('room.autoPilotBtn') || 'Auto-pilot'}
+                    </p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+                      {t('room.autoPilotHint') || 'The AI plays your character while you are away.'}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => { setShowCastInfo(false); handleToggleAutoPilot(true); }}
+                      disabled={autopilotBusy}
+                      className="mt-2 inline-flex min-h-9 items-center rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 text-[11px] font-bold text-amber-100 hover:bg-amber-500/25 disabled:opacity-50"
+                    >
+                      {t('room.autoPilotOn') || 'On'}
+                    </button>
+                  </div>
+                ) : null}
               </div>
               <button
                 type="button"
@@ -1976,6 +1998,17 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 <X className="h-4 w-4" />
               </button>
             </div>
+
+            {storyDescription && storyDescription !== shownTitle ? (
+              <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.04] p-3">
+                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-fuchsia-300">
+                  {t('room.storyDescriptionTitle') || 'Story description'}
+                </p>
+                <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-slate-200">
+                  {tx(storyDescription)}
+                </p>
+              </div>
+            ) : null}
 
             <div className="mt-3 min-h-[4rem]" aria-live="polite">
               {summaryStatus === 'loading' ? (

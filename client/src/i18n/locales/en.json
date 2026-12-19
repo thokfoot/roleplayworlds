@@ -372,6 +372,8 @@
   "room.spectatingHint": "Spectating mode — tap any empty seat above to join the cast and speak in character.",
   "room.joinAsRole": "Join as {role}",
   "room.storySummaryBtn": "Summary",
+  "room.storyInfoBtn": "Story",
+  "room.storyDescriptionTitle": "Story description",
   "room.autoPilotBtn": "Auto-pilot",
   "room.autoPilotOn": "On",
   "room.autoPilotOff": "Off",

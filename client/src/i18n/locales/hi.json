@@ -304,6 +304,8 @@
   "room.spectatingHint": "दर्शक मोड — कास्ट में शामिल होने और बोलने के लिए ऊपर कोई खाली सीट चुनें।",
   "room.joinAsRole": "{role} के रूप में जुड़ें",
   "room.storySummaryBtn": "सारांश",
+  "room.storyInfoBtn": "कहानी",
+  "room.storyDescriptionTitle": "कहानी का विवरण",
   "room.autoPilotBtn": "ऑटो-पायलट",
   "room.autoPilotOn": "चालू",
   "room.autoPilotOff": "बंद",

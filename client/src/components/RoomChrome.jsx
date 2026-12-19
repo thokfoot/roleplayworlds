@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft, Bot, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Crown, Flag, Languages, Menu, MessagesSquare,
-  Plus, ScrollText, Sparkles, Users, Volume2, VolumeX, X
+  ArrowLeft, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Crown, Flag, Languages, Menu, MessagesSquare,
+  Plus, ScrollText, Users, Volume2, VolumeX, X
 } from 'lucide-react';
 
 // The moods of a live chat, in the order the chips show them.
@@ -218,6 +218,56 @@ export function RoomChrome({
         </button>
       ) : null}
 
+      {/* Floating story button on the top side: story description and the
+          story so far in one place. */}
+      {currentUser && !previewExpired ? (
+        <button
+          type="button"
+          onClick={onOpenSummary}
+          aria-label={t('room.storyInfoBtn')}
+          title={t('room.storyInfoBtn')}
+          className="absolute right-2 top-14 z-20 flex min-h-9 items-center gap-1.5 rounded-full border border-fuchsia-400/40 bg-[#140d24]/90 px-3 text-[11px] font-semibold text-fuchsia-100 shadow-lg backdrop-blur transition hover:bg-fuchsia-500/20"
+        >
+          <ScrollText className="h-4 w-4 shrink-0 text-fuchsia-300" aria-hidden="true" />
+          {t('room.storyInfoBtn')}
+        </button>
+      ) : null}
+
+      {/* Floating controls on the right side: background sound and report. */}
+      {(ambientLabel || currentUser) ? (
+        <div className="absolute right-2 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-2">
+          {ambientLabel ? (
+            <button
+              type="button"
+              onClick={() => onToggleAmbient?.()}
+              aria-pressed={ambientOn}
+              aria-label={`${t('ambient.label')} · ${ambientLabel}`}
+              title={`${t('ambient.label')} · ${ambientLabel}`}
+              className={`grid h-10 w-10 place-items-center rounded-full border shadow-lg backdrop-blur transition ${
+                ambientOn
+                  ? 'border-fuchsia-400/60 bg-fuchsia-500/25 text-fuchsia-100'
+                  : 'border-white/15 bg-[#140d24]/90 text-slate-300 hover:bg-white/10'
+              }`}
+            >
+              {ambientOn
+                ? <Volume2 className="h-4 w-4" aria-hidden="true" />
+                : <VolumeX className="h-4 w-4" aria-hidden="true" />}
+            </button>
+          ) : null}
+          {currentUser ? (
+            <button
+              type="button"
+              onClick={onReport}
+              aria-label={t('room.reportRoom')}
+              title={t('room.reportRoom')}
+              className="grid h-10 w-10 place-items-center rounded-full border border-rose-400/40 bg-[#140d24]/90 text-rose-200 shadow-lg backdrop-blur transition hover:bg-rose-500/20"
+            >
+              <Flag className="h-4 w-4" aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       {/* Cast rail: hidden behind a side arrow. A tap on the arrow opens the
           rail with clear round portraits. A tap on a portrait opens its name
           and role card. The Master also switches that character's replies on
@@ -378,29 +428,6 @@ export function RoomChrome({
           </button>
         </div>
 
-        {currentUser && !previewExpired ? (
-          <button type="button" onClick={() => { setMenuOpen(false); onOpenSummary(); }} className={rowItem}>
-            <ScrollText className="h-4 w-4 shrink-0 text-fuchsia-300" aria-hidden="true" />
-            {t('room.storySummaryBtn') || 'Summary'}
-          </button>
-        ) : null}
-
-        {currentUser && mySeat && isLive && !previewExpired ? (
-          <button
-            type="button"
-            onClick={() => { setMenuOpen(false); onToggleAutoPilot(); }}
-            disabled={autopilotBusy}
-            aria-pressed={autoPilotOn}
-            className={rowItem}
-          >
-            <Sparkles className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
-            {t('room.autoPilotBtn') || 'Auto-pilot'}
-            <span className={`ml-auto text-[10px] font-bold ${autoPilotOn ? 'text-amber-300' : 'text-slate-400'}`}>
-              {autoPilotOn ? (t('room.autoPilotOn') || 'On') : (t('room.autoPilotOff') || 'Off')}
-            </span>
-          </button>
-        ) : null}
-
         {currentUser && isLive && !previewExpired ? (
           <button type="button" onClick={() => { setMenuOpen(false); onOpenSideChat(); }} className={rowItem}>
             <MessagesSquare className="h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
@@ -419,28 +446,6 @@ export function RoomChrome({
           <button type="button" onClick={() => { setMenuOpen(false); onOpenMasterPanel(); }} className={rowItem}>
             <Crown className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
             {t('room.studioBtn')}
-          </button>
-        ) : null}
-
-        {isMaster && isLive ? (
-          <button type="button" onClick={() => { setMenuOpen(false); onOpenAiPanel(); }} aria-pressed={aiCastOn} className={rowItem}>
-            <Bot className={`h-4 w-4 shrink-0 ${aiCastOn ? 'text-cyan-300' : 'text-slate-500'}`} aria-hidden="true" />
-            {t('room.aiCastMenu')}
-            <span className={`ml-auto text-[10px] font-bold ${aiCastOn ? 'text-cyan-300' : 'text-slate-400'}`}>
-              {aiCastOn ? t('room.aiCastOn') : t('room.aiCastOff')}
-            </span>
-          </button>
-        ) : null}
-
-        {ambientLabel ? (
-          <button type="button" onClick={() => { setMenuOpen(false); onToggleAmbient?.(); }} aria-pressed={ambientOn} className={rowItem}>
-            {ambientOn
-              ? <Volume2 className="h-4 w-4 shrink-0 text-fuchsia-300" aria-hidden="true" />
-              : <VolumeX className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />}
-            <span className="min-w-0 flex-1 truncate">{t('ambient.label')} · {ambientLabel}</span>
-            <span className={`ml-auto text-[10px] font-bold ${ambientOn ? 'text-fuchsia-300' : 'text-slate-400'}`}>
-              {ambientOn ? t('ambient.on') : t('ambient.off')}
-            </span>
           </button>
         ) : null}
 
@@ -469,17 +474,6 @@ export function RoomChrome({
               ))}
             </select>
           </div>
-        ) : null}
-
-        {currentUser ? (
-          <button
-            type="button"
-            onClick={() => { setMenuOpen(false); onReport(); }}
-            className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2 text-start text-xs font-semibold text-rose-200 hover:bg-rose-500/15"
-          >
-            <Flag className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {t('room.reportRoom')}
-          </button>
         ) : null}
 
         {viewerSeated ? (
