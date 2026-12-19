@@ -1968,11 +1968,11 @@
     gap: 0.2rem !important;
   }
   .theme-role-card img {
-    height: 1.95rem !important;
-    width: 1.95rem !important;
+    height: 3.5rem !important;
+    width: 3.5rem !important;
   }
   .theme-role-card span {
-    font-size: 11px !important;
+    font-size: 10px !important;
     line-height: 1.15 !important;
   }
   .theme-card-body > div:last-child button {
