@@ -1583,7 +1583,10 @@ export function HomeView({
                   onOpen={onOpenWorld}
                   onOpenRoom={onOpenRoom}
                   onClose={closeBook}
-                  skipIntro={restoredBook}
+                  /* The index already folds its pages away on the way here, so
+                     the old riffle must not turn a second set of pages.
+                     Restoring after a refresh skips the turn the same way. */
+                  skipIntro={restoredBook || !isNarrow}
                   closing={closingBook}
                 />
               )}
