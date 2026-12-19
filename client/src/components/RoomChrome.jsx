@@ -47,9 +47,9 @@ function RoundAvatar({ src, label, ring = 'ring-1 ring-white/25', className = 'h
 export function MoodBar({ t, mood, canChange, busy, onChange }) {
   const current = CHAT_MOODS.includes(mood) ? mood : 'normal';
   return (
-    <div className="shrink-0 border-t border-white/10 bg-[#0b0714]/95 px-2 py-1.5">
-      <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
-        <span className="shrink-0 pr-0.5 text-[9px] font-bold uppercase tracking-[0.14em] text-slate-400">
+    <div className="relative shrink-0 border-t border-white/10 bg-[#0b0714]/95">
+      <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto px-3 py-2 pr-8">
+        <span className="hidden shrink-0 pr-0.5 text-[9px] font-bold uppercase tracking-[0.14em] text-slate-400 sm:inline">
           {t('room.moodLabel')}
         </span>
         {CHAT_MOODS.map((value) => {
@@ -62,9 +62,9 @@ export function MoodBar({ t, mood, canChange, busy, onChange }) {
               disabled={!canChange || busy}
               aria-pressed={active}
               title={canChange ? t('room.moodChangeHint') : t('room.moodReadOnly')}
-              className={`min-h-8 shrink-0 rounded-full border px-2.5 text-[10px] font-semibold transition ${
+              className={`min-h-9 shrink-0 rounded-full border px-3 text-[11px] font-semibold transition active:scale-95 ${
                 active
-                  ? 'border-fuchsia-400/70 bg-fuchsia-500/25 text-white'
+                  ? 'border-fuchsia-400/80 bg-gradient-to-r from-fuchsia-500/40 to-indigo-500/30 text-white shadow-[0_0_14px_-4px_rgba(217,70,239,0.9)]'
                   : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/10'
               } ${canChange ? '' : 'opacity-70'}`}
             >
@@ -73,6 +73,7 @@ export function MoodBar({ t, mood, canChange, busy, onChange }) {
           );
         })}
       </div>
+      <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#0b0714] to-transparent" aria-hidden="true" />
     </div>
   );
 }
@@ -161,7 +162,7 @@ export function RoomChrome({
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </button>
-          <h2 className="min-w-0 flex-1 truncate text-[13px] font-bold leading-tight text-white" title={title}>
+          <h2 className="min-w-0 flex-1 line-clamp-2 text-[13px] font-bold leading-snug text-white" title={title}>
             {title}
           </h2>
           <span className="flex shrink-0 items-center gap-1 rounded-lg bg-black/55 px-1.5 py-1 font-mono text-[10px] font-semibold text-amber-300">
@@ -218,7 +219,7 @@ export function RoomChrome({
               onChange={(event) => onStorySelect(event.target.value)}
               aria-label={t('room.switchStoryAria')}
               title={t('room.switchStoryAria')}
-              className="h-9 max-w-[5.5rem] shrink-0 rounded-lg border border-cyan-400/40 bg-[#090612] px-1 text-[10px] text-cyan-100"
+              className="h-9 max-w-[4.75rem] shrink-0 rounded-lg border border-cyan-400/40 bg-[#090612] px-1 text-[10px] text-cyan-100"
             >
               {storyOptions.map((story) => (
                 <option key={story.key} value={story.key}>{story.title}</option>
@@ -228,24 +229,22 @@ export function RoomChrome({
         </div>
       </div>
 
-      {/* Floating story button on the top side: story description and the
-          story so far in one place. */}
-      {currentUser && !previewExpired ? (
-        <button
-          type="button"
-          onClick={onOpenSummary}
-          aria-label={t('room.storyInfoBtn')}
-          title={t('room.storyInfoBtn')}
-          className="absolute right-2 top-14 z-20 flex min-h-9 items-center gap-1.5 rounded-full border border-fuchsia-400/40 bg-[#140d24]/90 px-3 text-[11px] font-semibold text-fuchsia-100 shadow-lg backdrop-blur transition hover:bg-fuchsia-500/20"
-        >
-          <ScrollText className="h-4 w-4 shrink-0 text-fuchsia-300" aria-hidden="true" />
-          {t('room.storyInfoBtn')}
-        </button>
-      ) : null}
-
-      {/* Floating controls on the right side: background sound and report. */}
+      {/* Floating controls on the right side: story info, background sound and
+          report. The story button lives here so it never covers the banners. */}
       {(ambientLabel || currentUser) ? (
-        <div className="absolute right-2 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-2">
+        <div className="absolute right-2 top-1/2 z-20 flex -translate-y-1/2 flex-col items-end gap-2">
+          {currentUser && !previewExpired ? (
+            <button
+              type="button"
+              onClick={onOpenSummary}
+              aria-label={t('room.storyInfoBtn')}
+              title={t('room.storyInfoBtn')}
+              className="flex h-10 items-center gap-1.5 rounded-full border border-fuchsia-400/40 bg-[#140d24]/90 px-3 text-[11px] font-semibold text-fuchsia-100 shadow-lg backdrop-blur transition hover:bg-fuchsia-500/20"
+            >
+              <ScrollText className="h-4 w-4 shrink-0 text-fuchsia-300" aria-hidden="true" />
+              {t('room.storyInfoBtn')}
+            </button>
+          ) : null}
           {ambientLabel ? (
             <button
               type="button"

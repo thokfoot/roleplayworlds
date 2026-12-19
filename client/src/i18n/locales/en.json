@@ -321,6 +321,7 @@
   "room.timeLeft": "{time} left",
   "room.unlockFormattedEpisode": "Unlock Full Episode ({price})",
   "room.spectatorRequests": "Spectator Requests ({count})",
+  "room.spectatorRequestWants": "wants to watch this room",
   "room.allow": "Allow",
   "room.deny": "Deny",
   "room.storyPoll": "Story Poll: {question}",

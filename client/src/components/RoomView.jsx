@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft, Bot, CheckCircle2, Clock, Crown, Eye, Flag, ImagePlus,
-  Languages, LoaderCircle, Lock, MessagesSquare, MicOff, MoreVertical, RefreshCw, ScrollText, Send, ShieldBan, Sparkles, Users, Vote, X
+  Languages, LoaderCircle, Lock, MessagesSquare, MicOff, MoreVertical, RefreshCw, ScrollText, Send, ShieldBan, Sparkles, UserPlus, Users, Vote, X
 } from 'lucide-react';
 import { apiFetch, connectRoomSocket } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
@@ -1126,72 +1126,97 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         </div>
       )}
 
-      {/* Pending join and spectator requests: the Master allows, denies, or
-          sends a private side message straight from the request row. */}
+      {/* Pending join and spectator requests: clear cards with three actions
+          for the Master (Allow, Deny, Message). */}
       {isMaster && (pendingSpectators.length > 0 || pendingCastRequests.length > 0) && (
-        <div className="shrink-0 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs">
+        <div className="shrink-0 max-h-[42dvh] overflow-y-auto overscroll-contain border-b border-amber-500/25 bg-gradient-to-b from-amber-950/40 to-[#0b0714] px-3 py-2.5">
           {pendingCastRequests.length > 0 && (
             <>
-              <div className="font-semibold text-amber-200 mb-1">
+              <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-200">
+                <UserPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 {t('room.castRequests', { count: formatNumber(pendingCastRequests.length) })}
               </div>
-              <div className="mb-2 flex flex-wrap gap-2">
-                {pendingCastRequests.map((cr) => (
-                  <div key={`cast-req-${cr.id}`} className="flex flex-wrap items-center gap-2 rounded-lg bg-black/40 px-2.5 py-1">
-                    <span className="font-semibold text-white">{cr.character_name || cr.display_name || `@${cr.username}`}</span>
-                    <span className="text-[10px] text-amber-200">
-                      {t('room.castRequestWants', { role: cr.role_title || cr.role_name || '' })}
-                    </span>
-                    <button
-                      onClick={() => apiFetch(`/api/rooms/${roomId}/cast-requests/${cr.user_id}/approve`, { method: 'POST', body: JSON.stringify({ approve: true }) }).then(fetchRoom)}
-                      className="text-emerald-400 hover:underline"
-                    >
-                      {t('room.allow')}
-                    </button>
-                    <button
-                      onClick={() => apiFetch(`/api/rooms/${roomId}/cast-requests/${cr.user_id}/approve`, { method: 'POST', body: JSON.stringify({ approve: false }) }).then(fetchRoom)}
-                      className="text-rose-400 hover:underline"
-                    >
-                      {t('room.deny')}
-                    </button>
-                    <button
-                      onClick={() => openSideChatWith(cr.user_id)}
-                      className="text-cyan-300 hover:underline"
-                    >
-                      {t('room.requestMessage')}
-                    </button>
-                  </div>
-                ))}
+              <div className="space-y-2">
+                {pendingCastRequests.map((cr) => {
+                  const reqName = cr.character_name || cr.display_name || `@${cr.username}`;
+                  const reqRole = cr.role_title || cr.role_name || '';
+                  return (
+                    <div key={`cast-req-${cr.id}`} className="rounded-2xl border border-amber-400/25 bg-black/35 p-2.5">
+                      <div className="flex items-center gap-2.5">
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-amber-400/50 to-fuchsia-600/60 text-xs font-bold text-white">
+                          {String(reqName).replace(/^@/, '').trim().charAt(0).toUpperCase() || '?'}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-[13px] font-semibold leading-tight text-white">{reqName}</div>
+                          <div className="mt-0.5 truncate text-[11px] text-amber-200/90">
+                            {t('room.castRequestWants', { role: reqRole })}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="mt-2 grid grid-cols-3 gap-1.5">
+                        <button
+                          onClick={() => apiFetch(`/api/rooms/${roomId}/cast-requests/${cr.user_id}/approve`, { method: 'POST', body: JSON.stringify({ approve: true }) }).then(fetchRoom)}
+                          className="min-h-9 rounded-xl bg-emerald-500/90 px-2 text-[11px] font-bold text-white transition hover:bg-emerald-400 active:scale-95"
+                        >
+                          {t('room.allow')}
+                        </button>
+                        <button
+                          onClick={() => apiFetch(`/api/rooms/${roomId}/cast-requests/${cr.user_id}/approve`, { method: 'POST', body: JSON.stringify({ approve: false }) }).then(fetchRoom)}
+                          className="min-h-9 rounded-xl border border-rose-400/40 bg-rose-500/10 px-2 text-[11px] font-bold text-rose-200 transition hover:bg-rose-500/20 active:scale-95"
+                        >
+                          {t('room.deny')}
+                        </button>
+                        <button
+                          onClick={() => openSideChatWith(cr.user_id)}
+                          className="min-h-9 rounded-xl border border-cyan-400/40 bg-cyan-500/10 px-2 text-[11px] font-bold text-cyan-200 transition hover:bg-cyan-500/20 active:scale-95"
+                        >
+                          {t('room.requestMessage')}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </>
           )}
           {pendingSpectators.length > 0 && (
             <>
-              <div className="font-semibold text-amber-200 mb-1">
+              <div className={`mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-200 ${pendingCastRequests.length > 0 ? 'mt-3' : ''}`}>
+                <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 {t('room.spectatorRequests', { count: formatNumber(pendingSpectators.length) })}
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="space-y-2">
                 {pendingSpectators.map((sp) => (
-                  <div key={sp.user_id} className="flex flex-wrap items-center gap-2 rounded-lg bg-black/40 px-2.5 py-1">
-                    <span>@{sp.username}</span>
-                    <button
-                      onClick={() => apiFetch(`/api/rooms/${roomId}/spectators/${sp.user_id}/approve`, { method: 'POST', body: JSON.stringify({ approve: true }) }).then(fetchRoom)}
-                      className="text-emerald-400 hover:underline"
-                    >
-                      {t('room.allow')}
-                    </button>
-                    <button
-                      onClick={() => apiFetch(`/api/rooms/${roomId}/spectators/${sp.user_id}/approve`, { method: 'POST', body: JSON.stringify({ approve: false }) }).then(fetchRoom)}
-                      className="text-rose-400 hover:underline"
-                    >
-                      {t('room.deny')}
-                    </button>
-                    <button
-                      onClick={() => openSideChatWith(sp.user_id)}
-                      className="text-cyan-300 hover:underline"
-                    >
-                      {t('room.requestMessage')}
-                    </button>
+                  <div key={sp.user_id} className="rounded-2xl border border-amber-400/25 bg-black/35 p-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-amber-400/50 to-fuchsia-600/60 text-xs font-bold text-white">
+                        {String(sp.username || '?').charAt(0).toUpperCase()}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[13px] font-semibold leading-tight text-white">@{sp.username}</div>
+                        <div className="mt-0.5 text-[11px] text-amber-200/90">{t('room.spectatorRequestWants')}</div>
+                      </div>
+                    </div>
+                    <div className="mt-2 grid grid-cols-3 gap-1.5">
+                      <button
+                        onClick={() => apiFetch(`/api/rooms/${roomId}/spectators/${sp.user_id}/approve`, { method: 'POST', body: JSON.stringify({ approve: true }) }).then(fetchRoom)}
+                        className="min-h-9 rounded-xl bg-emerald-500/90 px-2 text-[11px] font-bold text-white transition hover:bg-emerald-400 active:scale-95"
+                      >
+                        {t('room.allow')}
+                      </button>
+                      <button
+                        onClick={() => apiFetch(`/api/rooms/${roomId}/spectators/${sp.user_id}/approve`, { method: 'POST', body: JSON.stringify({ approve: false }) }).then(fetchRoom)}
+                        className="min-h-9 rounded-xl border border-rose-400/40 bg-rose-500/10 px-2 text-[11px] font-bold text-rose-200 transition hover:bg-rose-500/20 active:scale-95"
+                      >
+                        {t('room.deny')}
+                      </button>
+                      <button
+                        onClick={() => openSideChatWith(sp.user_id)}
+                        className="min-h-9 rounded-xl border border-cyan-400/40 bg-cyan-500/10 px-2 text-[11px] font-bold text-cyan-200 transition hover:bg-cyan-500/20 active:scale-95"
+                      >
+                        {t('room.requestMessage')}
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1271,7 +1296,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       })()}
 
       {/* Main Live Chat / Preview Lock / Episode Ending */}
-      <div ref={chatContainerRef} className="relative min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain px-2.5 py-2.5 sm:px-3">
+      <div ref={chatContainerRef} className="relative flex min-h-0 flex-1 flex-col space-y-2.5 [&>*]:shrink-0 overflow-y-auto overscroll-contain px-2.5 py-2.5 sm:px-3">
         {room.status === 'ended' && (
           <div className="mb-3 rounded-2xl border border-fuchsia-500/40 bg-gradient-to-br from-fuchsia-950/70 to-indigo-950/70 p-4 space-y-2">
             <div className="flex items-center gap-2 text-fuchsia-300 font-semibold text-sm">
@@ -1361,7 +1386,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             <div className="py-8 text-center text-xs text-slate-300">{t('room.noMessages')}</div>
           )
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-3" style={{ marginTop: 'auto' }}>
             {messages.map((m) => {
               const isSystem = m.sender_type === 'system';
               const isAiMsg = m.sender_type === 'ai_npc';
@@ -1579,7 +1604,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 onChange={(e) => setMessageText(e.target.value)}
                 placeholder={t('room.speakAs', { name: mySeat.character_name_snapshot })}
                 disabled={Boolean(mySeat.is_muted)}
-                className="flex-1 rounded-xl border border-white/10 bg-[#090612] px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:border-fuchsia-500 focus:outline-none disabled:opacity-50"
+                className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#090612] px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-slate-500 focus:border-fuchsia-500 focus:outline-none disabled:opacity-50"
               />
               <button
                 type="submit"

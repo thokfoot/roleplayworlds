@@ -253,6 +253,7 @@
   "room.timeLeft": "{time} शेष",
   "room.unlockFormattedEpisode": "पूरा एपिसोड अनलॉक करें ({price})",
   "room.spectatorRequests": "दर्शक अनुरोध ({count})",
+  "room.spectatorRequestWants": "इस रूम को देखना चाहता है",
   "room.allow": "अनुमति दें",
   "room.deny": "अस्वीकार करें",
   "room.storyPoll": "कहानी पोल: {question}",
