@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft, BellRing, Bot, CheckCircle2, Clock, Crown, Eye, Flag, ImagePlus,
+  ArrowLeft, Bot, CheckCircle2, Clock, Crown, Eye, Flag, ImagePlus,
   Languages, LoaderCircle, Lock, MessagesSquare, MicOff, MoreVertical, RefreshCw, ScrollText, Send, ShieldBan, Sparkles, Users, Vote, X
 } from 'lucide-react';
 import { apiFetch, connectRoomSocket } from '../api';
@@ -171,6 +171,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const [castInfo, setCastInfo] = useState(null);
   const [showSideChat, setShowSideChat] = useState(false);
   const [sideChatWith, setSideChatWith] = useState(null);
+  // Buzz on the side chat button when another person sends a side chat message.
+  const [sideBuzz, setSideBuzz] = useState(null);
   const [showSummary, setShowSummary] = useState(false);
   const [summaryPayload, setSummaryPayload] = useState(null);
   const [summaryStatus, setSummaryStatus] = useState('idle');
@@ -1032,6 +1034,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         onOpenSummary={openStorySummary}
         onToggleAutoPilot={() => handleToggleAutoPilot(!Number(mySeat?.auto_pilot))}
         onOpenSideChat={() => openSideChatWith(null)}
+        sideChatBuzz={!showSideChat ? sideBuzz : null}
         onToggleFollow={handleToggleFollow}
         isFollowing={Boolean(data.viewer_state.is_following_master)}
         onOpenAiPanel={() => setShowAiPanel(true)}
@@ -1454,36 +1457,6 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
           </div>
         )}
       </div>
-
-      {/* AI cast nudge: the character waits for the human, so the prompt sits
-          outside the story feed instead of filling it with AI monologue. */}
-      {aiNudge && (isMaster || mySeat) && room.status === 'live' && !previewExpired && (
-        <div className="shrink-0 border-t border-fuchsia-400/25 bg-fuchsia-500/10 px-2.5 py-1.5">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setAiNudge(null);
-                composerRef.current?.focus();
-              }}
-              className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-fuchsia-400/30 bg-black/35 px-2.5 py-1.5 text-left text-[11px] font-medium text-fuchsia-100 transition hover:bg-black/50"
-            >
-              <BellRing className="h-3.5 w-3.5 shrink-0 text-fuchsia-300" />
-              <span className="min-w-0 flex-1">
-                {aiNudge.text ? aiNudge.text : t('room.aiNudge', { name: aiNudge.character_name || aiNudge.role_name || t('room.castLabel') })}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setAiNudge(null)}
-              aria-label={t('common.close')}
-              className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Mood of the chat. It sits next to the composer so a change is one tap. */}
       {room.status === 'live' && (isMaster || mySeat) && (room.primary_genre || 'roleplay') !== 'discussion' && !previewExpired ? (
@@ -1968,6 +1941,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         }}
         initialUserId={sideChatWith}
         eventRef={sideChatEventRef}
+        buzz={sideBuzz}
+        onBuzz={setSideBuzz}
       />
 
       <CheckoutModal

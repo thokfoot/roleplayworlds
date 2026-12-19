@@ -1227,6 +1227,8 @@
   "room.sideChatPlaceholder": "निजी तौर पर संदेश भेजें…",
   "room.sideChatSend": "साइड चैट संदेश भेजें",
   "room.sideChatWith": "{name} के साथ साइड चैट",
+  "room.sideChatBuzz": "{name} ने साइड चैट संदेश भेजा",
+  "room.sideChatBuzzShort": "{name} ने संदेश भेजा",
   "room.aiCastMenu": "एआई कास्ट",
   "room.aiCastPanelTitle": "AI किरदार",
   "room.aiCastPanelHint": "हर भूमिका के लिए AI चालू या बंद करें। कोई असली खिलाड़ी उस भूमिका में आए, तो AI अपने आप हट जाएगा।",

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, BarChart3, Check, MessageSquarePlus, Plus, Send, Users, X } from 'lucide-react';
+import { ArrowLeft, BarChart3, BellRing, Check, MessageSquarePlus, Plus, Send, Users, X } from 'lucide-react';
 import { apiFetch, resolveMediaUrl } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { ChatAttachMenu, PollDialog } from './ChatAttachMenu.jsx';
@@ -11,7 +11,7 @@ import { ChatAttachMenu, PollDialog } from './ChatAttachMenu.jsx';
  * another viewer — one-to-one, or a small group with "add more". Nothing here is
  * posted into the story feed.
  */
-export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, initialUserId }) {
+export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, initialUserId, buzz = null, onBuzz = null }) {
   const { t } = useI18n();
   const [threads, setThreads] = useState([]);
   const [people, setPeople] = useState([]);
@@ -29,6 +29,12 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
   const [pollBusy, setPollBusy] = useState(false);
   const endRef = useRef(null);
   const seededRef = useRef(null);
+  const openRef = useRef(open);
+  const activeThreadIdRef = useRef(activeThreadId);
+  const onBuzzRef = useRef(onBuzz);
+  openRef.current = open;
+  activeThreadIdRef.current = activeThreadId;
+  onBuzzRef.current = onBuzz;
 
   const loadThreads = useCallback(async () => {
     try {
@@ -60,6 +66,7 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
       setComposing(false);
       setAddingMore(false);
       setError('');
+      onBuzzRef.current?.(null);
     } catch (err) {
       setError(err.message);
     }
@@ -105,6 +112,15 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
         return;
       }
       if (payload.thread_id && payload.message) {
+        const mine = Number(payload.message.sender_user_id) === Number(currentUser?.id);
+        const viewing = openRef.current && Number(payload.thread_id) === Number(activeThreadIdRef.current);
+        if (!mine && !viewing) {
+          onBuzzRef.current?.({
+            threadId: Number(payload.thread_id),
+            senderName: payload.message.display_name || '',
+            preview: payload.message.body || ''
+          });
+        }
         if (Number(payload.thread_id) === Number(activeThreadId)) {
           setMessages((prev) => (prev.some((m) => m.id === payload.message.id) ? prev : [...prev, payload.message]));
         }
@@ -243,13 +259,12 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
   const availablePeople = people.filter((person) => !memberIds.has(Number(person.user_id)));
 
   return (
-    <div className="fixed inset-0 z-50 flex items-stretch justify-end bg-black/60" role="presentation" onClick={onClose}>
+    <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-end p-2.5 sm:p-5">
       <aside
         role="dialog"
-        aria-modal="true"
+        aria-modal="false"
         aria-label={t('room.sideChatTitle')}
-        onClick={(event) => event.stopPropagation()}
-        className="flex h-full w-[min(24rem,92vw)] flex-col overflow-hidden border-l border-white/10 bg-[#0b0814]/95 backdrop-blur-xl sm:w-96"
+        className="pointer-events-auto flex max-h-[80dvh] w-[min(22rem,88vw)] flex-col overflow-hidden rounded-[2.5rem] rounded-tl-[3.25rem] rounded-br-[1rem] border border-fuchsia-300/35 bg-[#120a22]/95 shadow-[0_24px_60px_-18px_rgba(217,70,239,0.55)] backdrop-blur-xl sm:w-[23rem]"
       >
         <header className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3 py-2.5">
           <div className="flex min-w-0 items-center gap-2">
@@ -312,18 +327,30 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
                   {t('room.sideChatIntro')}
                 </p>
               ) : (
-                threads.map((thread) => (
+                threads.map((thread) => {
+                  const isBuzz = Boolean(buzz) && Number(buzz.threadId) === Number(thread.id);
+                  return (
                   <button
                     key={thread.id}
                     type="button"
                     onClick={() => openThread(thread.id)}
-                    className="flex w-full items-start justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-2 text-left hover:border-fuchsia-400/40 hover:bg-white/[0.06]"
+                    className={`flex w-full items-start justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition ${
+                      isBuzz
+                        ? 'border-rose-400/80 bg-rose-500/15 ring-2 ring-rose-400/60 animate-pulse'
+                        : 'border-white/10 bg-white/[0.03] hover:border-fuchsia-400/40 hover:bg-white/[0.06]'
+                    }`}
                   >
                     <div className="min-w-0">
                       <p className="flex items-center gap-1 truncate text-xs font-semibold text-white">
                         {thread.is_group ? <Users className="h-3 w-3 shrink-0 text-cyan-300" /> : null}
                         {thread.title}
+                        {isBuzz ? <BellRing className="h-3.5 w-3.5 shrink-0 animate-bounce text-rose-300" aria-hidden="true" /> : null}
                       </p>
+                      {isBuzz ? (
+                        <p className="truncate text-[10px] font-semibold text-rose-200">
+                          {t('room.sideChatBuzzShort', { name: buzz.senderName || thread.title })}
+                        </p>
+                      ) : null}
                       <p className="truncate text-[10px] text-slate-400">
                         {thread.last_message
                           ? (thread.last_message.body
@@ -341,7 +368,8 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
                       </span>
                     ) : null}
                   </button>
-                ))
+                  );
+                })
               )}
             </div>
           </div>

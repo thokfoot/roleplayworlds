@@ -2163,6 +2163,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       SELECT t.* FROM room_side_threads t
       JOIN room_side_thread_members m ON m.thread_id = t.id AND m.user_id = ?
       WHERE t.room_id = ?
+        AND EXISTS (SELECT 1 FROM room_side_messages sm WHERE sm.thread_id = t.id)
       ORDER BY t.updated_at DESC, t.id DESC
       LIMIT 50
     `).all(req.user.id, roomId);
@@ -2212,7 +2213,6 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
 
     const thread = db.prepare('SELECT * FROM room_side_threads WHERE id = ?').get(threadId);
     const summary = sideThreadSummary(thread, req.user.id);
-    broadcastToUsers(memberIds, 'side_thread_new', { thread: summary });
     return res.status(201).json({ thread: summary });
   });
 

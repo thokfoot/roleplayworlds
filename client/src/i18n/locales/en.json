@@ -1255,6 +1255,8 @@
   "room.sideChatPlaceholder": "Message privately…",
   "room.sideChatSend": "Send side chat message",
   "room.sideChatWith": "Side chat with {name}",
+  "room.sideChatBuzz": "{name} sent a side chat message",
+  "room.sideChatBuzzShort": "{name} sent a message",
   "room.aiCastMenu": "AI cast",
   "room.aiCastPanelTitle": "AI characters",
   "room.aiCastPanelHint": "Turn AI on or off for each role. When a real player joins that role, the AI leaves it automatically.",

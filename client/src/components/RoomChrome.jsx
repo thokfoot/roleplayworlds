@@ -111,6 +111,7 @@ export function RoomChrome({
   onOpenSummary,
   onToggleAutoPilot,
   onOpenSideChat,
+  sideChatBuzz = null,
   onToggleFollow,
   isFollowing,
   onOpenAiPanel,
@@ -170,10 +171,19 @@ export function RoomChrome({
               type="button"
               onClick={onOpenSideChat}
               aria-label={t('room.sideChatTitle')}
-              title={t('room.sideChatTitle')}
-              className={`${iconBtn} text-cyan-300`}
+              title={sideChatBuzz
+                ? t('room.sideChatBuzz', { name: sideChatBuzz.senderName || t('room.sideChatTitle') })
+                : t('room.sideChatTitle')}
+              className={`${iconBtn} relative ${
+                sideChatBuzz
+                  ? 'animate-bounce text-rose-200 ring-2 ring-rose-400/80'
+                  : 'text-cyan-300'
+              }`}
             >
               <MessagesSquare className="h-4 w-4" aria-hidden="true" />
+              {sideChatBuzz ? (
+                <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-rose-500 ring-2 ring-[#0b0714]" aria-hidden="true" />
+              ) : null}
             </button>
           ) : null}
           {currentUser && !isMaster ? (
