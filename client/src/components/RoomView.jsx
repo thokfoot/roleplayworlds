@@ -1046,16 +1046,13 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
           body: JSON.stringify({ story_key: key })
         }).then(fetchRoom).catch((err) => setError(err.message))}
       />
-      {/* Spectator / Private Access Banner */}
+      {/* Spectator / Private Access Banner. A viewer who already has access
+          needs no banner; only a state that asks for an action is shown. */}
       {!isMaster && !mySeat && room.status === 'live'
+        && mySpectator?.status !== 'paid'
         && (room.spectator_access === 'approval_only' || Number(room.spectator_price_inr) > 0) && (
         <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-indigo-950/70 px-4 py-2 text-xs">
-          {mySpectator?.status === 'paid' ? (
-            <span className="flex items-center gap-1.5 text-emerald-300">
-              <CheckCircle2 className="h-4 w-4" />
-              {t('room.accessApproved')}
-            </span>
-          ) : mySpectator?.status === 'pending_approval' ? (
+          {mySpectator?.status === 'pending_approval' ? (
             <span className="text-amber-300">{t('room.waitingApproval')}</span>
           ) : mySpectator?.status === 'kicked' ? (
             <span className="text-rose-300">{t('room.accessRejected')}</span>
@@ -1208,7 +1205,6 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               <Languages className="h-3 w-3" />
               {t('room.translationOn', { language: locale.label })}
             </span>
-            <span className="hidden truncate text-slate-500 sm:inline">{t('room.translationDisclosure')}</span>
           </div>
         )}
         {(translationBusy || translationStatus) && (room.status === 'live' || room.status === 'ended') && !previewExpired && (
@@ -1456,7 +1452,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
       {/* AI cast nudge: the character waits for the human, so the prompt sits
           outside the story feed instead of filling it with AI monologue. */}
-      {aiNudge && room.status === 'live' && !previewExpired && (
+      {aiNudge && (isMaster || mySeat) && room.status === 'live' && !previewExpired && (
         <div className="shrink-0 border-t border-fuchsia-400/25 bg-fuchsia-500/10 px-2.5 py-1.5">
           <div className="flex items-center gap-2">
             <button
@@ -1485,7 +1481,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       )}
 
       {/* Mood of the chat. It sits next to the composer so a change is one tap. */}
-      {room.status === 'live' && (room.primary_genre || 'roleplay') !== 'discussion' && !previewExpired ? (
+      {room.status === 'live' && (isMaster || mySeat) && (room.primary_genre || 'roleplay') !== 'discussion' && !previewExpired ? (
         <MoodBar
           t={t}
           mood={room.chat_mood || 'normal'}
