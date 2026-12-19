@@ -1981,6 +1981,23 @@
   }
 }
 
+/* Story detail page on phones and tablets: drop the back link and genre
+   eyebrow so the header takes less space and the story fills the screen. */
+@media (max-width: 1023px) {
+  .theme-page > header {
+    margin-bottom: 0.4rem !important;
+  }
+  .theme-page > header > button {
+    display: none !important;
+  }
+  .theme-page > header .rw-eyebrow {
+    display: none !important;
+  }
+  .theme-page > header h1 {
+    margin-top: 0 !important;
+  }
+}
+
 /* Cast side arrow: soft glow that fades in and out, so the eye finds it
    without the arrow covering the chat text. */
 .rw-cast-arrow {
