@@ -1679,7 +1679,7 @@ export default function App() {
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-2.5">
                     {(selectedThemeRoute.roles || []).map((r, i) => (
                       <div key={`${r.role}-${i}`} className="theme-role-card rw-card-inset flex flex-col items-center justify-center gap-1.5 p-2.5 text-center transition hover:border-fuchsia-400/30 sm:gap-2 sm:p-3.5">
-                        <img src={r.avatar} alt="" loading="lazy" className="h-16 w-16 rounded-full bg-slate-800 object-cover ring-2 ring-fuchsia-400/30 sm:h-20 sm:w-20" />
+                        <img src={r.avatar} alt="" loading="lazy" className="h-[4.25rem] w-[4.25rem] rounded-full bg-slate-800 object-cover ring-2 ring-fuchsia-400/30 sm:h-24 sm:w-24" />
                         <span className="text-[11px] font-semibold leading-tight text-ivory sm:text-[12px]">{r.role}</span>
                       </div>
                     ))}

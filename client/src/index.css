@@ -1930,9 +1930,10 @@
     min-height: 1.9rem !important;
   }
   .theme-hero {
-    min-height: 110px !important;
-    padding: 0.55rem !important;
-    gap: 0.4rem !important;
+    min-height: 84px !important;
+    flex: none !important;
+    padding: 0.5rem !important;
+    gap: 0.35rem !important;
   }
   .theme-badges {
     gap: 0.3rem !important;
@@ -1968,8 +1969,8 @@
     gap: 0.2rem !important;
   }
   .theme-role-card img {
-    height: 3.5rem !important;
-    width: 3.5rem !important;
+    height: 4.25rem !important;
+    width: 4.25rem !important;
   }
   .theme-role-card span {
     font-size: 10px !important;
