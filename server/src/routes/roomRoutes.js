@@ -240,9 +240,33 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     const genreFilter = ['discussion', 'roleplay'].includes(String(req.query.primary_genre || ''))
       ? String(req.query.primary_genre)
       : '';
+    if (statusFilter === 'ended') {
+      // Ended chats can be filtered by date (from / to, YYYY-MM-DD).
+      // Without a date range the list stays short: latest 40 only.
+      const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+      const from = datePattern.test(String(req.query.from || '')) ? String(req.query.from) : '';
+      const to = datePattern.test(String(req.query.to || '')) ? String(req.query.to) : '';
+      const clauses = ["status = 'ended'"];
+      const params = [];
+      if (genreFilter) {
+        clauses.push('primary_genre = ?');
+        params.push(genreFilter);
+      }
+      if (from) {
+        clauses.push('date(COALESCE(ended_at, started_at)) >= date(?)');
+        params.push(from);
+      }
+      if (to) {
+        clauses.push('date(COALESCE(ended_at, started_at)) <= date(?)');
+        params.push(to);
+      }
+      const limit = from || to ? 300 : 40;
+      const endedRooms = db.prepare(`SELECT * FROM rooms WHERE ${clauses.join(' AND ')} ORDER BY COALESCE(ended_at, started_at) DESC, id DESC LIMIT ${limit}`).all(...params);
+      return res.json({ rooms: endedRooms.map(getRoomSummary) });
+    }
     const rooms = genreFilter
-      ? db.prepare('SELECT * FROM rooms WHERE status = ? AND primary_genre = ? ORDER BY id DESC LIMIT 40').all(statusFilter, genreFilter)
-      : db.prepare('SELECT * FROM rooms WHERE status = ? ORDER BY id DESC LIMIT 40').all(statusFilter);
+      ? db.prepare("SELECT * FROM rooms WHERE status = ? AND primary_genre = ? ORDER BY id DESC LIMIT 40").all(statusFilter, genreFilter)
+      : db.prepare("SELECT * FROM rooms WHERE status = ? ORDER BY id DESC LIMIT 40").all(statusFilter);
     return res.json({ rooms: rooms.map(getRoomSummary) });
   });
 

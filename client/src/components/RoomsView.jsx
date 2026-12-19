@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Clock, Languages, Plus, Radio, Search, Users } from 'lucide-react';
+import { apiFetch } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { DISCUSSION_TOPICS, roomMatchesTopic } from '../lib/experience.js';
 import { genreLabel } from '../lib/genres.js';
@@ -11,42 +12,122 @@ import { LiveRoomRow, RoomFullNotice, useSampleLiveRooms } from './LiveRoomRow.j
 
 // Finished episodes stay open to every viewer, so the room list also shows
 // them. Opening one shows the full chat, translated to the reader's language.
-function EndedChatsSection({ rooms = [], onOpenRoom, t, appLanguage, light = false }) {
-  if (!rooms.length) return null;
+// A date range (From / To) keeps the list short when many chats have ended.
+function localDayKey(value) {
+  if (!value) return '';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function EndedChatsSection({ rooms = [], mode = 'roleplay', onOpenRoom, t, appLanguage, formatDate, light = false }) {
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [fetched, setFetched] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const filtered = Boolean(from || to);
+
+  // The date filter is applied on the server, because the plain list only
+  // loads the latest 40 chats. The server returns every ended chat in range.
+  useEffect(() => {
+    if (!filtered) {
+      setFetched(null);
+      setLoading(false);
+      return undefined;
+    }
+    let alive = true;
+    setLoading(true);
+    const params = new URLSearchParams({ status: 'ended', primary_genre: mode });
+    if (from) params.set('from', from);
+    if (to) params.set('to', to);
+    apiFetch(`/api/rooms?${params.toString()}`)
+      .then((res) => {
+        if (!alive) return;
+        const list = (res.rooms || []).filter((room) => (mode === 'discussion'
+          ? (room.primary_genre || 'roleplay') === 'discussion'
+          : (room.primary_genre || 'roleplay') !== 'discussion'));
+        setFetched(list);
+      })
+      .catch(() => { if (alive) setFetched(null); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [from, to, mode, filtered]);
+
+  const shown = fetched !== null
+    ? fetched
+    : rooms.filter((room) => {
+      if (!filtered) return true;
+      const day = localDayKey(room.ended_at || room.started_at);
+      if (!day) return false;
+      if (from && day < from) return false;
+      if (to && day > to) return false;
+      return true;
+    });
+
+  if (!rooms.length && !filtered) return null;
+
+  const inputClass = `h-9 rounded-lg border px-2 text-xs ${light ? 'border-slate-300 bg-white text-[#221B3A]' : 'border-white/15 bg-white/5 text-ivory'}`;
   return (
     <section className="mt-8 space-y-3" aria-label={t('rooms.endedTitle')}>
       <div>
         <h2 className={`rw-display text-xl ${light ? 'text-[#221B3A]' : 'text-ivory'}`}>{t('rooms.endedTitle')}</h2>
         <p className={`text-xs ${light ? 'text-[#4B4563]' : 'text-slate-300'}`}>{t('rooms.endedSubtitle')}</p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {rooms.map((room) => {
-          const title = roomDisplayTitle(room, appLanguage);
-          return (
-            <button
-              key={room.id}
-              type="button"
-              onClick={() => onOpenRoom(room.id)}
-              className={`flex items-center justify-between gap-3 p-4 text-left transition ${light ? 'rounded-2xl border border-slate-200 bg-white hover:border-violet-300' : 'rw-card rw-card-lift'}`}
-            >
-              <span className="min-w-0">
-                <span className={`block truncate text-sm font-semibold ${light ? 'text-[#221B3A]' : 'text-ivory'}`}>{title}</span>
-                <span className={`mt-0.5 block truncate text-[11px] ${light ? 'text-slate-500' : 'text-slate-400'}`}>
-                  {room.master?.display_name || room.master?.username || ''} · {t('room.endedBadge')}
-                </span>
-              </span>
-              <span className={`shrink-0 text-[11px] font-semibold ${light ? 'text-violet-700' : 'text-fuchsia-200'}`}>{t('rooms.endedRead')}</span>
-            </button>
-          );
-        })}
+      <div className="flex flex-wrap items-end gap-2" role="group" aria-label={t('rooms.endedFilterAria')}>
+        <label className="flex flex-col gap-1">
+          <span className={`text-[11px] font-medium ${light ? 'text-[#4B4563]' : 'text-slate-300'}`}>{t('rooms.endedFrom')}</span>
+          <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className={inputClass} />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className={`text-[11px] font-medium ${light ? 'text-[#4B4563]' : 'text-slate-300'}`}>{t('rooms.endedTo')}</span>
+          <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className={inputClass} />
+        </label>
+        {filtered ? (
+          <button
+            type="button"
+            onClick={() => { setFrom(''); setTo(''); }}
+            className={`h-9 rounded-lg border px-3 text-xs font-semibold ${light ? 'border-slate-300 bg-white text-violet-700' : 'border-white/15 bg-white/5 text-fuchsia-200'}`}
+          >
+            {t('rooms.endedClear')}
+          </button>
+        ) : null}
       </div>
+      {loading ? (
+        <p className={`text-xs ${light ? 'text-slate-500' : 'text-slate-400'}`}>…</p>
+      ) : shown.length ? (
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {shown.map((room) => {
+            const title = roomDisplayTitle(room, appLanguage);
+            const day = room.ended_at || room.started_at;
+            return (
+              <button
+                key={room.id}
+                type="button"
+                onClick={() => onOpenRoom(room.id)}
+                className={`flex items-center justify-between gap-3 px-3 py-2.5 text-left transition ${light ? 'rounded-2xl border border-slate-200 bg-white hover:border-violet-300' : 'rw-card rw-card-lift'}`}
+              >
+                <span className="min-w-0">
+                  <span className={`block truncate text-sm font-semibold ${light ? 'text-[#221B3A]' : 'text-ivory'}`}>{title}</span>
+                  <span className={`mt-0.5 block truncate text-[11px] ${light ? 'text-slate-500' : 'text-slate-400'}`}>
+                    {room.master?.display_name || room.master?.username || ''} · {day ? formatDate(day) : t('room.endedBadge')}
+                  </span>
+                </span>
+                <span className={`shrink-0 text-[11px] font-semibold ${light ? 'text-violet-700' : 'text-fuchsia-200'}`}>{t('rooms.endedRead')}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <p className={`text-xs ${light ? 'text-slate-500' : 'text-slate-400'}`}>{t('rooms.endedEmpty')}</p>
+      )}
     </section>
   );
 }
 
 export function RoomsView({ rooms = [], endedRooms = [], mode = 'roleplay', publicStatus = 'ready', onOpenRoom, onOpenStudio, onExploreThemes, onStartGroup, resetNonce = 0, currentUser = null }) {
   const discussing = mode === 'discussion';
-  const { t, appLanguage, formatNumber } = useI18n();
+  const { t, appLanguage, formatNumber, formatDate } = useI18n();
   const [query, setQuery] = useState('');
   const [genre, setGenre] = useState('All');
   // The same two stand-in rooms as the home live list, with the same names.
@@ -228,7 +309,7 @@ export function RoomsView({ rooms = [], endedRooms = [], mode = 'roleplay', publ
             ))}
           </div>
         )}
-        <EndedChatsSection rooms={endedRooms} onOpenRoom={onOpenRoom} t={t} appLanguage={appLanguage} light />
+        <EndedChatsSection rooms={endedRooms} mode={mode} onOpenRoom={onOpenRoom} t={t} appLanguage={appLanguage} formatDate={formatDate} light />
       </div>
     );
   }
@@ -393,7 +474,7 @@ export function RoomsView({ rooms = [], endedRooms = [], mode = 'roleplay', publ
         </div>
       )}
 
-      <EndedChatsSection rooms={endedRooms} onOpenRoom={onOpenRoom} t={t} appLanguage={appLanguage} />
+      <EndedChatsSection rooms={endedRooms} mode={mode} onOpenRoom={onOpenRoom} t={t} appLanguage={appLanguage} formatDate={formatDate} />
 
       {fullNoticeAt ? (
         <RoomFullNotice onClose={() => setFullNoticeAt(0)} onOpenStudio={onOpenStudio} />
