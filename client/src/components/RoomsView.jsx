@@ -22,8 +22,11 @@ function localDayKey(value) {
 }
 
 function EndedChatsSection({ rooms = [], mode = 'roleplay', onOpenRoom, t, appLanguage, formatDate, light = false }) {
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  // By default only today's finished chats show. The user can pick another
+  // From / To date range or press Clear to come back to today.
+  const today = localDayKey(new Date());
+  const [from, setFrom] = useState(today);
+  const [to, setTo] = useState(today);
   const [fetched, setFetched] = useState(null);
   const [loading, setLoading] = useState(false);
   const filtered = Boolean(from || to);
@@ -86,7 +89,7 @@ function EndedChatsSection({ rooms = [], mode = 'roleplay', onOpenRoom, t, appLa
         {filtered ? (
           <button
             type="button"
-            onClick={() => { setFrom(''); setTo(''); }}
+            onClick={() => { setFrom(today); setTo(today); }}
             className={`h-9 rounded-lg border px-3 text-xs font-semibold ${light ? 'border-slate-300 bg-white text-violet-700' : 'border-white/15 bg-white/5 text-fuchsia-200'}`}
           >
             {t('rooms.endedClear')}
