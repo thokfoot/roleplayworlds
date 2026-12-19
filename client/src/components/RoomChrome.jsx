@@ -288,15 +288,6 @@ export function RoomChrome({
           aria-label={t('room.castPanelTitle')}
           className="absolute left-1.5 top-1/2 z-20 flex max-h-[80%] -translate-y-1/2 flex-col items-center gap-2 overflow-y-auto overscroll-contain rounded-full bg-transparent px-2 py-3 no-scrollbar"
         >
-          <button
-            type="button"
-            onClick={() => { closeRail(); }}
-            aria-label={t('room.castPanelTitle')}
-            title={t('room.castPanelTitle')}
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-fuchsia-400/60 bg-fuchsia-500/30 text-white shadow-md transition hover:bg-fuchsia-500/55"
-          >
-            <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
           {seats.map((seat) => {
             const isAi = seat.occupant_type === 'ai_npc';
             const isSeatMaster = seat.occupant_type === 'master';
@@ -412,6 +403,15 @@ export function RoomChrome({
               </div>
             );
           })}
+          <button
+            type="button"
+            onClick={() => { closeRail(); }}
+            aria-label={t('room.castPanelTitle')}
+            title={t('room.castPanelTitle')}
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-fuchsia-400/60 bg-fuchsia-500/30 text-white shadow-md transition hover:bg-fuchsia-500/55"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
         </div>
       ) : null}
 
