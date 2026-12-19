@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  CheckCircle2, KeyRound, Mail, ShieldCheck, Ticket
+  Check, CheckCircle2, Copy, KeyRound, Mail, RefreshCw, ShieldCheck, Ticket
 } from 'lucide-react';
 import { apiFetch, setStoredToken } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
@@ -38,6 +38,10 @@ export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
   const [methods, setMethods] = useState(null);
   const [access, setAccess] = useState(null);
   const [passCode, setPassCode] = useState('');
+  const [passType, setPassType] = useState('master');
+  const [passes, setPasses] = useState([]);
+  const [createdPass, setCreatedPass] = useState(null);
+  const [copiedPass, setCopiedPass] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -64,6 +68,74 @@ export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
   useEffect(() => {
     load();
   }, [load]);
+
+  const canIssuePasses = access?.role === 'admin' && (
+    access.is_root_admin
+    || (access.admin_permissions || []).includes('passes.view')
+    || (access.admin_permissions || []).includes('passes.master')
+  );
+
+  const loadPasses = useCallback(async () => {
+    try {
+      const res = await apiFetch('/api/admin/passes');
+      setPasses(res.passes || []);
+    } catch {
+      // The pass list is admin-only; a failed read leaves the list empty.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (canIssuePasses) loadPasses();
+  }, [canIssuePasses, loadPasses]);
+
+  async function generateKey() {
+    setBusy('pass-gen');
+    setError('');
+    setNotice('');
+    setCreatedPass(null);
+    try {
+      const res = await apiFetch('/api/admin/passes', {
+        method: 'POST',
+        body: JSON.stringify({ pass_type: passType, max_redemptions: 1, expires_in_hours: 0 })
+      });
+      setCreatedPass(res.pass);
+      setCopiedPass('');
+      loadPasses();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function copyKey(code) {
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedPass(code);
+    } catch {
+      setCopiedPass('');
+    }
+  }
+
+  async function revokeKey(pass) {
+    setBusy('pass-revoke');
+    setError('');
+    setNotice('');
+    try {
+      await apiFetch(`/api/admin/passes/${pass.id}/revoke`, {
+        method: 'POST',
+        body: JSON.stringify({ reason: 'Revoked from account settings' })
+      });
+      setNotice(t('security.keyRevoked'));
+      setCreatedPass((prev) => (prev && prev.id === pass.id ? null : prev));
+      loadPasses();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy('');
+    }
+  }
 
   useEffect(() => {
     if (!access?.google_client_id || methods?.google_linked || !googleButtonRef.current) return undefined;
@@ -289,49 +361,172 @@ export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
         </div>
       </div>
 
-      <form onSubmit={redeemPass} className="rw-card-inset space-y-2 p-3.5 text-[11px]">
-        <span className="flex items-center gap-1.5 font-semibold text-white">
-          <Ticket className="h-3.5 w-3.5 text-amber-300" /> {t('security.specialPass')}
-        </span>
-        <div className="flex flex-wrap items-center gap-2 text-slate-300">
-          <span>{t('security.currentAccess')} <strong className="text-white">{roleLabel}</strong></span>
-          {access?.master_pass_granted_at ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" /> : null}
-        </div>
-        {access?.is_root_admin ? (
-          <p className="text-[10px] text-slate-400">
-            {t('security.rootAdminNote')}
-          </p>
-        ) : access?.admin_tier === 'delegated' ? (
-          <p className="text-[10px] text-slate-400">
-            {t('security.permissions', { list: (access.admin_permissions || []).join(', ') || t('security.none') })}
-          </p>
-        ) : access?.master_pass_required && access?.role === 'participant' ? (
-          <p className="text-[10px] text-amber-200">
-            {t('security.masterPassRequired')}
-          </p>
-        ) : null}
-        <div className="flex gap-2">
-          <input
-            aria-label={t('security.passCodeAria')}
-            value={passCode}
-            onChange={(e) => setPassCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-            inputMode="numeric"
-            maxLength={6}
-            placeholder="123456"
-            className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#090612] px-3 py-2 text-center font-mono text-sm tracking-[0.4em] text-white"
-          />
-          <button
-            type="submit"
-            disabled={busy === 'pass' || passCode.trim().length < 6}
-            className="rw-btn rw-btn-primary px-3 text-[10px] disabled:opacity-50"
-          >
-            <KeyRound className="h-3 w-3" /> {t('security.redeem')}
-          </button>
-        </div>
-        <p className="text-[10px] leading-relaxed text-slate-500">
-          {t('security.codesNote')}
-        </p>
-      </form>
+      {(() => {
+        const accessLines = (
+          <>
+            <span className="flex items-center gap-1.5 font-semibold text-white">
+              <Ticket className="h-3.5 w-3.5 text-amber-300" /> {t('security.specialPass')}
+            </span>
+            <div className="flex flex-wrap items-center gap-2 text-slate-300">
+              <span>{t('security.currentAccess')} <strong className="text-white">{roleLabel}</strong></span>
+              {access?.master_pass_granted_at ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" /> : null}
+            </div>
+            {access?.is_root_admin ? (
+              <p className="text-[10px] text-slate-400">
+                {t('security.rootAdminNote')}
+              </p>
+            ) : access?.admin_tier === 'delegated' ? (
+              <p className="text-[10px] text-slate-400">
+                {t('security.permissions', { list: (access.admin_permissions || []).join(', ') || t('security.none') })}
+              </p>
+            ) : access?.master_pass_required && access?.role === 'participant' ? (
+              <p className="text-[10px] text-amber-200">
+                {t('security.masterPassRequired')}
+              </p>
+            ) : null}
+          </>
+        );
+
+        if (!canIssuePasses) {
+          return (
+            <form onSubmit={redeemPass} className="rw-card-inset space-y-2 p-3.5 text-[11px]">
+              {accessLines}
+              <div className="flex gap-2">
+                <input
+                  aria-label={t('security.passCodeAria')}
+                  value={passCode}
+                  onChange={(e) => setPassCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  inputMode="numeric"
+                  maxLength={6}
+                  placeholder="123456"
+                  className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#090612] px-3 py-2 text-center font-mono text-sm tracking-[0.4em] text-white"
+                />
+                <button
+                  type="submit"
+                  disabled={busy === 'pass' || passCode.trim().length < 6}
+                  className="rw-btn rw-btn-primary px-3 text-[10px] disabled:opacity-50"
+                >
+                  <KeyRound className="h-3 w-3" /> {t('security.redeem')}
+                </button>
+              </div>
+              <p className="text-[10px] leading-relaxed text-slate-500">
+                {t('security.codesNote')}
+              </p>
+            </form>
+          );
+        }
+
+        return (
+          <div className="rw-card-inset space-y-2 p-3.5 text-[11px]">
+            {accessLines}
+            <div className="flex flex-wrap items-center gap-2">
+              {access?.is_root_admin ? (
+                <select
+                  aria-label={t('security.keyTypeAria')}
+                  value={passType}
+                  onChange={(e) => setPassType(e.target.value)}
+                  className="rounded-xl border border-white/10 bg-[#090612] px-2.5 py-2 text-[11px] text-white"
+                >
+                  <option value="master">{t('security.keyTypeMaster')}</option>
+                  <option value="admin">{t('security.keyTypeAdmin')}</option>
+                </select>
+              ) : null}
+              <button
+                type="button"
+                onClick={generateKey}
+                disabled={busy === 'pass-gen'}
+                className="rw-btn rw-btn-primary flex-1 px-3 py-2 text-[10px] disabled:opacity-50"
+              >
+                <RefreshCw className="h-3 w-3" /> {busy === 'pass-gen' ? t('security.generatingKey') : t('security.generateKey')}
+              </button>
+            </div>
+            {createdPass ? (
+              <div className="space-y-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-2.5">
+                <p className="text-[10px] text-emerald-100">{t('security.keyCreatedNote')}</p>
+                <div className="flex items-center gap-2">
+                  <code className="min-w-0 flex-1 truncate rounded-lg border border-emerald-400/30 bg-[#04140d] px-3 py-2 text-center font-mono text-base tracking-[0.3em] text-emerald-100">
+                    {createdPass.code}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => copyKey(createdPass.code)}
+                    className="rw-btn rw-btn-quiet px-3 py-2 text-[10px]"
+                  >
+                    {copiedPass === createdPass.code ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copiedPass === createdPass.code ? t('security.copied') : t('security.copyKey')}
+                  </button>
+                </div>
+              </div>
+            ) : null}
+            <p className="pt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              {t('security.keysListTitle')}
+            </p>
+            {passes.length === 0 ? (
+              <p className="text-[10px] text-slate-500">{t('security.noKeysYet')}</p>
+            ) : (
+              <ul className="space-y-1.5">
+                {passes.map((pass) => {
+                  const statusKey = pass.status === 'revoked'
+                    ? 'security.keyStatusRevoked'
+                    : pass.status === 'expired'
+                      ? 'security.keyStatusExpired'
+                      : pass.status === 'fully_redeemed'
+                        ? 'security.keyStatusUsed'
+                        : 'security.keyStatusUnused';
+                  const badgeClass = pass.status === 'active'
+                    ? 'border-emerald-400/30 bg-emerald-500/15 text-emerald-200'
+                    : pass.status === 'revoked'
+                      ? 'border-rose-400/30 bg-rose-500/15 text-rose-200'
+                      : 'border-white/15 bg-white/5 text-slate-300';
+                  const holder = pass.redemptions?.[0];
+                  return (
+                    <li key={pass.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-white/10 bg-[#090612] px-2.5 py-2">
+                      <span className="font-mono text-[12px] tracking-wider text-amber-100">
+                        {String(pass.code_prefix || '').slice(0, 12)}
+                      </span>
+                      <span className="text-[10px] text-slate-400">
+                        {pass.pass_type === 'admin' ? t('security.keyTypeAdmin') : t('security.keyTypeMaster')}
+                      </span>
+                      <span className={`rw-badge border ${badgeClass}`}>{t(statusKey)}</span>
+                      {holder?.username ? (
+                        <span className="text-[10px] text-slate-400">
+                          {t('security.keyUsedBy', { name: holder.username })}
+                        </span>
+                      ) : null}
+                      <span className="ml-auto flex items-center gap-1.5">
+                        {String(pass.code_prefix || '').length <= 6 ? (
+                          <button
+                            type="button"
+                            onClick={() => copyKey(pass.code_prefix)}
+                            aria-label={t('security.copyKey')}
+                            title={t('security.copyKey')}
+                            className="rounded-md border border-white/10 p-1 text-slate-400 hover:border-amber-300/40 hover:text-amber-100"
+                          >
+                            {copiedPass === pass.code_prefix ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                          </button>
+                        ) : null}
+                        {pass.status === 'active' ? (
+                          <button
+                            type="button"
+                            onClick={() => revokeKey(pass)}
+                            disabled={busy === 'pass-revoke'}
+                            className="rounded-lg border border-white/10 px-2 py-1 text-[10px] text-slate-300 hover:border-rose-400/40 hover:text-rose-200 disabled:opacity-50"
+                          >
+                            {t('security.keyRevoke')}
+                          </button>
+                        ) : null}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <p className="text-[10px] leading-relaxed text-slate-500">
+              {t('security.keyRecordNote')}
+            </p>
+          </div>
+        );
+      })()}
     </section>
   );
 }
