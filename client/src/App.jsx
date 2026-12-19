@@ -1613,9 +1613,9 @@ export default function App() {
                       src={selectedThemeRoute.thumbnail_url || getWorldArtUrl(selectedThemeRoute.slug)}
                       alt=""
                       onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                      className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-75"
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90"
                     />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b0714] via-[#0b0714]/55 to-[#0b0714]/10" />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b0714] via-[#0b0714]/40 to-transparent" />
                   </>
                 ) : null}
                 <div className="theme-badges relative flex flex-wrap items-center gap-1.5 sm:gap-2">
