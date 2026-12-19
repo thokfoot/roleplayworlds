@@ -1250,6 +1250,7 @@
   "room.sideChatNoMessages": "abhi tak koi message nahi",
   "room.sideChatStart": "baatcheet shuru karein",
   "room.sideChatStartGroup": "{count} logon ke saath samooh shuru karein",
+  "room.sideChatSendAll": "sabhi ko bhejein",
   "room.sideChatYou": "(aap)",
   "room.sideChatAddMore": "adhik jodein",
   "room.sideChatPrivateHint": "story phid mein kisi ko bhi yah message nahi dikhega. aap jo kahana chaahate hain, vahi kahein.",

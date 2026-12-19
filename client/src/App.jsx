@@ -189,6 +189,9 @@ export default function App() {
   const [deletionRequest, setDeletionRequest] = useState(null);
   const [publicStatus, setPublicStatus] = useState('loading');
   const [activeRoomId, setActiveRoomId] = useState(null);
+  // Inside a chat room the top-most app bar auto-hides while the chat scrolls down.
+  const [roomTopBarHidden, setRoomTopBarHidden] = useState(false);
+  useEffect(() => { setRoomTopBarHidden(false); }, [activeRoomId]);
   const roomReturnScrollYRef = useRef(0);
   const roomReturnPendingRef = useRef(false);
   const previousRoomIdRef = useRef(null);
@@ -769,8 +772,15 @@ export default function App() {
   }
 
   return (
-    <div className={`min-h-screen overflow-x-clip text-ivory ${socialChrome && !activeRoomId ? 'rw-social' : ''} ${mobileBottomNavVisible ? 'pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-0' : 'pb-0'}`}>
+    <div
+      className={`min-h-screen overflow-x-clip text-ivory ${socialChrome && !activeRoomId ? 'rw-social' : ''} ${mobileBottomNavVisible ? 'pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-0' : 'pb-0'}`}
+      style={{
+        '--rw-room-top': activeRoomId && roomTopBarHidden ? '0.5rem' : '4.5rem',
+        '--rw-room-top-lg': activeRoomId && roomTopBarHidden ? '0.5rem' : '5rem'
+      }}
+    >
       <DesktopTopNav
+        collapsed={Boolean(activeRoomId) && roomTopBarHidden}
         nav={nav}
         onNavigate={(id) => { setActiveRoomId(null); setNav(id); if (id === 'lobby') setHomeNonce((n) => n + 1); }}
         onGoLive={() => {
@@ -793,6 +803,7 @@ export default function App() {
 
       <div>
         <MobileTopBar
+          collapsed={Boolean(activeRoomId) && roomTopBarHidden}
           currentUser={currentUser}
           onNavigate={(id) => { setActiveRoomId(null); setNav(id); if (id === 'lobby') setHomeNonce((n) => n + 1); }}
           onOpenAuth={() => setAuthOpen(true)}
@@ -825,6 +836,7 @@ export default function App() {
             }}
             onOpenReport={(target) => setReportTarget(target)}
             onRequireAuth={() => setAuthOpen(true)}
+            onRoomScroll={setRoomTopBarHidden}
           />
         ) : nav === 'flow' ? (
           <FlowView

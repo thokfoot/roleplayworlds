@@ -1222,6 +1222,7 @@
   "room.sideChatNoMessages": "अभी तक कोई संदेश नहीं",
   "room.sideChatStart": "बातचीत शुरू करें",
   "room.sideChatStartGroup": "{count} लोगों के साथ समूह शुरू करें",
+  "room.sideChatSendAll": "सभी को भेजें",
   "room.sideChatYou": "(आप)",
   "room.sideChatAddMore": "अधिक जोड़ें",
   "room.sideChatPrivateHint": "स्टोरी फीड में किसी को भी यह मैसेज नहीं दिखेगा। आप जो कहना चाहते हैं, वही कहें।",

@@ -1250,6 +1250,7 @@
   "room.sideChatNoMessages": "No messages yet",
   "room.sideChatStart": "Start side chat",
   "room.sideChatStartGroup": "Start group with {count} people",
+  "room.sideChatSendAll": "Send to all",
   "room.sideChatYou": "(you)",
   "room.sideChatAddMore": "Add more",
   "room.sideChatPrivateHint": "Nothing in the story feed sees this. Say what you actually want to say.",

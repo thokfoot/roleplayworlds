@@ -326,7 +326,9 @@ export function RoomChrome({
             const oneTapReply = canToggleReply && isAi;
             const replyOff = canToggleReply && !replyOn;
             const replyLabel = `${name} — ${t('room.replyControl')}: ${replyOn ? t('room.aiCastOn') : t('room.aiCastOff')}`;
-            const canSeatChat = Boolean(seat.user_id && currentUser && Number(seat.user_id) !== Number(currentUser.id));
+            // Side chat is offered on every other character: with the player on
+            // that seat, or with the room for an AI character.
+            const canSeatChat = Boolean(currentUser && isLive && !previewExpired && !isSelf && !isSeatMaster);
             const canKick = isMaster && !isSeatMaster && !isAi && Boolean(seat.user_id);
             // Green glow: free (AI) seat that a viewer can take. Red glow: a
             // seat a real player holds.
@@ -346,21 +348,15 @@ export function RoomChrome({
                       onSeatPress?.(seat);
                       return;
                     }
-                    if (oneTapReply) {
-                      onToggleSeatReply?.(seat);
-                      return;
-                    }
                     setOpenSeatIds((prev) => {
                       const next = new Set(prev);
                       if (next.has(seat.id)) next.delete(seat.id); else next.add(seat.id);
                       return next;
                     });
                   }}
-                  disabled={oneTapReply && replyBusySeat === seat.seat_number}
-                  aria-label={canJoinByTap ? `${name} — ${isAi ? t('room.castAiTag') : t('room.castHumanTag')}` : oneTapReply ? replyLabel : name}
-                  title={canJoinByTap ? `${name} — ${isAi ? t('room.castAiTag') : t('room.castHumanTag')}` : oneTapReply ? replyLabel : name}
-                  aria-pressed={oneTapReply ? replyOn : undefined}
-                  aria-expanded={oneTapReply || canJoinByTap ? undefined : open}
+                  aria-label={canJoinByTap ? `${name} — ${isAi ? t('room.castAiTag') : t('room.castHumanTag')}` : name}
+                  title={canJoinByTap ? `${name} — ${isAi ? t('room.castAiTag') : t('room.castHumanTag')}` : name}
+                  aria-expanded={canJoinByTap ? undefined : open}
                   className={`relative grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-slate-900 transition duration-200 disabled:opacity-60 ${glow} ${
                     open ? 'opacity-60' : isSelf ? 'opacity-100' : 'opacity-100'
                   } ${replyOff ? 'opacity-40 grayscale' : ''}`}
@@ -413,12 +409,12 @@ export function RoomChrome({
                         type="button"
                         onClick={(event) => {
                           event.stopPropagation();
-                          onSeatChat?.(seat.user_id);
+                          onSeatChat?.(seat.user_id || null, !seat.user_id);
                         }}
                         className="mt-2 flex min-h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-2 text-[10px] font-bold text-cyan-100 transition hover:bg-cyan-500/25"
                       >
                         <MessagesSquare className="h-3 w-3" aria-hidden="true" />
-                        {t('room.sideChatNow')}
+                        {t('room.sideChatTitle')}
                       </button>
                     ) : null}
                     {canKick ? (

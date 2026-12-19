@@ -11,7 +11,7 @@ import { ChatAttachMenu, PollDialog } from './ChatAttachMenu.jsx';
  * another viewer — one-to-one, or a small group with "add more". Nothing here is
  * posted into the story feed.
  */
-export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, initialUserId, buzz = null, onBuzz = null }) {
+export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, initialUserId, startComposing = false, buzz = null, onBuzz = null }) {
   const { t } = useI18n();
   const [threads, setThreads] = useState([]);
   const [people, setPeople] = useState([]);
@@ -85,18 +85,34 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
       seededRef.current = null;
       return;
     }
-    if (!initialUserId || seededRef.current === Number(initialUserId)) return;
-    seededRef.current = Number(initialUserId);
-    setActiveThreadId(null);
-    setActiveThread(null);
-    setMessages([]);
-    setAddingMore(false);
-    setError('');
-    setGroupTitle('');
-    setComposing(true);
-    setPicked([Number(initialUserId)]);
-    loadPeople();
-  }, [open, initialUserId, loadPeople]);
+    if (initialUserId) {
+      if (seededRef.current === Number(initialUserId)) return;
+      seededRef.current = Number(initialUserId);
+      setActiveThreadId(null);
+      setActiveThread(null);
+      setMessages([]);
+      setAddingMore(false);
+      setError('');
+      setGroupTitle('');
+      setComposing(true);
+      setPicked([Number(initialUserId)]);
+      loadPeople();
+      return;
+    }
+    if (startComposing) {
+      if (seededRef.current === 'compose') return;
+      seededRef.current = 'compose';
+      setActiveThreadId(null);
+      setActiveThread(null);
+      setMessages([]);
+      setAddingMore(false);
+      setError('');
+      setGroupTitle('');
+      setComposing(true);
+      setPicked([]);
+      loadPeople();
+    }
+  }, [open, initialUserId, startComposing, loadPeople]);
 
   // Realtime packets for this thread arrive on the room socket.
   useEffect(() => {
@@ -155,13 +171,13 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
     endRef.current?.scrollIntoView({ block: 'end' });
   }, [messages.length, activeThreadId]);
 
-  async function startThread() {
-    if (!picked.length || busy) return;
+  async function startThreadWith(memberIds) {
+    if (!memberIds.length || busy) return;
     setBusy(true);
     try {
       const res = await apiFetch(`/api/rooms/${roomId}/side-threads`, {
         method: 'POST',
-        body: JSON.stringify({ member_user_ids: picked, title: groupTitle.trim() || undefined })
+        body: JSON.stringify({ member_user_ids: memberIds, title: groupTitle.trim() || undefined })
       });
       setPicked([]);
       setGroupTitle('');
@@ -173,6 +189,14 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
     } finally {
       setBusy(false);
     }
+  }
+
+  function startThread() {
+    return startThreadWith(picked);
+  }
+
+  function startThreadWithAll() {
+    return startThreadWith(people.map((person) => Number(person.user_id)));
   }
 
   async function sendMessage(e) {
@@ -382,6 +406,15 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
               <p className="text-[11px] text-slate-300">
                 {t('room.sideChatPickPeople')}
               </p>
+              <button
+                type="button"
+                onClick={startThreadWithAll}
+                disabled={!people.length || busy}
+                className="flex min-h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-cyan-400/40 bg-cyan-500/15 px-3 text-[11px] font-bold text-cyan-100 transition hover:bg-cyan-500/25 disabled:opacity-40"
+              >
+                <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('room.sideChatSendAll')}
+              </button>
               <input
                 value={groupTitle}
                 onChange={(event) => setGroupTitle(event.target.value)}

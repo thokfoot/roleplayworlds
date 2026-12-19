@@ -144,7 +144,7 @@ function CastAvatar({ src, label, className = 'h-8 w-8', ring = '', style }) {
   );
 }
 
-export function RoomView({ roomId, currentUser, characters, paymentsEnabled = false, mediaUploadsEnabled = false, onBack, onOpenReport, onRequireAuth }) {
+export function RoomView({ roomId, currentUser, characters, paymentsEnabled = false, mediaUploadsEnabled = false, onBack, onOpenReport, onRequireAuth, onRoomScroll }) {
   const { t, formatCurrency, formatNumber, appLanguage, locale } = useI18n();
   const [data, setData] = useState(null);
   // The room row and the world card show the localized story title; the room
@@ -171,6 +171,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const [castInfo, setCastInfo] = useState(null);
   const [showSideChat, setShowSideChat] = useState(false);
   const [sideChatWith, setSideChatWith] = useState(null);
+  const [sideChatCompose, setSideChatCompose] = useState(false);
   // Buzz on the side chat button when another person sends a side chat message.
   const [sideBuzz, setSideBuzz] = useState(null);
   const [showSummary, setShowSummary] = useState(false);
@@ -183,8 +184,9 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const replyPendingRef = useRef(new Map());
   const fetchSeqRef = useRef(0);
 
-  function openSideChatWith(userId) {
+  function openSideChatWith(userId, compose = false) {
     setSideChatWith(userId || null);
+    setSideChatCompose(Boolean(compose));
     setShowSideChat(true);
   }
 
@@ -254,6 +256,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const summaryDialogRef = useDialogA11y(showSummary, () => setShowSummary(false));
 
   const chatContainerRef = useRef(null);
+  const lastChatScrollRef = useRef(0);
+  const ignoreChatScrollRef = useRef(false);
   const composerRef = useRef(null);
   const sideChatEventRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -395,7 +399,11 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
   useEffect(() => {
     const chatContainer = chatContainerRef.current;
-    if (chatContainer) chatContainer.scrollTo({ top: chatContainer.scrollHeight, behavior: 'auto' });
+    if (chatContainer) {
+      ignoreChatScrollRef.current = true;
+      chatContainer.scrollTo({ top: chatContainer.scrollHeight, behavior: 'auto' });
+      window.setTimeout(() => { ignoreChatScrollRef.current = false; }, 250);
+    }
   }, [data?.messages?.length, aiTyping]);
 
   const endedRoom = data?.room?.status === 'ended';
@@ -1028,12 +1036,23 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     return Boolean(Number(message.is_auto_pilot)) || Boolean(Number(seatRowForMessage(message)?.auto_pilot));
   }
 
+  function handleChatScroll(event) {
+    if (ignoreChatScrollRef.current) return;
+    const next = event.currentTarget.scrollTop;
+    const prev = lastChatScrollRef.current;
+    lastChatScrollRef.current = next;
+    if (Math.abs(next - prev) < 4) return;
+    if (next <= 24) onRoomScroll?.(false);
+    else if (next > prev) onRoomScroll?.(true);
+    else onRoomScroll?.(false);
+  }
+
   const previewCountdown = previewSecs !== null
     ? `${Math.floor(previewSecs / 60)}:${String(previewSecs % 60).padStart(2, '0')}`
     : '';
 
   return (
-    <div className="relative flex h-[calc(100dvh-4.5rem)] min-h-0 flex-col overflow-hidden rounded-none border border-white/10 bg-[#090612]/80 shadow-[0_40px_120px_-70px_rgba(0,0,0,0.95)] backdrop-blur-xl sm:rounded-3xl lg:h-[calc(100dvh-5rem)]">
+    <div className="relative flex h-[calc(100dvh-var(--rw-room-top,4.5rem))] min-h-0 flex-col overflow-hidden rounded-none border border-white/10 bg-[#090612]/80 shadow-[0_40px_120px_-70px_rgba(0,0,0,0.95)] backdrop-blur-xl sm:rounded-3xl lg:h-[calc(100dvh-var(--rw-room-top-lg,5rem))]">
       <RoomChrome
         t={t}
         title={shownTitle}
@@ -1067,7 +1086,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         isFollowing={Boolean(data.viewer_state.is_following_master)}
         onOpenAiPanel={() => setShowAiPanel(true)}
         onSeatPress={(seat) => handleSeatClick(seat)}
-        onSeatChat={(userId) => openSideChatWith(userId)}
+        onSeatChat={(userId, compose) => openSideChatWith(userId, compose)}
         onKickSeat={(seat) => kickSeatUser(seat)}
         onToggleSeatReply={toggleSeatReply}
         replyBusySeat={replyBusySeat}
@@ -1296,7 +1315,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       })()}
 
       {/* Main Live Chat / Preview Lock / Episode Ending */}
-      <div ref={chatContainerRef} className="relative flex min-h-0 flex-1 flex-col space-y-2.5 [&>*]:shrink-0 overflow-y-auto overscroll-contain px-2.5 py-2.5 sm:px-3">
+      <div ref={chatContainerRef} onScroll={handleChatScroll} className="relative flex min-h-0 flex-1 flex-col space-y-2.5 [&>*]:shrink-0 overflow-y-auto overscroll-contain px-2.5 py-2.5 sm:px-3">
         {room.status === 'ended' && (
           <div className="mb-3 rounded-2xl border border-fuchsia-500/40 bg-gradient-to-br from-fuchsia-950/70 to-indigo-950/70 p-4 space-y-2">
             <div className="flex items-center gap-2 text-fuchsia-300 font-semibold text-sm">
@@ -2051,8 +2070,10 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         onClose={() => {
           setShowSideChat(false);
           setSideChatWith(null);
+          setSideChatCompose(false);
         }}
         initialUserId={sideChatWith}
+        startComposing={sideChatCompose}
         eventRef={sideChatEventRef}
         buzz={sideBuzz}
         onBuzz={setSideBuzz}
