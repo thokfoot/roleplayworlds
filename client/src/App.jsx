@@ -1610,9 +1610,11 @@ export default function App() {
                     label={selectedThemeRoute.ambient_label}
                     className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/45 px-2.5 py-1 text-[10.5px] font-medium text-white backdrop-blur-md hover:bg-black/60 sm:px-3 sm:py-1.5 sm:text-[11px]"
                   />
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-500/20 px-2.5 py-1 text-[10.5px] font-semibold text-amber-100 backdrop-blur-md sm:px-3 sm:py-1.5 sm:text-[11px]">
-                    {t('hero.freePreview')}
-                  </span>
+                  {currentUser?.role !== 'master' && currentUser?.role !== 'admin' ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-500/20 px-2.5 py-1 text-[10.5px] font-semibold text-amber-100 backdrop-blur-md sm:px-3 sm:py-1.5 sm:text-[11px]">
+                      {t('hero.freePreview')}
+                    </span>
+                  ) : null}
                   {selectedThemeRoute.is_ai_generated ? (
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-300/40 bg-cyan-600/35 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md">
                       <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
