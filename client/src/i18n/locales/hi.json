@@ -1347,6 +1347,8 @@
   "profilePage.saving": "सेव हो रहा है…",
   "profilePage.savedToast": "प्रोफ़ाइल डिटेल सेव हो गई।",
   "profilePage.signOutNote": "इस डिवाइस पर इस अकाउंट से साइन आउट करें।",
+  "profilePage.hostedFilterAria": "होस्ट की गई स्टोरी को तारीख से छानें",
+  "profilePage.hostedEmpty": "इस तारीख में कोई होस्ट की गई स्टोरी नहीं है।",
   "profilePage.errType": "सिर्फ़ PNG, JPEG या WebP छवियाँ मान्य हैं।",
   "profilePage.errSize": "छवि 2 MB या उससे छोटी होनी चाहिए।",
   "profilePage.errSelect": "पहले एक छवि चुनें।",

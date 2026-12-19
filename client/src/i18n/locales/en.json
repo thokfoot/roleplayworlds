@@ -1347,6 +1347,8 @@
   "profilePage.saving": "Saving…",
   "profilePage.savedToast": "Profile details saved.",
   "profilePage.signOutNote": "Sign out of this account on this device.",
+  "profilePage.hostedFilterAria": "Filter hosted stories by date",
+  "profilePage.hostedEmpty": "No hosted stories on this date.",
   "profilePage.errType": "Only PNG, JPEG, or WebP images are allowed.",
   "profilePage.errSize": "Image must be 2 MB or smaller.",
   "profilePage.errSelect": "Please select an image first.",

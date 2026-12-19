@@ -259,16 +259,31 @@ export function createMeRoutes(db, { requireAuth }) {
       SELECT id, amount_inr, status, note, created_at, paid_at
       FROM payout_requests WHERE master_user_id = ? ORDER BY id DESC LIMIT 25
     `).all(req.user.id);
+    // Hosted stories follow the same From / To date filter as ended chats.
+    // The client sends local dates, so the filter runs here on the full list.
+    const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+    const from = datePattern.test(String(req.query.from || '')) ? String(req.query.from) : '';
+    const to = datePattern.test(String(req.query.to || '')) ? String(req.query.to) : '';
+    const clauses = ['r.master_user_id = ?'];
+    const params = [req.user.id];
+    if (from) {
+      clauses.push('date(COALESCE(r.ended_at, r.started_at)) >= date(?)');
+      params.push(from);
+    }
+    if (to) {
+      clauses.push('date(COALESCE(r.ended_at, r.started_at)) <= date(?)');
+      params.push(to);
+    }
     const rooms = db.prepare(`
       SELECT r.id, r.code, r.title, r.status, r.started_at, r.ends_at, r.ended_at,
              r.cast_price_inr, r.spectator_price_inr,
              (SELECT COUNT(*) FROM room_messages m WHERE m.room_id = r.id) AS message_count,
              (SELECT COUNT(*) FROM room_seats s WHERE s.room_id = r.id AND s.user_id IS NOT NULL) AS player_count
       FROM rooms r
-      WHERE r.master_user_id = ?
+      WHERE ${clauses.join(' AND ')}
       ORDER BY r.started_at DESC
       LIMIT 100
-    `).all(req.user.id);
+    `).all(...params);
     const completed = rooms.filter((room) => room.status === 'ended');
     const incomplete = rooms.filter((room) => room.status !== 'ended');
     return res.json({

@@ -19,6 +19,14 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast, onLog
   const [overview, setOverview] = useState(null);
   const [topupAmount, setTopupAmount] = useState('100');
   const [toppingUp, setToppingUp] = useState(false);
+  // Hosted stories show today by default. From / To pick another date range.
+  const dayKey = (d) => {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  };
+  const today = dayKey(new Date());
+  const [hostedFrom, setHostedFrom] = useState(today);
+  const [hostedTo, setHostedTo] = useState(today);
   const fileInputRef = useRef(null);
 
   useEffect(() => {
@@ -42,12 +50,16 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast, onLog
 
   const loadOverview = useCallback(async () => {
     try {
-      const res = await apiFetch('/api/me/profile-overview');
+      const params = new URLSearchParams();
+      if (hostedFrom) params.set('from', hostedFrom);
+      if (hostedTo) params.set('to', hostedTo);
+      const query = params.toString();
+      const res = await apiFetch(`/api/me/profile-overview${query ? `?${query}` : ''}`);
       setOverview(res);
     } catch {
       // keep the page usable when the overview cannot load
     }
-  }, []);
+  }, [hostedFrom, hostedTo]);
 
   useEffect(() => {
     if (currentUser) loadOverview();
@@ -297,6 +309,38 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast, onLog
             </h3>
           </div>
 
+          <div className="flex flex-wrap items-end gap-2" role="group" aria-label={t('profilePage.hostedFilterAria')}>
+            <label className="flex flex-col gap-1">
+              <span className="text-[11px] font-medium text-slate-300">{t('rooms.endedFrom')}</span>
+              <input
+                type="date"
+                value={hostedFrom}
+                max={hostedTo || undefined}
+                onChange={(e) => setHostedFrom(e.target.value)}
+                className="h-9 rounded-lg border border-white/15 bg-white/5 px-2 text-xs text-ivory"
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-[11px] font-medium text-slate-300">{t('rooms.endedTo')}</span>
+              <input
+                type="date"
+                value={hostedTo}
+                min={hostedFrom || undefined}
+                onChange={(e) => setHostedTo(e.target.value)}
+                className="h-9 rounded-lg border border-white/15 bg-white/5 px-2 text-xs text-ivory"
+              />
+            </label>
+            {hostedFrom !== today || hostedTo !== today ? (
+              <button
+                type="button"
+                onClick={() => { setHostedFrom(today); setHostedTo(today); }}
+                className="h-9 rounded-lg border border-white/15 bg-white/5 px-3 text-xs font-semibold text-fuchsia-200"
+              >
+                {t('rooms.endedClear')}
+              </button>
+            ) : null}
+          </div>
+
           {!overview ? (
             <div className="rw-skeleton h-24 w-full rounded-xl" />
           ) : (
@@ -317,7 +361,9 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast, onLog
               </div>
 
               {!overview.hosted?.total ? (
-                <p className="text-[11px] text-slate-400">{t('hosted.empty')}</p>
+                <p className="text-[11px] text-slate-400">
+                  {hostedFrom || hostedTo ? t('profilePage.hostedEmpty') : t('hosted.empty')}
+                </p>
               ) : (
                 <div className="space-y-3">
                   <div>
