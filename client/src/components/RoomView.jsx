@@ -160,7 +160,6 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const [timerLabel, setTimerLabel] = useState('--:--');
   const [previewSecs, setPreviewSecs] = useState(null);
   const [checkoutInfo, setCheckoutInfo] = useState(null);
-  const [showMasterPanel, setShowMasterPanel] = useState(false);
   const [showPollDialog, setShowPollDialog] = useState(false);
   const [pollBusy, setPollBusy] = useState(false);
   const [moodBusy, setMoodBusy] = useState(false);
@@ -1031,7 +1030,6 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         onToggleFollow={handleToggleFollow}
         isFollowing={Boolean(data.viewer_state.is_following_master)}
         onOpenAiPanel={() => setShowAiPanel(true)}
-        onOpenMasterPanel={() => setShowMasterPanel(true)}
         onSeatPress={(seat) => handleSeatClick(seat)}
         onToggleSeatReply={toggleSeatReply}
         replyBusySeat={replyBusySeat}
@@ -1455,105 +1453,6 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
           </div>
         )}
       </div>
-
-      {/* Master Storyteller Drawer */}
-      {isMaster && showMasterPanel && room.status === 'live' && (
-        <div className="absolute inset-x-0 bottom-[4.5rem] z-40 max-h-[70dvh] overflow-y-auto rounded-t-2xl border-t border-white/10 bg-[#0f0b1a] p-3 text-xs space-y-3 shadow-[0_-20px_60px_-20px_rgba(0,0,0,0.9)] sm:static sm:z-auto sm:max-h-64 sm:rounded-none sm:shadow-none">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-300">
-              {t('room.studioBtn')}
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowMasterPanel(false)}
-              aria-label={t('common.close') || 'Close'}
-              className="grid h-8 w-8 place-items-center rounded-lg bg-white/10 text-white hover:bg-white/20"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {room.primary_genre !== 'discussion' && (
-              <>
-                <input
-                  value={sceneMood}
-                  onChange={(e) => setSceneMood(e.target.value)}
-                  placeholder={t('room.sceneMoodPlaceholder')}
-                  className="flex-1 rounded-lg border border-white/10 bg-[#090612] px-2.5 py-1.5 text-white"
-                />
-                <button
-                  onClick={() => apiFetch(`/api/rooms/${roomId}/scene`, { method: 'POST', body: JSON.stringify({ mood: sceneMood }) }).then(fetchRoom)}
-                  className="rounded-lg bg-indigo-600 px-3 py-1.5 font-medium text-white"
-                >
-                  {t('room.setScene')}
-                </button>
-              </>
-            )}
-            {Number(room.extension_minutes || 0) < 30 && (
-              <button
-                onClick={() => apiFetch(`/api/rooms/${roomId}/extend`, { method: 'POST', body: JSON.stringify({ minutes: 10 }) }).then(fetchRoom)}
-                className="rounded-lg bg-amber-600 px-3 py-1.5 font-medium text-white"
-              >
-                {t('room.extendClimax')}
-              </button>
-            )}
-            <input ref={fileInputRef} type="file" accept="image/*,video/*" onChange={handleMediaUpload} className="hidden" />
-            <button
-              onClick={() => mediaUploadsEnabled && fileInputRef.current?.click()}
-              disabled={!mediaUploadsEnabled}
-              title={mediaUploadsEnabled ? t('room.shareMedia') : t('room.mediaDisabled')}
-              className={`flex items-center gap-1 rounded-lg px-3 py-1.5 font-medium ${mediaUploadsEnabled ? 'bg-fuchsia-600 text-white' : 'bg-slate-800 text-slate-300 cursor-not-allowed'}`}
-            >
-              <ImagePlus className="h-3.5 w-3.5" /> {mediaUploadsEnabled ? t('room.shareMedia') : 'Media Off (Beta)'}
-            </button>
-          </div>
-          {uploadStatus && <div className="text-[11px] text-cyan-300">{uploadStatus}</div>}
-
-          {room.theme?.polls?.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-slate-300">{t('room.launchPoll')}:</span>
-              {room.theme.polls.map((tpl, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => handleLaunchTemplatePoll(tpl)}
-                  className="rounded-lg border border-white/10 bg-[#090612] px-2 py-1 text-[11px] text-fuchsia-200 hover:border-fuchsia-400"
-                >
-                  {tpl.question.slice(0, 34)}...
-                </button>
-              ))}
-            </div>
-          )}
-
-          <div className="flex flex-wrap gap-2 pt-1 border-t border-white/10">
-            <input
-              value={endRecap}
-              onChange={(e) => setEndRecap(e.target.value)}
-              placeholder={t('room.recapPlaceholder')}
-              className="flex-1 min-w-[140px] rounded-lg border border-white/10 bg-[#090612] px-2.5 py-1.5 text-white"
-            />
-            <input
-              value={endCliffhanger}
-              onChange={(e) => setEndCliffhanger(e.target.value)}
-              placeholder={t('room.cliffhangerPlaceholder')}
-              className="flex-1 min-w-[140px] rounded-lg border border-white/10 bg-[#090612] px-2.5 py-1.5 text-white"
-            />
-            <button
-              onClick={() =>
-                apiFetch(`/api/rooms/${roomId}/end`, {
-                  method: 'POST',
-                  body: JSON.stringify({
-                    recap_summary: endRecap.trim() || t('room.defaultRecap'),
-                    cliffhanger_text: endCliffhanger.trim() || t('room.defaultCliffhanger')
-                  })
-                }).then(fetchRoom)
-              }
-              className="rounded-lg bg-rose-600 px-3 py-1.5 font-semibold text-white"
-            >
-              {t('room.endEpisode')}
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* AI cast nudge: the character waits for the human, so the prompt sits
           outside the story feed instead of filling it with AI monologue. */}
