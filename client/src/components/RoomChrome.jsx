@@ -288,7 +288,7 @@ export function RoomChrome({
           onClick={() => setRailOpen(true)}
           aria-label={t('room.castPanelTitle')}
           title={t('room.castPanelTitle')}
-          className="rw-cast-arrow absolute left-0 top-1/2 z-20 grid h-10 w-5 -translate-y-1/2 place-items-center rounded-r-xl border border-l-0 border-yellow-300/70 bg-yellow-400/20 text-yellow-50 backdrop-blur transition hover:bg-yellow-400/45 hover:text-white"
+          className="rw-cast-arrow absolute left-0 top-1/2 z-20 grid h-10 w-5 -translate-y-1/2 place-items-center rounded-r-xl border border-l-0 border-yellow-200 bg-yellow-400/45 text-white backdrop-blur transition hover:bg-yellow-300/70"
         >
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </button>
