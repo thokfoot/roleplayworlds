@@ -1996,6 +1996,14 @@
   .theme-page > header h1 {
     margin-top: 0 !important;
   }
+  /* Shrink the story cover from the bottom up so the plot card sits on
+     the lower part of the picture and more story content fits on screen. */
+  .theme-hero {
+    flex: none !important;
+    height: 210px !important;
+    min-height: 210px !important;
+    padding-bottom: 0.6rem !important;
+  }
 }
 
 /* Cast side arrow: soft glow that fades in and out, so the eye finds it
