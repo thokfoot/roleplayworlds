@@ -2005,6 +2005,8 @@
     min-height: 0 !important;
     padding: 0 !important;
     gap: 0 !important;
+    background: none !important;
+    border-bottom: 0 !important;
   }
   .theme-hero > img {
     position: static !important;
@@ -2025,7 +2027,7 @@
     right: 0.6rem;
     z-index: 2;
   }
-  .theme-hero > .relative {
+  .theme-hero > div.relative:not(.theme-badges) {
     position: static !important;
     margin: 0.65rem;
   }
