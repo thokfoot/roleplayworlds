@@ -258,6 +258,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const chatContainerRef = useRef(null);
   const lastChatScrollRef = useRef(0);
   const ignoreChatScrollRef = useRef(false);
+  const roomChromeLockRef = useRef(0);
   const composerRef = useRef(null);
   const sideChatEventRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -1037,11 +1038,18 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   }
 
   function handleChatScroll(event) {
-    if (ignoreChatScrollRef.current) return;
     const next = event.currentTarget.scrollTop;
+    // Hiding or showing the top bar resizes the room, and the browser then
+    // nudges scrollTop to keep the chat in place. Ignore those scroll events
+    // so the bar does not flicker back and forth in a loop.
+    if (ignoreChatScrollRef.current || Date.now() < roomChromeLockRef.current) {
+      lastChatScrollRef.current = next;
+      return;
+    }
     const prev = lastChatScrollRef.current;
     lastChatScrollRef.current = next;
     if (Math.abs(next - prev) < 4) return;
+    roomChromeLockRef.current = Date.now() + 450;
     if (next <= 24) onRoomScroll?.(false);
     else if (next > prev) onRoomScroll?.(true);
     else onRoomScroll?.(false);
