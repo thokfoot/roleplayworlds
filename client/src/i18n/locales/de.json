@@ -2032,5 +2032,8 @@
   "money.kycComingSoon": "Payout-KYC öffnet, sobald Auszahlungen starten.",
   "money.wallet": "Wallet, Geld hinzufügen und Auszahlungen werden gebaut. Sie kommen bald.",
   "money.referrals": "Empfehlungsprämien und Affiliate-Einnahmen werden gebaut. Sie kommen bald.",
-  "money.pricing": "Bezahlte Tickets und Preise kommen bald."
+  "money.pricing": "Bezahlte Tickets und Preise kommen bald.",
+  "room.switchOffUser": "Diesen Spieler ausschalten",
+  "room.switchOnUser": "Diesen Spieler einschalten",
+  "room.sideChatMultiple": "An mehrere Charaktere senden"
 }

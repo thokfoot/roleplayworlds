@@ -2032,5 +2032,8 @@
   "money.kycComingSoon": "Le KYC de versement ouvrira quand les versements commenceront.",
   "money.wallet": "Le portefeuille, l'ajout d'argent et les retraits sont en cours de création. Ils seront ajoutés bientôt.",
   "money.referrals": "Les récompenses de parrainage et les revenus d'affiliation sont en cours de création. Ils seront ajoutés bientôt.",
-  "money.pricing": "Les billets payants et les prix seront ajoutés bientôt."
+  "money.pricing": "Les billets payants et les prix seront ajoutés bientôt.",
+  "room.switchOffUser": "Désactiver cet utilisateur",
+  "room.switchOnUser": "Activer cet utilisateur",
+  "room.sideChatMultiple": "Envoyer à plusieurs personnages"
 }

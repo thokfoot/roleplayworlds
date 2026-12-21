@@ -1,7 +1,7 @@
 import express from 'express';
 import crypto from 'node:crypto';
 import { config } from '../config.js';
-import { clearAiTimersForRoom, getDefaultAiPersonaName, resetAutoPilotTurns, scheduleAiNpcReply, scheduleAutoPilotReply } from '../aiNpcResponder.js';
+import { clearAiTimersForRoom, generateAiNpcLine, getDefaultAiPersonaName, resetAutoPilotTurns, scheduleAiNpcReply, scheduleAutoPilotReply } from '../aiNpcResponder.js';
 import { CHAT_MOODS, normalizeChatMood } from '../chatMoods.js';
 import { getActiveRoomPass } from '../db.js';
 import { hasFullAccessPass } from '../accessPasses.js';
@@ -15,7 +15,7 @@ import { requestGoogleTranslations } from '../googleTranslation.js';
 import { freshOpeningLine, freshPremise, publicStoryOptions, resolveStory, storiesForTheme } from '../storyVariants.js';
 import { recordAiUsage } from '../usageTracking.js';
 import { alertTimeLabel, notifyAdmin } from '../adminAlerts.js';
-import { generateStoryIdea, generateStoryOpening, generateStorySummary } from '../aiChat.js';
+import { aiChatEnabled, generateNpcDialogue, generateStoryIdea, generateStoryOpening, generateStorySummary } from '../aiChat.js';
 import { existingGeneratedAsset } from '../publicAssets.js';
 import { castPriceForUser, verifiedGirlCastPrice } from '../verifiedGirls.js';
 import { correctNameForRole, roleGenderFromText } from '../genderNames.js';
@@ -2173,6 +2173,48 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       .map((row) => Number(row.user_id));
   }
 
+  function sideThreadSeatNumbers(threadId) {
+    return db.prepare('SELECT seat_number FROM room_side_thread_seats WHERE thread_id = ?')
+      .all(threadId)
+      .map((row) => Number(row.seat_number));
+  }
+
+  function roomAiSeats(roomId) {
+    return db.prepare(`
+      SELECT * FROM room_seats
+      WHERE room_id = ? AND occupant_type = 'ai_npc' AND seat_number > 1 AND COALESCE(reply_enabled, 1) = 1
+      ORDER BY seat_number ASC
+    `).all(roomId);
+  }
+
+  function aiSeatDisplayName(seat) {
+    const raw = String(seat?.character_name_snapshot || '')
+      .replace(/^AI:\s*/i, '')
+      .replace(/^\*\s*/, '')
+      .replace(/\s*\*$/, '')
+      .trim();
+    const role = String(seat?.role_name || '').trim();
+    if (!raw || (role && raw.toLowerCase() === role.toLowerCase())) {
+      return getDefaultAiPersonaName(seat?.role_name || seat?.role_title || 'Cast', seat?.seat_number || 2);
+    }
+    return raw;
+  }
+
+  // One-to-one side chats are unique per pair of people (and per AI character).
+  function findExistingSideThread(roomId, userIds, seatNumbers) {
+    const wantUsers = [...new Set(userIds.map(Number))].sort((a, b) => a - b);
+    const wantSeats = [...new Set(seatNumbers.map(Number))].sort((a, b) => a - b);
+    const threads = db.prepare('SELECT * FROM room_side_threads WHERE room_id = ? AND is_group = 0').all(roomId);
+    for (const thread of threads) {
+      const users = sideThreadMemberIds(thread.id).sort((a, b) => a - b);
+      const seats = sideThreadSeatNumbers(thread.id).sort((a, b) => a - b);
+      if (users.length === wantUsers.length && seats.length === wantSeats.length
+        && users.every((id, index) => id === wantUsers[index])
+        && seats.every((num, index) => num === wantSeats[index])) return thread;
+    }
+    return null;
+  }
+
   function sideThreadSummary(thread, viewerId) {
     const members = db.prepare(`
       SELECT m.user_id, u.username, u.display_name, u.avatar_url
@@ -2191,10 +2233,25 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       WHERE sm.thread_id = ? AND sm.id > mm.last_read_message_id
     `).get(viewerId, thread.id).count;
     const others = members.filter((member) => Number(member.user_id) !== Number(viewerId));
+    const seatNumbers = sideThreadSeatNumbers(thread.id);
+    const aiSeats = seatNumbers.length
+      ? db.prepare(`SELECT * FROM room_seats WHERE room_id = ? AND seat_number IN (${seatNumbers.map(() => '?').join(',')}) ORDER BY seat_number ASC`)
+        .all(thread.room_id, ...seatNumbers)
+      : [];
+    const aiMembers = aiSeats.map((seat) => ({
+      seat_number: seat.seat_number,
+      display_name: aiSeatDisplayName(seat),
+      avatar_url: seat.character_avatar_snapshot || seat.role_avatar || '',
+      role: seat.role_title || seat.role_name || ''
+    }));
+    const fallbackTitle = [
+      ...others.map((member) => member.display_name || member.username),
+      ...aiMembers.map((member) => member.display_name)
+    ].filter(Boolean).join(', ');
     return {
       id: thread.id,
       room_id: thread.room_id,
-      title: thread.title || others.map((member) => member.display_name || member.username).join(', ') || 'Side chat',
+      title: thread.title || fallbackTitle || 'Side chat',
       is_group: Boolean(thread.is_group),
       created_by_user_id: thread.created_by_user_id,
       created_at: thread.created_at,
@@ -2206,9 +2263,117 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         avatar_url: member.avatar_url,
         is_creator: Number(member.user_id) === Number(thread.created_by_user_id)
       })),
+      ai_members: aiMembers,
+      member_user_ids: members.map((member) => Number(member.user_id)),
+      seat_numbers: seatNumbers,
       last_message: last,
       unread_count: Number(unread || 0)
     };
+  }
+
+  // An AI character in the side chat answers the private note in character, and
+  // the main story then continues from that note on the character's next line.
+  function queueSideChatAiReplies({ room, threadId, triggerText }) {
+    const roomId = Number(room.id);
+    let aiSeats = [];
+    try {
+      aiSeats = db.prepare(`
+        SELECT s.* FROM room_side_thread_seats t
+        JOIN room_seats s ON s.room_id = ? AND s.seat_number = t.seat_number
+        WHERE t.thread_id = ? AND s.occupant_type = 'ai_npc' AND COALESCE(s.reply_enabled, 1) = 1
+        ORDER BY s.seat_number ASC
+      `).all(roomId, threadId);
+    } catch {
+      return;
+    }
+    if (!aiSeats.length) return;
+    const run = async () => {
+      let lastTrigger = String(triggerText || '');
+      for (const seatRow of aiSeats) {
+        try {
+          const freshRoom = db.prepare('SELECT * FROM rooms WHERE id = ?').get(roomId);
+          if (!freshRoom || freshRoom.status !== 'live' || Number(freshRoom.ai_cast_enabled ?? 1) === 0) return;
+          const freshSeat = db.prepare('SELECT * FROM room_seats WHERE id = ?').get(seatRow.id);
+          if (!freshSeat || freshSeat.occupant_type !== 'ai_npc' || Number(freshSeat.reply_enabled ?? 1) === 0) continue;
+          const theme = db.prepare('SELECT * FROM themes WHERE id = ?').get(freshRoom.theme_id) || {};
+          const history = db.prepare(`
+            SELECT sm.body AS masked_content,
+                   COALESCE(sc.character_name_snapshot, sc.role_name, u.display_name, u.username, 'Viewer') AS character_name_snapshot,
+                   COALESCE(sc.role_title, sc.role_name, 'Listener') AS role_name_snapshot
+            FROM room_side_messages sm
+            LEFT JOIN users u ON u.id = sm.sender_user_id
+            LEFT JOIN room_seats sc ON sc.room_id = ? AND sc.seat_number = sm.sender_seat_number
+            WHERE sm.thread_id = ?
+            ORDER BY sm.id DESC
+            LIMIT 24
+          `).all(roomId, threadId).reverse();
+          const characterName = aiSeatDisplayName(freshSeat);
+          let line = '';
+          if (aiChatEnabled()) {
+            line = await generateNpcDialogue({
+              room: freshRoom,
+              theme,
+              seat: freshSeat,
+              characterName,
+              mood: freshRoom.active_scene_mood || '',
+              history,
+              mode: 'reply',
+              triggerText: lastTrigger,
+              storyPremise: freshRoom.story_premise || '',
+              chatMode: freshRoom.chat_mode || 'story',
+              chatMood: freshRoom.chat_mood || 'normal'
+            });
+          }
+          if (!line) {
+            line = generateAiNpcLine({
+              roleName: freshSeat.role_name,
+              themeSlug: theme.slug,
+              triggerText: lastTrigger,
+              recentAiLines: []
+            });
+          }
+          if (!line) continue;
+          const info = db.prepare(
+            'INSERT INTO room_side_messages (thread_id, sender_user_id, sender_seat_number, body) VALUES (?, NULL, ?, ?)'
+          ).run(threadId, freshSeat.seat_number, line);
+          db.prepare('UPDATE room_side_threads SET updated_at = ? WHERE id = ?').run(new Date().toISOString(), threadId);
+          const currentMemberIds = sideThreadMemberIds(threadId);
+          broadcastToUsers(currentMemberIds, 'side_message', {
+            thread_id: threadId,
+            message: {
+              id: Number(info.lastInsertRowid),
+              thread_id: threadId,
+              sender_user_id: null,
+              sender_seat_number: freshSeat.seat_number,
+              body: line,
+              media_id: null,
+              poll_id: null,
+              media: null,
+              poll: null,
+              created_at: new Date().toISOString(),
+              display_name: characterName,
+              username: '',
+              avatar_url: freshSeat.character_avatar_snapshot || freshSeat.role_avatar || ''
+            },
+            thread_user_ids: currentMemberIds,
+            thread_seat_numbers: sideThreadSeatNumbers(threadId)
+          });
+          scheduleAiNpcReply({
+            db,
+            broadcastToRoom,
+            roomId,
+            preferredSeatNumber: freshSeat.seat_number,
+            mode: 'reply',
+            triggerText: lastTrigger,
+            cfg: config
+          });
+          lastTrigger = line;
+        } catch {
+          // A failed side reply must not break the side chat.
+        }
+      }
+    };
+    run().catch(() => {});
   }
 
   function sideChatRoomOrRespond(roomId, req, res) {
@@ -2251,6 +2416,16 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       avatar_url: row.character_avatar_snapshot || row.avatar_url,
       role: row.role_title || row.role_name,
       kind: row.seat_number === 1 ? 'master' : 'cast'
+    }));
+
+    const aiCast = roomAiSeats(roomId).map((seat) => ({
+      user_id: null,
+      seat_number: seat.seat_number,
+      username: '',
+      display_name: aiSeatDisplayName(seat),
+      avatar_url: seat.character_avatar_snapshot || seat.role_avatar || '',
+      role: seat.role_title || seat.role_name || '',
+      kind: 'ai'
     }));
 
     if (viewerPending) {
@@ -2297,7 +2472,13 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       : [];
 
     const seen = new Set();
-    const people = [...cast, ...pendingPeople, ...audience].filter((person) => {
+    const people = [...cast, ...aiCast, ...pendingPeople, ...audience].filter((person) => {
+      if (person.kind === 'ai') {
+        const key = `s${person.seat_number}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      }
       const id = Number(person.user_id);
       if (id === viewerId || seen.has(id)) return false;
       seen.add(id);
@@ -2339,7 +2520,17 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       ? req.body.member_user_ids.map((id) => Number(id)).filter((id) => Number.isSafeInteger(id) && id > 0)
       : [];
     const memberIds = [...new Set([Number(req.user.id), ...requested])];
-    if (memberIds.length < 2) {
+    const requestedSeats = Array.isArray(req.body.member_seat_numbers)
+      ? [...new Set(req.body.member_seat_numbers.map((n) => Number(n)).filter((n) => Number.isSafeInteger(n) && n > 1))]
+      : [];
+    if (viewerPending && requestedSeats.length) {
+      return res.status(400).json({ error: 'You can talk to the Master first.' });
+    }
+    const aiSeatNumbers = new Set(roomAiSeats(roomId).map((seat) => Number(seat.seat_number)));
+    if (requestedSeats.some((num) => !aiSeatNumbers.has(num))) {
+      return res.status(400).json({ error: 'That character is not in this room.' });
+    }
+    if (memberIds.length + requestedSeats.length < 2) {
       return res.status(400).json({ error: 'Pick at least one person to talk to.' });
     }
     if (memberIds.some((id) => !allowed.has(id))) {
@@ -2348,27 +2539,23 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
 
     // One-to-one threads are unique per pair, so two people never end up with
     // two separate windows for the same conversation.
-    if (memberIds.length === 2) {
-      const existing = db.prepare(`
-        SELECT t.* FROM room_side_threads t
-        JOIN room_side_thread_members a ON a.thread_id = t.id AND a.user_id = ?
-        JOIN room_side_thread_members b ON b.thread_id = t.id AND b.user_id = ?
-        WHERE t.room_id = ? AND t.is_group = 0
-        LIMIT 1
-      `).get(memberIds[0], memberIds[1], roomId);
+    if (memberIds.length + requestedSeats.length === 2) {
+      const existing = findExistingSideThread(roomId, memberIds, requestedSeats);
       if (existing) {
         return res.json({ thread: sideThreadSummary(existing, req.user.id) });
       }
     }
 
     const title = String(req.body.title || '').trim().slice(0, 60);
-    const isGroup = memberIds.length > 2 ? 1 : 0;
+    const isGroup = memberIds.length + requestedSeats.length > 2 ? 1 : 0;
     const info = db.prepare(
       'INSERT INTO room_side_threads (room_id, created_by_user_id, title, is_group) VALUES (?, ?, ?, ?)'
     ).run(roomId, req.user.id, title, isGroup);
     const threadId = Number(info.lastInsertRowid);
     const addMember = db.prepare('INSERT OR IGNORE INTO room_side_thread_members (thread_id, user_id) VALUES (?, ?)');
     for (const id of memberIds) addMember.run(threadId, id);
+    const addSeat = db.prepare('INSERT OR IGNORE INTO room_side_thread_seats (thread_id, seat_number) VALUES (?, ?)');
+    for (const num of requestedSeats) addSeat.run(threadId, num);
 
     const thread = db.prepare('SELECT * FROM room_side_threads WHERE id = ?').get(threadId);
     const summary = sideThreadSummary(thread, req.user.id);
@@ -2387,14 +2574,35 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       return res.status(403).json({ error: 'You are not part of this side chat.' });
     }
 
-    const targetId = Number(req.body.user_id);
-    if (!Number.isSafeInteger(targetId) || targetId <= 0) {
-      return res.status(400).json({ error: 'Pick someone from this room to add.' });
-    }
     const roomRow = db.prepare('SELECT master_user_id FROM rooms WHERE id = ?').get(roomId);
     const masterId = Number(roomRow.master_user_id);
     const pendingIds = pendingRequesterIds(roomId);
     const viewerPending = pendingIds.has(Number(req.user.id)) && Number(req.user.id) !== masterId;
+
+    const seatInput = req.body.seat_number !== undefined && req.body.seat_number !== null
+      ? Number(req.body.seat_number)
+      : null;
+    if (seatInput !== null) {
+      if (viewerPending) {
+        return res.status(400).json({ error: 'You can talk to the Master first.' });
+      }
+      const seatRow = db.prepare("SELECT * FROM room_seats WHERE room_id = ? AND seat_number = ? AND occupant_type = 'ai_npc'")
+        .get(roomId, seatInput);
+      if (!seatRow || Number(seatRow.reply_enabled ?? 1) === 0) {
+        return res.status(400).json({ error: 'That character is not in this room.' });
+      }
+      db.prepare('INSERT OR IGNORE INTO room_side_thread_seats (thread_id, seat_number) VALUES (?, ?)').run(threadId, seatInput);
+      db.prepare('UPDATE room_side_threads SET is_group = 1, updated_at = ? WHERE id = ?').run(new Date().toISOString(), threadId);
+      const updatedSeatThread = db.prepare('SELECT * FROM room_side_threads WHERE id = ?').get(threadId);
+      const memberIdsSeat = sideThreadMemberIds(threadId);
+      broadcastToUsers(memberIdsSeat, 'side_thread_updated', { thread: sideThreadSummary(updatedSeatThread, req.user.id) });
+      return res.json({ thread: sideThreadSummary(updatedSeatThread, req.user.id) });
+    }
+
+    const targetId = Number(req.body.user_id);
+    if (!Number.isSafeInteger(targetId) || targetId <= 0) {
+      return res.status(400).json({ error: 'Pick someone from this room to add.' });
+    }
     const allowedTargets = viewerPending ? new Set([masterId]) : everyoneInRoom(roomId);
     if (Number(req.user.id) === masterId) {
       for (const id of pendingIds) allowedTargets.add(id);
@@ -2432,14 +2640,21 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     const mediaStmt = db.prepare("SELECT id, media_type FROM media_items WHERE id = ? AND moderation_status = 'approved'");
     const pollStmt = db.prepare('SELECT * FROM room_side_polls WHERE id = ? AND thread_id = ?');
     const messages = db.prepare(`
-      SELECT sm.id, sm.sender_user_id, sm.body, sm.media_id, sm.poll_id, sm.created_at, u.display_name, u.username, u.avatar_url
+      SELECT sm.id, sm.thread_id, sm.sender_user_id, sm.sender_seat_number, sm.body, sm.media_id, sm.poll_id, sm.created_at,
+             u.display_name, u.username, u.avatar_url,
+             s.character_name_snapshot AS seat_character_name,
+             s.character_avatar_snapshot AS seat_character_avatar,
+             s.role_avatar AS seat_role_avatar,
+             s.role_title AS seat_role_title,
+             s.role_name AS seat_role_name
       FROM room_side_messages sm
-      JOIN users u ON u.id = sm.sender_user_id
+      LEFT JOIN users u ON u.id = sm.sender_user_id
+      LEFT JOIN room_seats s ON s.room_id = ? AND s.seat_number = sm.sender_seat_number
       WHERE sm.thread_id = ?
       ORDER BY sm.id ASC
       LIMIT 300
-    `).all(threadId)
-      .filter((message) => !blocked.has(Number(message.sender_user_id)))
+    `).all(roomId, threadId)
+      .filter((message) => !message.sender_user_id || !blocked.has(Number(message.sender_user_id)))
       .map((message) => {
         let media = null;
         if (message.media_id) {
@@ -2467,11 +2682,26 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
             };
           }
         }
+        const isAiSeat = Boolean(message.sender_seat_number);
+        const seatName = isAiSeat
+          ? (message.seat_character_name
+            || getDefaultAiPersonaName(message.seat_role_name || message.seat_role_title || 'Cast', message.sender_seat_number))
+          : '';
         return {
-          ...message,
+          id: message.id,
+          thread_id: message.thread_id,
+          sender_user_id: message.sender_user_id,
+          sender_seat_number: message.sender_seat_number || null,
+          body: message.body,
+          media_id: message.media_id,
+          poll_id: message.poll_id,
+          created_at: message.created_at,
+          display_name: isAiSeat ? seatName : (message.display_name || message.username || ''),
+          username: isAiSeat ? '' : (message.username || ''),
+          avatar_url: isAiSeat ? (message.seat_character_avatar || message.seat_role_avatar || '') : (message.avatar_url || ''),
           media,
           poll,
-          is_mine: Number(message.sender_user_id) === Number(req.user.id)
+          is_mine: Boolean(message.sender_user_id) && Number(message.sender_user_id) === Number(req.user.id)
         };
       });
 
@@ -2487,7 +2717,8 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
   router.post('/:id/side-threads/:threadId/messages', requireAuth, (req, res) => {
     const roomId = Number(req.params.id);
     const threadId = Number(req.params.threadId);
-    if (!sideChatRoomOrRespond(roomId, req, res)) return;
+    const room = sideChatRoomOrRespond(roomId, req, res);
+    if (!room) return;
 
     const thread = db.prepare('SELECT * FROM room_side_threads WHERE id = ? AND room_id = ?').get(threadId, roomId);
     if (!thread) return res.status(404).json({ error: 'Side chat not found.' });
@@ -2565,7 +2796,16 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       avatar_url: sender?.avatar_url || ''
     };
 
-    broadcastToUsers(memberIds, 'side_message', { thread_id: threadId, message });
+    const sideSeatNumbers = sideThreadSeatNumbers(threadId);
+    broadcastToUsers(memberIds, 'side_message', {
+      thread_id: threadId,
+      message,
+      thread_user_ids: memberIds,
+      thread_seat_numbers: sideSeatNumbers
+    });
+    if (rawBody && !pollId) {
+      queueSideChatAiReplies({ room, threadId, triggerText: rawBody });
+    }
     return res.status(201).json({ message: { ...message, is_mine: true } });
   });
 

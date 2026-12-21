@@ -171,7 +171,10 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const [castInfo, setCastInfo] = useState(null);
   const [showSideChat, setShowSideChat] = useState(false);
   const [sideChatWith, setSideChatWith] = useState(null);
+  const [sideChatSeat, setSideChatSeat] = useState(null);
   const [sideChatCompose, setSideChatCompose] = useState(false);
+  // True while the cast rail is open: the chat moves right so it stays clear.
+  const [castRailOpen, setCastRailOpen] = useState(false);
   // Buzz on the side chat button when another person sends a side chat message.
   const [sideBuzz, setSideBuzz] = useState(null);
   const [showSummary, setShowSummary] = useState(false);
@@ -184,9 +187,11 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const replyPendingRef = useRef(new Map());
   const fetchSeqRef = useRef(0);
 
-  function openSideChatWith(userId, compose = false) {
+  function openSideChatWith(userId, compose = false, seatNumber = null) {
     setSideChatWith(userId || null);
+    setSideChatSeat(seatNumber ? Number(seatNumber) : null);
     setSideChatCompose(Boolean(compose));
+    setSideBuzz(null);
     setShowSideChat(true);
   }
 
@@ -1089,12 +1094,13 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         onOpenSummary={openStorySummary}
         onToggleAutoPilot={() => handleToggleAutoPilot(!Number(mySeat?.auto_pilot))}
         onOpenSideChat={() => openSideChatWith(null)}
+        onRailChange={setCastRailOpen}
         sideChatBuzz={!showSideChat ? sideBuzz : null}
         onToggleFollow={handleToggleFollow}
         isFollowing={Boolean(data.viewer_state.is_following_master)}
         onOpenAiPanel={() => setShowAiPanel(true)}
         onSeatPress={(seat) => handleSeatClick(seat)}
-        onSeatChat={(userId, compose) => openSideChatWith(userId, compose)}
+        onSeatChat={(seat) => openSideChatWith(seat?.user_id || null, !seat?.user_id, seat?.user_id ? null : seat?.seat_number)}
         onKickSeat={(seat) => kickSeatUser(seat)}
         onToggleSeatReply={toggleSeatReply}
         replyBusySeat={replyBusySeat}
@@ -1323,7 +1329,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       })()}
 
       {/* Main Live Chat / Preview Lock / Episode Ending */}
-      <div ref={chatContainerRef} onScroll={handleChatScroll} className="relative flex min-h-0 flex-1 flex-col space-y-2.5 [&>*]:shrink-0 overflow-y-auto overscroll-contain px-2.5 py-2.5 sm:px-3">
+      <div ref={chatContainerRef} onScroll={handleChatScroll} style={{ paddingLeft: castRailOpen ? 56 : undefined }} className="relative flex min-h-0 flex-1 flex-col space-y-2.5 [&>*]:shrink-0 overflow-y-auto overscroll-contain px-2.5 py-2.5 sm:px-3 transition-[padding-left] duration-200">
         {room.status === 'ended' && (
           <div className="mb-3 rounded-2xl border border-fuchsia-500/40 bg-gradient-to-br from-fuchsia-950/70 to-indigo-950/70 p-4 space-y-2">
             <div className="flex items-center gap-2 text-fuchsia-300 font-semibold text-sm">
@@ -2078,9 +2084,11 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         onClose={() => {
           setShowSideChat(false);
           setSideChatWith(null);
+          setSideChatSeat(null);
           setSideChatCompose(false);
         }}
         initialUserId={sideChatWith}
+        initialSeatNumber={sideChatSeat}
         startComposing={sideChatCompose}
         eventRef={sideChatEventRef}
         buzz={sideBuzz}

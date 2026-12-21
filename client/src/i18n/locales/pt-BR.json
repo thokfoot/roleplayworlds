@@ -2032,5 +2032,8 @@
   "money.kycComingSoon": "O KYC de pagamento abrirá quando os pagamentos começarem.",
   "money.wallet": "Carteira, adicionar dinheiro e saques estão em construção. Serão adicionados em breve.",
   "money.referrals": "Recompensas de indicação e ganhos de afiliados estão em construção. Serão adicionados em breve.",
-  "money.pricing": "Ingressos pagos e preços serão adicionados em breve."
+  "money.pricing": "Ingressos pagos e preços serão adicionados em breve.",
+  "room.switchOffUser": "Desligar este usuário",
+  "room.switchOnUser": "Ligar este usuário",
+  "room.sideChatMultiple": "Enviar para vários personagens"
 }

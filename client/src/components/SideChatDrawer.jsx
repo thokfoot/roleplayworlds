@@ -11,7 +11,12 @@ import { ChatAttachMenu, PollDialog } from './ChatAttachMenu.jsx';
  * another viewer — one-to-one, or a small group with "add more". Nothing here is
  * posted into the story feed.
  */
-export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, initialUserId, startComposing = false, buzz = null, onBuzz = null }) {
+// AI characters have no user account: their seat number is their key.
+function personKey(person) {
+  return person.kind === 'ai' || !person.user_id ? `s${person.seat_number}` : `u${person.user_id}`;
+}
+
+export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, initialUserId, initialSeatNumber = null, startComposing = false, buzz = null, onBuzz = null }) {
   const { t } = useI18n();
   const [threads, setThreads] = useState([]);
   const [people, setPeople] = useState([]);
@@ -85,9 +90,10 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
       seededRef.current = null;
       return;
     }
-    if (initialUserId) {
-      if (seededRef.current === Number(initialUserId)) return;
-      seededRef.current = Number(initialUserId);
+    if (initialUserId || initialSeatNumber) {
+      const seed = initialUserId ? `u${Number(initialUserId)}` : `s${Number(initialSeatNumber)}`;
+      if (seededRef.current === seed) return;
+      seededRef.current = seed;
       setActiveThreadId(null);
       setActiveThread(null);
       setMessages([]);
@@ -95,7 +101,7 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
       setError('');
       setGroupTitle('');
       setComposing(true);
-      setPicked([Number(initialUserId)]);
+      setPicked([seed]);
       loadPeople();
       return;
     }
@@ -112,7 +118,7 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
       setPicked([]);
       loadPeople();
     }
-  }, [open, initialUserId, startComposing, loadPeople]);
+  }, [open, initialUserId, initialSeatNumber, startComposing, loadPeople]);
 
   // Realtime packets for this thread arrive on the room socket.
   useEffect(() => {
@@ -134,7 +140,10 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
           onBuzzRef.current?.({
             threadId: Number(payload.thread_id),
             senderName: payload.message.display_name || '',
-            preview: payload.message.body || ''
+            preview: payload.message.body || '',
+            userIds: payload.thread_user_ids || [],
+            seatNumbers: payload.thread_seat_numbers || [],
+            senderSeatNumber: payload.message.sender_seat_number || null
           });
         }
         if (Number(payload.thread_id) === Number(activeThreadId)) {
@@ -171,13 +180,16 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
     endRef.current?.scrollIntoView({ block: 'end' });
   }, [messages.length, activeThreadId]);
 
-  async function startThreadWith(memberIds) {
-    if (!memberIds.length || busy) return;
+  async function startThreadWith(memberKeys) {
+    if (!memberKeys.length || busy) return;
+    const member_user_ids = memberKeys.filter((key) => String(key).startsWith('u')).map((key) => Number(String(key).slice(1)));
+    const member_seat_numbers = memberKeys.filter((key) => String(key).startsWith('s')).map((key) => Number(String(key).slice(1)));
+    if (!member_user_ids.length && !member_seat_numbers.length) return;
     setBusy(true);
     try {
       const res = await apiFetch(`/api/rooms/${roomId}/side-threads`, {
         method: 'POST',
-        body: JSON.stringify({ member_user_ids: memberIds, title: groupTitle.trim() || undefined })
+        body: JSON.stringify({ member_user_ids, member_seat_numbers, title: groupTitle.trim() || undefined })
       });
       setPicked([]);
       setGroupTitle('');
@@ -196,7 +208,7 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
   }
 
   function startThreadWithAll() {
-    return startThreadWith(people.map((person) => Number(person.user_id)));
+    return startThreadWith(people.map(personKey));
   }
 
   async function sendMessage(e) {
@@ -259,13 +271,16 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
     }
   }
 
-  async function addMember(userId) {
+  async function addMember(person) {
     if (!activeThreadId || busy) return;
+    const payload = person.kind === 'ai' || !person.user_id
+      ? { seat_number: person.seat_number }
+      : { user_id: person.user_id };
     setBusy(true);
     try {
       const res = await apiFetch(`/api/rooms/${roomId}/side-threads/${activeThreadId}/members`, {
         method: 'POST',
-        body: JSON.stringify({ user_id: userId })
+        body: JSON.stringify(payload)
       });
       setActiveThread(res.thread);
       setAddingMore(false);
@@ -280,7 +295,12 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
   if (!open) return null;
 
   const memberIds = new Set((activeThread?.members || []).map((member) => Number(member.user_id)));
-  const availablePeople = people.filter((person) => !memberIds.has(Number(person.user_id)));
+  const memberSeatNumbers = new Set((activeThread?.seat_numbers || []).map(Number));
+  const availablePeople = people.filter((person) => (
+    person.kind === 'ai' || !person.user_id
+      ? !memberSeatNumbers.has(Number(person.seat_number))
+      : !memberIds.has(Number(person.user_id))
+  ));
 
   return (
     <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-end p-2.5 sm:p-5">
@@ -428,16 +448,17 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
                 <p className="py-6 text-center text-[11px] text-slate-400">{t('room.sideChatNobody')}</p>
               ) : (
                 people.map((person) => {
-                  const isPicked = picked.includes(person.user_id);
+                  const key = personKey(person);
+                  const isPicked = picked.includes(key);
                   return (
                     <button
-                      key={person.user_id}
+                      key={key}
                       type="button"
                       onClick={() =>
                         setPicked((prev) =>
-                          prev.includes(person.user_id)
-                            ? prev.filter((id) => id !== person.user_id)
-                            : [...prev, person.user_id]
+                          prev.includes(key)
+                            ? prev.filter((item) => item !== key)
+                            : [...prev, key]
                         )
                       }
                       className={`flex w-full items-center gap-2 rounded-xl border px-2.5 py-2 text-left ${
@@ -449,7 +470,9 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
                       <img src={person.avatar_url} alt="" className="h-7 w-7 rounded-full bg-slate-800 object-cover" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-xs font-semibold text-white">{person.display_name}</span>
-                        <span className="block truncate text-[10px] text-slate-400">{person.role}</span>
+                        <span className="block truncate text-[10px] text-slate-400">
+                          {person.kind === 'ai' ? `${person.role} · ${t('room.castAiTag')}` : person.role}
+                        </span>
                       </span>
                       {isPicked ? <Check className="h-4 w-4 shrink-0 text-fuchsia-300" /> : null}
                     </button>
@@ -485,6 +508,14 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
                   {Number(member.user_id) === Number(currentUser?.id) ? ` ${t('room.sideChatYou')}` : ''}
                 </span>
               ))}
+              {(activeThread?.ai_members || []).map((member) => (
+                <span
+                  key={`ai-${member.seat_number}`}
+                  className="inline-flex items-center gap-1 rounded-full border border-cyan-400/25 bg-cyan-500/10 px-2 py-0.5 text-[10px] text-cyan-100"
+                >
+                  {member.display_name}
+                </span>
+              ))}
               {availablePeople.length > 0 ? (
                 <button
                   type="button"
@@ -503,15 +534,17 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
               <div className="max-h-40 shrink-0 space-y-1 overflow-y-auto border-b border-white/10 px-3 py-2">
                 {availablePeople.map((person) => (
                   <button
-                    key={person.user_id}
+                    key={personKey(person)}
                     type="button"
-                    onClick={() => addMember(person.user_id)}
+                    onClick={() => addMember(person)}
                     disabled={busy}
                     className="flex w-full items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1.5 text-left hover:bg-white/[0.07]"
                   >
                     <img src={person.avatar_url} alt="" className="h-6 w-6 rounded-full bg-slate-800 object-cover" />
                     <span className="min-w-0 flex-1 truncate text-[11px] text-white">{person.display_name}</span>
-                    <span className="shrink-0 text-[9px] text-slate-400">{person.role}</span>
+                    <span className="shrink-0 text-[9px] text-slate-400">
+                      {person.kind === 'ai' ? `${person.role} · ${t('room.castAiTag')}` : person.role}
+                    </span>
                   </button>
                 ))}
               </div>

@@ -2116,5 +2116,8 @@
   "money.kycComingSoon": "Payout KYC will open when payouts start.",
   "money.wallet": "Wallet, add money and withdrawals are being built. They will be added soon.",
   "money.referrals": "Referral rewards and affiliate earnings are being built. They will be added soon.",
-  "money.pricing": "Paid tickets and pricing will be added soon."
+  "money.pricing": "Paid tickets and pricing will be added soon.",
+  "room.switchOffUser": "Switch off this user",
+  "room.switchOnUser": "Switch on this user",
+  "room.sideChatMultiple": "Send to multiple characters"
 }

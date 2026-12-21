@@ -2032,5 +2032,8 @@
   "money.kycComingSoon": "支払い開始時に支払いKYCが開きます。",
   "money.wallet": "ウォレット、入金、出金は準備中です。近日追加されます。",
   "money.referrals": "紹介報酬とアフィリエイト収益は準備中です。近日追加されます。",
-  "money.pricing": "有料チケットと価格は近日追加されます。"
+  "money.pricing": "有料チケットと価格は近日追加されます。",
+  "room.switchOffUser": "このユーザーをオフにする",
+  "room.switchOnUser": "このユーザーをオンにする",
+  "room.sideChatMultiple": "複数のキャラクターに送る"
 }

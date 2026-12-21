@@ -1392,6 +1392,37 @@ export const SCHEMA_MIGRATIONS = [
         WHERE name LIKE '% (Persona %)' AND INSTR(name, ' (Persona ') > 1
       `).run();
     }
+  },
+  {
+    version: 36,
+    name: 'side-chat-ai-characters',
+    up: (db) => {
+      // Side chat can include AI characters from the room cast. An AI message
+      // has no user account, so the sender user id can be NULL and the AI seat
+      // number says which character wrote it.
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS room_side_thread_seats (
+          thread_id INTEGER NOT NULL REFERENCES room_side_threads(id) ON DELETE CASCADE,
+          seat_number INTEGER NOT NULL,
+          added_at TEXT NOT NULL DEFAULT (datetime('now')),
+          PRIMARY KEY (thread_id, seat_number)
+        );
+        CREATE TABLE IF NOT EXISTS room_side_messages_next (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          thread_id INTEGER NOT NULL REFERENCES room_side_threads(id) ON DELETE CASCADE,
+          sender_user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+          sender_seat_number INTEGER,
+          body TEXT NOT NULL,
+          media_id INTEGER,
+          poll_id INTEGER,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        INSERT INTO room_side_messages_next (id, thread_id, sender_user_id, body, media_id, poll_id, created_at)
+          SELECT id, thread_id, sender_user_id, body, media_id, poll_id, created_at FROM room_side_messages;
+        DROP TABLE room_side_messages;
+        ALTER TABLE room_side_messages_next RENAME TO room_side_messages;
+      `);
+    }
   }
 ];
 

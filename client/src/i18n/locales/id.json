@@ -2032,5 +2032,8 @@
   "money.kycComingSoon": "KYC pembayaran akan dibuka saat pembayaran dimulai.",
   "money.wallet": "Dompet, tambah uang, dan penarikan sedang dibuat. Akan ditambahkan segera.",
   "money.referrals": "Hadiah referensi dan penghasilan afiliasi sedang dibuat. Akan ditambahkan segera.",
-  "money.pricing": "Tiket berbayar dan harga akan ditambahkan segera."
+  "money.pricing": "Tiket berbayar dan harga akan ditambahkan segera.",
+  "room.switchOffUser": "Matikan pengguna ini",
+  "room.switchOnUser": "Nyalakan pengguna ini",
+  "room.sideChatMultiple": "Kirim ke beberapa karakter"
 }

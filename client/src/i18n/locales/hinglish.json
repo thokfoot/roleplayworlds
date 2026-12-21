@@ -2116,5 +2116,8 @@
   "money.kycComingSoon": "peaaut shuru hone par peaaut KYC khulega.",
   "money.wallet": "wallet, paise jodna aur nikaasi banaye ja rahe hain. ye jald judenge.",
   "money.referrals": "repharal inaam aur affiliate kamaai banaye ja rahe hain. ye jald judenge.",
-  "money.pricing": "paid ticket aur keemat jald jodi jayengi."
+  "money.pricing": "paid ticket aur keemat jald jodi jayengi.",
+  "room.switchOffUser": "is user ko band karein",
+  "room.switchOnUser": "is user ko chaalu karein",
+  "room.sideChatMultiple": "kai characters ko bhejein"
 }
