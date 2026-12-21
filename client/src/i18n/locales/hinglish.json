@@ -2110,5 +2110,11 @@
   "hosted.noneCompleted": "abhi koi poori story nahi hai.",
   "hosted.noneIncomplete": "koi adhoori story nahi hai.",
   "hosted.players": "{{count}} khiladi",
-  "hosted.messages": "{{count}} message"
+  "hosted.messages": "{{count}} message",
+  "money.wip": "kaam chal raha hai",
+  "money.studioEarnings": "krietar kamaai, wallet aur peaaut banaye ja rahe hain. ye jald judenge.",
+  "money.kycComingSoon": "peaaut shuru hone par peaaut KYC khulega.",
+  "money.wallet": "wallet, paise jodna aur nikaasi banaye ja rahe hain. ye jald judenge.",
+  "money.referrals": "repharal inaam aur affiliate kamaai banaye ja rahe hain. ye jald judenge.",
+  "money.pricing": "paid ticket aur keemat jald jodi jayengi."
 }

@@ -2109,5 +2109,11 @@
   "hosted.noneCompleted": "अभी कोई पूरी स्टोरी नहीं है।",
   "hosted.noneIncomplete": "कोई अधूरी स्टोरी नहीं है।",
   "hosted.players": "{{count}} खिलाड़ी",
-  "hosted.messages": "{{count}} संदेश"
+  "hosted.messages": "{{count}} संदेश",
+  "money.wip": "काम चल रहा है",
+  "money.studioEarnings": "क्रिएटर कमाई, वॉलेट और पेआउट बनाए जा रहे हैं। ये जल्द जुड़ेंगे।",
+  "money.kycComingSoon": "पेआउट शुरू होने पर पेआउट KYC खुलेगा।",
+  "money.wallet": "वॉलेट, पैसे जोड़ना और निकासी बनाए जा रहे हैं। ये जल्द जुड़ेंगे।",
+  "money.referrals": "रेफरल इनाम और एफ़िलिएट कमाई बनाए जा रहे हैं। ये जल्द जुड़ेंगे।",
+  "money.pricing": "पेड टिकट और कीमतें जल्द जोड़ी जाएँगी।"
 }

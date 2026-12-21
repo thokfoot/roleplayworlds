@@ -2026,5 +2026,11 @@
   "ambient.pause": "배경음 일시정지",
   "ambient.label": "배경음",
   "ambient.on": "켜짐",
-  "ambient.off": "꺼짐"
+  "ambient.off": "꺼짐",
+  "money.wip": "작업 중",
+  "money.studioEarnings": "크리에이터 수익, 지갑, 지급 기능을 준비 중입니다. 곧 추가됩니다.",
+  "money.kycComingSoon": "지급이 시작되면 지급 KYC가 열립니다.",
+  "money.wallet": "지갑, 금액 충전, 출금 기능을 준비 중입니다. 곧 추가됩니다.",
+  "money.referrals": "추천 보상과 제휴 수익 기능을 준비 중입니다. 곧 추가됩니다.",
+  "money.pricing": "유료 티켓과 가격은 곧 추가됩니다."
 }

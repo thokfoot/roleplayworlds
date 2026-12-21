@@ -2026,5 +2026,11 @@
   "ambient.pause": "Hintergrundton pausieren",
   "ambient.label": "Hintergrundton",
   "ambient.on": "An",
-  "ambient.off": "Aus"
+  "ambient.off": "Aus",
+  "money.wip": "In Arbeit",
+  "money.studioEarnings": "Ersteller-Einnahmen, Wallet und Auszahlungen werden gebaut. Sie kommen bald.",
+  "money.kycComingSoon": "Payout-KYC öffnet, sobald Auszahlungen starten.",
+  "money.wallet": "Wallet, Geld hinzufügen und Auszahlungen werden gebaut. Sie kommen bald.",
+  "money.referrals": "Empfehlungsprämien und Affiliate-Einnahmen werden gebaut. Sie kommen bald.",
+  "money.pricing": "Bezahlte Tickets und Preise kommen bald."
 }

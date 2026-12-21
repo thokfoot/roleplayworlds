@@ -2026,5 +2026,11 @@
   "ambient.pause": "背景音を一時停止",
   "ambient.label": "背景音",
   "ambient.on": "オン",
-  "ambient.off": "オフ"
+  "ambient.off": "オフ",
+  "money.wip": "作業中",
+  "money.studioEarnings": "クリエイター収益、ウォレット、支払いは準備中です。近日追加されます。",
+  "money.kycComingSoon": "支払い開始時に支払いKYCが開きます。",
+  "money.wallet": "ウォレット、入金、出金は準備中です。近日追加されます。",
+  "money.referrals": "紹介報酬とアフィリエイト収益は準備中です。近日追加されます。",
+  "money.pricing": "有料チケットと価格は近日追加されます。"
 }

@@ -2026,5 +2026,11 @@
   "ambient.pause": "Jeda suara latar",
   "ambient.label": "Suara latar",
   "ambient.on": "Nyala",
-  "ambient.off": "Mati"
+  "ambient.off": "Mati",
+  "money.wip": "Sedang dikerjakan",
+  "money.studioEarnings": "Penghasilan kreator, dompet, dan pembayaran sedang dibuat. Akan ditambahkan segera.",
+  "money.kycComingSoon": "KYC pembayaran akan dibuka saat pembayaran dimulai.",
+  "money.wallet": "Dompet, tambah uang, dan penarikan sedang dibuat. Akan ditambahkan segera.",
+  "money.referrals": "Hadiah referensi dan penghasilan afiliasi sedang dibuat. Akan ditambahkan segera.",
+  "money.pricing": "Tiket berbayar dan harga akan ditambahkan segera."
 }

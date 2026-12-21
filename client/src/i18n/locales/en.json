@@ -2110,5 +2110,11 @@
   "hosted.noneCompleted": "No completed stories yet.",
   "hosted.noneIncomplete": "No incomplete stories.",
   "hosted.players": "{{count}} players",
-  "hosted.messages": "{{count}} messages"
+  "hosted.messages": "{{count}} messages",
+  "money.wip": "Work in progress",
+  "money.studioEarnings": "Creator earnings, wallet and payouts are being built. They will be added soon.",
+  "money.kycComingSoon": "Payout KYC will open when payouts start.",
+  "money.wallet": "Wallet, add money and withdrawals are being built. They will be added soon.",
+  "money.referrals": "Referral rewards and affiliate earnings are being built. They will be added soon.",
+  "money.pricing": "Paid tickets and pricing will be added soon."
 }

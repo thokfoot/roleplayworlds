@@ -2026,5 +2026,11 @@
   "ambient.pause": "Mettre le son d’ambiance en pause",
   "ambient.label": "Son d’ambiance",
   "ambient.on": "Activé",
-  "ambient.off": "Désactivé"
+  "ambient.off": "Désactivé",
+  "money.wip": "En cours de développement",
+  "money.studioEarnings": "Les revenus du créateur, le portefeuille et les versements sont en cours de création. Ils seront ajoutés bientôt.",
+  "money.kycComingSoon": "Le KYC de versement ouvrira quand les versements commenceront.",
+  "money.wallet": "Le portefeuille, l'ajout d'argent et les retraits sont en cours de création. Ils seront ajoutés bientôt.",
+  "money.referrals": "Les récompenses de parrainage et les revenus d'affiliation sont en cours de création. Ils seront ajoutés bientôt.",
+  "money.pricing": "Les billets payants et les prix seront ajoutés bientôt."
 }

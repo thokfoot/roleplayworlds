@@ -217,83 +217,19 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast, onLog
 
       <div className="mb-5 grid gap-5 md:grid-cols-2">
         {/* Wallet */}
-        <section className="rw-card flex flex-col gap-4 p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="rw-eyebrow">
-                <span className="rw-eyebrow-rule" aria-hidden="true" />
-                {t('wallet.eyebrow')}
-              </p>
-              <h3 className="rw-display mt-1.5 flex items-center gap-2 text-2xl text-ivory">
-                <Wallet className="h-5 w-5 text-fuchsia-300" aria-hidden="true" />
-                {t('wallet.title')}
-              </h3>
-            </div>
-            <div className="text-right">
-              <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{t('wallet.balanceLabel')}</div>
-              <div className="rw-display mt-0.5 text-2xl text-ivory tabular-nums">
-                {overview ? formatCurrency(overview.wallet?.balance_inr || 0, 'INR', 2) : '…'}
-              </div>
-            </div>
+        <section className="rw-card flex flex-col gap-3 p-5">
+          <div>
+            <p className="rw-eyebrow">
+              <span className="rw-eyebrow-rule" aria-hidden="true" />
+              {t('wallet.eyebrow')}
+            </p>
+            <h3 className="rw-display mt-1.5 flex items-center gap-2 text-2xl text-ivory">
+              <Wallet className="h-5 w-5 text-fuchsia-300" aria-hidden="true" />
+              {t('wallet.title')}
+            </h3>
           </div>
-
-          <form onSubmit={handleTopup} className="flex flex-col gap-2 sm:flex-row">
-            <input
-              type="number"
-              min={1}
-              max={100000}
-              step="1"
-              value={topupAmount}
-              onChange={(e) => setTopupAmount(e.target.value)}
-              aria-label={t('wallet.addMoney')}
-              className="rw-field min-h-10 min-w-0 flex-1 px-3 text-sm"
-            />
-            <button
-              type="submit"
-              disabled={toppingUp || !(Number(topupAmount) > 0)}
-              className="rw-btn rw-btn-primary min-h-10 shrink-0 px-4 text-xs"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              {toppingUp ? t('wallet.adding') : t('wallet.addMoney')}
-            </button>
-          </form>
-          <p className="text-[10px] leading-relaxed text-slate-400">{t('wallet.flowNote')}</p>
-
-          <div className="rw-card-inset space-y-2 p-3">
-            <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{t('wallet.recent')}</div>
-            {!overview?.wallet?.transactions?.length ? (
-              <p className="text-[11px] text-slate-400">{t('wallet.noTransactions')}</p>
-            ) : (
-              <ul className="space-y-1.5">
-                {overview.wallet.transactions.slice(0, 12).map((tx) => (
-                  <li key={tx.id} className="flex items-start justify-between gap-2 text-[11px]">
-                    <span className="min-w-0">
-                      <span className="block truncate text-slate-200">
-                        {t(`wallet.kind_${tx.kind}`) || tx.kind}
-                        {tx.note ? ` · ${tx.note}` : ''}
-                      </span>
-                      <span className="block text-[10px] text-slate-500">{tx.created_at ? formatDateTime(tx.created_at) : ''}</span>
-                    </span>
-                    <span className={`shrink-0 font-semibold tabular-nums ${Number(tx.amount_inr) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
-                      {Number(tx.amount_inr) >= 0 ? '+' : '-'}{formatCurrency(Math.abs(Number(tx.amount_inr)), 'INR', 2)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          {overview?.wallet?.payouts?.length ? (
-            <div className="rw-card-inset space-y-1.5 p-3">
-              <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{t('wallet.payoutsTitle')}</div>
-              {overview.wallet.payouts.slice(0, 6).map((payout) => (
-                <div key={payout.id} className="flex items-center justify-between gap-2 text-[11px] text-slate-200">
-                  <span>#{payout.id} · {payout.status}</span>
-                  <span className="font-semibold tabular-nums">{formatCurrency(Number(payout.amount_inr), 'INR', 2)}</span>
-                </div>
-              ))}
-            </div>
-          ) : null}
+          <span className="rw-badge w-fit border border-amber-400/30 bg-amber-500/10 text-amber-200">{t('money.wip')}</span>
+          <p className="text-xs leading-relaxed text-slate-300">{t('money.wallet')}</p>
         </section>
 
         {/* Stories hosted */}

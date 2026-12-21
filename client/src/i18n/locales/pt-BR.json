@@ -2026,5 +2026,11 @@
   "ambient.pause": "Pausar som de fundo",
   "ambient.label": "Som de fundo",
   "ambient.on": "Ligado",
-  "ambient.off": "Desligado"
+  "ambient.off": "Desligado",
+  "money.wip": "Em andamento",
+  "money.studioEarnings": "Ganhos do criador, carteira e pagamentos estão em construção. Serão adicionados em breve.",
+  "money.kycComingSoon": "O KYC de pagamento abrirá quando os pagamentos começarem.",
+  "money.wallet": "Carteira, adicionar dinheiro e saques estão em construção. Serão adicionados em breve.",
+  "money.referrals": "Recompensas de indicação e ganhos de afiliados estão em construção. Serão adicionados em breve.",
+  "money.pricing": "Ingressos pagos e preços serão adicionados em breve."
 }
