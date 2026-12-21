@@ -1,4 +1,4 @@
-const CACHE_NAME = 'connecting-rooms-v229';
+const CACHE_NAME = 'connecting-rooms-v230';
 const APP_SHELL = [
   '/',
   '/index.html',

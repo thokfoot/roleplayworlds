@@ -401,7 +401,7 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
 
   return (
     <header
-      style={{ maxHeight: collapsed ? 0 : 96, opacity: collapsed ? 0 : 1, overflow: 'hidden' }}
+      style={{ maxHeight: collapsed ? 0 : 96, opacity: collapsed ? 0 : 1, overflow: collapsed ? 'hidden' : 'visible' }}
       className={`sticky top-0 z-40 hidden border-b backdrop-blur-2xl transition-all duration-200 lg:block ${collapsed ? 'pointer-events-none' : ''} ${socialBar ? 'border-slate-200 bg-white/85' : 'border-white/[0.07] bg-[#08060d]/80'}`}
     >
       <div className="mx-auto flex h-16 w-full max-w-[1216px] items-center gap-5 px-4 sm:px-6 lg:px-8">
@@ -582,7 +582,7 @@ export function MobileTopBar({ currentUser, onNavigate, onOpenAuth, involvedStor
     <>
     <header
       data-mobile-header
-      style={{ maxHeight: collapsed ? 0 : 320, opacity: collapsed ? 0 : 1, overflow: 'hidden' }}
+      style={{ maxHeight: collapsed ? 0 : 320, opacity: collapsed ? 0 : 1, overflow: collapsed ? 'hidden' : 'visible' }}
       className={`sticky top-0 z-40 border-b backdrop-blur-xl transition-all duration-200 lg:hidden ${collapsed ? 'pointer-events-none' : ''} ${experience === 'discussion' ? 'border-slate-200 bg-white/90' : 'border-white/[0.07] bg-[#08060d]/65'}`}
     >
       <div className="flex items-center justify-between gap-2 px-4 py-2.5">
