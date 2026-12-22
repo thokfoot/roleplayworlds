@@ -1112,6 +1112,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
           label: t('room.reportTargetPrefix') + ': ' + shownTitle
         })}
         onToggleTranslate={toggleChatTranslation}
+        shareUrl={typeof window !== 'undefined' ? `${window.location.origin}/?room=${roomId}` : ''}
         onStorySelect={(key) => apiFetch('/api/rooms/' + roomId + '/story', {
           method: 'POST',
           body: JSON.stringify({ story_key: key })

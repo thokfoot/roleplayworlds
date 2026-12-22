@@ -396,6 +396,9 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
             <p className="mt-0.5 text-[11px] text-slate-400">
               {t('authm.subtitle')}
             </p>
+            <p className="mt-1 inline-block rounded-md border border-amber-400/40 bg-amber-400/15 px-1.5 py-0.5 text-[11px] font-semibold text-amber-200">
+              {t('authm.verifyHint')}
+            </p>
           </div>
           <button
             data-dialog-initial-focus

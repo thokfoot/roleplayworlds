@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
-  ArrowLeft, BellRing, CheckCircle2, ChevronLeft, ChevronRight, Clock, Flag, Languages, MessagesSquare,
-  Plus, ScrollText, Users, Volume2, VolumeX
+  ArrowLeft, BellRing, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock, Copy, Flag, Languages, MessagesSquare,
+  Plus, ScrollText, Share2, Users, Volume2, VolumeX, X
 } from 'lucide-react';
 
 // The moods of a live chat, in the order the chips show them.
@@ -124,9 +125,30 @@ export function RoomChrome({
   onReport,
   onToggleTranslate,
   onStorySelect,
-  onRailChange
+  onRailChange,
+  shareUrl = ''
 }) {
   const [openSeatId, setOpenSeatId] = useState(null);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
+  async function copyShareLink() {
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(shareUrl);
+      else throw new Error('no clipboard');
+    } catch {
+      const input = document.createElement('textarea');
+      input.value = shareUrl;
+      input.setAttribute('readonly', '');
+      input.style.position = 'fixed';
+      input.style.opacity = '0';
+      document.body.appendChild(input);
+      input.select();
+      try { document.execCommand('copy'); } catch { /* link stays in the field for manual copy */ }
+      document.body.removeChild(input);
+    }
+    setShareCopied(true);
+    setTimeout(() => setShareCopied(false), 2000);
+  }
   const [railOpen, setRailOpen] = useState(false);
   const railTimer = useRef(null);
   const closeRail = () => { setRailOpen(false); setOpenSeatId(null); };
@@ -147,6 +169,7 @@ export function RoomChrome({
     const onKey = (event) => {
       if (event.key !== 'Escape') return;
       setOpenSeatId(null);
+      setShareOpen(false);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -198,6 +221,17 @@ export function RoomChrome({
                 {ambientOn
                   ? <Volume2 className="h-4 w-4" aria-hidden="true" />
                   : <VolumeX className="h-4 w-4" aria-hidden="true" />}
+              </button>
+            ) : null}
+            {shareUrl ? (
+              <button
+                type="button"
+                onClick={() => { setShareCopied(false); setShareOpen(true); }}
+                aria-label={t('room.shareRoom')}
+                title={t('room.shareRoom')}
+                className={`${iconBtn} text-sky-200`}
+              >
+                <Share2 className="h-4 w-4" aria-hidden="true" />
               </button>
             ) : null}
             {currentUser ? (
@@ -271,6 +305,63 @@ export function RoomChrome({
           </div>
         </div>
       </div>
+
+      {shareOpen && shareUrl ? createPortal(
+        <div
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/80 p-3 backdrop-blur-sm sm:items-center"
+          onClick={() => setShareOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('room.shareTitle')}
+            className="w-full max-w-sm rounded-2xl border border-white/12 bg-[#0f0b1a]/95 p-4 shadow-[0_40px_100px_-40px_rgba(0,0,0,0.95)]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-white">{t('room.shareTitle')}</h3>
+                <p className="mt-0.5 text-[11px] text-slate-400">{t('room.shareHint')}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShareOpen(false)}
+                aria-label={t('common.close')}
+                className="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <input
+              readOnly
+              value={shareUrl}
+              aria-label={t('room.shareTitle')}
+              onFocus={(event) => event.currentTarget.select()}
+              className="mt-3 w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-sky-100"
+            />
+            <div className="mt-2 flex gap-2">
+              <button
+                type="button"
+                onClick={copyShareLink}
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-fuchsia-600 px-3 py-2.5 text-xs font-semibold text-white hover:bg-fuchsia-500"
+              >
+                {shareCopied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+                {shareCopied ? t('room.shareCopied') : t('room.shareCopy')}
+              </button>
+              {typeof navigator !== 'undefined' && typeof navigator.share === 'function' ? (
+                <button
+                  type="button"
+                  onClick={() => { navigator.share({ title, url: shareUrl }).catch(() => {}); }}
+                  className="rounded-xl border border-white/15 px-3 py-2.5 text-xs font-semibold text-slate-200 hover:bg-white/10"
+                >
+                  {t('room.shareSend')}
+                </button>
+              ) : null}
+            </div>
+          </div>
+        </div>,
+        document.body
+      ) : null}
 
       {/* Cast rail: hidden behind a side arrow. A tap on the arrow opens the
           rail with clear round portraits. A tap on a portrait opens its name
