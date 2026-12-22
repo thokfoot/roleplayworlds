@@ -40,7 +40,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [dob, setDob] = useState('1998-01-01');
-  const [guidelines, setGuidelines] = useState(false);
+  const [guidelines] = useState(true);
   const [bypassCode, setBypassCode] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
@@ -336,15 +336,6 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
               className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 text-white"
             />
           </div>
-          <label className="flex cursor-pointer items-start gap-2 text-[11px] text-slate-300">
-            <input
-              type="checkbox"
-              checked={guidelines}
-              onChange={(e) => setGuidelines(e.target.checked)}
-              className="mt-0.5 accent-fuchsia-500"
-            />
-            <span>{t('authm.guidelinesAccept')}</span>
-          </label>
         </div>
       ) : null}
     </div>

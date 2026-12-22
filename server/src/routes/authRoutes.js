@@ -228,9 +228,6 @@ export function createAuthRoutes(db, { requireAuth }) {
 
     let user = db.prepare('SELECT * FROM users WHERE phone = ?').get(phone);
     if (!user) {
-      if (!guidelines_accepted) {
-        return res.status(400).json({ error: 'You must accept the Community Guidelines (18+ Non-Explicit Rules).' });
-      }
       if (!dob_declared) {
         return res.status(400).json({ error: 'Date of birth self-declaration is required.' });
       }

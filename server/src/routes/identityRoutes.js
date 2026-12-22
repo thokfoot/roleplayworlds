@@ -467,12 +467,6 @@ export function createIdentityRoutes(db, {
           code: 'DOB_REQUIRED'
         });
       }
-      if (!req.body?.guidelines_accepted) {
-        return res.status(400).json({
-          error: 'You must accept the Community Guidelines (18+ Non-Explicit Rules).',
-          code: 'GUIDELINES_REQUIRED'
-        });
-      }
       if (!isAdult(req.body?.dob_declared)) {
         return res.status(403).json({
           error: 'Access restricted: declared age must be 18 or above.',
@@ -574,12 +568,6 @@ export function createIdentityRoutes(db, {
           return fail(400, {
             error: 'Date of birth is required (18 or older).',
             code: 'DOB_REQUIRED'
-          });
-        }
-        if (!req.body?.guidelines_accepted) {
-          return fail(400, {
-            error: 'You must accept the Community Guidelines (18+ Non-Explicit Rules).',
-            code: 'GUIDELINES_REQUIRED'
           });
         }
         if (!isAdult(req.body?.dob_declared)) {
@@ -739,12 +727,6 @@ export function createIdentityRoutes(db, {
             reason: 'Google identity linked to existing email account'
           });
         } else {
-          if (!req.body?.guidelines_accepted) {
-            return res.status(400).json({
-              error: 'You must accept the Community Guidelines (18+ Non-Explicit Rules).',
-              code: 'GUIDELINES_REQUIRED'
-            });
-          }
           if (!isAdult(req.body?.dob_declared)) {
             return res.status(403).json({
               error: 'Access restricted: declared age must be 18 or above.',
