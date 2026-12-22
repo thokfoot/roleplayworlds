@@ -2512,14 +2512,18 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     const masterId = Number(roomRow.master_user_id);
     const pendingIds = pendingRequesterIds(roomId);
     const viewerPending = pendingIds.has(Number(req.user.id)) && Number(req.user.id) !== masterId;
-    const allowed = viewerPending ? new Set([masterId]) : everyoneInRoom(roomId);
-    if (Number(req.user.id) === masterId) {
+    const viewerId = Number(req.user.id);
+    const allowed = viewerPending ? new Set([masterId, viewerId]) : everyoneInRoom(roomId);
+    // The person who starts the chat is always part of it, even when they
+    // watch the room through a pass and hold no seat or spectator row.
+    allowed.add(viewerId);
+    if (viewerId === masterId) {
       for (const id of pendingIds) allowed.add(id);
     }
     const requested = Array.isArray(req.body.member_user_ids)
       ? req.body.member_user_ids.map((id) => Number(id)).filter((id) => Number.isSafeInteger(id) && id > 0)
       : [];
-    const memberIds = [...new Set([Number(req.user.id), ...requested])];
+    const memberIds = [...new Set([viewerId, ...requested])];
     const requestedSeats = Array.isArray(req.body.member_seat_numbers)
       ? [...new Set(req.body.member_seat_numbers.map((n) => Number(n)).filter((n) => Number.isSafeInteger(n) && n > 1))]
       : [];

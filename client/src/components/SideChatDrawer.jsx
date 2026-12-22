@@ -207,10 +207,6 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
     return startThreadWith(picked);
   }
 
-  function startThreadWithAll() {
-    return startThreadWith(people.map(personKey));
-  }
-
   async function sendMessage(e) {
     e.preventDefault();
     if (!text.trim() || !activeThreadId || busy) return;
@@ -426,15 +422,6 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
               <p className="text-[11px] text-slate-300">
                 {t('room.sideChatPickPeople')}
               </p>
-              <button
-                type="button"
-                onClick={startThreadWithAll}
-                disabled={!people.length || busy}
-                className="flex min-h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-cyan-400/40 bg-cyan-500/15 px-3 text-[11px] font-bold text-cyan-100 transition hover:bg-cyan-500/25 disabled:opacity-40"
-              >
-                <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                {t('room.sideChatSendAll')}
-              </button>
               <input
                 value={groupTitle}
                 onChange={(event) => setGroupTitle(event.target.value)}
@@ -454,13 +441,14 @@ export function SideChatDrawer({ roomId, currentUser, open, onClose, eventRef, i
                     <button
                       key={key}
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        setError('');
                         setPicked((prev) =>
                           prev.includes(key)
                             ? prev.filter((item) => item !== key)
                             : [...prev, key]
-                        )
-                      }
+                        );
+                      }}
                       className={`flex w-full items-center gap-2 rounded-xl border px-2.5 py-2 text-left ${
                         isPicked
                           ? 'border-fuchsia-400/60 bg-fuchsia-500/15'
