@@ -199,14 +199,25 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
           client_id: providers.google_client_id,
           callback: (response) => submitGoogle(response.credential)
         });
-        googleButtonRef.current.innerHTML = '';
-        google.accounts.id.renderButton(googleButtonRef.current, {
-          theme: 'filled_black',
-          size: 'large',
-          shape: 'pill',
-          text: 'continue_with',
-          width: 300
-        });
+        const renderButton = () => {
+          const el = googleButtonRef.current;
+          if (cancelled || !el) return;
+          const width = Math.min(320, Math.max(200, Math.floor(el.clientWidth)));
+          el.innerHTML = '';
+          google.accounts.id.renderButton(el, {
+            theme: 'filled_black',
+            size: 'large',
+            shape: 'pill',
+            text: 'continue_with',
+            width
+          });
+        };
+        renderButton();
+        window.addEventListener('resize', renderButton);
+        return () => {
+          cancelled = true;
+          window.removeEventListener('resize', renderButton);
+        };
       })
       .catch((err) => setError(err.message));
     return () => {
@@ -597,7 +608,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                     </p>
                     {signupFields}
                     {passCodeBlock}
-                    <div ref={googleButtonRef} className="flex justify-center py-1" />
+                    <div ref={googleButtonRef} className="flex w-full justify-center overflow-hidden rounded-full py-1" />
                   </>
                 ) : (
                   <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-100">
