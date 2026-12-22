@@ -315,6 +315,23 @@ export function CommunitiesView({
             <h3 className="rw-display text-[1.5rem] text-ivory">{t('communitiesPage.emptyTitle')}</h3>
             <p className="mx-auto mt-1.5 max-w-sm text-[13px] leading-relaxed text-slate-300">{t('communitiesPage.emptyBody')}</p>
           </div>
+          {query || category !== ALL_CATEGORIES || language !== ALL_LANGUAGES || visibility !== ALL_VISIBILITIES || ageGroup !== 'all' || liveOnly || mineOnly ? (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('');
+                setCategory(ALL_CATEGORIES);
+                setLanguage(ALL_LANGUAGES);
+                setVisibility(ALL_VISIBILITIES);
+                setAgeGroup('all');
+                setLiveOnly(false);
+                setMineOnly(false);
+              }}
+              className="rw-btn rw-btn-primary min-h-10 px-5 text-xs"
+            >
+              {t('explore.clear')}
+            </button>
+          ) : null}
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

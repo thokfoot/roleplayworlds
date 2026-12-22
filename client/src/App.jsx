@@ -1758,14 +1758,29 @@ export default function App() {
         interests={interests}
         initialExperience={getExperience() || ''}
         onClose={() => setOnboardingOpen(false)}
-        onComplete={({ primary_mode, experience: chosen }) => {
+        onComplete={({ primary_mode, experience: chosen, genre }) => {
           if (chosen) {
             setExperienceState(chosen);
             saveExperience(chosen);
             setExperienceGateOpen(false);
           }
           setActiveRoomId(null);
-          setNav(chosen === 'discussion' ? 'lobby' : (primary_mode === 'owner' ? 'studio' : 'communities'));
+          if (chosen === 'discussion') {
+            setNav('lobby');
+          } else if (primary_mode === 'owner') {
+            setNav('studio');
+          } else {
+            // The story the person tapped opens straight away. If the catalogue
+            // has not loaded, the home page is a safe fallback.
+            const theme = genre?.themeSlug ? themes.find((th) => th.slug === genre.themeSlug) : null;
+            if (theme) {
+              setThemeBackTo('lobby');
+              setSelectedThemeIdRoute(String(theme.id));
+              setNav('theme-detail');
+            } else {
+              setNav('lobby');
+            }
+          }
           loadAccount();
         }}
       />

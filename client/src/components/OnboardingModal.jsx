@@ -11,36 +11,42 @@ const GENRES = [
   {
     id: 'travel-romance',
     key: 'travel',
+    themeSlug: 'midnight-train',
     image: '/worlds/midnight-train.jpg',
     interests: ['travel', 'storytelling', 'roleplay']
   },
   {
     id: 'flirty-thriller',
     key: 'thriller',
+    themeSlug: 'late-night-cab',
     image: '/worlds/late-night-cab.jpg',
     interests: ['movies', 'series', 'storytelling']
   },
   {
     id: 'bold-romance',
     key: 'bold',
+    themeSlug: 'office-overtime',
     image: '/worlds/office-overtime.jpg',
-    interests: ['storytelling', 'roleplay', 'poetry']
+    interests: ['books', 'storytelling', 'roleplay']
   },
   {
     id: 'social-drama',
     key: 'drama',
+    themeSlug: 'college-reunion',
     image: '/worlds/college-reunion.jpg',
-    interests: ['culture', 'roleplay', 'storytelling']
+    interests: ['friendship', 'music', 'storytelling']
   },
   {
     id: 'mystery-suspense',
     key: 'mystery',
+    themeSlug: 'haunted-haveli',
     image: '/worlds/haunted-haveli.jpg',
-    interests: ['movies', 'books', 'storytelling']
+    interests: ['books', 'movies', 'storytelling']
   },
   {
     id: 'cozy-slice',
     key: 'cozy',
+    themeSlug: 'monsoon-cafe',
     image: '/worlds/monsoon-cafe.jpg',
     interests: ['food', 'cooking', 'music']
   }
@@ -170,19 +176,20 @@ export function OnboardingModal({
     }
   }
 
-  async function finishAsAudience() {
-    if (!selectedGenre) return;
+  async function finishAsAudience(genreId) {
+    const picked = GENRES.find((g) => g.id === genreId) || selectedGenre;
+    if (!picked) return;
     setSaving(true);
     setError('');
     try {
       await saveMode('audience');
-      const merged = [...new Set([...(interests || []), ...selectedGenre.interests])].slice(0, 12);
+      const merged = [...new Set([...(interests || []), ...picked.interests])].slice(0, 12);
       await apiFetch('/api/me/interests', {
         method: 'PUT',
         body: JSON.stringify({ interests: merged })
       }).catch(() => null);
       remember('audience', 'roleplay');
-      onComplete?.({ primary_mode: 'audience', experience: 'roleplay', intent: 'audience', genre: selectedGenre, interests: merged });
+      onComplete?.({ primary_mode: 'audience', experience: 'roleplay', intent: 'audience', genre: picked, interests: merged });
       onClose?.();
     } catch (err) {
       setError(err.message || t('onboard.errChoices'));
@@ -421,9 +428,14 @@ export function OnboardingModal({
                   <button
                     key={g.id}
                     type="button"
-                    onClick={() => setGenre(g.id)}
+                    disabled={saving}
+                    onClick={() => {
+                      if (saving) return;
+                      setGenre(g.id);
+                      finishAsAudience(g.id);
+                    }}
                     aria-pressed={active}
-                    className={`group relative overflow-hidden rounded-2xl border text-left transition ${
+                    className={`group relative overflow-hidden rounded-2xl border text-left transition disabled:opacity-60 ${
                       active
                         ? 'border-fuchsia-400/70 shadow-[0_0_0_1px_rgba(217,70,239,0.4)]'
                         : 'border-white/10 hover:border-white/30'
@@ -475,15 +487,7 @@ export function OnboardingModal({
                 </button>
               ) : null}
               {step === 3 ? (
-                <button
-                  type="button"
-                  disabled={!genre || saving}
-                  onClick={finishAsAudience}
-                  className="rw-btn rw-btn-primary min-h-11 px-6 text-xs disabled:opacity-40"
-                >
-                  {saving ? t('onboard.opening') : t('onboard.join')}
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
+                <span className="text-[11px] text-slate-400">{saving ? t('onboard.opening') : t('onboard.subtitleGenre')}</span>
               ) : null}
               {isDiscussion && step === 2 ? (
                 <button
