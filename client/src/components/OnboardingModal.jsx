@@ -71,6 +71,8 @@ function storageKey(user) {
 
 export function isOnboarded(user) {
   if (!user?.id) return true;
+  // The account remembers the finished setup, so a new device does not ask again.
+  if (user.onboarded_at) return true;
   try {
     return Boolean(window.localStorage.getItem(storageKey(user)));
   } catch {
@@ -116,6 +118,10 @@ export function OnboardingModal({
 
   function remember(choice, chosenExperience = experience) {
     saveExperience(chosenExperience);
+    apiFetch('/api/me/preferences', {
+      method: 'PATCH',
+      body: JSON.stringify({ onboarded: true })
+    }).catch(() => null);
     try {
       window.localStorage.setItem(storageKey(user), JSON.stringify({
         primary_mode: choice,

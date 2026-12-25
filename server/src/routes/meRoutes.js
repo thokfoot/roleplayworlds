@@ -119,6 +119,12 @@ export function createMeRoutes(db, { requireAuth }) {
       next.text_scale = value;
     }
 
+    // First-time setup is finished for this account, not only for this browser.
+    if (req.body.onboarded === true) {
+      db.prepare("UPDATE users SET onboarded_at = COALESCE(onboarded_at, datetime('now')) WHERE id = ?")
+        .run(req.user.id);
+    }
+
     db.prepare(`
       INSERT INTO user_preferences
         (user_id, interface_language, primary_mode, community_language, profile_visibility, age_visibility, text_scale, notification_prefs_json, dm_policy, updated_at)

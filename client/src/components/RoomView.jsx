@@ -154,6 +154,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   // True until the opening room call finishes, so a retry can use the long wait.
   const firstLoadRef = useRef(true);
   const [error, setError] = useState('');
+  const [endingRoom, setEndingRoom] = useState(false);
+  const [socketLost, setSocketLost] = useState(false);
   const ambient = useAmbientScene(data?.room?.theme?.ambient_label || '');
   const [messageText, setMessageText] = useState('');
   const [sending, setSending] = useState(false);
@@ -384,6 +386,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         // screen shows the real state (spectator banner, no composer).
         fetchRoom();
       } else if (evt.type === 'connection_error') {
+        setSocketLost(true);
         setError(localizeServerMessage(evt.payload?.error, localStorage.getItem('rw_app_language') || 'en') || t('room.connectionFailed'));
       }
     });
@@ -786,6 +789,21 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       fetchRoom();
     } catch (err) {
       setError(err.message);
+    }
+  }
+
+  async function handleEndRoom() {
+    if (endingRoom) return;
+    if (typeof window !== 'undefined' && !window.confirm(t('room.endRoomConfirm'))) return;
+    setEndingRoom(true);
+    setError('');
+    try {
+      await apiFetch(`/api/rooms/${roomId}/end`, { method: 'POST', body: JSON.stringify({}) });
+      await fetchRoom();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setEndingRoom(false);
     }
   }
 
@@ -1329,8 +1347,35 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         );
       })()}
 
+      {/* The Master can close the room early instead of waiting for the timer. */}
+      {isMaster && room.status === 'live' && (
+        <div className="flex shrink-0 items-center justify-end border-b border-white/10 bg-[#0b0714]/80 px-3 py-1.5">
+          <button
+            type="button"
+            onClick={handleEndRoom}
+            disabled={endingRoom}
+            className="rounded-lg border border-rose-400/40 bg-rose-500/10 px-3 py-1 text-[11px] font-semibold text-rose-200 transition hover:bg-rose-500/20 disabled:opacity-50"
+          >
+            {endingRoom ? t('room.endingRoom') : t('room.endRoom')}
+          </button>
+        </div>
+      )}
+
       {/* Main Live Chat / Preview Lock / Episode Ending */}
       <div ref={chatContainerRef} onScroll={handleChatScroll} style={{ paddingLeft: castRailOpen ? 56 : undefined }} className="relative flex min-h-0 flex-1 flex-col space-y-2.5 [&>*]:shrink-0 overflow-y-auto overscroll-contain px-2.5 py-2.5 sm:px-3 transition-[padding-left] duration-200">
+        {socketLost && (
+          <div role="alert" className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-rose-400/40 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-200">
+            <span>{t('room.connectionFailed')}</span>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="shrink-0 rounded-lg bg-rose-500/80 px-2.5 py-1 font-semibold text-white hover:bg-rose-500"
+            >
+              {t('room.reloadRoom')}
+            </button>
+          </div>
+        )}
+
         {room.status === 'ended' && (
           <div className="mb-3 rounded-2xl border border-fuchsia-500/40 bg-gradient-to-br from-fuchsia-950/70 to-indigo-950/70 p-4 space-y-2">
             <div className="flex items-center gap-2 text-fuchsia-300 font-semibold text-sm">

@@ -1,0 +1,829 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connecting Rooms — Full Site Flow Chart</title>
+<style>
+  :root {
+    --bg: #0f0b1a; --panel: #171126; --panel2: #1e1730; --line: #3a2d58;
+    --text: #f3eefc; --muted: #b9aed0; --rp: #d946ef; --disc: #22d3ee;
+    --auth: #a78bfa; --gate: #fbbf24; --ok: #34d399; --stop: #fb7185; --page: #94a3b8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 20px 14px 60px; }
+  h1 { font-size: 1.7rem; margin: 0 0 4px; letter-spacing: .3px; }
+  h2 { font-size: 1.25rem; margin: 0 0 4px; }
+  h3 { font-size: 1rem; margin: 0 0 6px; }
+  p { margin: 0 0 8px; }
+  .sub { color: var(--muted); font-size: .9rem; }
+  .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 6px; }
+  .toc a { color: #e9d5ff; text-decoration: none; background: var(--panel2);
+    border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; font-size: .8rem; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 22px; font-size: .78rem; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+    padding: 18px 14px; margin: 0 0 22px; }
+  .sec-num { color: var(--muted); font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; }
+  .flow { display: flex; flex-direction: column; align-items: stretch; margin-top: 12px; }
+  .arrow { width: 2px; height: 20px; background: #594684; margin: 0 auto; position: relative; flex: none; }
+  .arrow::after { content: ""; position: absolute; left: -4px; bottom: -1px;
+    border: 5px solid transparent; border-top-color: #594684; }
+  .arrow-label { font-size: .72rem; color: var(--muted); text-align: center; margin: -2px 0; }
+  .node { border: 1px solid var(--line); border-left: 4px solid var(--page); border-radius: 12px;
+    background: var(--panel2); padding: 9px 11px; }
+  .node b { display: block; font-size: .92rem; }
+  .node small { display: block; color: var(--muted); font-size: .78rem; margin-top: 2px; }
+  .node.gate { border-left-color: var(--gate); }
+  .node.rp { border-left-color: var(--rp); }
+  .node.disc { border-left-color: var(--disc); }
+  .node.auth { border-left-color: var(--auth); }
+  .node.ok { border-left-color: var(--ok); }
+  .node.stop { border-left-color: var(--stop); }
+  .lanes { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 12px; width: 100%; }
+  .lane { display: flex; flex-direction: column; min-width: 0; }
+  .lane-tag { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--muted); margin: 0 0 5px 2px; }
+  .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 2px; }
+  .chain .node { flex: 1 1 160px; }
+  .sep { color: #7c6aa6; font-weight: 700; }
+  .note { border: 1px dashed #4d3d70; border-radius: 10px; padding: 8px 10px;
+    color: var(--muted); font-size: .8rem; margin-top: 10px; }
+  .note b { color: var(--text); }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 12px; }
+  .card { border: 1px solid var(--line); border-radius: 12px; background: var(--panel2); padding: 11px 12px; }
+  .card ul { margin: 4px 0 0; padding-left: 18px; }
+  .card li { margin: 3px 0; font-size: .84rem; color: #ded4f2; }
+  .chip { display: inline-block; border: 1px solid var(--line); border-radius: 999px;
+    padding: 4px 10px; font-size: .78rem; margin: 3px 4px 0 0; background: #150f24; }
+  .chip.rp { border-color: rgba(217,70,239,.5); color: #f5c2fb; }
+  .chip.disc { border-color: rgba(34,211,238,.5); color: #a5f3fc; }
+  .chip.gate { border-color: rgba(251,191,36,.5); color: #fde68a; }
+  .tag { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: .68rem;
+    font-weight: 700; letter-spacing: .04em; margin-left: 4px; vertical-align: middle; }
+  .tag.works { background: rgba(52,211,153,.15); color: #a7f3d0; border: 1px solid rgba(52,211,153,.45); }
+  .tag.gap { background: rgba(251,191,36,.18); color: #fde68a; border: 1px solid rgba(251,191,36,.5); }
+  .tag.bad { background: rgba(251,113,133,.15); color: #fecdd3; border: 1px solid rgba(251,113,133,.45); }
+  .tbl { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: .82rem; }
+  .tbl th, .tbl td { text-align: left; vertical-align: top; border-bottom: 1px solid var(--line);
+    padding: 8px 6px; }
+  .tbl th { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; }
+  .tbl td:first-child { font-weight: 600; color: var(--text); white-space: normal; }
+  .tbl-wrap { overflow-x: auto; }
+  .footer { color: var(--muted); font-size: .78rem; text-align: center; margin-top: 8px; }
+  @media (min-width: 720px) {
+    .wrap { padding: 30px 22px 70px; }
+    section { padding: 22px 22px; }
+    h1 { font-size: 2rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Connecting Rooms — Full Site Flow Chart</h1>
+  <p class="sub">Every path a visitor can take: first visit, sign in, first-time setup, site pages, live rooms, and hosting a room. Also includes error, empty and recovery states (Section 8). Built from the current code (25 Dec 2026).</p>
+
+  <div class="toc">
+    <a href="#s1">1. First visit</a>
+    <a href="#s2">2. Sign in / Create account</a>
+    <a href="#s3">3. First sign-in setup</a>
+    <a href="#s4">4. Site map</a>
+    <a href="#s5">5. Inside a room</a>
+    <a href="#s6">6. Host a room (Studio)</a>
+    <a href="#s7">7. Discussion side</a>
+    <a href="#s8">8. Errors, empty &amp; recovery</a>
+  </div>
+  <div class="legend">
+    <span><i class="dot" style="background:#fbbf24"></i> Question / choice</span>
+    <span><i class="dot" style="background:#a78bfa"></i> Account</span>
+    <span><i class="dot" style="background:#d946ef"></i> Role Play side</span>
+    <span><i class="dot" style="background:#22d3ee"></i> Discussion side</span>
+    <span><i class="dot" style="background:#34d399"></i> Success</span>
+    <span><i class="dot" style="background:#fb7185"></i> Blocked / error</span>
+    <span><i class="dot" style="background:#94a3b8"></i> Page / action</span>
+  </div>
+
+  <!-- 1. FIRST VISIT -->
+  <section id="s1">
+    <div class="sec-num">Section 1</div>
+    <h2>First visit (fresh device, no saved data)</h2>
+    <p class="sub">This happens only on the Home address <b>/</b>. The device remembers each step.</p>
+
+    <div class="flow">
+      <div class="node"><b>Open the site</b><small>No saved sign-in and no saved choices on this device.</small></div>
+      <div class="arrow"></div>
+      <div class="node gate"><b>Choose your language</b><small>Pick a language, then tap Continue. The choice is saved on the device.</small></div>
+      <div class="arrow"></div>
+      <div class="node gate"><b>Tip 1 — language button</b><small>A spotlight points at the language button in the top bar. Tap Next.</small></div>
+      <div class="arrow"></div>
+      <div class="node gate"><b>Tip 2 — Role Play / Discussion switch</b><small>A spotlight points at the switch in the top bar. Tap Done.</small></div>
+      <div class="arrow"></div>
+      <div class="node gate"><b>Choose your way in</b><small>Two cards. You can change this later from the top bar switch.</small></div>
+      <div class="arrow"></div>
+      <div class="lanes">
+        <div class="lane">
+          <div class="lane-tag">Role Play</div>
+          <div class="node rp"><b>Role Play Home</b><small>Live story rooms, story worlds, "Host a story" banner, How it works.</small></div>
+        </div>
+        <div class="lane">
+          <div class="lane-tag">Group Discussion</div>
+          <div class="node disc"><b>Discussion Home</b><small>Live groups, topic chips, "Start a group", How it works.</small></div>
+        </div>
+        <div class="lane">
+          <div class="lane-tag">Decide later (X)</div>
+          <div class="node"><b>Role Play Home</b><small>The gate closes. Role Play is the default side.</small></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note"><b>Deep links skip the gate.</b> A link to a page (for example /genres, /rooms, /safety, /privacy) opens that page at once. The language picker waits until the legal page is closed.</div>
+    <div class="note"><b>Guest can browse without an account:</b> Home, Genres, Story worlds, Live rooms list, story pages, How it works, Safety, Privacy and Terms. Any action that needs an account opens the sign-in window (Section 2).</div>
+  </section>
+
+  <!-- 2. AUTH -->
+  <section id="s2">
+    <div class="sec-num">Section 2</div>
+    <h2>Sign in or create an account</h2>
+    <p class="sub">This window opens from: the Sign Up / Log in button, My Space, Studio, Safety, opening a live room, or taking a cast seat while signed out.</p>
+
+    <div class="flow">
+      <div class="node auth"><b>Window: "Sign in or create account"</b><small>Two tabs at the top: Email and Google. Other links sit at the bottom.</small></div>
+      <div class="arrow"></div>
+      <div class="lanes">
+
+        <div class="lane">
+          <div class="lane-tag">Email tab — Sign in</div>
+          <div class="node auth"><b>Enter email + password</b><small>Tap Sign in.</small></div>
+          <div class="arrow"></div>
+          <div class="node ok"><b>Signed in</b><small>If the email has no password yet, the window moves you to the code step.</small></div>
+          <div class="arrow"></div>
+          <div class="node"><b>New here? Create account</b><small>Opens the "send code" step with sign-up fields open.</small></div>
+          <div class="arrow"></div>
+          <div class="node gate"><b>Email + optional fields</b><small>Username, display name, date of birth, pass code (6 digits). Tap Send code.</small></div>
+          <div class="arrow"></div>
+          <div class="node gate"><b>Enter 6-digit code + new password</b><small>Password needs 8+ characters. Tap Verify &amp; continue.</small></div>
+          <div class="arrow"></div>
+          <div class="node ok"><b>Account created and signed in</b></div>
+          <div class="arrow"></div>
+          <div class="node"><b>Forgot password?</b><small>Email → Send code → code + new password → Verify &amp; continue → signed in.</small></div>
+        </div>
+
+        <div class="lane">
+          <div class="lane-tag">Google tab</div>
+          <div class="node auth"><b>Optional profile fields + Continue with Google</b><small>Pick a Google account. The account is created on first use.</small></div>
+          <div class="arrow"></div>
+          <div class="node ok"><b>Signed in</b><small>If Google is not set up on the server, an amber note says so.</small></div>
+          <div class="arrow"></div>
+          <div class="node"><b>Bottom links</b>
+            <small>• Have an access code → enter code → Sign in with code<br>
+            • Admin sign in → admin email + password → Admin Panel (admins only)<br>
+            • Submit an appeal → phone → one-time code → message → appeal sent</small>
+          </div>
+        </div>
+      </div>
+      <div class="arrow"></div>
+      <div class="node ok"><b>Every success ends the same way</b><small>The sign-in is saved on this device. The window closes. The account loads. A new user goes to Section 3. A returning user stays on the page and continues the action.</small></div>
+      <div class="arrow"></div>
+      <div class="arrow"></div>
+      <div class="arrow-label">If something fails — what the window shows and how to go on</div>
+      <div class="cols">
+        <div class="card">
+          <h3>Wrong email or password</h3>
+          <ul>
+            <li>Red message: "Email or password is not correct."</li>
+            <li>You stay on the Sign in form. Fix the password and tap Sign in again.</li>
+            <li>Forgot password? link sends you to the code step.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Email has no password yet</h3>
+          <ul>
+            <li>Amber note shows. The window moves you to the Send code step.</li>
+            <li>Verify the code once and set a password.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Code is wrong, used or expired</h3>
+          <ul>
+            <li>Red message: "That code is not correct." / "That code was already used. Request a new one." / "That code has expired. Request a new one."</li>
+            <li>Too many tries: code stops and asks for a new one.</li>
+            <li>Resend: tap <b>Send a new code</b> on the code screen, or <b>Use a different email</b> to go back to the Send code step.<span class="tag works">WORKS</span></li>
+            <li>Too fast: server says "Please wait N seconds before requesting another code."</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Form problem on a new account</h3>
+          <ul>
+            <li>Username taken, short password (under 8), missing name or date of birth, or under 18: red message.</li>
+            <li>The server checks these before it spends the code, so the same code still works after you fix the field.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Email sending is not set up</h3>
+          <ul>
+            <li>Amber note says email sign-in is not set up. Send code button is off.</li>
+            <li>Use Google instead, or ask the admin.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Google sign-in cancel or fail</h3>
+          <ul>
+            <li>Red message shows inside the window. You stay on the Google tab.</li>
+            <li>Tap Continue with Google again.</li>
+            <li>If Google is not set up on the server, an amber note shows instead of the button.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Email already has an account</h3>
+          <ul>
+            <li>Signing up with a known email does not make a second account.</li>
+            <li>The code signs you in to the existing account.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>New device or cleared browser</h3>
+          <ul>
+            <li>Sign in again with email + password, or Google, or the access code.</li>
+            <li>First-time setup (Section 3) does not show again, because the account remembers it now.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Invite-only mode / closed window</h3>
+          <ul>
+            <li>If the server turns invite-only on, the window shows only the access-code form.</li>
+            <li>Tap X: you stay on the same page as a guest.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Passkey</h3>
+          <ul>
+            <li>The sign-in window has no Passkey button. It has only Email and Google.</li>
+            <li>Passkey routes exist on the server, but no screen in the site offers them yet.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. ONBOARDING -->
+  <section id="s3">
+    <div class="sec-num">Section 3</div>
+    <h2>First sign-in setup (one time per account on this device)</h2>
+    <p class="sub">Shows right after the first sign-in, and after a returning sign-in on a device that has not finished it. Admins skip it.</p>
+
+    <div class="flow">
+      <div class="node auth"><b>Signed in — first time on this device</b></div>
+      <div class="arrow"></div>
+      <div class="lanes">
+        <div class="lane">
+          <div class="lane-tag">Role Play side</div>
+          <div class="node gate"><b>Step: "Who are you?"</b><small>Two cards: Watch stories (audience) or Host stories (owner).</small></div>
+          <div class="arrow"></div>
+          <div class="lanes" style="grid-template-columns:1fr">
+            <div class="lane">
+              <div class="node rp"><b>Watch stories</b><small>Tap Next → "Pick a story" (6 genre cards).</small></div>
+              <div class="arrow"></div>
+              <div class="node rp"><b>Story page opens</b><small>The picked story theme page opens. From there: Watch the live room (if a room is live) or Host with this story.</small></div>
+            </div>
+            <div class="lane">
+              <div class="node rp"><b>Host stories</b><small>Mode is set to owner. A viewer account becomes a host.</small></div>
+              <div class="arrow"></div>
+              <div class="node rp"><b>Studio opens</b><small>The room setup form (Section 6).</small></div>
+            </div>
+            <div class="lane">
+              <div class="node"><b>X / Decide later</b><small>Saved as "later". The window closes and you stay on Home.</small></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lane">
+          <div class="lane-tag">Discussion side</div>
+          <div class="node disc"><b>Pick your topics</b><small>Pick up to 5 topic chips. They are added to your interests.</small></div>
+          <div class="arrow"></div>
+          <div class="node disc"><b>Tap "Enter discussions"</b><small>Mode is set to audience. Experience is set to Group Discussion.</small></div>
+          <div class="arrow"></div>
+          <div class="node disc"><b>Discussion Home opens</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="note"><b>Returning user:</b> after sign-in, no setup window opens. The account loads and you stay on the page you came from (or go Home if the page needs a signed-in user).</div>
+    <div class="note"><b>Saved on the account:</b> the finished setup is stored on the server (user column <b>onboarded_at</b>), so a new device or a cleared browser does not ask again. The device also keeps a local copy (key <b>rw_onboarded_v2_&lt;userId&gt;</b>) for a fast start.<span class="tag works">FIXED</span> Accounts that finished setup before this change still show it once on a new device.</div>
+  </section>
+
+  <!-- 4. SITE MAP -->
+  <section id="s4">
+    <div class="sec-num">Section 4</div>
+    <h2>Site map — top bar and every page</h2>
+    <p class="sub">The top bar stays on every screen. The Role Play / Discussion switch changes the Home, the menus and the look. Your choice is saved on the device.</p>
+
+    <div class="flow">
+      <div class="node auth"><b>Top bar — all pages</b>
+        <small>Logo → Home · Role Play / Discussion switch · language button · bell (notifications) · Sign Up (guest) or avatar menu (signed in): My Space, Profile, Characters, Studio, Safety, Notifications, Referrals, Admin (admin only), Log out.</small>
+      </div>
+      <div class="arrow"></div>
+      <div class="lanes">
+        <div class="lane">
+          <div class="lane-tag">Role Play — desktop menu</div>
+          <div class="node rp"><b>Home · Genres · Live rooms · Story worlds · How it works</b><small>Phone bottom bar: Home, Genres, + (Create), Live rooms, My Space.</small></div>
+        </div>
+        <div class="lane">
+          <div class="lane-tag">Discussion — desktop menu</div>
+          <div class="node disc"><b>Home · Communities · Live rooms · How it works</b><small>Phone bottom bar: Home, Communities, + (Start group), Live rooms, My Space.</small></div>
+        </div>
+      </div>
+
+      <div class="arrow"></div>
+      <div class="arrow-label">Pages and what each one opens</div>
+
+      <div class="cols">
+        <div class="card">
+          <h3>Home</h3>
+          <ul>
+            <li>Role Play: live story rooms, story worlds carousel, filters, "Host a story" banner, How it works.</li>
+            <li>Discussion: live groups, topic chips, Start a group, Browse groups, How it works.</li>
+            <li>Guest taps that need an account open the sign-in window.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Genres → Genre detail → Story page</h3>
+          <ul>
+            <li>Genres: grid of genres with live counts.</li>
+            <li>Genre detail: search, language filter, story theme cards.</li>
+            <li>Story page (theme): cast roles, plot, free-preview badge.</li>
+            <li>Buttons: Watch live room (if one is live) → Room; Host with this story → Studio (sign-in first).</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Story worlds (Explore)</h3>
+          <ul>
+            <li>All public story worlds and live rooms.</li>
+            <li>World card → preview window → Story page.</li>
+            <li>Live room → Room.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Live rooms (Explore rooms)</h3>
+          <ul>
+            <li>Live rooms list and Ended rooms list.</li>
+            <li>Room card → Room.</li>
+            <li>A full room shows "Room is full. Start another room."</li>
+            <li>Start a room → Studio (sign-in first).</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>How it works</h3>
+          <ul>
+            <li>3 picture steps: choose a world, become a character, shape the story.</li>
+            <li>Two paths: Host or Join.</li>
+            <li>Start a room → Studio (sign-in first); Home button.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Communities (Discussion)</h3>
+          <ul>
+            <li>Browse communities; Join (open, approval, or invite policy).</li>
+            <li>Create community → wizard → Community page.</li>
+            <li>Community page: posts, members; owner sees Manage → Owner dashboard.</li>
+            <li>My communities and Owner dashboard live in the account pages.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Games</h3>
+          <ul>
+            <li>Games entry page.</li>
+            <li>Links to Communities.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>My Space (signed in)</h3>
+          <ul>
+            <li>Display name, bio, interests, profile privacy, interface and community language, text size, audience / owner mode.</li>
+            <li>Links: Notifications, Safety, Referrals, Profile.</li>
+            <li>Your communities, blocked users, delete account, Log out.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Profile (signed in)</h3>
+          <ul>
+            <li>Photo, display name, bio, gender (needed for gendered roles).</li>
+            <li>Log out.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Characters (signed in)</h3>
+          <ul>
+            <li>Up to 3 character passports per account.</li>
+            <li>Add: name, personality, backstory.</li>
+            <li>AI portrait button (does not change your profile photo).</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Safety (signed in)</h3>
+          <ul>
+            <li>Guidelines and appeals; your reports and their status.</li>
+            <li>Link to Notifications.</li>
+            <li>Guest sees the note: sign in.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Notifications &amp; Referrals</h3>
+          <ul>
+            <li>Notifications: list, mark all read, notification preferences.</li>
+            <li>Referrals: invite / affiliate page.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Admin (admin only)</h3>
+          <ul>
+            <li>Admin panel: users, rooms, themes, reports, access passes, payments.</li>
+            <li>A normal user who opens /admin goes Home. A guest gets the sign-in window.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Privacy Policy / Terms</h3>
+          <ul>
+            <li>Opens as a window from the footer on any page.</li>
+            <li>Direct links: /privacy and /terms.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Log out</h3>
+          <ul>
+            <li>Clears the saved sign-in and account data.</li>
+            <li>Closes any room and returns to Home (guest view).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="note"><b>Phone "Create" (+) button:</b> asks one question first — <b>Start a room</b> (Studio) or <b>Start a community</b> (Communities → create wizard). Both need sign-in. On the Discussion side the + button goes straight to Studio as a group.</div>
+      <div class="note"><b>Back and refresh:</b> each page has its own address. Browser Back returns to the page before. A shared room link <b>/?room=NUMBER</b> opens that room.</div>
+    </div>
+  </section>
+
+  <!-- 5. ROOM -->
+  <section id="s5">
+    <div class="sec-num">Section 5</div>
+    <h2>Inside a live room</h2>
+    <p class="sub">A room is a temporary chat. Seat 1 is the host (Story Master). Seats 2–6 are the cast roles. Everyone else watches. The room ends when its timer runs out and then shows in Ended rooms (read-only).</p>
+
+    <div class="flow">
+      <div class="node"><b>Open a room</b><small>From a room card, from a story page ("Watch"), from a shared link /?room=NUMBER, or right after you start it in Studio.</small></div>
+      <div class="arrow"></div>
+      <div class="node gate"><b>Are you signed in?</b></div>
+      <div class="arrow"></div>
+      <div class="lanes">
+        <div class="lane">
+          <div class="lane-tag">Guest</div>
+          <div class="node auth"><b>Sign-in window opens</b><small>After sign-in, the room opens.</small></div>
+        </div>
+        <div class="lane">
+          <div class="lane-tag">Signed in</div>
+          <div class="node ok"><b>Room opens</b></div>
+        </div>
+      </div>
+      <div class="arrow"></div>
+      <div class="node"><b>What can I do here?</b><small>First check your state: host, cast player, or watcher.</small></div>
+      <div class="arrow"></div>
+      <div class="lanes">
+
+        <div class="lane">
+          <div class="lane-tag">Watcher (no seat)</div>
+          <div class="node"><b>The site adds you as a watcher</b><small>It calls "spectate" once when you open a live room.</small></div>
+          <div class="arrow"></div>
+          <div class="lanes" style="grid-template-columns:1fr">
+            <div class="lane">
+              <div class="node ok"><b>Free open room</b><small>Watch at once. You can read, not post.</small></div>
+            </div>
+            <div class="lane">
+              <div class="node gate"><b>Room with a viewer price</b><small>Free preview starts (5 minutes). The banner shows the time left.</small></div>
+              <div class="arrow"></div>
+              <div class="lanes" style="grid-template-columns:1fr">
+                <div class="lane"><div class="node"><b>Payments on</b><small>Unlock button → checkout window → paid watcher.</small></div></div>
+                <div class="lane"><div class="node stop"><b>Payments off</b><small>Banner says paid passes are off. Preview stays the only access.</small></div></div>
+              </div>
+            </div>
+            <div class="lane">
+              <div class="node gate"><b>Private room (approval only)</b><small>Tap "Ask for access" → request is pending.</small></div>
+              <div class="arrow"></div>
+              <div class="node"><b>Master allows or denies</b><small>Allowed → full watcher. Denied → "access rejected".</small></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lane">
+          <div class="lane-tag">Take a cast seat (2–6)</div>
+          <div class="node rp"><b>Tap an open seat or an AI seat</b><small>If the seat needs a gender and your profile gender is missing or different, a message asks you to fix it in Profile.</small></div>
+          <div class="arrow"></div>
+          <div class="node gate"><b>Seat price?</b></div>
+          <div class="arrow"></div>
+          <div class="lanes" style="grid-template-columns:1fr">
+            <div class="lane">
+              <div class="node rp"><b>Free seat (or you have a pass)</b><small>Pick one of your character passports and confirm the character name. Tap send.</small></div>
+            </div>
+            <div class="lane">
+              <div class="node rp"><b>Paid seat — payments on</b><small>Checkout window first, then the join request.</small></div>
+            </div>
+            <div class="lane">
+              <div class="node stop"><b>Paid seat — payments off</b><small>Message: paid cast seats are off.</small></div>
+            </div>
+          </div>
+          <div class="arrow"></div>
+          <div class="node gate"><b>Join request is sent</b><small>The seat is held as "pending". The room counts it in cast capacity.</small></div>
+          <div class="arrow"></div>
+          <div class="node"><b>Master chooses: Allow · Deny · Message</b></div>
+          <div class="arrow"></div>
+          <div class="lanes" style="grid-template-columns:1fr">
+            <div class="lane"><div class="node ok"><b>Allowed</b><small>You sit in the seat with your character name and avatar. You can chat and play.</small></div></div>
+            <div class="lane"><div class="node stop"><b>Denied / room full / not started yet</b><small>A clear message shows why. If the room is full, the site offers to start a new room.</small></div></div>
+          </div>
+        </div>
+
+        <div class="lane">
+          <div class="lane-tag">Host (Story Master, seat 1)</div>
+          <div class="node rp"><b>You started this room in Studio</b></div>
+          <div class="arrow"></div>
+          <div class="node gate"><b>End Room button (host, live room)</b><small>Top of the room, right side. Tap it and confirm. The room ends at once and every player sees the recap.</small></div>
+          <div class="arrow"></div>
+          <div class="node"><b>Host controls</b>
+            <small>• Allow / deny cast and watcher requests; message the person<br>
+            • Put an AI character in a seat, turn AI off, or fill all open seats<br>
+            • Turn reply on or off for a cast seat; auto-pilot<br>
+            • Remove a player from a seat<br>
+            • Create a poll; change story mood; story summary<br>
+            • Report a user; share the room link</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="arrow"></div>
+      <div class="node ok"><b>Inside the room — everyone</b>
+        <small>Live chat over a live connection · private side chat · polls and votes · translate chat · media uploads (when enabled) · follow the Master · block or report a user · share link · Back button to Home. When the role play starts, the story locks for the rest of the room.</small>
+      </div>
+      <div class="arrow"></div>
+      <div class="node"><b>Room ends</b><small>When the timer ends, the room closes. It shows in Ended rooms and opens as a read-only recap. The next room starts fresh from Studio.</small></div>
+    </div>
+    <div class="arrow"></div>
+    <div class="arrow-label">If something goes wrong inside a room</div>
+    <div class="cols">
+      <div class="card">
+        <h3>Room is full</h3>
+        <ul>
+          <li>Server answer: "All N cast seats for this room are filled." Red message shows in the room.</li>
+          <li>Next: open another live room, or start your own from Studio.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Seat taken just before you</h3>
+        <ul>
+          <li>Server answer: "This character role is already occupied."</li>
+          <li>Room reloads. Pick another open seat.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Join request already waiting</h3>
+        <ul>
+          <li>Server answer: "You already have a join request waiting for the Master."</li>
+          <li>The room checks every 4 seconds and shows the Master's answer.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Room not started yet</h3>
+        <ul>
+          <li>Server answer for a scheduled room before start time (code ROOM_NOT_STARTED).</li>
+          <li>Wait for the start time, then open the room again.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Gender missing or different</h3>
+        <ul>
+          <li>Message names the problem: gender needed, or this role needs another gender.</li>
+          <li>Fix it in Profile, then tap the seat again.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Paid seat or pass — payment fails</h3>
+        <ul>
+          <li>The checkout window shows the server message and stays open.</li>
+          <li>Your character pick stays. Tap pay again, or close the window (X).</li>
+          <li>Low wallet balance shows in the window before you pay.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Payments are off</h3>
+        <ul>
+          <li>Paid seat: message "Paid cast seats are off."</li>
+          <li>Paid watcher pass: banner says paid passes are off. Preview stays the only access.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Kicked, or preview time over</h3>
+        <ul>
+          <li>The live connection closes. The room reloads and shows the real state: watcher banner, or no typing box.</li>
+          <li>Next: pay to unlock (if open), ask again, or go back to the room list.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Connection lost</h3>
+        <ul>
+          <li>A message shows: connection failed.</li>
+                      <li>Tap the <b>Reload room</b> button on the message, or press Back to Home.<span class="tag works">WORKS</span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Room ended</h3>
+        <ul>
+          <li>The room becomes a read-only recap (and cliffhanger). An amber bar marks it as ended.</li>
+          <li>Next: open Ended rooms, or start a new room in Studio.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><b>AI characters:</b> AI seats use a scripted reply pool, not a live language model. They reply after a short typing pause. A real player can take over an AI seat; an AI seat never takes a real player's place in the seat count.</div>
+  </section>
+
+  <!-- 6. STUDIO -->
+  <section id="s6">
+    <div class="sec-num">Section 6</div>
+    <h2>Host a room — Studio flow</h2>
+    <p class="sub">You can start a room from: the + button → Start a room, the Home "Host a story" banner, a story page ("Host with this story"), or the Discussion Home "Start a group".</p>
+
+    <div class="flow">
+      <div class="node"><b>Tap a "host" or "start" button</b></div>
+      <div class="arrow"></div>
+      <div class="node gate"><b>Signed in?</b></div>
+      <div class="arrow"></div>
+      <div class="lanes">
+        <div class="lane"><div class="lane-tag">No</div><div class="node auth"><b>Sign-in window</b><small>After sign-in, Studio opens.</small></div></div>
+        <div class="lane"><div class="lane-tag">Viewer account</div><div class="node gate"><b>"Become a host"</b><small>One button unlocks the host form.</small></div></div>
+        <div class="lane"><div class="lane-tag">Host / admin</div><div class="node ok"><b>Host form opens</b></div></div>
+      </div>
+      <div class="arrow"></div>
+      <div class="lanes">
+        <div class="lane">
+          <div class="lane-tag">Role Play room</div>
+          <div class="node rp"><b>Story theme</b><small>Pick a theme from the list, or "New theme".</small></div>
+          <div class="arrow"></div>
+          <div class="node rp"><b>New theme (optional)</b><small>Title, genre, short idea → Save. The AI builds the cast and opening scene. It stays unlisted and is picked for this room.</small></div>
+        </div>
+        <div class="lane">
+          <div class="lane-tag">Discussion group</div>
+          <div class="node disc"><b>Topic</b><small>Required. A group is its topic. Prices start at 0.</small></div>
+        </div>
+      </div>
+      <div class="arrow"></div>
+      <div class="node gate"><b>Advanced settings (toggle)</b><small>Topic · room language · duration 20 / 30 / 40 minutes · room type: live or scheduled (+ start time) · capacity 2–6 (discussion) · watcher access: open preview or approval only · cast and watcher price (payments are work in progress).</small></div>
+      <div class="arrow"></div>
+      <div class="node rp"><b>Launch room</b><small>Role Play: AI characters start in the cast seats. Discussion: one AI co-host. Checks: a discussion group needs a topic; a scheduled room needs a valid start time.</small></div>
+      <div class="arrow"></div>
+      <div class="node ok"><b>Room created and opens</b><small>You are the host in seat 1. The room is now on the Live rooms list (Section 5).</small></div>
+    </div>
+    <div class="note"><b>Error paths:</b> not signed in → sign-in window. Viewer account → become a host. Missing topic or bad start time → toast message. Server refused → toast shows the server's message.</div>
+    <div class="note"><b>No guest joins:</b> the room stays live until its timer runs out. The host can fill cast seats with AI characters, share the room link, or tap <b>End Room</b> to close it early.<span class="tag works">WORKS</span></div>
+    <div class="note"><b>End room early:</b> the room screen has an <b>End Room</b> button for the host (live rooms only). It asks for a confirm, then calls the server end action. The server still stops a host from starting a second room while the first one is live.<span class="tag works">FIXED</span></div>
+    <div class="note"><b>Draft save:</b> Studio keeps the form fields in this browser for this account (key <b>rw_studio_draft_v1_&lt;userId&gt;</b>). A reload or a closed tab brings the fields back. The draft is cleared after a room is launched.<span class="tag works">FIXED</span></div>
+  </section>
+
+  <!-- 7. DISCUSSION -->
+  <section id="s7">
+    <div class="sec-num">Section 7</div>
+    <h2>Discussion side — quick flow</h2>
+    <p class="sub">Switch to Group Discussion from the top bar at any time. The site returns to the Discussion Home and saves the choice.</p>
+
+    <div class="flow">
+      <div class="node disc"><b>Discussion Home</b><small>Live groups, topic chips (filter), how it works section.</small></div>
+      <div class="arrow"></div>
+      <div class="lanes">
+        <div class="lane">
+          <div class="lane-tag">Join a group</div>
+          <div class="node disc"><b>Pick a live group card or Browse groups</b><small>Group card → Room. Watcher or cast flow is the same as Section 5.</small></div>
+        </div>
+        <div class="lane">
+          <div class="lane-tag">Start a group</div>
+          <div class="node disc"><b>Start a group</b><small>Topic is pre-filled from the chip. Sign-in → Studio → topic required → Launch.</small></div>
+        </div>
+        <div class="lane">
+          <div class="lane-tag">Communities</div>
+          <div class="node disc"><b>Communities menu</b><small>Browse and join communities · Create community wizard → Community page · Owner: Manage → Owner dashboard.</small></div>
+        </div>
+      </div>
+    </div>
+    <div class="note"><b>Switch sides:</b> top bar Role Play / Discussion pill → Home of the chosen side, any open room closes, a short toast confirms the switch.</div>
+  </section>
+
+  <!-- 8. RECOVERY -->
+  <section id="s8">
+    <div class="sec-num">Section 8</div>
+    <h2>Errors, empty states and recovery — one table</h2>
+    <p class="sub">Each row: the situation, what the site shows today, what the user can do next, and the status from the code. <b>Works</b> = clear way out. <b>Gap</b> = way out exists but is weak or hidden. <b>Bad gap</b> = no way out in the site now.</p>
+
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead>
+          <tr><th>Situation</th><th>What the site shows now</th><th>Next step for the user</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>No live rooms</td>
+            <td>Home: "No story room is live right now…" · Room list: "No live rooms right now. Explore our story worlds or host your own room." · Two sample rooms show as "Full".</td>
+            <td>Explore story worlds, or Host a room (Studio). Filtered list: clear the filters or Explore themes.</td>
+            <td><span class="tag works">WORKS</span></td>
+          </tr>
+          <tr>
+            <td>No free seat (room full)</td>
+            <td>Cast request answer: "All N cast seats for this room are filled." Room card shows Full.</td>
+            <td>Open another live room, or start a new room in Studio.</td>
+            <td><span class="tag works">WORKS</span></td>
+          </tr>
+          <tr>
+            <td>Seat taken by another user</td>
+            <td>"This character role is already occupied." Room reloads with new seat state.</td>
+            <td>Tap another open seat, or watch.</td>
+            <td><span class="tag works">WORKS</span></td>
+          </tr>
+          <tr>
+            <td>Room ended</td>
+            <td>Room opens as read-only recap with an ended bar. The room moves to Ended rooms list.</td>
+            <td>Back to Live rooms / Ended rooms, or start a new room.</td>
+            <td><span class="tag works">WORKS</span></td>
+          </tr>
+          <tr>
+            <td>OTP expired or used</td>
+            <td>Red message: "That code has expired. Request a new one." or "already used".</td>
+            <td>Tap Send a new code on the code screen. Wait if the cooldown message shows.</td>
+            <td><span class="tag works">FIXED</span></td>
+          </tr>
+          <tr>
+            <td>Email already has an account (try to sign up)</td>
+            <td>Code verify signs in to the existing account. No second account is made.</td>
+            <td>Continue as signed in. Setup shows only if this device has not done it.</td>
+            <td><span class="tag works">WORKS</span></td>
+          </tr>
+          <tr>
+            <td>Google cancel or fail</td>
+            <td>Red message inside the sign-in window.</td>
+            <td>Tap Continue with Google again, or use Email.</td>
+            <td><span class="tag works">WORKS</span></td>
+          </tr>
+          <tr>
+            <td>Setup on a new device</td>
+            <td>First-time setup does not show again (saved on the account as onboarded_at).</td>
+            <td>Go straight to Home.</td>
+            <td><span class="tag works">FIXED</span> Old accounts may see it once more on a new device.</td>
+          </tr>
+          <tr>
+            <td>Payment failed</td>
+            <td>Checkout window shows the server message and stays open. Wallet balance shows before pay.</td>
+            <td>Tap pay again, or close (X). Your character pick stays.</td>
+            <td><span class="tag works">WORKS</span></td>
+          </tr>
+          <tr>
+            <td>Connection lost</td>
+            <td>Room message: connection failed, with a Reload room button.</td>
+            <td>Tap Reload room, or Back to Home.</td>
+            <td><span class="tag works">FIXED</span></td>
+          </tr>
+          <tr>
+            <td>Host leaves / wants to close room</td>
+            <td>End Room button at the top of the room for the host (with confirm).</td>
+            <td>Tap End Room. The room closes at once and shows the recap.</td>
+            <td><span class="tag works">FIXED</span></td>
+          </tr>
+          <tr>
+            <td>No guests join</td>
+            <td>Room stays live. Host can put AI characters in seats.</td>
+            <td>Fill with AI, share the room link, or tap End Room.</td>
+            <td><span class="tag works">FIXED</span></td>
+          </tr>
+          <tr>
+            <td>Close Studio before launch</td>
+            <td>Studio keeps the fields in this browser for this account. They come back after reload; cleared after launch.</td>
+            <td>Continue the form and tap Launch.</td>
+            <td><span class="tag works">FIXED</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note"><b>Not checked yet:</b> what happens when the host loses connection or leaves mid-room, and whether the room keeps going for others. The code was not traced for that case.</div>
+  </section>
+
+  <p class="footer">Connecting Rooms · Site flow chart · based on App.jsx, AuthModal, identityRoutes, LanguageWelcome, ExperienceGate, OnboardingModal, RoomView, CheckoutModal, Studio in App.jsx, and server room routes · 25 Dec 2026</p>
+</div>
+</body>
+</html>

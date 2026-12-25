@@ -129,15 +129,19 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
   }
 
   async function requestEmailCode(e) {
-    e.preventDefault();
+    e?.preventDefault?.();
+    const resending = emailStep === 'verify';
     setLoading(true);
     setError('');
+    setNotice('');
     try {
       const res = await apiFetch('/api/auth/email/request-code', {
         method: 'POST',
         body: JSON.stringify({ email })
       });
       if (res.dev_code) setDevCode(res.dev_code);
+      setCode('');
+      if (resending) setNotice(t('authm.codeResent'));
       setEmailStep('verify');
     } catch (err) {
       setError(err.message);
@@ -581,17 +585,30 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                 </div>
                 {signupFields}
                 {passCodeBlock}
+                {notice && (
+                  <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-200">
+                    {notice}
+                  </p>
+                )}
                 {error && <div role="alert" className="text-rose-400">{error}</div>}
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full rounded-xl bg-fuchsia-600 py-2.5 font-semibold text-white hover:bg-fuchsia-500"
+                  className="w-full rounded-xl bg-fuchsia-600 py-2.5 font-semibold text-white hover:bg-fuchsia-500 disabled:opacity-50"
                 >
                   {loading ? t('authm.verifying') : t('authm.verifyContinue')}
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setEmailStep('request'); setCode(''); setError(''); }}
+                  onClick={() => requestEmailCode()}
+                  disabled={loading}
+                  className="w-full rounded-xl border border-white/10 py-2 text-[11px] font-semibold text-slate-200 hover:bg-white/10 disabled:opacity-50"
+                >
+                  {t('authm.resendCode')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setEmailStep('request'); setCode(''); setError(''); setNotice(''); }}
                   className="flex w-full items-center justify-center gap-1.5 pt-1 text-[11px] text-slate-300 hover:text-white"
                 >
                   <ArrowLeft className="h-3 w-3" /> {t('authm.differentEmail')}

@@ -46,6 +46,7 @@ export function sanitizeUser(user) {
     // Female account whose profile photo an Admin approved: pays half the
     // Master's cast entry fee.
     verified_girl: Boolean(user.verified_girl),
+    onboarded_at: user.onboarded_at || null,
     created_at: user.created_at
   };
 }

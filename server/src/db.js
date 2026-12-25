@@ -762,6 +762,9 @@ export function initSchema(db) {
   if (!userColumns.some((col) => col.name === 'deleted_at')) {
     db.exec('ALTER TABLE users ADD COLUMN deleted_at TEXT DEFAULT NULL');
   }
+  if (!userColumns.some((col) => col.name === 'onboarded_at')) {
+    db.exec('ALTER TABLE users ADD COLUMN onboarded_at TEXT DEFAULT NULL');
+  }
 
   // Migration: role choice and adult age-group foundation.
   const prefColumns = db.prepare('PRAGMA table_info(user_preferences)').all();

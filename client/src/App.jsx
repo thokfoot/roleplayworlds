@@ -407,6 +407,48 @@ export default function App() {
   const [customThemeDesc, setCustomThemeDesc] = useState('');
   const [creatingTheme, setCreatingTheme] = useState(false);
 
+  // Studio draft: the room setup stays for this account in this browser, so a
+  // closed tab or a reload does not lose the fields. It clears after launch.
+  const studioDraftKey = currentUser?.id ? `rw_studio_draft_v1_${currentUser.id}` : '';
+  const studioDraftRestoredRef = useRef(false);
+  useEffect(() => {
+    if (!studioDraftKey || studioDraftRestoredRef.current) return;
+    studioDraftRestoredRef.current = true;
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(studioDraftKey) || 'null');
+      if (!saved) return;
+      if (saved.selectedThemeId) setSelectedThemeId(String(saved.selectedThemeId));
+      if (saved.roomTopic) setRoomTopic(saved.roomTopic);
+      if (saved.roomLanguage) setRoomLanguage(saved.roomLanguage);
+      if (saved.roomDuration) setRoomDuration(Number(saved.roomDuration));
+      if (saved.roomType) setRoomType(saved.roomType);
+      if (saved.roomCapacity) setRoomCapacity(Number(saved.roomCapacity));
+      if (saved.scheduledStart) setScheduledStart(saved.scheduledStart);
+      if (saved.spectatorAccess) setSpectatorAccess(saved.spectatorAccess);
+      if (saved.showAdvancedForm) setShowAdvancedForm(true);
+    } catch {
+      // A broken draft is ignored and the form keeps its defaults.
+    }
+  }, [studioDraftKey]);
+  useEffect(() => {
+    if (!studioDraftKey || !studioDraftRestoredRef.current) return;
+    try {
+      window.localStorage.setItem(studioDraftKey, JSON.stringify({
+        selectedThemeId,
+        roomTopic,
+        roomLanguage,
+        roomDuration,
+        roomType,
+        roomCapacity,
+        scheduledStart,
+        spectatorAccess,
+        showAdvancedForm
+      }));
+    } catch {
+      // Private mode: the draft is simply not kept.
+    }
+  }, [studioDraftKey, selectedThemeId, roomTopic, roomLanguage, roomDuration, roomType, roomCapacity, scheduledStart, spectatorAccess, showAdvancedForm]);
+
   // Master KYC form
   const [kycPan, setKycPan] = useState('');
   const [kycBank, setKycBank] = useState('');
@@ -647,6 +689,14 @@ export default function App() {
       });
       flash(t('studio.roomStartedToast'));
       setRoomTopic('');
+      setScheduledStart('');
+      setRoomType('live');
+      setShowAdvancedForm(false);
+      try {
+        if (studioDraftKey) window.localStorage.removeItem(studioDraftKey);
+      } catch {
+        // ignore
+      }
       await loadPublic();
       openRoom(res.room.id);
     } catch (err) {
