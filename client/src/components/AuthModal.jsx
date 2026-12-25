@@ -396,9 +396,6 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
             <p className="mt-0.5 text-[11px] text-slate-400">
               {t('authm.subtitle')}
             </p>
-            <p className="mt-1 inline-block rounded-md border border-amber-400/40 bg-amber-400/15 px-1.5 py-0.5 text-[11px] font-semibold text-amber-200">
-              {t('authm.verifyHint')}
-            </p>
           </div>
           <button
             data-dialog-initial-focus
@@ -481,13 +478,22 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                 >
                   {loading ? t('authm.signingIn') : t('authm.signIn')}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => { setEmailStep('request'); setError(''); setNotice(''); }}
-                  className="w-full text-[11px] text-slate-300 hover:text-white"
-                >
-                  {t('authm.forgotPassword')}
-                </button>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => { setEmailStep('request'); setShowSignupFields(true); setError(''); setNotice(''); }}
+                    className="font-semibold text-fuchsia-200 hover:text-white"
+                  >
+                    {t('authm.createAccountLink')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setEmailStep('request'); setShowSignupFields(false); setError(''); setNotice(''); }}
+                    className="text-slate-300 hover:text-white"
+                  >
+                    {t('authm.forgotLink')}
+                  </button>
+                </div>
               </form>
             )}
 

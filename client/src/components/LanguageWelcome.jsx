@@ -25,7 +25,7 @@ function markWelcomeDone() {
   }
 }
 
-const STEPS = ['language', 'languageDone', 'tour-language', 'tour-switch'];
+const STEPS = ['language', 'tour-language', 'tour-switch'];
 
 // One header sits on desktop and another on phones, so several nodes can carry
 // the same marker. The first visible one is the one the train points at.
@@ -184,29 +184,6 @@ export function LanguageWelcome({ open = false, onDone }) {
               </button>
             </div>
           </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (step === 'languageDone') {
-    return (
-      <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-        <div
-          ref={dialogRef}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="welcome-done-title"
-          className="w-full max-w-md rounded-3xl border border-white/10 bg-[#0f0b1a] p-6 text-center shadow-2xl"
-        >
-          <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-gradient-to-br from-teal-500 to-emerald-600 text-white ring-1 ring-white/20">
-            <Check className="h-6 w-6" aria-hidden="true" />
-          </span>
-          <h2 id="welcome-done-title" className="rw-display mt-3 text-xl text-ivory">{t('welcome.savedTitle')}</h2>
-          <p className="mt-1.5 text-xs leading-relaxed text-slate-400">{t('welcome.savedCopy')}</p>
-          <button type="button" onClick={next} className="rw-btn rw-btn-primary mt-5 min-h-11 w-full justify-center px-5 text-[13px]">
-            {t('welcome.showMe')}
-          </button>
         </div>
       </div>
     );

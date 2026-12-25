@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Check, Crown, MessagesSquare, Sparkles, Theater, Users, X } from 'lucide-react';
+import { ArrowRight, Check, Crown, Sparkles, Users, X } from 'lucide-react';
 import { apiFetch } from '../api';
 import { useDialogA11y } from '../hooks/useDialogA11y.js';
 import { useI18n } from '../i18n/I18nProvider.jsx';
@@ -65,26 +65,6 @@ const MODES = [
   }
 ];
 
-// Two ways into the site. The same two choices sit in the top bar afterwards.
-const PATHS = [
-  {
-    id: 'roleplay',
-    Icon: Theater,
-    titleKey: 'experience.roleplay',
-    copyKey: 'experience.roleplayCardCopy',
-    ctaKey: 'experience.roleplayCta',
-    tone: 'from-fuchsia-600/45 via-purple-700/30 to-[#0f0b1a]'
-  },
-  {
-    id: 'discussion',
-    Icon: MessagesSquare,
-    titleKey: 'experience.discussion',
-    copyKey: 'experience.discussionCardCopy',
-    ctaKey: 'experience.discussionCta',
-    tone: 'from-cyan-500/40 via-sky-700/25 to-[#0f0b1a]'
-  }
-];
-
 function storageKey(user) {
   return `rw_onboarded_v2_${user?.id ?? 'guest'}`;
 }
@@ -108,9 +88,10 @@ export function OnboardingModal({
 }) {
   const dialogRef = useDialogA11y(open, onClose);
   const { t } = useI18n();
-  // 1 = pick role play or discussion, 2 = who you are (role play) or topics
-  // (discussion), 3 = genre (role play only).
-  const [step, setStep] = useState(1);
+  // 2 = who you are (role play) or topics (discussion), 3 = genre (role play
+  // only). The way-in question is already answered by the first-visit gate or
+  // the top-bar switch, so onboarding no longer asks it again.
+  const [step, setStep] = useState(2);
   const [experience, setExperience] = useState('roleplay');
   const [mode, setMode] = useState('');
   const [genre, setGenre] = useState('');
@@ -120,7 +101,7 @@ export function OnboardingModal({
 
   useEffect(() => {
     if (open) {
-      setStep(1);
+      setStep(2);
       setExperience(initialExperience === 'discussion' ? 'discussion' : 'roleplay');
       setMode('');
       setTopics([]);
@@ -232,29 +213,21 @@ export function OnboardingModal({
 
   if (!open) return null;
 
-  const title = step === 1
-    ? t('experience.pickTitle')
-    : isDiscussion
-      ? t('onboard.titleTopics')
-      : step === 2
-        ? t('onboard.welcome', { name: user?.display_name ? `, ${user.display_name}` : '' })
-        : t('onboard.titleGenre');
-  const subtitle = step === 1
-    ? t('experience.pickCopy')
-    : isDiscussion
-      ? t('onboard.subtitleTopics')
-      : step === 2
-        ? t('onboard.subtitleMode')
-        : t('onboard.subtitleGenre');
-  // Role play is three steps now (way in, who you are, genre), so the old
-  // "step 1 of 2" labels are replaced by what each step asks for.
-  const eyebrow = step === 1
-    ? t('experience.step')
-    : isDiscussion
-      ? t('experience.discussion')
-      : isOwner
-        ? t('onboard.eyebrowOwner')
-        : step === 2 ? t('experience.stepWho') : t('experience.stepGenre');
+  const title = isDiscussion
+    ? t('onboard.titleTopics')
+    : step === 2
+      ? t('onboard.welcome', { name: user?.display_name ? `, ${user.display_name}` : '' })
+      : t('onboard.titleGenre');
+  const subtitle = isDiscussion
+    ? t('onboard.subtitleTopics')
+    : step === 2
+      ? t('onboard.subtitleMode')
+      : t('onboard.subtitleGenre');
+  const eyebrow = isDiscussion
+    ? t('experience.discussion')
+    : isOwner
+      ? t('onboard.eyebrowOwner')
+      : step === 2 ? t('experience.stepWho') : t('experience.stepGenre');
 
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-2 backdrop-blur-sm sm:items-center sm:p-4">
@@ -265,16 +238,14 @@ export function OnboardingModal({
         aria-labelledby="onboarding-title"
         className="relative w-full max-w-3xl overflow-hidden rounded-t-3xl border border-white/10 bg-[#0f0b1a] shadow-2xl sm:rounded-3xl"
       >
-        {step !== 1 ? (
-          <button
-            type="button"
-            onClick={skip}
-            aria-label={t('onboard.skipClose')}
-            className="absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-black/40 text-slate-300 transition hover:text-white"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        ) : null}
+        <button
+          type="button"
+          onClick={skip}
+          aria-label={t('onboard.skipClose')}
+          className="absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-black/40 text-slate-300 transition hover:text-white"
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
 
         <div className="max-h-[88vh] overflow-y-auto p-5 sm:p-7">
           <p className="rw-eyebrow">
@@ -284,57 +255,7 @@ export function OnboardingModal({
           <h2 id="onboarding-title" className="rw-display mt-2 text-2xl text-ivory sm:text-3xl">{title}</h2>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-400">{subtitle}</p>
 
-          {step === 1 ? (
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {PATHS.map(({ id, Icon, titleKey, copyKey, ctaKey, tone }) => {
-                const active = experience === id;
-                return (
-                  <div
-                    key={id}
-                    className={`flex flex-col overflow-hidden rounded-2xl border transition ${
-                      active
-                        ? 'border-fuchsia-400/60 shadow-[0_0_0_1px_rgba(217,70,239,0.35)]'
-                        : 'border-white/10 hover:border-white/25'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setExperience(id)}
-                      aria-pressed={active}
-                      className={`block w-full flex-1 bg-gradient-to-br ${tone} p-5 text-left`}
-                    >
-                      <span className="flex items-start justify-between gap-2">
-                        <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/10 text-white">
-                          <Icon className="h-5 w-5" aria-hidden="true" />
-                        </span>
-                        {active ? (
-                          <span className="grid h-6 w-6 place-items-center rounded-full bg-fuchsia-500 text-white">
-                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                          </span>
-                        ) : null}
-                      </span>
-                      <span className="mt-3 block text-base font-bold text-ivory">{t(titleKey)}</span>
-                      <span className="mt-1 block text-[11.5px] leading-relaxed text-slate-300">{t(copyKey)}</span>
-                    </button>
-                    <div className="mt-auto px-3 pb-3 pt-3">
-                      <button
-                        type="button"
-                        disabled={saving}
-                        onClick={() => {
-                          setExperience(id);
-                          setStep(2);
-                        }}
-                        className="rw-btn rw-btn-primary min-h-10 w-full justify-center px-4 text-xs disabled:opacity-40"
-                      >
-                        {t(ctaKey)}
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : isDiscussion ? (
+          {isDiscussion ? (
             <div className="mt-5">
               <div className="flex flex-wrap gap-2">
                 {DISCUSSION_TOPICS.map((item) => {
@@ -467,7 +388,7 @@ export function OnboardingModal({
           {error ? <p role="alert" className="mt-4 text-[11px] text-rose-400">{error}</p> : null}
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-            {step === 1 ? (
+            {step === 2 ? (
               <button
                 type="button"
                 onClick={skip}
@@ -477,10 +398,10 @@ export function OnboardingModal({
               </button>
             ) : <span />}
             <div className="flex items-center gap-2">
-              {step > 1 ? (
+              {step === 3 ? (
                 <button
                   type="button"
-                  onClick={() => setStep(step === 3 ? 2 : 1)}
+                  onClick={() => setStep(2)}
                   className="rw-btn rw-btn-ghost min-h-10 px-3 text-xs"
                 >
                   {t('onboard.back')}
