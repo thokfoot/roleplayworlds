@@ -206,21 +206,41 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
         const renderButton = () => {
           const el = googleButtonRef.current;
           if (cancelled || !el) return;
-          const width = Math.min(320, Math.max(200, Math.floor(el.clientWidth)));
+          // Google squashes its personalized "Continue as <name>" button inside a
+          // small modal, so always draw the medium button (never personalized)
+          // and scale it up to match the other buttons.
+          const holderWidth = el.parentElement?.clientWidth || 320;
+          const avail = Math.min(320, Math.max(200, Math.floor(holderWidth)));
+          const scale = Math.min(1.25, avail / 200);
+          const baseWidth = Math.max(200, Math.floor(avail / scale));
           el.innerHTML = '';
+          el.style.width = `${Math.floor(baseWidth * scale)}px`;
+          el.style.height = `${Math.round(32 * scale)}px`;
           google.accounts.id.renderButton(el, {
             theme: 'filled_black',
-            size: 'large',
+            size: 'medium',
             shape: 'pill',
             text: 'continue_with',
-            width
+            width: baseWidth
           });
+          const widget = el.firstElementChild;
+          if (widget) {
+            widget.style.transform = `scale(${scale})`;
+            widget.style.transformOrigin = 'top left';
+          }
         };
         renderButton();
         window.addEventListener('resize', renderButton);
+        const observer = typeof ResizeObserver !== 'undefined'
+          ? new ResizeObserver(() => renderButton())
+          : null;
+        if (observer && googleButtonRef.current?.parentElement) {
+          observer.observe(googleButtonRef.current.parentElement);
+        }
         return () => {
           cancelled = true;
           window.removeEventListener('resize', renderButton);
+          observer?.disconnect();
         };
       })
       .catch((err) => setError(err.message));
@@ -625,7 +645,9 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                     </p>
                     {signupFields}
                     {passCodeBlock}
-                    <div ref={googleButtonRef} className="flex w-full justify-center overflow-hidden rounded-full py-1" />
+                    <div className="flex min-h-[44px] w-full items-center justify-center">
+                      <div ref={googleButtonRef} />
+                    </div>
                   </>
                 ) : (
                   <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-100">
