@@ -14,7 +14,7 @@ export function moodLabel(t, mood) {
 }
 
 /** Round portrait with initials when the art is missing. */
-function RoundAvatar({ src, label, ring = 'ring-1 ring-white/25', className = 'h-10 w-10', blurred = false, shape = 'rounded-full' }) {
+function RoundAvatar({ src, label, ring = 'ring-1 ring-white/25', className = 'h-10 w-10', blurred = false, shape = 'rounded-full', style = undefined }) {
   const [broken, setBroken] = useState(false);
   const initials = (String(label || '?').split(/[·*]/).pop() || '?')
     .trim()
@@ -26,7 +26,7 @@ function RoundAvatar({ src, label, ring = 'ring-1 ring-white/25', className = 'h
   const blurClass = blurred ? 'scale-110 blur-[5px]' : '';
   if (!src || broken) {
     return (
-      <span className={`grid shrink-0 place-items-center ${shape} bg-gradient-to-br from-fuchsia-600/50 to-indigo-700/60 text-[11px] font-bold text-white ${ring} ${className} ${blurClass}`}>
+      <span style={style} className={`grid shrink-0 place-items-center ${shape} bg-gradient-to-br from-fuchsia-600/50 to-indigo-700/60 text-[11px] font-bold text-white ${ring} ${className} ${blurClass}`}>
         {initials}
       </span>
     );
@@ -36,6 +36,7 @@ function RoundAvatar({ src, label, ring = 'ring-1 ring-white/25', className = 'h
       src={src}
       alt=""
       onError={() => setBroken(true)}
+      style={style}
       className={`shrink-0 ${shape} bg-slate-800 object-cover ${ring} ${className} ${blurClass}`}
     />
   );
@@ -407,6 +408,13 @@ export function RoomChrome({
       ) : null}
       {seats.length > 0 && railOpen ? (() => {
         const openedSeat = seats.find((seat) => seat.id === openSeatId) || null;
+        // Fit all cast cards in the rail height: shrink the portraits when the
+        // chat area is short (for example with the mood bar open).
+        const shownCount = Math.max(1, seats.filter((seat) => !(seat.occupant_type === 'empty' && !isMaster && mySeat)).length);
+        const panelH = railBox ? Math.max(160, railBox.height - 8) : 0;
+        const listH = Math.max(120, panelH - 34 - 12 - 6 * (shownCount - 1));
+        const avatarPx = Math.max(28, Math.min(56, Math.floor(listH / shownCount - 26)));
+        const avatarStyle = { width: avatarPx, height: avatarPx };
         return (
         <div
           onPointerDown={keepRailOpen}
@@ -455,8 +463,8 @@ export function RoomChrome({
                   title={t('room.roleAvailable')}
                   className="flex w-full shrink-0 flex-col items-center gap-1 rounded-xl border border-dashed border-emerald-300/70 bg-emerald-500/10 px-1 py-1.5 text-center transition hover:bg-emerald-500/25"
                 >
-                  <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-dashed border-emerald-300 bg-emerald-500/15 text-emerald-100">
-                    <Plus className="h-5 w-5" aria-hidden="true" />
+                  <span style={avatarStyle} className="grid shrink-0 place-items-center rounded-2xl border border-dashed border-emerald-300 bg-emerald-500/15 text-emerald-100">
+                    <Plus className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <span className="w-full break-words text-[9.5px] font-bold leading-[1.15] text-emerald-100">{t('room.roleAvailable')}</span>
                 </button>
@@ -482,13 +490,14 @@ export function RoomChrome({
                   open ? 'border-fuchsia-300/60 bg-white/[0.07]' : 'border-white/10 bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.07]'
                 } ${replyOff ? 'opacity-45 grayscale' : ''}`}
               >
-                <span className={`relative grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-slate-900 ${glow}`}>
+                <span style={avatarStyle} className={`relative grid shrink-0 place-items-center rounded-2xl bg-slate-900 ${glow}`}>
                   <RoundAvatar
                     src={seat.character_avatar_snapshot || seat.role_avatar}
                     label={name}
                     ring=""
                     shape="rounded-2xl"
-                    className="h-14 w-14"
+                    className=""
+                    style={avatarStyle}
                     blurred={false}
                   />
                   {isMaster && !isSeatMaster && isAi ? (
