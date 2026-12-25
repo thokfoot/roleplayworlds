@@ -453,12 +453,12 @@ export function RoomChrome({
                   onClick={() => onSeatPress?.(seat)}
                   aria-label={t('room.roleAvailable')}
                   title={t('room.roleAvailable')}
-                  className="flex w-full shrink-0 items-center gap-1.5 rounded-xl border border-dashed border-emerald-300/70 bg-emerald-500/10 px-1 py-1 text-left transition hover:bg-emerald-500/25"
+                  className="flex w-full shrink-0 flex-col items-center gap-1 rounded-xl border border-dashed border-emerald-300/70 bg-emerald-500/10 px-1 py-1.5 text-center transition hover:bg-emerald-500/25"
                 >
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-dashed border-emerald-300 bg-emerald-500/15 text-emerald-100">
                     <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   </span>
-                  <span className="min-w-0 flex-1 break-words text-[9.5px] font-bold leading-[1.15] text-emerald-100">{t('room.roleAvailable')}</span>
+                  <span className="w-full break-words text-[9.5px] font-bold leading-[1.15] text-emerald-100">{t('room.roleAvailable')}</span>
                 </button>
               );
             }
@@ -478,7 +478,7 @@ export function RoomChrome({
                 aria-label={name}
                 title={role && role !== name ? `${role} · ${name}` : name}
                 aria-expanded={open}
-                className={`flex w-full shrink-0 items-center gap-1.5 rounded-xl border px-1 py-1 text-left transition duration-200 ${
+                className={`flex w-full shrink-0 flex-col items-center gap-1 rounded-xl border px-1 py-1.5 text-center transition duration-200 ${
                   open ? 'border-fuchsia-300/60 bg-white/[0.07]' : 'border-white/10 bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.07]'
                 } ${replyOff ? 'opacity-45 grayscale' : ''}`}
               >
@@ -507,7 +507,7 @@ export function RoomChrome({
                     </span>
                   ) : null}
                 </span>
-                <span className="min-w-0 flex-1 break-words text-[9.5px] font-bold leading-[1.15] text-ivory">{role || name}</span>
+                <span className="w-full break-words text-[9.5px] font-bold leading-[1.15] text-ivory">{role || name}</span>
               </button>
             );
           })}
