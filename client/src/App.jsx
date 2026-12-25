@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight, Bell, Bot, ChevronDown, ChevronLeft, ChevronRight, Globe,
+  ArrowRight, Bell, Bot, Check, ChevronDown, ChevronLeft, ChevronRight, Globe,
   Compass, Crown, Eye, Flag, Home, LayoutGrid, LogOut, MessageSquareText, MoreHorizontal, Play, Plus, Radio, Shield,
   ShieldCheck, Sparkles, Theater, Trophy, User, Users, Wallet
 } from 'lucide-react';
@@ -235,6 +235,10 @@ export default function App() {
   const [createChoiceOpen, setCreateChoiceOpen] = useState(false);
   const [previewTheme, setPreviewTheme] = useState(null);
   const [plotOpenId, setPlotOpenId] = useState(null);
+  // The role a visitor picked on a story page ("Which role do you want to
+  // play?"). The story then starts, or the live room opens, from that seat.
+  const [pickedThemeRole, setPickedThemeRole] = useState(null);
+  const [roomJoinRole, setRoomJoinRole] = useState('');
   const [notifications, setNotifications] = useState([]);
   const [myReports, setMyReports] = useState([]);
   const [ledger, setLedger] = useState(null);
@@ -636,6 +640,13 @@ export default function App() {
   );
   const selectedThemeLiveRoom = themeLiveRooms.find(roomHasHuman) || themeLiveRooms[0] || null;
 
+  // The picked role counts only for the story it was picked on.
+  const pickedRole = useMemo(() => {
+    if (!pickedThemeRole) return null;
+    const themeId = selectedThemeRoute ? selectedThemeRoute.id : selectedThemeId;
+    return String(pickedThemeRole.themeId) === String(themeId) ? pickedThemeRole : null;
+  }, [pickedThemeRole, selectedThemeRoute, selectedThemeId]);
+
   // If a persisted theme-detail page can no longer be resolved (e.g. the
   // theme was removed), fall back to home instead of hanging on the loader.
   // A failed public load counts too: there is nothing left to resolve.
@@ -715,6 +726,9 @@ export default function App() {
         body: JSON.stringify({
           primary_genre: roomCategory,
           theme_id: roomCategory === 'roleplay' ? Number(selectedThemeId) : undefined,
+          // The owner plays the role picked on the story page, from seat 1.
+          master_role_name: roomCategory === 'roleplay' && pickedRole ? (pickedRole.name || pickedRole.title) : undefined,
+          master_role_index: roomCategory === 'roleplay' && pickedRole ? pickedRole.index : undefined,
           topic: roomTopic.trim() || undefined,
           duration_minutes: Number(roomDuration),
           cast_price_inr: Number(castPrice),
@@ -730,6 +744,7 @@ export default function App() {
         })
       });
       flash(t('studio.roomStartedToast'));
+      setPickedThemeRole(null);
       setRoomTopic('');
       setScheduledStart('');
       setRoomType('live');
@@ -929,6 +944,8 @@ export default function App() {
             onOpenReport={(target) => setReportTarget(target)}
             onRequireAuth={() => setAuthOpen(true)}
             onRoomScroll={setRoomTopBarHidden}
+            initialRoleName={roomJoinRole}
+            onInitialRoleConsumed={() => setRoomJoinRole('')}
           />
         ) : nav === 'flow' ? (
           <FlowView
@@ -1309,6 +1326,11 @@ export default function App() {
                       {showThemeCreator ? (
                         <p className="mt-1.5 text-[10px] leading-relaxed text-fuchsia-300">{t('studio.newThemeHint')}</p>
                       ) : null}
+                      {pickedRole ? (
+                        <p className="mt-1.5 text-[11px] font-semibold text-emerald-300">
+                          {t('studio.youWillPlay', { role: pickedRole.title || pickedRole.name })}
+                        </p>
+                      ) : null}
                     </div>
                   </div>
 
@@ -1675,11 +1697,30 @@ export default function App() {
                     <span className="rw-eyebrow-rule" aria-hidden="true" />
                     {t('theme.rolesTitle', { count: (selectedThemeRoute.roles || []).length })}
                   </h2>
+                  {(selectedThemeRoute.roles || []).some((r, i) => !roleTakenByHuman(r, i, selectedThemeLiveRoom)) ? (
+                    <p className="rw-role-prompt">{t('theme.pickRolePrompt')}</p>
+                  ) : null}
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-2.5">
                     {(selectedThemeRoute.roles || []).map((r, i) => {
                       const taken = roleTakenByHuman(r, i, selectedThemeLiveRoom);
+                      const isPicked = Boolean(pickedRole && Number(pickedRole.index) === i);
                       return (
-                        <div key={`${r.role}-${i}`} className="theme-role-card rw-card-inset flex flex-col items-center justify-center gap-1.5 p-2.5 text-center transition hover:border-fuchsia-400/30 sm:gap-2 sm:p-3.5">
+                        <button
+                          type="button"
+                          key={`${r.role}-${i}`}
+                          disabled={taken}
+                          aria-pressed={taken ? undefined : isPicked}
+                          onClick={() => {
+                            if (taken) return;
+                            setPickedThemeRole(isPicked ? null : {
+                              themeId: selectedThemeRoute.id,
+                              index: i,
+                              name: r.name,
+                              title: r.role
+                            });
+                          }}
+                          className={`theme-role-card rw-card-inset flex flex-col items-center justify-center gap-1.5 p-2.5 text-center transition sm:gap-2 sm:p-3.5 ${taken ? 'cursor-default' : 'cursor-pointer hover:border-emerald-400/40'} ${isPicked ? 'border-emerald-400/80 bg-emerald-500/10 ring-2 ring-emerald-400/50' : ''}`}
+                        >
                           <span className="relative inline-flex">
                             <img
                               src={r.avatar}
@@ -1687,7 +1728,7 @@ export default function App() {
                               loading="eager"
                               decoding="async"
                               onError={(e) => { e.currentTarget.style.opacity = '0'; }}
-                              className={`h-[4.25rem] w-[4.25rem] rounded-full bg-slate-800 object-cover ring-2 sm:h-24 sm:w-24 ${taken ? 'ring-rose-400/70' : 'ring-emerald-400/60'}`}
+                              className={`h-[4.25rem] w-[4.25rem] rounded-full bg-slate-800 object-cover ring-2 sm:h-24 sm:w-24 ${taken ? 'ring-rose-400/70' : (isPicked ? 'ring-emerald-300' : 'ring-emerald-400/60')}`}
                             />
                             {/* Green means open, red means a person already plays it. */}
                             <span
@@ -1695,9 +1736,17 @@ export default function App() {
                               title={taken ? t('theme.roleTaken') : t('theme.roleFree')}
                               className={`absolute right-0 top-0 h-3.5 w-3.5 rounded-full border-2 border-[#0f0b1a] ${taken ? 'bg-rose-400 shadow-[0_0_6px_rgba(251,113,133,0.95)]' : 'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.95)]'}`}
                             />
+                            {isPicked ? (
+                              <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full border-2 border-[#0f0b1a] bg-emerald-400 text-[#0b0714]">
+                                <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
+                              </span>
+                            ) : null}
                           </span>
                           <span className="text-[11.5px] font-bold leading-tight text-ivory sm:text-[12.5px]">{r.role}</span>
-                        </div>
+                          {isPicked ? (
+                            <span className="text-[9.5px] font-semibold uppercase tracking-[0.08em] text-emerald-300">{t('theme.roleChosen')}</span>
+                          ) : null}
+                        </button>
                       );
                     })}
                   </div>
@@ -1712,11 +1761,21 @@ export default function App() {
                       setSelectedThemeId(String(selectedThemeRoute.id));
                       setNav('studio');
                     };
+                    // Entering a live room with a picked role takes that open
+                    // seat through the normal join flow.
+                    const enterLive = () => {
+                      const pickedIndex = pickedRole ? Number(pickedRole.index) : -1;
+                      const pickedTaken = pickedRole
+                        ? roleTakenByHuman((selectedThemeRoute.roles || [])[pickedIndex], pickedIndex, liveRoom)
+                        : true;
+                      setRoomJoinRole(pickedRole && !pickedTaken ? (pickedRole.name || pickedRole.title) : '');
+                      openRoom(liveRoom.id);
+                    };
                     return (
                       <>
                         {canWatch ? (
                           <div className="flex flex-col gap-2 sm:flex-row">
-                            <button onClick={() => openRoom(liveRoom.id)} className="rw-btn rw-btn-primary min-h-11 w-full justify-center px-5 text-[13px] sm:min-h-12 sm:w-auto">
+                            <button onClick={enterLive} className="rw-btn rw-btn-primary min-h-11 w-full justify-center px-5 text-[13px] sm:min-h-12 sm:w-auto">
                               <Play className="h-4 w-4" aria-hidden="true" />
                               {t('theme.watchRoleplay')}
                             </button>

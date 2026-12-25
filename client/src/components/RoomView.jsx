@@ -144,7 +144,7 @@ function CastAvatar({ src, label, className = 'h-8 w-8', ring = '', style }) {
   );
 }
 
-export function RoomView({ roomId, currentUser, characters, paymentsEnabled = false, mediaUploadsEnabled = false, onBack, onOpenReport, onRequireAuth, onRoomScroll }) {
+export function RoomView({ roomId, currentUser, characters, paymentsEnabled = false, mediaUploadsEnabled = false, onBack, onOpenReport, onRequireAuth, onRoomScroll, initialRoleName = '', onInitialRoleConsumed }) {
   const { t, formatCurrency, formatNumber, appLanguage, locale } = useI18n();
   const [data, setData] = useState(null);
   // The room row and the world card show the localized story title; the room
@@ -188,6 +188,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const replyBusyRef = useRef(new Set());
   const replyPendingRef = useRef(new Map());
   const fetchSeqRef = useRef(0);
+  // A role picked on the story page is tried only once per room screen.
+  const autoRoleTriedRef = useRef(false);
 
   function openSideChatWith(userId, compose = false, seatNumber = null) {
     setSideChatWith(userId || null);
@@ -677,6 +679,24 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       });
     }
   }
+
+  // The visitor picked a role on the story page before opening this room.
+  // Take that open seat for them through the normal join flow (passport pick,
+  // ticket if paid, Master approval).
+  useEffect(() => {
+    if (!initialRoleName || autoRoleTriedRef.current) return;
+    if (!data?.room) return;
+    autoRoleTriedRef.current = true;
+    onInitialRoleConsumed?.();
+    if (!currentUser || isMaster || mySeat || data.viewer_state?.cast_request) return;
+    const wanted = String(initialRoleName).trim().toLowerCase();
+    if (!wanted) return;
+    const seats = Array.isArray(data.room.seats) ? data.room.seats : [];
+    const match = seats.find((seat) => Number(seat.seat_number) > 1
+      && (seat.occupant_type === 'empty' || seat.occupant_type === 'ai_npc')
+      && [seat.role_name, seat.role_title].some((value) => String(value || '').trim().toLowerCase() === wanted));
+    if (match) handleSeatClick(match);
+  }, [initialRoleName, data, currentUser, isMaster, mySeat, onInitialRoleConsumed]);
 
   async function toggleAiCast() {
     const isOn = Number(data?.room?.ai_cast_enabled ?? 1) === 1;

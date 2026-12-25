@@ -2126,5 +2126,8 @@
   "theme.watchRoleplay": "roleplay sirf dekhein",
   "theme.watchHint": "dekhna free hai · live cast pehle se yah story khel raha hai",
   "theme.roleFree": "available",
-  "theme.roleTaken": "player ne liya hai"
+  "theme.roleTaken": "player ne liya hai",
+  "theme.pickRolePrompt": "aap kaun sa role khelna chahte ho?",
+  "theme.roleChosen": "chuna gaya",
+  "studio.youWillPlay": "aap {role} khelenge"
 }

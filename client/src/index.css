@@ -2084,3 +2084,18 @@
   animation: none;
   opacity: 1;
 }
+
+/* Story page role pick: asks which open role the visitor wants to play. */
+.rw-role-prompt {
+  margin: -0.45rem 0 0.6rem;
+  font-size: 11.5px;
+  line-height: 1.3;
+  font-weight: 600;
+  color: #6ee7b7;
+}
+@media (max-width: 640px) {
+  .rw-role-prompt {
+    margin: -0.2rem 0 0.45rem;
+    font-size: 10.5px;
+  }
+}

@@ -572,12 +572,21 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       }
     }
 
-    // A story room has no narrator and no host: the room owner plays the first
-    // character of the episode's cast, which sits on seat 1 and leaves the cast
-    // so no seat repeats it. The form no longer asks for a character.
+    // A story room has no narrator and no host: the room owner plays one
+    // character of the episode's cast on seat 1. The story page lets a visitor
+    // pick the role they want to play, so that role takes seat 1 and the cast
+    // leaves it out. Without a pick, the first character of the cast is used.
     let masterRole = null;
     if (primaryGenre === 'roleplay') {
-      masterRole = resolvedRoles[0] || null;
+      const wantedRoleName = String(req.body.master_role_name || '').trim().toLowerCase();
+      const wantedRoleIndex = Number(req.body.master_role_index);
+      const pickedByName = wantedRoleName
+        ? resolvedRoles.find((role) => role.name.toLowerCase() === wantedRoleName || role.title.toLowerCase() === wantedRoleName)
+        : null;
+      const pickedByIndex = Number.isInteger(wantedRoleIndex) && wantedRoleIndex >= 0 && wantedRoleIndex < resolvedRoles.length
+        ? resolvedRoles[wantedRoleIndex]
+        : null;
+      masterRole = pickedByName || pickedByIndex || resolvedRoles[0] || null;
     }
     // A story room is the owner's character plus the other cast characters, all
     // of them equal. Capacity stays the room's hard limit: a smaller room trims

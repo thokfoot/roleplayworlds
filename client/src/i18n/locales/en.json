@@ -2140,5 +2140,8 @@
   "theme.watchRoleplay": "Just watch the roleplay",
   "theme.watchHint": "Free to watch · a live cast is already playing this story",
   "theme.roleFree": "Available",
-  "theme.roleTaken": "Taken by a player"
+  "theme.roleTaken": "Taken by a player",
+  "theme.pickRolePrompt": "Which role do you want to play?",
+  "theme.roleChosen": "Selected",
+  "studio.youWillPlay": "You will play {role}"
 }
