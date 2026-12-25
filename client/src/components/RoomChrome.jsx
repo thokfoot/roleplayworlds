@@ -413,7 +413,7 @@ export function RoomChrome({
         const shownCount = Math.max(1, seats.filter((seat) => !(seat.occupant_type === 'empty' && !isMaster && mySeat)).length);
         const panelH = railBox ? Math.max(160, railBox.height - 8) : 0;
         const listH = Math.max(120, panelH - 34 - 12 - 6 * (shownCount - 1));
-        const avatarPx = Math.max(28, Math.min(56, Math.floor(listH / shownCount - 26)));
+        const avatarPx = Math.max(28, Math.min(56, Math.floor(listH / shownCount - 30)));
         const avatarStyle = { width: avatarPx, height: avatarPx };
         return (
         <div
