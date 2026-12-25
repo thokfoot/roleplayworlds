@@ -2164,11 +2164,11 @@
 /* Cast rail inside a live room: a panel that spans the chat height, with the
    role name wrapped next to each portrait. */
 :root {
-  --rw-rail-w: 104px;
+  --rw-rail-w: 118px;
 }
 @media (min-width: 640px) {
   :root {
-    --rw-rail-w: 132px;
+    --rw-rail-w: 144px;
   }
 }
 .rw-cast-rail {
