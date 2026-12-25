@@ -12,8 +12,11 @@
          fonts.googleapis.com, the script after it never ran and the visitor
          sat on a blank screen with no spinner and no retry. The families are
          declared in /fonts.css, which loads without blocking anything. -->
-    <link rel="stylesheet" href="/fonts.css" media="print" onload="this.media='all'" />
+    <link rel="stylesheet" href="/fonts.css" media="print" data-rw-fonts />
     <noscript><link rel="stylesheet" href="/fonts.css" /></noscript>
+    <!-- External file: the Content Security Policy blocks inline scripts and
+         inline event handlers, so this also switches the font link to all. -->
+    <script src="/boot.js" defer></script>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
@@ -58,38 +61,6 @@
       <a id="rw-boot-retry" href="" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#f7f3ea;color:#08060d;font-weight:600;text-decoration:none">Retry</a>
     </div>
     <style>@keyframes rw-spin{to{transform:rotate(360deg)}}</style>
-    <script>
-      // Runs before the bundle and does not depend on it. If the app has not
-      // drawn after 8 seconds, show a loading screen; after 15 seconds, say the
-      // network is slow and offer the retry link. A slow phone network now sees
-      // a clear message instead of a black page.
-      (function () {
-        var SHOW_MS = 8000;
-        var SLOW_MS = 15000;
-        function show() {
-          if (window.__rwBooted) return;
-          var el = document.getElementById('rw-boot-fallback');
-          if (!el || !el.hidden) return;
-          el.hidden = false;
-          setTimeout(function () {
-            if (window.__rwBooted) return;
-            var message = document.getElementById('rw-boot-message');
-            if (message) message.textContent = 'The connection is slow. You can wait, or tap Retry.';
-          }, SLOW_MS - SHOW_MS);
-        }
-        window.__rwBootGuard = { show: show };
-        window.addEventListener('load', function () {
-          setTimeout(show, SHOW_MS);
-        });
-        // The page itself may never finish loading on a stalled network, so the
-        // timer also starts straight away.
-        setTimeout(show, SHOW_MS + 2000);
-        window.addEventListener('error', function (event) {
-          var target = event && event.target;
-          if (target && target.tagName === 'SCRIPT') show();
-        }, true);
-      })();
-    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -579,11 +579,11 @@ function scheduleSeatReply({
           triggerText,
           recentAiLines: usedLines
         });
-        if (!retryLine || usedLines.some((line) => sameLine(line, retryLine))) {
-          broadcastToRoom(numericRoomId, 'ai_typing', { roomId: numericRoomId, seat_number: freshSeat.seat_number, is_typing: false });
-          return;
+        if (retryLine && !usedLines.some((line) => sameLine(line, retryLine))) {
+          finalText = retryLine;
         }
-        finalText = retryLine;
+        // Never drop the reply entirely: if every candidate is already in the
+        // feed, repeat the chosen line rather than staying silent.
       }
       const roleTitle = freshSeat.role_title || freshSeat.role_name;
       // When the role itself is the character ("Sarpanch Devi"), no invented
@@ -891,11 +891,11 @@ export function scheduleAutoPilotReply({
           triggerText,
           recentAiLines: usedLines
         });
-        if (!retryLine || usedLines.some((line) => sameLine(line, retryLine))) {
-          broadcastToRoom(numericRoomId, 'ai_typing', { roomId: numericRoomId, seat_number: seat.seat_number, is_typing: false });
-          return;
+        if (retryLine && !usedLines.some((line) => sameLine(line, retryLine))) {
+          finalText = retryLine;
         }
-        finalText = retryLine;
+        // Never drop the reply entirely: if every candidate is already in the
+        // feed, repeat the chosen line rather than staying silent.
       }
       const publicMsg = insertAutoPilotLine({ db, room: freshRoom, seat: freshSeat, text: finalText });
       broadcastToRoom(numericRoomId, 'ai_typing', { roomId: numericRoomId, seat_number: seat.seat_number, is_typing: false });

@@ -516,7 +516,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       if (data.room.cliffhanger_text) labels.add(data.room.cliffhanger_text);
     }
     const storyDescription = String(data.room.description || data.room.story_premise || data.room.topic || '').trim();
-    if (storyDescription && storyDescription.length <= 900) labels.add(storyDescription);
+    if (storyDescription && storyDescription.length <= 1500) labels.add(storyDescription);
     return [...labels].filter((label) => /[A-Za-z]/.test(String(label || '')));
   }, [autoTranslate, data?.room]);
 
@@ -1055,7 +1055,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     lastChatScrollRef.current = next;
     if (Math.abs(next - prev) < 4) return;
     roomChromeLockRef.current = Date.now() + 450;
-    if (next <= 24) onRoomScroll?.(false);
+    if (next <= 60) onRoomScroll?.(false);
     else if (next > prev) onRoomScroll?.(true);
     else onRoomScroll?.(false);
   }

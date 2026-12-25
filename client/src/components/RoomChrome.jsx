@@ -154,13 +154,17 @@ export function RoomChrome({
   const closeRail = () => { setRailOpen(false); setOpenSeatId(null); };
   const keepRailOpen = () => {
     clearTimeout(railTimer.current);
-    railTimer.current = setTimeout(closeRail, 6000);
+    // Keep the rail open while a cast card is open, so it does not close
+    // while the user reads it.
+    if (openSeatId) return;
+    railTimer.current = setTimeout(closeRail, 12000);
   };
   useEffect(() => {
     if (!railOpen) { clearTimeout(railTimer.current); return undefined; }
+    if (openSeatId) { clearTimeout(railTimer.current); return undefined; }
     keepRailOpen();
     return () => clearTimeout(railTimer.current);
-  }, [railOpen]);
+  }, [railOpen, openSeatId]);
   // The chat moves right while the rail is open, and returns when it closes.
   useEffect(() => {
     onRailChange?.(railOpen);

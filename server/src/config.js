@@ -123,7 +123,7 @@ export const config = {
   // ADMIN_LOGIN_EMAIL / ADMIN_LOGIN_PASSWORD in the deployment .env; the values
   // below are only the bootstrap default.
   adminLoginEmail: (process.env.ADMIN_LOGIN_EMAIL || 'connectingrooms@yahoo.com').trim().toLowerCase(),
-  adminLoginPassword: process.env.ADMIN_LOGIN_PASSWORD || 'Abcdef$123',
+  adminLoginPassword: process.env.ADMIN_LOGIN_PASSWORD || (isProduction ? '' : 'Abcdef$123'),
 
   // ---- Owner's alert inbox ----
   // New signups, approval requests, reports and appeals are mailed here. It
@@ -164,7 +164,7 @@ export function validateProductionConfig(cfg = config) {
   // deployment that never set ADMIN_LOGIN_PASSWORD hands root access to
   // anyone who read them. Checked only when the value is present, so test
   // fixtures that build a partial config keep working.
-  if (cfg.adminLoginPassword !== undefined
+  if (cfg.adminLoginPassword
       && (cfg.adminLoginPassword === 'Abcdef$123' || String(cfg.adminLoginPassword).length < 12)) {
     errors.push('ADMIN_LOGIN_PASSWORD must be a unique password of at least 12 characters in production.');
   }
