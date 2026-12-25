@@ -1133,6 +1133,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         onToggleAutoPilot={() => handleToggleAutoPilot(!Number(mySeat?.auto_pilot))}
         onOpenSideChat={() => openSideChatWith(null)}
         onRailChange={setCastRailOpen}
+        chatRef={chatContainerRef}
         sideChatBuzz={!showSideChat ? sideBuzz : null}
         onToggleFollow={handleToggleFollow}
         isFollowing={Boolean(data.viewer_state.is_following_master)}
@@ -1382,7 +1383,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       )}
 
       {/* Main Live Chat / Preview Lock / Episode Ending */}
-      <div ref={chatContainerRef} onScroll={handleChatScroll} style={{ paddingLeft: castRailOpen ? 56 : undefined }} className="relative flex min-h-0 flex-1 flex-col space-y-2.5 [&>*]:shrink-0 overflow-y-auto overscroll-contain px-2.5 py-2.5 sm:px-3 transition-[padding-left] duration-200">
+      <div ref={chatContainerRef} onScroll={handleChatScroll} style={{ paddingLeft: castRailOpen ? 'calc(var(--rw-rail-w, 104px) + 6px)' : undefined }} className="relative flex min-h-0 flex-1 flex-col space-y-2.5 [&>*]:shrink-0 overflow-y-auto overscroll-contain px-2.5 py-2.5 sm:px-3 transition-[padding-left] duration-200">
         {socketLost && (
           <div role="alert" className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-rose-400/40 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-200">
             <span>{t('room.connectionFailed')}</span>

@@ -126,9 +126,12 @@ export function RoomChrome({
   onToggleTranslate,
   onStorySelect,
   onRailChange,
+  chatRef = null,
   shareUrl = ''
 }) {
   const [openSeatId, setOpenSeatId] = useState(null);
+  // Bounds of the chat area, so the open cast rail spans the chat height.
+  const [railBox, setRailBox] = useState(null);
   const [shareOpen, setShareOpen] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
   async function copyShareLink() {
@@ -165,6 +168,21 @@ export function RoomChrome({
     keepRailOpen();
     return () => clearTimeout(railTimer.current);
   }, [railOpen, openSeatId]);
+  // Measure the chat area while the rail is open. The rail then stretches
+  // from the top to the bottom of the chat, not as a small floating column.
+  useEffect(() => {
+    const el = chatRef?.current;
+    if (!railOpen || !el) { setRailBox(null); return undefined; }
+    const update = () => setRailBox({ top: el.offsetTop, height: el.offsetHeight });
+    update();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
+    ro?.observe(el);
+    window.addEventListener('resize', update);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, [railOpen, chatRef]);
   // The chat moves right while the rail is open, and returns when it closes.
   useEffect(() => {
     onRailChange?.(railOpen);
@@ -394,9 +412,22 @@ export function RoomChrome({
           onPointerDown={keepRailOpen}
           onPointerMove={keepRailOpen}
           aria-label={t('room.castPanelTitle')}
-          className="absolute left-1.5 top-1/2 z-20 flex max-h-[85%] -translate-y-1/2 flex-col items-center"
+          style={railBox ? { top: railBox.top + 4, height: Math.max(160, railBox.height - 8) } : { display: 'none' }}
+          className="rw-cast-rail absolute left-0 z-20 flex flex-col rounded-r-2xl border border-l-0 border-white/12 bg-[#0b0714]/95 pt-0 shadow-[8px_0_24px_-12px_rgba(0,0,0,0.9)] backdrop-blur-md"
         >
-          <div className="flex min-h-0 flex-col items-center gap-2 overflow-y-auto overscroll-contain no-scrollbar">
+          <div className="flex shrink-0 items-center justify-between gap-1 border-b border-white/10 py-1 pl-2 pr-1">
+            <span className="min-w-0 truncate text-[8.5px] font-bold uppercase tracking-[0.1em] text-slate-400">{t('room.castPanelTitle')}</span>
+            <button
+              type="button"
+              onClick={() => { closeRail(); }}
+              aria-label={t('room.castPanelTitle')}
+              title={t('room.castPanelTitle')}
+              className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-fuchsia-400/60 bg-fuchsia-500/30 text-white transition hover:bg-fuchsia-500/55"
+            >
+              <ChevronLeft className="h-3 w-3" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col justify-around gap-1.5 overflow-y-auto overscroll-contain no-scrollbar px-1.5 py-1.5">
           {seats.map((seat) => {
             const isAi = seat.occupant_type === 'ai_npc';
             const isSeatMaster = seat.occupant_type === 'master';
@@ -422,9 +453,12 @@ export function RoomChrome({
                   onClick={() => onSeatPress?.(seat)}
                   aria-label={t('room.roleAvailable')}
                   title={t('room.roleAvailable')}
-                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-dashed border-emerald-300 bg-emerald-500/15 text-emerald-100 ring-2 ring-emerald-400/80 ring-offset-2 ring-offset-[#0b0714] shadow-[0_0_14px_2px_rgba(52,211,153,0.55)] transition hover:bg-emerald-500/30"
+                  className="flex w-full shrink-0 items-center gap-1.5 rounded-xl border border-dashed border-emerald-300/70 bg-emerald-500/10 px-1 py-1 text-left transition hover:bg-emerald-500/25"
                 >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-dashed border-emerald-300 bg-emerald-500/15 text-emerald-100">
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1 break-words text-[9.5px] font-bold leading-[1.15] text-emerald-100">{t('room.roleAvailable')}</span>
                 </button>
               );
             }
@@ -437,53 +471,46 @@ export function RoomChrome({
                   ? 'border-cyan-200 ring-2 ring-cyan-300 ring-offset-2 ring-offset-[#0b0714]'
                   : 'border-fuchsia-200 ring-2 ring-fuchsia-400 ring-offset-2 ring-offset-[#0b0714]');
             return (
-              <div key={`rail-${seat.id}`} className="relative shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setOpenSeatId((prev) => (prev === seat.id ? null : seat.id))}
-                  aria-label={name}
-                  title={name}
-                  aria-expanded={open}
-                  className={`relative grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-slate-900 transition duration-200 disabled:opacity-60 ${glow} ${
-                    open ? 'opacity-60' : 'opacity-100'
-                  } ${replyOff ? 'opacity-40 grayscale' : ''}`}
-                >
+              <button
+                key={`rail-${seat.id}`}
+                type="button"
+                onClick={() => setOpenSeatId((prev) => (prev === seat.id ? null : seat.id))}
+                aria-label={name}
+                title={role && role !== name ? `${role} · ${name}` : name}
+                aria-expanded={open}
+                className={`flex w-full shrink-0 items-center gap-1.5 rounded-xl border px-1 py-1 text-left transition duration-200 ${
+                  open ? 'border-fuchsia-300/60 bg-white/[0.07]' : 'border-white/10 bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.07]'
+                } ${replyOff ? 'opacity-45 grayscale' : ''}`}
+              >
+                <span className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-900 ${glow}`}>
                   <RoundAvatar
                     src={seat.character_avatar_snapshot || seat.role_avatar}
                     label={name}
                     ring=""
-                    className="h-10 w-10 rounded-full"
+                    className="h-8 w-8 rounded-full"
                     blurred={false}
                   />
-                </button>
-                {isMaster && !isSeatMaster && isAi ? (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute bottom-0 right-0 z-10 grid h-4 w-4 place-items-center rounded-full bg-[#090612]/80"
-                  >
-                    <span className={`h-2.5 w-2.5 rounded-full ${replyOn ? 'bg-emerald-400' : 'bg-orange-500'}`} />
-                  </span>
-                ) : null}
-                {buzzHit ? (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -right-1 -top-1 z-20 grid h-5 w-5 animate-bounce place-items-center rounded-full bg-rose-500 text-white shadow-[0_0_10px_rgba(244,63,94,0.9)]"
-                  >
-                    <BellRing className="h-3 w-3" />
-                  </span>
-                ) : null}
-              </div>
+                  {isMaster && !isSeatMaster && isAi ? (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -bottom-0.5 -right-0.5 z-10 grid h-4 w-4 place-items-center rounded-full bg-[#090612]/90"
+                    >
+                      <span className={`h-2.5 w-2.5 rounded-full ${replyOn ? 'bg-emerald-400' : 'bg-orange-500'}`} />
+                    </span>
+                  ) : null}
+                  {buzzHit ? (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-1.5 -top-1.5 z-20 grid h-5 w-5 animate-bounce place-items-center rounded-full bg-rose-500 text-white shadow-[0_0_10px_rgba(244,63,94,0.9)]"
+                    >
+                      <BellRing className="h-3 w-3" />
+                    </span>
+                  ) : null}
+                </span>
+                <span className="min-w-0 flex-1 break-words text-[9.5px] font-bold leading-[1.15] text-ivory">{role || name}</span>
+              </button>
             );
           })}
-          <button
-            type="button"
-            onClick={() => { closeRail(); }}
-            aria-label={t('room.castPanelTitle')}
-            title={t('room.castPanelTitle')}
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-fuchsia-400/60 bg-fuchsia-500/30 text-white shadow-md transition hover:bg-fuchsia-500/55"
-          >
-            <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
           </div>
           {openedSeat ? (() => {
             const isAi = openedSeat.occupant_type === 'ai_npc';

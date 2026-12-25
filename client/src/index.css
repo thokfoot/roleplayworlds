@@ -2160,3 +2160,17 @@
     min-height: 2.5rem !important;
   }
 }
+
+/* Cast rail inside a live room: a panel that spans the chat height, with the
+   role name wrapped next to each portrait. */
+:root {
+  --rw-rail-w: 104px;
+}
+@media (min-width: 640px) {
+  :root {
+    --rw-rail-w: 132px;
+  }
+}
+.rw-cast-rail {
+  width: var(--rw-rail-w);
+}
