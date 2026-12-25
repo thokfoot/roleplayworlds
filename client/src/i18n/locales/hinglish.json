@@ -2119,5 +2119,12 @@
   "money.pricing": "paid ticket aur keemat jald jodi jayengi.",
   "room.switchOffUser": "is user ko band karein",
   "room.switchOnUser": "is user ko chaalu karein",
-  "room.sideChatMultiple": "kai characters ko bhejein"
+  "room.sideChatMultiple": "kai characters ko bhejein",
+  "home.indexHint": "live room green ho to use chunein, warna new story shuru karein.",
+  "theme.startFresh": "fresh shuru karein",
+  "theme.enterLiveRoom": "story room mein jaayein",
+  "theme.watchRoleplay": "roleplay sirf dekhein",
+  "theme.watchHint": "dekhna free hai · live cast pehle se yah story khel raha hai",
+  "theme.roleFree": "available",
+  "theme.roleTaken": "player ne liya hai"
 }

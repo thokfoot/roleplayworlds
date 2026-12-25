@@ -1322,12 +1322,25 @@
   }
 
   .rw-index-heading {
-    margin: 0 0 8px;
+    margin: 0 0 2px;
     font-size: 10.5px;
     font-weight: 700;
     letter-spacing: 0.22em;
     text-transform: uppercase;
     color: rgba(92, 67, 40, 0.62);
+  }
+
+  /* One plain line tells a new reader what the green dot means. */
+  .rw-index-hint {
+    margin: 0 0 6px;
+    font-size: 10.5px;
+    line-height: 1.3;
+    font-weight: 600;
+    color: rgba(92, 67, 40, 0.82);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .rw-index-hint { color: rgba(92, 67, 40, 0.82); }
   }
 
   .rw-index-list {
@@ -2031,6 +2044,25 @@
     position: static !important;
     margin: 0.65rem;
   }
+}
+
+/* The live story rooms button on the home hero flashes out and in, so a new
+   reader finds the live rooms at once. */
+.rw-live-flash {
+  animation: rw-live-flash 2.2s ease-in-out infinite;
+}
+@keyframes rw-live-flash {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(244, 114, 182, 0.0);
+  }
+  50% {
+    opacity: 0.62;
+    box-shadow: 0 0 14px 2px rgba(244, 114, 182, 0.55);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rw-live-flash { animation: none; }
 }
 
 /* Cast side arrow: soft glow that fades in and out, so the eye finds it

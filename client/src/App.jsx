@@ -49,6 +49,38 @@ const AvatarStudioModal = lazyNamed(() => import('./components/AvatarStudioModal
 // Sentinel in the story-theme picker that opens the theme creator instead.
 const NEW_THEME_OPTION = '__new_theme__';
 
+// A seat held by a person. Empty seats and AI characters stay open.
+function seatIsHuman(seat) {
+  return Boolean(seat) && (seat.occupant_type === 'master' || seat.occupant_type === 'participant');
+}
+
+// True when a running room has at least one person in it, so a visitor can
+// choose to just watch a real cast play.
+function roomHasHuman(room) {
+  if (!room) return false;
+  const seats = Array.isArray(room.seats) ? room.seats : [];
+  if (seats.length) return seats.some(seatIsHuman);
+  return Number(room.occupied_participant_seats || 0) > 0 || Boolean(room.master_user_id || room.master?.id);
+}
+
+// A story character turns red only when a person plays it. An AI character or
+// an empty seat stays green, because a person can still take it.
+function roleTakenByHuman(role, index, room) {
+  if (!room) return false;
+  const seats = Array.isArray(room.seats) ? room.seats : [];
+  if (!seats.length) return false;
+  const norm = (value) => String(value || '').trim().toLowerCase();
+  const roleKeys = [norm(role?.name), norm(role?.role)].filter(Boolean);
+  // Seat 1 is the owner's seat and always plays the first role of the cast.
+  if (index === 0 && seats.some((seat) => seat.seat_number === 1 && seatIsHuman(seat))) return true;
+  return seats.some((seat) => {
+    if (!seatIsHuman(seat)) return false;
+    return [norm(seat.role_name), norm(seat.role_title), norm(seat.character_name_snapshot)]
+      .filter(Boolean)
+      .some((key) => roleKeys.includes(key));
+  });
+}
+
 // The server answers these paths with the app shell, so a bookmark or a shared
 // link must open the section the path names. Without this map the URL was
 // ignored and the page kept on the device won, so /safety could show Home.
@@ -593,6 +625,16 @@ export default function App() {
     () => themes.find((th) => String(th.id) === String(selectedThemeIdRoute)) || null,
     [themes, selectedThemeIdRoute]
   );
+
+  // Live rooms of the open story. When two rooms run the same story, the one
+  // with a person in it wins, so the watch option always has a real cast.
+  const themeLiveRooms = useMemo(
+    () => (selectedThemeRoute
+      ? rooms.filter((room) => room.theme?.slug && room.theme.slug === selectedThemeRoute.slug)
+      : []),
+    [rooms, selectedThemeRoute]
+  );
+  const selectedThemeLiveRoom = themeLiveRooms.find(roomHasHuman) || themeLiveRooms[0] || null;
 
   // If a persisted theme-detail page can no longer be resolved (e.g. the
   // theme was removed), fall back to home instead of hanging on the loader.
@@ -1634,18 +1676,37 @@ export default function App() {
                     {t('theme.rolesTitle', { count: (selectedThemeRoute.roles || []).length })}
                   </h2>
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-2.5">
-                    {(selectedThemeRoute.roles || []).map((r, i) => (
-                      <div key={`${r.role}-${i}`} className="theme-role-card rw-card-inset flex flex-col items-center justify-center gap-1.5 p-2.5 text-center transition hover:border-fuchsia-400/30 sm:gap-2 sm:p-3.5">
-                        <img src={r.avatar} alt="" loading="lazy" className="h-[4.25rem] w-[4.25rem] rounded-full bg-slate-800 object-cover ring-2 ring-fuchsia-400/30 sm:h-24 sm:w-24" />
-                        <span className="text-[11px] font-semibold leading-tight text-ivory sm:text-[12px]">{r.role}</span>
-                      </div>
-                    ))}
+                    {(selectedThemeRoute.roles || []).map((r, i) => {
+                      const taken = roleTakenByHuman(r, i, selectedThemeLiveRoom);
+                      return (
+                        <div key={`${r.role}-${i}`} className="theme-role-card rw-card-inset flex flex-col items-center justify-center gap-1.5 p-2.5 text-center transition hover:border-fuchsia-400/30 sm:gap-2 sm:p-3.5">
+                          <span className="relative inline-flex">
+                            <img
+                              src={r.avatar}
+                              alt=""
+                              loading="eager"
+                              decoding="async"
+                              onError={(e) => { e.currentTarget.style.opacity = '0'; }}
+                              className={`h-[4.25rem] w-[4.25rem] rounded-full bg-slate-800 object-cover ring-2 sm:h-24 sm:w-24 ${taken ? 'ring-rose-400/70' : 'ring-emerald-400/60'}`}
+                            />
+                            {/* Green means open, red means a person already plays it. */}
+                            <span
+                              aria-hidden="true"
+                              title={taken ? t('theme.roleTaken') : t('theme.roleFree')}
+                              className={`absolute right-0 top-0 h-3.5 w-3.5 rounded-full border-2 border-[#0f0b1a] ${taken ? 'bg-rose-400 shadow-[0_0_6px_rgba(251,113,133,0.95)]' : 'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.95)]'}`}
+                            />
+                          </span>
+                          <span className="text-[11.5px] font-bold leading-tight text-ivory sm:text-[12.5px]">{r.role}</span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
 
                 <div className="border-t border-line/70 pt-3.5 sm:pt-5">
                   {(() => {
-                    const liveRoom = rooms.find((r) => r.theme?.slug && r.theme.slug === selectedThemeRoute.slug);
+                    const liveRoom = selectedThemeLiveRoom;
+                    const canWatch = roomHasHuman(liveRoom);
                     const hostRoom = () => {
                       if (!currentUser) { setAuthOpen(true); return; }
                       setSelectedThemeId(String(selectedThemeRoute.id));
@@ -1653,11 +1714,11 @@ export default function App() {
                     };
                     return (
                       <>
-                        {liveRoom ? (
+                        {canWatch ? (
                           <div className="flex flex-col gap-2 sm:flex-row">
                             <button onClick={() => openRoom(liveRoom.id)} className="rw-btn rw-btn-primary min-h-11 w-full justify-center px-5 text-[13px] sm:min-h-12 sm:w-auto">
                               <Play className="h-4 w-4" aria-hidden="true" />
-                              {t('rooms.previewBtn')}
+                              {t('theme.watchRoleplay')}
                             </button>
                             <button onClick={hostRoom} className="rw-btn rw-btn-quiet min-h-11 w-full justify-center px-4 text-[13px] sm:min-h-12 sm:w-auto">
                               {t('theme.hostWithTheme')}
@@ -1669,7 +1730,9 @@ export default function App() {
                             {t('theme.hostWithTheme')}
                           </button>
                         )}
-                        <p className="mt-2 hidden text-center text-[11px] text-slate-400 sm:block sm:text-left">{t('theme.hostHint')}</p>
+                        <p className="mt-2 hidden text-center text-[11px] text-slate-400 sm:block sm:text-left">
+                          {canWatch ? t('theme.watchHint') : t('theme.hostHint')}
+                        </p>
                       </>
                     );
                   })()}

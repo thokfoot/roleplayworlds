@@ -2133,5 +2133,12 @@
   "money.pricing": "Paid tickets and pricing will be added soon.",
   "room.switchOffUser": "Switch off this user",
   "room.switchOnUser": "Switch on this user",
-  "room.sideChatMultiple": "Send to multiple characters"
+  "room.sideChatMultiple": "Send to multiple characters",
+  "home.indexHint": "Select live room if it is green, else start new story.",
+  "theme.startFresh": "Start fresh",
+  "theme.enterLiveRoom": "Enter the story room",
+  "theme.watchRoleplay": "Just watch the roleplay",
+  "theme.watchHint": "Free to watch · a live cast is already playing this story",
+  "theme.roleFree": "Available",
+  "theme.roleTaken": "Taken by a player"
 }

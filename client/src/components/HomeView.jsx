@@ -405,6 +405,7 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
                     <span className="rw-book-page-frame" aria-hidden="true" />
                     <div className={`rw-index-page rw-index-page-${turnDir}`}>
                       <p className="rw-index-heading">{bookText(appLanguage, 'index')}</p>
+                      <p className="rw-index-hint">{t('home.indexHint')}</p>
                       <ul className={`rw-index-list${fillSheet ? ' rw-index-list-fill' : ''}`} ref={listRef}>
                         {pages[current].map(({ item, idx }) => {
                           const chosen = idx === selected;
@@ -548,6 +549,14 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
       });
     });
   }, [page, leaves]);
+
+  // The cast portraits warm up while the story page opens, so the story page
+  // with the characters does not wait for six large images.
+  useEffect(() => {
+    (theme.roles || []).forEach((role) => {
+      if (role?.avatar) new Image().src = role.avatar;
+    });
+  }, [theme]);
 
   // Opening the book riffles through the last few spreads up to the chosen
   // story. The number of flips stays the same for any story in the index.
@@ -809,7 +818,7 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
             onClick={enter}
             className="rw-btn rw-btn-primary min-h-9 px-3.5 text-[12px]"
           >
-            {t('theme.enterRoom')}
+            {liveRoom ? t('theme.enterLiveRoom') : t('theme.startFresh')}
           </button>
           {total > 1 ? (
             <>
@@ -933,11 +942,17 @@ function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, 
       .map((slot) => urls[slot])
       .filter(Boolean)
       .forEach((src) => { new Image().src = src; });
+    // Cast portraits of the open story warm up too, so the character page is
+    // ready when the reader taps through.
+    const roles = theme?.roles || stories[index]?.roles || [];
+    roles.forEach((role) => {
+      if (role?.avatar) new Image().src = role.avatar;
+    });
     const timer = setTimeout(() => {
       urls.forEach((src) => { new Image().src = src; });
     }, 700);
     return () => clearTimeout(timer);
-  }, [index, stories]);
+  }, [index, stories, theme]);
   const slideTo = (next) => {
     if (next < 0 || next >= total) return;
     setHintOn(false);
@@ -995,7 +1010,7 @@ function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, 
           onClick={() => enter(stories[index])}
           className="rw-btn rw-btn-primary hidden min-h-9 px-3 text-[12px] sm:inline-flex"
         >
-          {liveSlide ? t('rooms.joinBtn') : t('theme.enterRoom')}
+          {liveSlide ? t('theme.enterLiveRoom') : t('theme.startFresh')}
         </button>
       </div>
       <div className="rw-book-progress" aria-hidden="true">
@@ -1111,7 +1126,7 @@ function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, 
         className="rw-btn rw-btn-primary mt-3 min-h-12 w-full gap-2 text-[14px] sm:hidden"
       >
         <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
-        {liveSlide ? t('rooms.joinBtn') : t('theme.enterRoom')}
+        {liveSlide ? t('theme.enterLiveRoom') : t('theme.startFresh')}
       </button>
 
       {hintOn ? <p className="rw-book-hint">{bookText(appLanguage, 'swipe')}</p> : null}
@@ -1400,7 +1415,7 @@ export function HomeView({
             onClick={() => setLiveOpen((value) => !value)}
             aria-expanded={liveOpen}
             aria-label={t('liveNow.storyRooms')}
-            className="absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-black/45 px-2.5 py-1.5 text-[10.5px] font-semibold leading-none text-slate-100 backdrop-blur-md transition after:absolute after:-inset-2 after:content-[''] hover:border-rose-300/40 hover:text-ivory"
+            className="rw-live-flash absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-black/45 px-2.5 py-1.5 text-[10.5px] font-semibold leading-none text-slate-100 backdrop-blur-md transition after:absolute after:-inset-2 after:content-[''] hover:border-rose-300/40 hover:text-ivory"
           >
             <span className="relative flex h-2 w-2" aria-hidden="true">
               {anyFreeLiveRoom ? (
@@ -1458,7 +1473,7 @@ export function HomeView({
                 type="button"
                 onClick={() => setLiveOpen((value) => !value)}
                 aria-expanded={liveOpen}
-                className="inline-flex items-center gap-2 text-[13px] font-semibold text-slate-300 transition hover:text-ivory"
+                className="rw-live-flash inline-flex items-center gap-2 text-[13px] font-semibold text-slate-300 transition hover:text-ivory"
               >
                 <span className="relative flex h-2 w-2" aria-hidden="true">
                   {anyFreeLiveRoom ? (
