@@ -6,7 +6,6 @@ import {
 } from 'lucide-react';
 import { apiFetch, getStoredToken, resolveMediaUrl, setStoredToken } from './api';
 import { useI18n } from './i18n/I18nProvider.jsx';
-import { OnboardingModal, isOnboarded } from './components/OnboardingModal';
 import { DiscussionHome } from './components/DiscussionHome';
 import { ExperienceGate } from './components/ExperienceGate';
 import { LanguageWelcome, isWelcomeDone } from './components/LanguageWelcome';
@@ -228,7 +227,6 @@ export default function App() {
   const roomReturnPendingRef = useRef(false);
   const previousRoomIdRef = useRef(null);
   const [authOpen, setAuthOpen] = useState(false);
-  const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [legalDoc, setLegalDoc] = useState(() => legalDocFromPath(window.location.pathname));
   const [reportTarget, setReportTarget] = useState(null);
   const [communitiesCreateOpen, setCommunitiesCreateOpen] = useState(false);
@@ -592,17 +590,6 @@ export default function App() {
       setAccountChecked(true);
     }
   }, []);
-
-  // After sign-in (or on a returning session) ask once where the person wants
-  // to start, then let them pick a genre. Admins skip it.
-  useEffect(() => {
-    if (!currentUser) {
-      setOnboardingOpen(false);
-      return;
-    }
-    if (currentUser.role === 'admin') return;
-    if (!isOnboarded(currentUser)) setOnboardingOpen(true);
-  }, [currentUser]);
 
   useEffect(() => {
     loadPublic();
@@ -1924,45 +1911,12 @@ export default function App() {
 
       <Suspense fallback={null}>
       <LegalModal doc={legalDoc} onClose={() => setLegalDoc(null)} />
-      <OnboardingModal
-        open={onboardingOpen && Boolean(currentUser)}
-        user={currentUser}
-        interests={interests}
-        initialExperience={getExperience() || ''}
-        onClose={() => setOnboardingOpen(false)}
-        onComplete={({ primary_mode, experience: chosen, genre }) => {
-          if (chosen) {
-            setExperienceState(chosen);
-            saveExperience(chosen);
-            setExperienceGateOpen(false);
-          }
-          setActiveRoomId(null);
-          if (chosen === 'discussion') {
-            setNav('lobby');
-          } else if (primary_mode === 'owner') {
-            setNav('studio');
-          } else {
-            // The story the person tapped opens straight away. If the catalogue
-            // has not loaded, the home page is a safe fallback.
-            const theme = genre?.themeSlug ? themes.find((th) => th.slug === genre.themeSlug) : null;
-            if (theme) {
-              setThemeBackTo('lobby');
-              setSelectedThemeIdRoute(String(theme.id));
-              setNav('theme-detail');
-            } else {
-              setNav('lobby');
-            }
-          }
-          loadAccount();
-        }}
-      />
-
       {/* A first visit asks for a language, but a link to a legal document must
           show that document. The picker waits for the next page. */}
       <LanguageWelcome open={!welcomeDone && !legalDoc} onDone={() => setWelcomeDone(true)} />
 
       <ExperienceGate
-        open={experienceGateOpen && !currentUser && !onboardingOpen && welcomeDone && !legalDoc}
+        open={experienceGateOpen && !currentUser && welcomeDone && !legalDoc}
         onPick={(picked) => {
           setExperienceState(picked);
           saveExperience(picked);

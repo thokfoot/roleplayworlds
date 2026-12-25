@@ -271,46 +271,15 @@
   <!-- 3. ONBOARDING -->
   <section id="s3">
     <div class="sec-num">Section 3</div>
-    <h2>First sign-in setup (one time per account on this device)</h2>
-    <p class="sub">Shows right after the first sign-in, and after a returning sign-in on a device that has not finished it. Admins skip it.</p>
+    <h2>Sign-in (no setup window)</h2>
+    <p class="sub">After sign-in the account loads and the page stays where it was. No "Who are you here as?" window opens.<span class="tag works">FIXED (v244)</span></p>
 
     <div class="flow">
-      <div class="node auth"><b>Signed in — first time on this device</b></div>
+      <div class="node auth"><b>Signed in (Google, email, passkey)</b></div>
       <div class="arrow"></div>
-      <div class="lanes">
-        <div class="lane">
-          <div class="lane-tag">Role Play side</div>
-          <div class="node gate"><b>Step: "Who are you?"</b><small>Two cards: Watch stories (audience) or Host stories (owner).</small></div>
-          <div class="arrow"></div>
-          <div class="lanes" style="grid-template-columns:1fr">
-            <div class="lane">
-              <div class="node rp"><b>Watch stories</b><small>Tap Next → "Pick a story" (6 genre cards).</small></div>
-              <div class="arrow"></div>
-              <div class="node rp"><b>Story page opens</b><small>The picked story theme page opens. From there: Just watch the roleplay (if a live room has a person in it) or Host with this story (fresh story, or only AI / empty seats).</small></div>
-            </div>
-            <div class="lane">
-              <div class="node rp"><b>Host stories</b><small>Mode is set to owner. A viewer account becomes a host.</small></div>
-              <div class="arrow"></div>
-              <div class="node rp"><b>Studio opens</b><small>The room setup form (Section 6).</small></div>
-            </div>
-            <div class="lane">
-              <div class="node"><b>X / Decide later</b><small>Saved as "later". The window closes and you stay on Home.</small></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="lane">
-          <div class="lane-tag">Discussion side</div>
-          <div class="node disc"><b>Pick your topics</b><small>Pick up to 5 topic chips. They are added to your interests.</small></div>
-          <div class="arrow"></div>
-          <div class="node disc"><b>Tap "Enter discussions"</b><small>Mode is set to audience. Experience is set to Group Discussion.</small></div>
-          <div class="arrow"></div>
-          <div class="node disc"><b>Discussion Home opens</b></div>
-        </div>
-      </div>
+      <div class="node rp"><b>Stay on the current page</b><small>Home, story page, or the room you opened. The top bar shows the account.</small></div>
     </div>
-    <div class="note"><b>Returning user:</b> after sign-in, no setup window opens. The account loads and you stay on the page you came from (or go Home if the page needs a signed-in user).</div>
-    <div class="note"><b>Saved on the account:</b> the finished setup is stored on the server (user column <b>onboarded_at</b>), so a new device or a cleared browser does not ask again. The device also keeps a local copy (key <b>rw_onboarded_v2_&lt;userId&gt;</b>) for a fast start.<span class="tag works">FIXED</span> Accounts that finished setup before this change still show it once on a new device.</div>
+    <div class="note"><b>Note:</b> the old onboarding window (watch a story / host a story room) was removed in v244 because it confused users after Google login. The saved account fields <b>onboarded_at</b> and <b>primary_mode</b> are still kept. A guest can still pick Role Play / Group Discussion once through the first-visit gate before sign-in.</div>
   </section>
 
   <!-- 4. SITE MAP -->
