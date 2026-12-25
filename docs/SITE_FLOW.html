@@ -643,7 +643,7 @@
       <div class="arrow"></div>
       <div class="lanes">
         <div class="lane"><div class="lane-tag">No</div><div class="node auth"><b>Sign-in window</b><small>After sign-in, Studio opens.</small></div></div>
-        <div class="lane"><div class="lane-tag">Viewer account</div><div class="node gate"><b>"Become a host"</b><small>One button unlocks the host form.</small></div></div>
+        <div class="lane"><div class="lane-tag">Viewer account</div><div class="node ok"><b>Host form opens at once</b><small>The account becomes a host in the background. No "Become a host" page (v248).</small></div></div>
         <div class="lane"><div class="lane-tag">Host / admin</div><div class="node ok"><b>Host form opens</b></div></div>
       </div>
       <div class="arrow"></div>
@@ -666,7 +666,8 @@
       <div class="arrow"></div>
       <div class="node ok"><b>Room created and opens</b><small>You are the host in seat 1. The room is now on the Live rooms list (Section 5).</small></div>
     </div>
-    <div class="note"><b>Error paths:</b> not signed in → sign-in window. Viewer account → become a host. Missing topic or bad start time → toast message. Server refused → toast shows the server's message.</div>
+    <div class="note"><b>Error paths:</b> not signed in → sign-in window. Missing topic or bad start time → toast message. Server refused → toast shows the server's message. If the server refuses the host upgrade (Master Pass required in that deployment), the old "Become a Story Master" card shows as a fallback.</div>
+    <div class="note"><b>No upgrade page (v248):</b> when a signed-in viewer opens Studio to host a room, the app calls <b>POST /api/auth/become-master</b> at once and shows the host form. The "Master Studio / Become a Story Master" page is skipped.</div>
     <div class="note"><b>No guest joins:</b> the room stays live until its timer runs out. The host can fill cast seats with AI characters, share the room link, or tap <b>End Room</b> to close it early.<span class="tag works">WORKS</span></div>
     <div class="note"><b>End room early:</b> the room screen has an <b>End Room</b> button for the host (live rooms only). It asks for a confirm, then calls the server end action. The server still stops a host from starting a second room while the first one is live.<span class="tag works">FIXED</span></div>
     <div class="note"><b>Draft save:</b> Studio keeps the form fields in this browser for this account (key <b>rw_studio_draft_v1_&lt;userId&gt;</b>). A reload or a closed tab brings the fields back. The draft is cleared after a room is launched.<span class="tag works">FIXED</span></div>

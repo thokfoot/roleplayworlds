@@ -231,6 +231,9 @@ export default function App() {
   const [reportTarget, setReportTarget] = useState(null);
   const [communitiesCreateOpen, setCommunitiesCreateOpen] = useState(false);
   const [createChoiceOpen, setCreateChoiceOpen] = useState(false);
+  // 'idle' -> 'pending' -> 'done' when a participant is made a Master on
+  // opening the Studio; 'failed' keeps the upgrade card as a fallback.
+  const [studioUpgradeState, setStudioUpgradeState] = useState('idle');
   const [previewTheme, setPreviewTheme] = useState(null);
   const [plotOpenId, setPlotOpenId] = useState(null);
   // The role a visitor picked on a story page ("Which role do you want to
@@ -840,6 +843,25 @@ export default function App() {
     }
   }, [currentUser, t]);
 
+  // Hosting starts right away: a signed-in participant who opens the Studio
+  // to host a room becomes a Master at once, so no upgrade page stands in the
+  // way. If the server refuses (Master Pass required), the upgrade card stays.
+  useEffect(() => {
+    if (nav !== 'studio' || !currentUser) {
+      if (studioUpgradeState !== 'idle') setStudioUpgradeState('idle');
+      return;
+    }
+    if (currentUser.role !== 'participant' || studioUpgradeState !== 'idle') return;
+    setStudioUpgradeState('pending');
+    apiFetch('/api/auth/become-master', { method: 'POST' })
+      .then((res) => {
+        if (res?.user) setCurrentUser(res.user);
+        setStudioUpgradeState('done');
+        loadAccount();
+      })
+      .catch(() => setStudioUpgradeState('failed'));
+  }, [nav, currentUser, studioUpgradeState, loadAccount]);
+
   // Role play and group discussion are two homes over the same account. A switch
   // lands on the lobby of the chosen side and closes any open room.
   const switchExperience = useCallback((next) => {
@@ -1248,14 +1270,18 @@ export default function App() {
               </div>
             ) : null}
 
-            {currentUser.role === 'participant' ? (
+            {currentUser.role === 'participant' && studioUpgradeState !== 'failed' ? (
+              <div className="rw-panel max-w-2xl p-6 text-sm text-slate-300 sm:p-8">
+                {t('common.loading')}
+              </div>
+            ) : currentUser.role === 'participant' ? (
               <div className="rw-panel max-w-2xl space-y-4 p-6 sm:p-8">
                 <div className="flex items-center gap-2 text-sm font-bold text-amber-300">
                   <Crown className="h-5 w-5" aria-hidden="true" /> {t('studio.becomeTitle')}
                 </div>
                 <p className="text-sm leading-relaxed text-slate-300">{t('studio.becomeDesc')}</p>
                 <button
-                  onClick={() => apiFetch('/api/auth/become-master', { method: 'POST' }).then(() => { loadAccount(); flash(t('studio.unlockedToast')); })}
+                  onClick={() => apiFetch('/api/auth/become-master', { method: 'POST' }).then((res) => { if (res?.user) setCurrentUser(res.user); setStudioUpgradeState('done'); loadAccount(); flash(t('studio.unlockedToast')); }).catch((err) => flash(err.message))}
                   className="rw-btn rw-btn-ember text-xs"
                 >
                   {t('studio.upgradeBtn')}
