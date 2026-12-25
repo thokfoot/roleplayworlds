@@ -2162,7 +2162,8 @@
 }
 
 /* Cast rail inside a live room: a panel that spans the chat height, with the
-   role name wrapped under each portrait so words never break mid-word. */
+   role name wrapped under each portrait so words never break mid-word. The
+   portraits are large rounded squares. */
 :root {
   --rw-rail-w: 118px;
 }
