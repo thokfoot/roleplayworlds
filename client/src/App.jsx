@@ -239,6 +239,8 @@ export default function App() {
   // The role a visitor picked on a story page ("Which role do you want to
   // play?"). The story then starts, or the live room opens, from that seat.
   const [pickedThemeRole, setPickedThemeRole] = useState(null);
+  // True while "Host with this Theme" is making the host and starting the room.
+  const [hostLaunching, setHostLaunching] = useState(false);
   const [roomJoinRole, setRoomJoinRole] = useState('');
   const [notifications, setNotifications] = useState([]);
   const [myReports, setMyReports] = useState([]);
@@ -700,6 +702,50 @@ export default function App() {
       loadAccount();
     } catch (err) {
       flash(err.message);
+    }
+  }
+
+  // Hosting from a story page starts the room at once, with no Studio page in
+  // between. A viewer becomes a host first; then the live room is created with
+  // the picked story and role, and it opens for the host.
+  async function hostThemeRoom(theme) {
+    if (!theme) return;
+    if (!currentUser) { setAuthOpen(true); return; }
+    if (hostLaunching) return;
+    setHostLaunching(true);
+    try {
+      if (currentUser.role === 'participant') {
+        const upgraded = await apiFetch('/api/auth/become-master', { method: 'POST' });
+        if (upgraded?.user) setCurrentUser(upgraded.user);
+      }
+      const rolePick = pickedThemeRole && Number(pickedThemeRole.themeId) === Number(theme.id)
+        ? pickedThemeRole
+        : null;
+      const res = await apiFetch('/api/rooms', {
+        method: 'POST',
+        body: JSON.stringify({
+          primary_genre: 'roleplay',
+          theme_id: Number(theme.id),
+          master_role_name: rolePick ? (rolePick.name || rolePick.title) : undefined,
+          master_role_index: rolePick ? rolePick.index : undefined,
+          duration_minutes: Number(roomDuration),
+          cast_price_inr: Number(castPrice),
+          ai_seat_numbers: [2, 3, 4, 5, 6],
+          spectator_price_inr: Number(spectatorPrice),
+          spectator_access: spectatorAccess,
+          room_type: 'live',
+          capacity: Number(roomCapacity),
+          language_code: roomLanguage || undefined
+        })
+      });
+      flash(t('studio.roomStartedToast'));
+      setPickedThemeRole(null);
+      await loadPublic();
+      openRoom(res.room.id);
+    } catch (err) {
+      flash(err.message);
+    } finally {
+      setHostLaunching(false);
     }
   }
 
@@ -1771,8 +1817,7 @@ export default function App() {
                     const canWatch = roomHasHuman(liveRoom);
                     const hostRoom = () => {
                       if (!currentUser) { setAuthOpen(true); return; }
-                      setSelectedThemeId(String(selectedThemeRoute.id));
-                      setNav('studio');
+                      hostThemeRoom(selectedThemeRoute);
                     };
                     // Entering a live room with a picked role takes that open
                     // seat through the normal join flow.
@@ -1792,12 +1837,12 @@ export default function App() {
                               <Play className="h-4 w-4" aria-hidden="true" />
                               {t('theme.watchRoleplay')}
                             </button>
-                            <button onClick={hostRoom} className="rw-btn rw-btn-quiet min-h-11 w-full justify-center px-4 text-[13px] sm:min-h-12 sm:w-auto">
+                            <button onClick={hostRoom} disabled={hostLaunching} className="rw-btn rw-btn-quiet min-h-11 w-full justify-center px-4 text-[13px] disabled:opacity-60 sm:min-h-12 sm:w-auto">
                               {t('theme.hostWithTheme')}
                             </button>
                           </div>
                         ) : (
-                          <button onClick={hostRoom} className="rw-btn rw-btn-primary min-h-11 w-full justify-center px-5 text-[13px] sm:min-h-12 sm:w-auto">
+                          <button onClick={hostRoom} disabled={hostLaunching} className="rw-btn rw-btn-primary min-h-11 w-full justify-center px-5 text-[13px] disabled:opacity-60 sm:min-h-12 sm:w-auto">
                             <Sparkles className="h-4 w-4" aria-hidden="true" />
                             {t('theme.hostWithTheme')}
                           </button>

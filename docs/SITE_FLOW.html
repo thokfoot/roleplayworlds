@@ -327,7 +327,7 @@
             <li>Story page (theme): cast roles, plot, free-preview badge.</li>
             <li>Cast role lights: green = open (empty seat or AI), red = a person already plays that role. Role labels are bold. Story book preloads the cast portraits.</li>
             <li>Role pick: when at least one role is green, the page asks "Which role do you want to play?". Tapping a green role selects it (check mark). The picked role is sent on host (seat 1, the story starts from that role's side) and on Enter the story room (the open seat of that role is taken through the normal join flow).</li>
-            <li>Buttons: Just watch the roleplay → Room (only when a live room has at least one person) ; Host with this story → Studio (sign-in first). With no room, or only AI / empty seats, only the Host button shows.</li>
+            <li>Buttons: Just watch the roleplay → Room (only when a live room has at least one person) ; Host with this story → starts the live room at once (sign-in first, no Studio page, v249). With no room, or only AI / empty seats, only the Host button shows.</li>
           </ul>
         </div>
 
@@ -668,6 +668,7 @@
     </div>
     <div class="note"><b>Error paths:</b> not signed in → sign-in window. Missing topic or bad start time → toast message. Server refused → toast shows the server's message. If the server refuses the host upgrade (Master Pass required in that deployment), the old "Become a Story Master" card shows as a fallback.</div>
     <div class="note"><b>No upgrade page (v248):</b> when a signed-in viewer opens Studio to host a room, the app calls <b>POST /api/auth/become-master</b> at once and shows the host form. The "Master Studio / Become a Story Master" page is skipped.</div>
+    <div class="note"><b>Host from a story page starts at once (v249):</b> "Host with this Theme" on a story page does not open Studio. A signed-in viewer becomes a host in the background, the live room starts with that story, the picked role and the saved room defaults, and the room opens for the host. Studio still opens from the + button / other host buttons.</div>
     <div class="note"><b>No guest joins:</b> the room stays live until its timer runs out. The host can fill cast seats with AI characters, share the room link, or tap <b>End Room</b> to close it early.<span class="tag works">WORKS</span></div>
     <div class="note"><b>End room early:</b> the room screen has an <b>End Room</b> button for the host (live rooms only). It asks for a confirm, then calls the server end action. The server still stops a host from starting a second room while the first one is live.<span class="tag works">FIXED</span></div>
     <div class="note"><b>Draft save:</b> Studio keeps the form fields in this browser for this account (key <b>rw_studio_draft_v1_&lt;userId&gt;</b>). A reload or a closed tab brings the fields back. The draft is cleared after a room is launched.<span class="tag works">FIXED</span></div>
