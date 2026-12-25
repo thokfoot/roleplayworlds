@@ -2100,25 +2100,34 @@
   }
 }
 
-/* Story page on phones: keep the normal image sizes, let the card fill the
-   screen, and pin the main action button to the bottom above the nav bar. */
+/* Story page on phones: the cover image takes any spare height, so the
+   roles stay tight and the main action button sits at the bottom above
+   the bottom nav bar. */
 @media (max-width: 1023px) {
-  .theme-card-body {
+  .theme-hero {
     display: flex !important;
     flex-direction: column !important;
     flex: 1 1 auto !important;
   }
-  .theme-card-body > div:last-child {
-    margin-top: auto !important;
-  }
-}
-@media (max-width: 1023px) and (max-height: 860px) {
   .theme-hero > img {
+    flex: 1 1 0 !important;
+    height: 0 !important;
+    min-height: 125px !important;
     aspect-ratio: auto !important;
-    height: 125px !important;
+    object-fit: cover;
   }
   .theme-hero > div.relative:not(.theme-badges) {
     position: static !important;
+    flex: none !important;
+  }
+  .theme-card-body {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: none !important;
+  }
+}
+@media (max-width: 1023px) and (max-height: 860px) {
+  .theme-hero > div.relative:not(.theme-badges) {
     margin: 0.45rem 0.65rem !important;
   }
   .theme-card-body {
