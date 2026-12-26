@@ -1086,6 +1086,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
   const { room, messages, polls, pending_spectators: pendingSpectators, pending_cast_requests: pendingCastRequests = [] } = data;
   const myCastRequest = data?.viewer_state?.cast_request || null;
+  const joinPrompt = Boolean(currentUser) && !isMaster && !mySeat && room.status === 'live' && !previewExpired && !myCastRequest && mySpectator?.status !== 'pending_approval';
   const viewerCastPrice = castPriceForViewer(room, currentUser);
   const aiCastOn = Number(room.ai_cast_enabled ?? 1) === 1;
   const storyDescription = String(room.description || room.story_premise || room.topic || '').trim();
@@ -1153,7 +1154,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         storyLocked={Boolean(room.story_locked)}
         isDiscussion={room.primary_genre === 'discussion'}
         viewerSeated={Boolean(mySeat) || isMaster}
-        joinPrompt={Boolean(currentUser) && !isMaster && !mySeat && room.status === 'live' && !previewExpired && !myCastRequest && mySpectator?.status !== 'pending_approval'}
+        joinPrompt={joinPrompt}
         ambientLabel={room.theme?.ambient_label || ''}
         ambientOn={Boolean(ambient?.enabled)}
         onToggleAmbient={() => ambient?.toggle()}
@@ -1415,7 +1416,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       )}
 
       {/* Main Live Chat / Preview Lock / Episode Ending */}
-      <div ref={chatContainerRef} onScroll={handleChatScroll} style={{ paddingLeft: castRailOpen ? 'calc(var(--rw-rail-w, 104px) + 6px)' : undefined }} className={`relative flex min-h-0 flex-1 flex-col space-y-2.5 [&>*]:shrink-0 overflow-y-auto overscroll-contain px-2.5 sm:px-3 transition-[padding-left] duration-200 ${topToolbarOpen ? 'py-2.5' : 'pb-2.5 pt-6 sm:pt-2.5'}`}>
+      <div ref={chatContainerRef} onScroll={handleChatScroll} style={{ paddingLeft: castRailOpen ? 'calc(var(--rw-rail-w, 104px) + 6px)' : undefined }} className={`relative flex min-h-0 flex-1 flex-col space-y-2.5 [&>*]:shrink-0 overflow-y-auto overscroll-contain px-2.5 sm:px-3 transition-[padding-left] duration-200 ${topToolbarOpen ? 'pt-2.5' : 'pt-6 sm:pt-2.5'} ${joinPrompt && !showSideChat ? 'pb-32' : 'pb-2.5'}`}>
         {socketLost && (
           <div role="alert" className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-rose-400/40 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-200">
             <span>{t('room.connectionFailed')}</span>

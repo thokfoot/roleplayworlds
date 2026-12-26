@@ -16,7 +16,7 @@ function Brand({ onClick, compact = false, logoOnly = false, social = false }) {
   // splits a word in half. It shrinks a little when the bar is tight.
   const lines = compact && words.length > 1 ? [words[0], words.slice(1).join(' ')] : [name];
   return (
-    <button onClick={onClick} className={`group flex min-w-0 items-center gap-2 text-left lg:gap-3 ${compact ? 'flex-1' : ''}`}>
+    <button onClick={onClick} className={`group flex min-w-0 items-center gap-2 text-left lg:gap-3 ${compact ? 'flex-1' : 'shrink-0'}`}>
       <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br shadow-lg ring-1 ring-white/20 transition group-hover:scale-105 ${social ? 'from-violet-500 via-purple-500 to-fuchsia-500 shadow-violet-500/25' : 'from-fuchsia-500 via-purple-600 to-indigo-600 shadow-fuchsia-600/25'}`}>
         <Theater className="h-5 w-5 text-white" aria-hidden="true" />
       </span>
@@ -404,7 +404,7 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
       style={{ maxHeight: collapsed ? 0 : 96, opacity: collapsed ? 0 : 1, overflow: collapsed ? 'hidden' : 'visible' }}
       className={`sticky top-0 z-40 hidden border-b backdrop-blur-2xl transition-all duration-200 lg:block ${collapsed ? 'pointer-events-none' : ''} ${socialBar ? 'border-slate-200 bg-white/85' : 'border-white/[0.07] bg-[#08060d]/80'}`}
     >
-      <div className="mx-auto flex h-16 w-full max-w-[1216px] items-center gap-5 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 w-full max-w-[1216px] items-center gap-2 px-4 sm:px-6 lg:px-6 xl:gap-3 xl:px-8">
         {/* The name stays next to the mark at every width. A lone square read
             like a broken logo on medium screens. */}
         <Brand onClick={() => onNavigate('lobby')} social={socialBar} />
@@ -418,7 +418,7 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
               type="button"
               onClick={() => { setMenuOpen(false); item.action(); }}
               aria-current={nav === item.id ? 'page' : undefined}
-              className={`rw-sheen relative shrink-0 whitespace-nowrap rounded-full px-3 py-2 text-[12px] font-semibold transition ${
+              className={`rw-sheen relative shrink-0 whitespace-nowrap rounded-full px-2.5 py-2 text-[12px] font-semibold transition xl:px-3 ${
                 item.id === 'live' || item.id === 'flow' ? 'hidden xl:inline-block' : ''
               } ${
                 nav === item.id
@@ -474,7 +474,7 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
                   alt=""
                   className="h-8 w-8 rounded-full bg-slate-800 object-cover ring-1 ring-white/20"
                 />
-                <span className="max-w-[7rem] truncate text-[11px] font-semibold text-ivory">
+                <span className="hidden max-w-[7rem] truncate text-[11px] font-semibold text-ivory xl:inline">
                   {profileName(currentUser)}
                 </span>
                 <ChevronDown className={`h-3.5 w-3.5 text-slate-400 transition ${menuOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
