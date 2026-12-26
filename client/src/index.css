@@ -975,6 +975,86 @@
     color: rgba(244, 236, 255, 0.55);
   }
 
+  /* "Add your own" sits right under the index book, so the story list ends
+     with a way into the studio. One full row: icon, title and the host text. */
+  .rw-add-own {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background:
+      radial-gradient(ellipse at top left, rgba(192, 38, 211, 0.16), transparent 52%),
+      radial-gradient(ellipse at bottom right, rgba(79, 70, 229, 0.18), transparent 55%),
+      rgba(10, 7, 19, 0.72);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 24px 60px -44px rgba(0, 0, 0, 0.95);
+    text-align: left;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+  }
+
+  .rw-add-own:hover {
+    border-color: rgba(52, 211, 153, 0.4);
+    background-color: rgba(16, 12, 28, 0.82);
+  }
+
+  .rw-add-own:focus-visible {
+    outline: 2px solid rgba(52, 211, 153, 0.7);
+    outline-offset: 2px;
+  }
+
+  .rw-add-own-icon {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    place-items: center;
+    border-radius: 0.75rem;
+    background: rgba(16, 185, 129, 0.15);
+    color: #6ee7b7;
+    box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.25);
+  }
+
+  .rw-add-own-copy {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .rw-add-own-title {
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    line-height: 1.15;
+    color: #f7f3ea;
+  }
+
+  .rw-add-own-sub {
+    font-size: 12px;
+    line-height: 1.35;
+    font-weight: 600;
+    color: rgba(226, 232, 240, 0.92);
+  }
+
+  .rw-add-own-earn {
+    font-size: 12px;
+    line-height: 1.35;
+    font-weight: 500;
+    color: rgba(167, 243, 208, 0.9);
+  }
+
+  .rw-add-own-go {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    color: #6ee7b7;
+    transition: transform 0.16s ease;
+  }
+
+  .rw-add-own:hover .rw-add-own-go { transform: translateX(2px); }
+
   /* A mouse has the arrow buttons, so the swipe line is for touch screens only. */
   @media (min-width: 1024px) {
     .rw-book-hint { display: none; }
