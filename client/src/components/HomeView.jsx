@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight, Banknote, Compass, Flag, Languages, Play, Sparkles,
+  ArrowRight, Compass, Flag, Languages, Play, Sparkles,
   Shield, ShieldCheck, Users, X
 } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
@@ -135,7 +135,7 @@ function indexRowsPerPage(width, height) {
   return INDEX_ROWS_PER_PAGE.base;
 }
 
-function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
+function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick, onOpenStudio }) {
   const { t } = useI18n();
   const bookRef = useRef(null);
   const spreadRef = useRef(null);
@@ -468,6 +468,11 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
 
       {pages.length > 1 ? <p className="rw-book-hint">{bookText(appLanguage, 'swipe')}</p> : null}
       <p className="rw-book-hint">{bookText(appLanguage, 'tap')}</p>
+      {/* One link under the hints: the way into the studio, in a warm gold so
+          it reads apart from the pale swipe and tap lines. */}
+      <button type="button" onClick={onOpenStudio} className="rw-add-own-link">
+        {t('landing.hostAdd')}
+      </button>
     </div>
   );
 }
@@ -1579,6 +1584,7 @@ export function HomeView({
                   appLanguage={appLanguage}
                   selected={indexSelected}
                   onPick={pickStory}
+                  onOpenStudio={onOpenStudio}
                 />
               ) : isNarrow ? (
                 <StorySlider
@@ -1611,20 +1617,6 @@ export function HomeView({
               )}
             </div>
           )}
-
-          {/* The studio door sits under the index as one more row of the book,
-              so the story list ends with "Add your own". */}
-          <button type="button" onClick={onOpenStudio} className="rw-add-own">
-            <span className="rw-add-own-icon" aria-hidden="true">
-              <Banknote className="h-5 w-5" />
-            </span>
-            <span className="rw-add-own-copy">
-              <span className="rw-add-own-title">{t('landing.hostAdd')}</span>
-              <span className="rw-add-own-sub">{t('landing.hostTitle')}</span>
-              <span className="rw-add-own-earn">{t('landing.hostEarn')}</span>
-            </span>
-            <ArrowRight className="rw-add-own-go" aria-hidden="true" />
-          </button>
         </div>
       </section>
 
