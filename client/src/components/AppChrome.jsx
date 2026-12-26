@@ -20,7 +20,7 @@ function Brand({ onClick, compact = false, logoOnly = false, social = false }) {
       <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br shadow-lg ring-1 ring-white/20 transition group-hover:scale-105 ${social ? 'from-violet-500 via-purple-500 to-fuchsia-500 shadow-violet-500/25' : 'from-fuchsia-500 via-purple-600 to-indigo-600 shadow-fuchsia-600/25'}`}>
         <Theater className="h-5 w-5 text-white" aria-hidden="true" />
       </span>
-      <span className={logoOnly ? 'hidden' : `rw-brand-name min-w-0 ${compact ? 'flex-1 [container-type:inline-size]' : ''}`}>
+      <span className={logoOnly ? 'hidden' : `rw-brand-name min-w-0 ${compact ? 'flex-1 [container-type:inline-size] max-[359px]:hidden' : ''}`}>
         <span className={`block font-extrabold uppercase ${social ? 'text-[#221B3A]' : 'text-ivory'} ${compact ? 'text-[length:clamp(5px,13.5cqw,9px)] leading-[1.15] tracking-[0.03em]' : 'truncate text-[11px] tracking-[0.1em] xl:text-[12px] xl:tracking-[0.16em]'}`}>
           {compact
             ? lines.map((line, index) => (

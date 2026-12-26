@@ -2120,6 +2120,32 @@
   .rw-join-ring, .rw-join-cta { animation: none; }
 }
 
+/* Phone landscape: the screen is short, so the bottom nav bar gets lower and
+   the centre Create button smaller. This leaves more room for the page. */
+@media (max-width: 1023px) and (max-height: 480px) and (orientation: landscape) {
+  [data-mobile-nav] > div > div {
+    height: 52px;
+    border-radius: 1rem;
+  }
+  [data-mobile-nav] button {
+    gap: 0.125rem;
+    font-size: 9px;
+  }
+  [data-mobile-nav] button > svg {
+    width: 18px;
+    height: 18px;
+  }
+  [data-mobile-nav] button > span.-mt-5 {
+    margin-top: -0.4rem;
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+  [data-mobile-nav] button > span.-mt-5 svg {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+
 /* Story page role pick: asks which open role the visitor wants to play. */
 .rw-role-prompt {
   margin: -0.45rem 0 0.6rem;
