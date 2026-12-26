@@ -12,6 +12,7 @@ import { CheckoutModal } from './CheckoutModal';
 import { useDialogA11y } from '../hooks/useDialogA11y.js';
 import { roomDisplayTitle } from '../lib/roomTitle.js';
 import { imgUrl } from '../lib/art.js';
+import { assignedRoleGender } from '../lib/roleGender.js';
 import { RoomChrome } from './RoomChrome.jsx';
 import { useAmbientScene } from './AmbientSound.jsx';
 import { ChatAttachMenu, PollDialog } from './ChatAttachMenu.jsx';
@@ -649,7 +650,11 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     }
     if (seat.occupant_type !== 'empty' && seat.occupant_type !== 'ai_npc') return;
 
-    const requiredRoleGender = String(seat.role_gender || 'any').toLowerCase();
+    const requiredRoleGender = assignedRoleGender({
+      gender: seat.role_gender,
+      name: seat.role_name,
+      title: seat.role_title
+    }, Math.max(0, Number(seat.seat_number || 2) - 2));
     if (['male', 'female'].includes(requiredRoleGender)) {
       const userGender = String(currentUser.gender || '').toLowerCase();
       if (!userGender) {
@@ -1980,9 +1985,17 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             className="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-2xl border border-white/12 bg-[#0f0b1a]/85 p-4 space-y-3 backdrop-blur-2xl"
           >
             <h3 id="free-join-dialog-title" className="font-semibold text-white">{t('room.joinAsRole', { role: selectedSeatForFreeJoin.role_title || selectedSeatForFreeJoin.role_name })}</h3>
-            {['male', 'female'].includes(selectedSeatForFreeJoin.role_gender) ? (
+            {['male', 'female'].includes(assignedRoleGender({
+              gender: selectedSeatForFreeJoin.role_gender,
+              name: selectedSeatForFreeJoin.role_name,
+              title: selectedSeatForFreeJoin.role_title
+            }, Math.max(0, Number(selectedSeatForFreeJoin.seat_number || 2) - 2))) ? (
               <p className="text-[11px] text-cyan-200/80">
-                {t('room.roleGenderOnly', { gender: selectedSeatForFreeJoin.role_gender })}
+                {t('room.roleGenderOnly', { gender: assignedRoleGender({
+                  gender: selectedSeatForFreeJoin.role_gender,
+                  name: selectedSeatForFreeJoin.role_name,
+                  title: selectedSeatForFreeJoin.role_title
+                }, Math.max(0, Number(selectedSeatForFreeJoin.seat_number || 2) - 2)) })}
               </p>
             ) : null}
             <div>

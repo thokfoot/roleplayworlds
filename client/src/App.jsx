@@ -19,6 +19,7 @@ import { startVisitTracking } from './lib/visitTracking';
 import { GENRES, genreLabel } from './lib/genres.js';
 import { storyCopy, storyPlot } from './i18n/storyCopy.js';
 import { roomDisplayTitle } from './lib/roomTitle.js';
+import { assignedRoleGender } from './lib/roleGender.js';
 import { AmbientSoundBadge } from './components/AmbientSound.jsx';
 
 // Deep screens are not needed for the first paint. Each one is its own file,
@@ -658,6 +659,19 @@ export default function App() {
     const themeId = selectedThemeRoute ? selectedThemeRoute.id : selectedThemeId;
     return String(pickedThemeRole.themeId) === String(themeId) ? pickedThemeRole : null;
   }, [pickedThemeRole, selectedThemeRoute, selectedThemeId]);
+
+  // Only the story roles that match the viewer's profile gender are offered.
+  // A wildcard guest stays open to everyone.
+  const themeRoleOptions = useMemo(() => {
+    const roles = selectedThemeRoute?.roles || [];
+    const viewerGender = String(currentUser?.gender || '').toLowerCase();
+    const entries = roles.map((role, index) => ({ role, index }));
+    if (!['male', 'female'].includes(viewerGender)) return entries;
+    return entries.filter(({ role, index }) => {
+      const gender = assignedRoleGender(role, index);
+      return !['male', 'female'].includes(gender) || gender === viewerGender;
+    });
+  }, [selectedThemeRoute, currentUser]);
 
   // If a persisted theme-detail page can no longer be resolved (e.g. the
   // theme was removed), fall back to home instead of hanging on the loader.
@@ -1776,11 +1790,11 @@ export default function App() {
                     <span className="rw-eyebrow-rule" aria-hidden="true" />
                     {t('theme.rolesTitle', { count: (selectedThemeRoute.roles || []).length })}
                   </h2>
-                  {(selectedThemeRoute.roles || []).some((r, i) => !roleTakenByHuman(r, i, selectedThemeLiveRoom)) ? (
+                  {themeRoleOptions.some(({ role: r, index: i }) => !roleTakenByHuman(r, i, selectedThemeLiveRoom)) ? (
                     <p className="rw-role-prompt">{t('theme.pickRolePrompt')}</p>
                   ) : null}
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-2.5">
-                    {(selectedThemeRoute.roles || []).map((r, i) => {
+                    {themeRoleOptions.map(({ role: r, index: i }) => {
                       const taken = roleTakenByHuman(r, i, selectedThemeLiveRoom);
                       const isPicked = Boolean(pickedRole && Number(pickedRole.index) === i);
                       return (

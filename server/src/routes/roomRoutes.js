@@ -18,7 +18,7 @@ import { alertTimeLabel, notifyAdmin } from '../adminAlerts.js';
 import { aiChatEnabled, generateNpcDialogue, generateStoryIdea, generateStoryOpening, generateStorySummary } from '../aiChat.js';
 import { existingGeneratedAsset } from '../publicAssets.js';
 import { castPriceForUser, verifiedGirlCastPrice } from '../verifiedGirls.js';
-import { correctNameForRole, roleGenderFromText } from '../genderNames.js';
+import { assignedRoleGender, correctNameForRole, roleGenderFromText } from '../genderNames.js';
 
 // The recap follows the reader's interface language, not the transcript: a
 // Hindi reader gets Devanagari even when the cast is typing Roman Hindi.
@@ -428,16 +428,11 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         const roleTitle = typeof role === 'object' && role
           ? String(role.role || role.title || role.name || `Role ${idx + 1}`).trim()
           : roleName;
-        // A toggle that fights the role's own words is corrected: "Runaway
-        // Groom" stays male even when the client sends female. A role with no
-        // gender sent at all stays open, so an older client still works.
-        const hintedGender = roleGenderFromText(roleTitle) || roleGenderFromText(roleName);
-        const requestedGender = ['male', 'female'].includes(String(rawGender || '').toLowerCase())
-          ? String(rawGender).toLowerCase()
-          : 'any';
-        const roleGender = requestedGender !== 'any' && hintedGender && hintedGender !== requestedGender
-          ? hintedGender
-          : requestedGender;
+        // Every role has a fixed gender: the explicit pick, corrected when it
+        // fights the role's own words ("Runaway Groom" stays male), else the
+        // role word, the character name, and the usual alternating default.
+        // Only a wildcard guest stays open to both genders.
+        const roleGender = assignedRoleGender({ gender: rawGender, name: roleName, title: roleTitle || roleName }, idx);
         return {
           name: roleName,
           title: roleTitle || roleName,
@@ -532,12 +527,16 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
           // The episode's own cast replaces the world's cast, so every new
           // version has new characters on every seat.
           if (Array.isArray(idea.roles) && idea.roles.length >= 5) {
-            resolvedRoles = idea.roles.slice(0, 6).map((role, idx) => ({
-              name: String(role.name || `Character ${idx + 1}`).trim().slice(0, 40),
-              title: String(role.role || role.name || 'Cast').trim().slice(0, 40),
-              avatar: '',
-              gender: 'any'
-            }));
+            resolvedRoles = idea.roles.slice(0, 6).map((role, idx) => {
+              const aiName = String(role.name || `Character ${idx + 1}`).trim().slice(0, 40);
+              const aiTitle = String(role.role || role.name || 'Cast').trim().slice(0, 40);
+              return {
+                name: aiName,
+                title: aiTitle,
+                avatar: '',
+                gender: assignedRoleGender({ name: aiName, title: aiTitle }, idx)
+              };
+            });
             if (resolvedRoles.length === 5) {
               resolvedRoles.push({
                 name: 'Mystery Guest',
@@ -586,7 +585,33 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       const pickedByIndex = Number.isInteger(wantedRoleIndex) && wantedRoleIndex >= 0 && wantedRoleIndex < resolvedRoles.length
         ? resolvedRoles[wantedRoleIndex]
         : null;
-      masterRole = pickedByName || pickedByIndex || resolvedRoles[0] || null;
+      const hostGender = String(req.user.gender || '').toLowerCase();
+      const isGendered = (role) => ['male', 'female'].includes(String(role?.gender || '').toLowerCase());
+      const pickedRole = pickedByName || pickedByIndex || null;
+      // No pick: the host takes the first role that matches their own gender,
+      // never the opposite one. A wildcard guest is open to everyone.
+      masterRole = pickedRole
+        || resolvedRoles.find((role) => isGendered(role) && role.gender === hostGender)
+        || resolvedRoles.find((role) => !isGendered(role))
+        || resolvedRoles[0]
+        || null;
+      if (masterRole && isGendered(masterRole)) {
+        if (!['male', 'female'].includes(hostGender)) {
+          return res.status(403).json({
+            error: 'Set your gender in Profile before joining a gendered role.',
+            code: 'GENDER_REQUIRED',
+            role_gender: masterRole.gender
+          });
+        }
+        if (hostGender !== masterRole.gender) {
+          return res.status(403).json({
+            error: `This is a ${masterRole.gender} role. Your profile gender is ${hostGender}, so you cannot take it.`,
+            code: 'GENDER_MISMATCH',
+            role_gender: masterRole.gender,
+            user_gender: hostGender
+          });
+        }
+      }
     }
     // A story room is the owner's character plus the other cast characters, all
     // of them equal. Capacity stays the room's hard limit: a smaller room trims
@@ -1057,7 +1082,13 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       return res.status(409).json({ error: 'This character role already has a join request waiting for the Master.' });
     }
 
-    const requiredRoleGender = String(targetSeat.role_gender || 'any').toLowerCase();
+    // Older rooms may still hold a neutral ('any') seat for a named character,
+    // so the gender is also read from the role words and character name.
+    const requiredRoleGender = assignedRoleGender({
+      gender: targetSeat.role_gender,
+      name: targetSeat.role_name,
+      title: targetSeat.role_title
+    }, Math.max(0, seatNumber - 2));
     if (['male', 'female'].includes(requiredRoleGender)) {
       const userGender = String(req.user.gender || '').toLowerCase();
       if (!userGender) {
@@ -1175,6 +1206,22 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     const targetUser = db.prepare('SELECT * FROM users WHERE id = ?').get(targetUserId);
     if (!targetUser || targetUser.account_status === 'banned' || targetUser.account_status === 'suspended') {
       return res.status(409).json({ error: 'This player cannot enter the room right now.' });
+    }
+    const seatGender = assignedRoleGender({
+      gender: targetSeat.role_gender,
+      name: targetSeat.role_name,
+      title: targetSeat.role_title
+    }, Math.max(0, Number(targetSeat.seat_number || 2) - 2));
+    if (['male', 'female'].includes(seatGender)) {
+      const targetGender = String(targetUser.gender || '').toLowerCase();
+      if (!['male', 'female'].includes(targetGender) || targetGender !== seatGender) {
+        return res.status(403).json({
+          error: `This is a ${seatGender} role. Your profile gender is ${targetGender || 'not set'}, so you cannot take it.`,
+          code: 'GENDER_MISMATCH',
+          role_gender: seatGender,
+          user_gender: targetGender
+        });
+      }
     }
     const character = request.character_id
       ? db.prepare('SELECT * FROM characters WHERE id = ? AND user_id = ?').get(request.character_id, targetUserId)

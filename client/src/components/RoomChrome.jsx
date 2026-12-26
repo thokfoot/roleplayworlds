@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { imgUrl } from '../lib/art.js';
+import { assignedRoleGender } from '../lib/roleGender.js';
 import {
   ArrowLeft, BellRing, Bot, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, Copy, Flag, Languages, MessagesSquare,
   Mic, MicOff, Plus, ScrollText, Share2, Users, Volume2, VolumeX, X
@@ -222,7 +223,11 @@ export function RoomChrome({
   // Only roles whose gender matches the viewer's profile gender are offered.
   const myGender = String(currentUser?.gender || '').toLowerCase();
   const roleFitsGender = (seat) => {
-    const roleGender = String(seat?.role_gender || 'any').toLowerCase();
+    const roleGender = assignedRoleGender({
+      gender: seat?.role_gender,
+      name: seat?.role_name,
+      title: seat?.role_title
+    }, Math.max(0, Number(seat?.seat_number || 2) - 2));
     if (!['male', 'female'].includes(roleGender)) return true;
     if (!currentUser) return true;
     return roleGender === myGender;

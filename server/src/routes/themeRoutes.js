@@ -13,6 +13,7 @@ import { resolveThemeVisuals } from '../themeVisuals.js';
 import { publicStoryOptions } from '../storyVariants.js';
 import { existingGeneratedAsset } from '../publicAssets.js';
 import { generateThemeCast } from '../aiChat.js';
+import { assignedRoleGender } from '../genderNames.js';
 
 // Cast used only when the AI provider is off or fails, so a story saved from
 // just a topic and description still opens with six named characters.
@@ -156,7 +157,8 @@ export function serialiseTheme(theme) {
     // Kept for older clients: `genre` is now only the subgenre tag.
     genre: theme.subgenre || theme.genre || '',
     is_listed: theme.is_listed == null ? 1 : Number(theme.is_listed),
-    roles: withExistingRoleAvatars(JSON.parse(theme.roles_json || '[]')),
+    roles: withExistingRoleAvatars(JSON.parse(theme.roles_json || '[]'))
+      .map((role, idx) => ({ ...role, gender: assignedRoleGender(role, idx) })),
     polls: JSON.parse(theme.polls_json || '[]'),
     // The book shows how many versions of a title exist, main story included.
     story_versions: publicStoryOptions(theme).length,
