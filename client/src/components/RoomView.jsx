@@ -177,6 +177,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const [sideChatCompose, setSideChatCompose] = useState(false);
   // True while the cast rail is open: the chat moves right so it stays clear.
   const [castRailOpen, setCastRailOpen] = useState(false);
+  // Phone top toolbar: closed at start so the chat gets the space.
+  const [topToolbarOpen, setTopToolbarOpen] = useState(false);
   // Buzz on the side chat button when another person sends a side chat message.
   const [sideBuzz, setSideBuzz] = useState(null);
   const [showSummary, setShowSummary] = useState(false);
@@ -1133,6 +1135,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         onToggleAutoPilot={() => handleToggleAutoPilot(!Number(mySeat?.auto_pilot))}
         onOpenSideChat={() => openSideChatWith(null)}
         onRailChange={setCastRailOpen}
+        topOpen={topToolbarOpen}
+        onTopOpenChange={setTopToolbarOpen}
         chatRef={chatContainerRef}
         sideChatBuzz={!showSideChat ? sideBuzz : null}
         onToggleFollow={handleToggleFollow}
@@ -1370,7 +1374,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
       {/* The Master can close the room early instead of waiting for the timer. */}
       {isMaster && room.status === 'live' && (
-        <div className="flex shrink-0 items-center justify-end border-b border-white/10 bg-[#0b0714]/80 px-3 py-1.5">
+        <div className={`rw-room-head ${topToolbarOpen ? 'rw-open' : ''} flex shrink-0 items-center justify-end border-b border-white/10 bg-[#0b0714]/80 px-3 py-1.5`}>
           <button
             type="button"
             onClick={handleEndRoom}
@@ -1383,7 +1387,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       )}
 
       {/* Main Live Chat / Preview Lock / Episode Ending */}
-      <div ref={chatContainerRef} onScroll={handleChatScroll} style={{ paddingLeft: castRailOpen ? 'calc(var(--rw-rail-w, 104px) + 6px)' : undefined }} className="relative flex min-h-0 flex-1 flex-col space-y-2.5 [&>*]:shrink-0 overflow-y-auto overscroll-contain px-2.5 py-2.5 sm:px-3 transition-[padding-left] duration-200">
+      <div ref={chatContainerRef} onScroll={handleChatScroll} style={{ paddingLeft: castRailOpen ? 'calc(var(--rw-rail-w, 104px) + 6px)' : undefined }} className={`relative flex min-h-0 flex-1 flex-col space-y-2.5 [&>*]:shrink-0 overflow-y-auto overscroll-contain px-2.5 sm:px-3 transition-[padding-left] duration-200 ${topToolbarOpen ? 'py-2.5' : 'pb-2.5 pt-6 sm:pt-2.5'}`}>
         {socketLost && (
           <div role="alert" className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-rose-400/40 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-200">
             <span>{t('room.connectionFailed')}</span>
@@ -1684,7 +1688,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
       {/* Bottom Chat Input Bar */}
       {room.status === 'live' && (
-        <div className="rw-glass-bar shrink-0 p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:p-3">
+        <div className="rw-glass-bar shrink-0 p-2 pb-[max(0.375rem,env(safe-area-inset-bottom))] sm:p-3">
           {error && <div className="mb-2 text-xs text-rose-400">{error}</div>}
           {mySeat?.is_muted ? (
             <div className="mb-2 flex items-center gap-2 rounded-lg border border-amber-400/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-100">

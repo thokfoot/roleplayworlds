@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ArrowLeft, BellRing, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock, Copy, Flag, Languages, MessagesSquare,
+  ArrowLeft, BellRing, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, Copy, Flag, Languages, MessagesSquare,
   Plus, ScrollText, Share2, Users, Volume2, VolumeX, X
 } from 'lucide-react';
 
@@ -50,7 +50,7 @@ export function MoodBar({ t, mood, canChange, busy, onChange }) {
   const current = CHAT_MOODS.includes(mood) ? mood : 'normal';
   return (
     <div className="relative shrink-0 border-t border-white/10 bg-[#0b0714]/95">
-      <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto px-3 py-2 pr-8">
+      <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto px-3 py-1.5 pr-8 sm:py-2">
         <span className="hidden shrink-0 pr-0.5 text-[9px] font-bold uppercase tracking-[0.14em] text-slate-400 sm:inline">
           {t('room.moodLabel')}
         </span>
@@ -127,6 +127,8 @@ export function RoomChrome({
   onToggleTranslate,
   onStorySelect,
   onRailChange,
+  topOpen = false,
+  onTopOpenChange = null,
   chatRef = null,
   shareUrl = ''
 }) {
@@ -198,12 +200,43 @@ export function RoomChrome({
     return () => document.removeEventListener('keydown', onKey);
   }, []);
 
+  // Phone top toolbar: hidden by default behind a small down arrow at the top
+  // center. A tap opens it; it closes by itself after a short time.
+  const topTimer = useRef(null);
+  const keepTopOpen = () => {
+    if (!topOpen) return;
+    clearTimeout(topTimer.current);
+    topTimer.current = setTimeout(() => onTopOpenChange?.(false), 12000);
+  };
+  useEffect(() => {
+    if (!topOpen) { clearTimeout(topTimer.current); return undefined; }
+    keepTopOpen();
+    return () => clearTimeout(topTimer.current);
+  }, [topOpen]);
+
   const iconBtn = 'grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/[0.06] transition hover:bg-white/15';
 
   return (
     <>
-      {/* Header: always visible, so the story name stays on screen. */}
-      <div className="relative z-30 shrink-0 border-b border-white/10 bg-[#0b0714]/95 backdrop-blur">
+      {/* Header: on phones it folds away and opens from the top arrow; it
+          stays open on wider screens. */}
+      <button
+        type="button"
+        onClick={() => onTopOpenChange?.(!topOpen)}
+        aria-label={t('room.toolbarToggle')}
+        aria-expanded={topOpen}
+        title={t('room.toolbarToggle')}
+        className="rw-cast-arrow rw-top-arrow absolute left-1/2 top-0 z-40 grid h-5 w-11 -translate-x-1/2 place-items-center rounded-b-xl border border-t-0 border-yellow-200 bg-yellow-400/45 text-white backdrop-blur transition hover:bg-yellow-300/70 lg:hidden"
+      >
+        {topOpen
+          ? <ChevronUp className="h-4 w-4" aria-hidden="true" />
+          : <ChevronDown className="h-4 w-4" aria-hidden="true" />}
+      </button>
+      <div
+        onPointerDown={keepTopOpen}
+        onPointerMove={keepTopOpen}
+        className={`rw-room-head rw-room-top-head relative z-30 shrink-0 border-b border-white/10 bg-[#0b0714]/95 backdrop-blur ${topOpen ? 'rw-open' : ''}`}
+      >
         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 px-2 py-1.5">
           <button
             type="button"

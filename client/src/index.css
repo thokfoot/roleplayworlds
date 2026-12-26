@@ -2175,3 +2175,27 @@
 .rw-cast-rail {
   width: var(--rw-rail-w);
 }
+
+/* Room top toolbar on phones: it folds away so the chat keeps the height.
+   A small down arrow at the top center (same idea as the cast side arrow)
+   opens it. It closes again by itself after a short time. Desktop keeps the
+   toolbar open. */
+@media (max-width: 1023px) {
+  .rw-room-head {
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
+    border-bottom-width: 0;
+    transition: max-height 0.22s ease, opacity 0.16s ease;
+  }
+  .rw-room-head.rw-open {
+    max-height: 320px;
+    opacity: 1;
+    pointer-events: auto;
+    border-bottom-width: 1px;
+  }
+  .rw-room-top-head.rw-open {
+    padding-top: 1.15rem;
+  }
+}

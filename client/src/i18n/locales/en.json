@@ -2073,6 +2073,7 @@
   "discuss.loadingGroups": "Loading groups...",
   "room.openCast": "Cast",
   "room.castPanelTitle": "Cast",
+  "room.toolbarToggle": "Room menu",
   "room.hideHeader": "Hide header",
   "room.showHeader": "Show header",
   "room.moodLabel": "Mood",
