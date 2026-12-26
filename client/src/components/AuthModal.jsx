@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft, CheckCircle2, KeyRound, LoaderCircle, Mail, ShieldCheck, Ticket, X
+  ArrowLeft, CheckCircle2, Eye, EyeOff, KeyRound, LoaderCircle, Mail, ShieldCheck, Ticket, X
 } from 'lucide-react';
 import { apiFetch, setStoredToken } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
@@ -72,6 +72,10 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
   const [bypassCode, setBypassCode] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
+  const [showAdminPassword, setShowAdminPassword] = useState(false);
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [appealPhone, setAppealPhone] = useState('');  const [appealCodeSent, setAppealCodeSent] = useState(false);
   const [appealCode, setAppealCode] = useState('');
   const [appealMessage, setAppealMessage] = useState('');
@@ -104,6 +108,10 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
     setEmailStep('login');
     setPassword('');
     setNewPassword('');
+    setRememberMe(true);
+    setShowAdminPassword(false);
+    setShowLoginPassword(false);
+    setShowNewPassword(false);
     setCode('');
     setDevCode('');
     setPassCode('');
@@ -130,7 +138,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
 
   function finish(data) {
     // Keep the sign-in on this device: the next visit opens signed in.
-    if (data.token) setStoredToken(data.token, true);
+    if (data.token) setStoredToken(data.token, rememberMe);
     if (data.pass && data.pass.ok === false) {
       // The account is valid but the pass was refused: say so instead of
       // pretending the role was granted.
@@ -151,7 +159,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
     try {
       const res = await apiFetch('/api/auth/email/login', {
         method: 'POST',
-        body: JSON.stringify({ email, password, remember: true })
+        body: JSON.stringify({ email, password, remember: rememberMe })
       });
       finish(res);
     } catch (err) {
@@ -518,17 +526,31 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                   <label htmlFor="auth-password" className="mb-1 block text-[10px] font-semibold text-slate-300">
                     {t('authm.passwordLabel')}
                   </label>
-                  <input
-                    id="auth-password"
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={t('authm.passwordPlaceholder')}
-                    className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 text-white"
-                  />
+                  <div className="relative">
+                    <input
+                      id="auth-password"
+                      type={showLoginPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={t('authm.passwordPlaceholder')}
+                      className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 pr-10 text-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowLoginPassword((v) => !v)}
+                      aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                    >
+                      {showLoginPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
                 </div>
+                <label className="flex items-center gap-2 text-[11px] text-slate-300">
+                  <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="h-3.5 w-3.5 rounded border-white/20 bg-[#090612]" />
+                  Remember me
+                </label>
                 {notice && (
                   <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-100">
                     {notice}
@@ -631,17 +653,27 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                   <label htmlFor="auth-new-password" className="mb-1 block text-[10px] font-semibold text-slate-300">
                     {t('authm.newPasswordLabel')}
                   </label>
-                  <input
-                    id="auth-new-password"
-                    type="password"
-                    autoComplete="new-password"
-                    required
-                    minLength={8}
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder={t('authm.newPasswordPlaceholder')}
-                    className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 text-white"
-                  />
+                  <div className="relative">
+                    <input
+                      id="auth-new-password"
+                      type={showNewPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      required
+                      minLength={8}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder={t('authm.newPasswordPlaceholder')}
+                      className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 pr-10 text-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPassword((v) => !v)}
+                      aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                    >
+                      {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
                 </div>
                 {signupFields}
                 {passCodeBlock}
@@ -753,17 +785,31 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
                   <label htmlFor="auth-admin-password" className="mb-1 block text-[10px] font-semibold text-slate-300">
                     {t('authm.adminPasswordLabel')}
                   </label>
-                  <input
-                    id="auth-admin-password"
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    value={adminPassword}
-                    onChange={(e) => setAdminPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 text-white"
-                  />
+                  <div className="relative">
+                    <input
+                      id="auth-admin-password"
+                      type={showAdminPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      required
+                      value={adminPassword}
+                      onChange={(e) => setAdminPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 pr-10 text-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowAdminPassword((v) => !v)}
+                      aria-label={showAdminPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                    >
+                      {showAdminPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
                 </div>
+                <label className="flex items-center gap-2 text-[11px] text-slate-300">
+                  <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="h-3.5 w-3.5 rounded border-white/20 bg-[#090612]" />
+                  Remember me
+                </label>
                 <p className="text-[10px] leading-relaxed text-slate-400">
                   {t('authm.adminHint')}
                 </p>
