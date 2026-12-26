@@ -1,27 +1,55 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft, CheckCircle2, KeyRound, Mail, ShieldCheck, Ticket, X
+  ArrowLeft, CheckCircle2, KeyRound, LoaderCircle, Mail, ShieldCheck, Ticket, X
 } from 'lucide-react';
 import { apiFetch, setStoredToken } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { useDialogA11y } from '../hooks/useDialogA11y';
 
 const GOOGLE_SCRIPT_ID = 'google-identity-services';
+let googleScriptPromise = null;
 
 function loadGoogleScript() {
   if (typeof window === 'undefined') return Promise.reject(new Error('Google Sign-In is unavailable.'));
   if (window.google?.accounts?.id) return Promise.resolve(window.google);
-  return new Promise((resolve, reject) => {
-    const existing = document.getElementById(GOOGLE_SCRIPT_ID);
-    const script = existing || document.createElement('script');
+  if (googleScriptPromise) return googleScriptPromise;
+  googleScriptPromise = new Promise((resolve, reject) => {
+    // A failed earlier attempt leaves a dead tag behind, so start clean.
+    document.getElementById(GOOGLE_SCRIPT_ID)?.remove();
+    const script = document.createElement('script');
     script.id = GOOGLE_SCRIPT_ID;
     script.src = 'https://accounts.google.com/gsi/client';
     script.async = true;
     script.defer = true;
     script.onload = () => resolve(window.google);
-    script.onerror = () => reject(new Error('Could not load Google Sign-In. Check your connection.'));
-    if (!existing) document.head.appendChild(script);
+    script.onerror = () => {
+      googleScriptPromise = null;
+      reject(new Error('Could not load Google Sign-In. Check your connection.'));
+    };
+    document.head.appendChild(script);
   });
+  return googleScriptPromise;
+}
+
+// The sign-in settings (does Google sign-in work, and its client id) are kept
+// for the whole visit, so the Google tab never waits for the network again.
+let providersCache = null;
+let providersPromise = null;
+function loadProviders() {
+  if (providersCache) return Promise.resolve(providersCache);
+  if (!providersPromise) {
+    providersPromise = apiFetch('/api/auth/signup-requirements')
+      .then((res) => { providersCache = res; return res; })
+      .catch(() => { providersPromise = null; return null; });
+  }
+  return providersPromise;
+}
+
+// Start both downloads when the page opens, not when the sign-in box opens.
+// The Google button is then ready on the first tap, not seconds later.
+if (typeof window !== 'undefined') {
+  loadGoogleScript().catch(() => {});
+  loadProviders();
 }
 
 export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
@@ -48,11 +76,12 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
   const [appealCode, setAppealCode] = useState('');
   const [appealMessage, setAppealMessage] = useState('');
   const [appealDone, setAppealDone] = useState(null);
-  const [providers, setProviders] = useState({
+  const [providers, setProviders] = useState(providersCache || {
     google_configured: false,
     google_client_id: '',
     email_delivery: 'unknown'
   });
+  const [providersReady, setProvidersReady] = useState(Boolean(providersCache));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -83,9 +112,20 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
     setSignedInUser(null);
     setAppealDone(null);
     setAppealCodeSent(false);
-    apiFetch('/api/auth/signup-requirements')
-      .then((res) => setProviders(res))
-      .catch(() => null);
+    // Warm the Google script even when the box opens on the email tab, so a
+    // later tap on the Google tab shows the button at once.
+    loadGoogleScript().catch(() => {});
+    if (providersCache) {
+      setProviders(providersCache);
+      setProvidersReady(true);
+    }
+    let cancelled = false;
+    loadProviders().then((res) => {
+      if (cancelled) return;
+      if (res) setProviders(res);
+      setProvidersReady(true);
+    });
+    return () => { cancelled = true; };
   }, [open, inviteOnly]);
 
   function finish(data) {
@@ -638,7 +678,12 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
 
             {mode === 'google' && (
               <div className="space-y-3 text-xs">
-                {providers.google_configured ? (
+                {!providersReady ? (
+                  <div className="flex min-h-[44px] w-full items-center justify-center gap-2 text-[11px] text-slate-300">
+                    <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    {t('common.loading')}
+                  </div>
+                ) : providers.google_configured ? (
                   <>
                     <p className="text-[11px] leading-relaxed text-slate-300">
                       {t('authm.googleBody')}

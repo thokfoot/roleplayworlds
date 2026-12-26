@@ -107,6 +107,10 @@ export function RoomChrome({
   storyKey,
   storyLocked,
   isDiscussion = false,
+  showMood = false,
+  mood = 'normal',
+  moodBusy = false,
+  onMoodChange,
   ambientLabel = '',
   ambientOn = false,
   onToggleAmbient,
@@ -165,20 +169,54 @@ export function RoomChrome({
   }
   const [railOpen, setRailOpen] = useState(false);
   const railTimer = useRef(null);
+  const railRef = useRef(null);
   const closeRail = () => { setRailOpen(false); setOpenSeatId(null); };
+  // The rail hides after 3 s without a tap inside it.
   const keepRailOpen = () => {
     clearTimeout(railTimer.current);
-    // Keep the rail open while a cast card is open, so it does not close
-    // while the user reads it.
-    if (openSeatId) return;
-    railTimer.current = setTimeout(closeRail, 12000);
+    railTimer.current = setTimeout(closeRail, 3000);
   };
   useEffect(() => {
     if (!railOpen) { clearTimeout(railTimer.current); return undefined; }
-    if (openSeatId) { clearTimeout(railTimer.current); return undefined; }
     keepRailOpen();
     return () => clearTimeout(railTimer.current);
-  }, [railOpen, openSeatId]);
+  }, [railOpen]);
+  // A tap anywhere outside the rail closes it at once.
+  useEffect(() => {
+    if (!railOpen) return undefined;
+    const onDown = (event) => {
+      if (railRef.current && !railRef.current.contains(event.target)) closeRail();
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    return () => document.removeEventListener('pointerdown', onDown, true);
+  }, [railOpen]);
+
+  // Mood panel: same idea as the two arrows. It opens from the right-bottom
+  // arrow, and hides after 3 s without a tap or on a tap outside.
+  const [moodOpen, setMoodOpen] = useState(false);
+  const moodPanelRef = useRef(null);
+  const moodTimer = useRef(null);
+  const keepMoodOpen = () => {
+    clearTimeout(moodTimer.current);
+    moodTimer.current = setTimeout(() => setMoodOpen(false), 3000);
+  };
+  useEffect(() => {
+    if (!moodOpen) { clearTimeout(moodTimer.current); return undefined; }
+    keepMoodOpen();
+    return () => clearTimeout(moodTimer.current);
+  }, [moodOpen]);
+  useEffect(() => {
+    if (!moodOpen) return undefined;
+    const onDown = (event) => {
+      if (moodPanelRef.current && !moodPanelRef.current.contains(event.target)) setMoodOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    return () => document.removeEventListener('pointerdown', onDown, true);
+  }, [moodOpen]);
+  useEffect(() => {
+    if (!showMood) setMoodOpen(false);
+  }, [showMood]);
+  const currentMood = CHAT_MOODS.includes(mood) ? mood : 'normal';
   // Measure the chat area while the rail is open. The rail then stretches
   // from the top to the bottom of the chat, not as a small floating column.
   useEffect(() => {
@@ -473,6 +511,7 @@ export function RoomChrome({
         const avatarStyle = { width: avatarPx, height: avatarPx };
         return (
         <div
+          ref={railRef}
           onPointerDown={keepRailOpen}
           onPointerMove={keepRailOpen}
           aria-label={t('room.castPanelTitle')}
@@ -693,6 +732,63 @@ export function RoomChrome({
         </div>
         );
       })() : null}
+
+      {/* Chat mood: behind a right-bottom arrow, like the top and left arrows.
+          The chat then keeps the height the mood bar used to take. A tap opens
+          the mood list; it closes after 3 s without a tap or on a tap outside. */}
+      {showMood && !moodOpen ? (
+        <button
+          type="button"
+          onClick={() => setMoodOpen(true)}
+          aria-label={t('room.moodLabel')}
+          title={t('room.moodLabel')}
+          className="rw-cast-arrow rw-mood-arrow absolute bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-0 z-20 grid h-10 w-5 place-items-center rounded-l-xl border border-r-0 border-yellow-200 bg-yellow-400/45 text-white backdrop-blur transition hover:bg-yellow-300/70"
+        >
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+        </button>
+      ) : null}
+      {showMood && moodOpen ? (
+        <div
+          ref={moodPanelRef}
+          onPointerDown={keepMoodOpen}
+          onPointerMove={keepMoodOpen}
+          aria-label={t('room.moodLabel')}
+          className="rw-mood-panel absolute bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-0 z-20 w-48 rounded-l-2xl border border-r-0 border-white/12 bg-[#0b0714]/95 p-2 shadow-[-8px_0_24px_-12px_rgba(0,0,0,0.9)] backdrop-blur-md"
+        >
+          <div className="flex items-center justify-between gap-1 pb-1 pl-1">
+            <span className="min-w-0 truncate text-[9px] font-bold uppercase tracking-[0.1em] text-slate-400">{t('room.moodLabel')}</span>
+            <button
+              type="button"
+              onClick={() => setMoodOpen(false)}
+              aria-label={t('common.close')}
+              className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-fuchsia-400/60 bg-fuchsia-500/30 text-white transition hover:bg-fuchsia-500/55"
+            >
+              <ChevronRight className="h-3 w-3" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-1">
+            {CHAT_MOODS.map((value) => {
+              const active = currentMood === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => onMoodChange?.(value)}
+                  disabled={moodBusy}
+                  aria-pressed={active}
+                  className={`min-h-8 rounded-lg border px-1.5 text-[10px] font-semibold transition active:scale-95 disabled:opacity-60 ${
+                    active
+                      ? 'border-fuchsia-400/80 bg-gradient-to-r from-fuchsia-500/40 to-indigo-500/30 text-white shadow-[0_0_14px_-4px_rgba(217,70,239,0.9)]'
+                      : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/10'
+                  }`}
+                >
+                  {moodLabel(t, value)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
 
     </>
   );

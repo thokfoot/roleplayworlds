@@ -12,7 +12,7 @@ import { CheckoutModal } from './CheckoutModal';
 import { useDialogA11y } from '../hooks/useDialogA11y.js';
 import { roomDisplayTitle } from '../lib/roomTitle.js';
 import { imgUrl } from '../lib/art.js';
-import { MoodBar, RoomChrome } from './RoomChrome.jsx';
+import { RoomChrome } from './RoomChrome.jsx';
 import { useAmbientScene } from './AmbientSound.jsx';
 import { ChatAttachMenu, PollDialog } from './ChatAttachMenu.jsx';
 
@@ -1155,6 +1155,10 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         sideChatBuzz={!showSideChat ? sideBuzz : null}
         onToggleFollow={handleToggleFollow}
         isFollowing={Boolean(data.viewer_state.is_following_master)}
+        showMood={room.status === 'live' && Boolean(isMaster || mySeat) && (room.primary_genre || 'roleplay') !== 'discussion' && !previewExpired}
+        mood={room.chat_mood || 'normal'}
+        moodBusy={moodBusy}
+        onMoodChange={changeMood}
         onOpenAiPanel={() => setShowAiPanel(true)}
         onSeatPress={(seat) => handleSeatClick(seat)}
         onSeatChat={(seat) => openSideChatWith(seat?.user_id || null, !seat?.user_id, seat?.user_id ? null : seat?.seat_number)}
@@ -1689,17 +1693,6 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
           </div>
         )}
       </div>
-
-      {/* Mood of the chat. It sits next to the composer so a change is one tap. */}
-      {room.status === 'live' && (isMaster || mySeat) && (room.primary_genre || 'roleplay') !== 'discussion' && !previewExpired ? (
-        <MoodBar
-          t={t}
-          mood={room.chat_mood || 'normal'}
-          canChange={Boolean(isMaster || mySeat)}
-          busy={moodBusy}
-          onChange={changeMood}
-        />
-      ) : null}
 
       {/* Bottom Chat Input Bar */}
       {room.status === 'live' && (
