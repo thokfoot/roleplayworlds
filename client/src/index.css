@@ -2113,8 +2113,10 @@
   animation: rw-join-cta-pulse 1.7s ease-in-out infinite;
 }
 @keyframes rw-join-cta-pulse {
-  0%, 100% { transform: translateX(-50%) scale(1); box-shadow: 0 0 18px rgba(251, 191, 36, 0.7); }
-  50% { transform: translateX(-50%) scale(1.06); box-shadow: 0 0 34px rgba(251, 191, 36, 0.95); }
+  /* The button is already centred with -translate-x-1/2 (Tailwind v4 uses the
+     separate translate property), so the pulse only scales it. */
+  0%, 100% { transform: scale(1); box-shadow: 0 0 18px rgba(251, 191, 36, 0.7); }
+  50% { transform: scale(1.06); box-shadow: 0 0 34px rgba(251, 191, 36, 0.95); }
 }
 @media (prefers-reduced-motion: reduce) {
   .rw-join-ring, .rw-join-cta { animation: none; }
