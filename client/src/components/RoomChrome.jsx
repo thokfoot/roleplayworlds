@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ArrowLeft, BellRing, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, Copy, Flag, Languages, MessagesSquare,
-  Plus, ScrollText, Share2, Users, Volume2, VolumeX, X
+  ArrowLeft, BellRing, Bot, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, Copy, Flag, Languages, MessagesSquare,
+  Mic, MicOff, Plus, ScrollText, Share2, Users, Volume2, VolumeX, X
 } from 'lucide-react';
 
 // The moods of a live chat, in the order the chips show them.
@@ -120,6 +120,7 @@ export function RoomChrome({
   onOpenAiPanel,
   onSeatPress,
   onSeatChat,
+  onMuteSeat,
   onKickSeat,
   onToggleSeatReply,
   replyBusySeat = null,
@@ -137,6 +138,12 @@ export function RoomChrome({
   const [railBox, setRailBox] = useState(null);
   const [shareOpen, setShareOpen] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
+  const [muteBusy, setMuteBusy] = useState(false);
+  async function muteSeat(seat) {
+    if (muteBusy) return;
+    setMuteBusy(true);
+    try { await onMuteSeat?.(seat); } finally { setMuteBusy(false); }
+  }
   async function copyShareLink() {
     try {
       if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(shareUrl);
@@ -343,6 +350,21 @@ export function RoomChrome({
               className={`${iconBtn} ${autoTranslate ? 'bg-fuchsia-500/25 text-fuchsia-200' : 'text-slate-300'}`}
             >
               <Languages className="h-4 w-4" aria-hidden="true" />
+            </button>
+          ) : null}
+          {isMaster && isLive && !previewExpired ? (
+            <button
+              type="button"
+              onClick={() => onOpenAiPanel?.()}
+              aria-label={t('room.aiCastMenu')}
+              title={t('room.aiCastToggleTitle')}
+              className={`${iconBtn} relative ${aiCastOn ? 'text-cyan-300' : 'text-slate-400'}`}
+            >
+              <Bot className="h-4 w-4" aria-hidden="true" />
+              <span
+                aria-hidden="true"
+                className={`absolute right-0.5 top-0.5 h-2 w-2 rounded-full ring-2 ring-[#0b0714] ${aiCastOn ? 'bg-emerald-400' : 'bg-orange-500'}`}
+              />
             </button>
           ) : null}
           {isMaster && isLive && !storyLocked && !isDiscussion && storyOptions.length > 1 ? (
@@ -566,6 +588,8 @@ export function RoomChrome({
             const canSeatChat = Boolean(currentUser && isLive && !previewExpired && !isSelf);
             const canJoinByTap = !isMaster && !mySeat && isAi;
             const canKick = isMaster && !isSeatMaster && !isAi && Boolean(openedSeat.user_id);
+            const canMute = canKick;
+            const seatMuted = Boolean(Number(openedSeat.is_muted));
             return (
               <div className="absolute left-full top-1/2 z-50 ml-2 w-56 -translate-y-1/2 rounded-xl border border-white/15 bg-[#140d24]/95 p-2.5 text-left opacity-100 shadow-2xl backdrop-blur">
                 <p className="truncate text-[11px] font-bold text-white">{name}</p>
@@ -627,6 +651,27 @@ export function RoomChrome({
                     className="mt-2 flex min-h-8 w-full items-center justify-center rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-2 text-[10px] font-bold text-emerald-100 transition hover:bg-emerald-500/25"
                   >
                     {t('room.joinAsRole', { role: role || name })}
+                  </button>
+                ) : null}
+                {canMute ? (
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      keepRailOpen();
+                      muteSeat(openedSeat);
+                    }}
+                    disabled={muteBusy}
+                    className={`mt-2 flex min-h-8 w-full items-center justify-center gap-1.5 rounded-lg border px-2 text-[10px] font-bold transition disabled:opacity-60 ${
+                      seatMuted
+                        ? 'border-amber-400/40 bg-amber-500/15 text-amber-100 hover:bg-amber-500/25'
+                        : 'border-slate-400/40 bg-white/[0.06] text-slate-100 hover:bg-white/15'
+                    }`}
+                  >
+                    {seatMuted
+                      ? <Mic className="h-3 w-3" aria-hidden="true" />
+                      : <MicOff className="h-3 w-3" aria-hidden="true" />}
+                    {seatMuted ? t('room.unmute') : t('room.mute')}
                   </button>
                 ) : null}
                 {canKick ? (

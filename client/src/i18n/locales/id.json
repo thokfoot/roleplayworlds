@@ -1023,7 +1023,7 @@
   "room.aiCastOn": "AI ADALAH",
   "room.aiCastOff": "saya MATI",
   "room.aiCastToggleTitle": "Cast AI: karakter AI mengisi kursi cast yang kosong. Matikan untuk mengosongkannya dan menghentikan AI.",
-  "room.aiCastOffHint": "Cast AI sedang mati. Nyalakan sakelar AI ON di header untuk menambah karakter AI di sini.",
+  "room.aiCastOffHint": "Cast AI sedang mati. Buka tombol AI di header, nyalakan cast AI, lalu tambah karakter AI di sini.",
   "room.verifiedGirlHalfPrice": "· Gadis terverifikasi 50%",
   "room.storySummaryBtn": "Ringkasan",
   "room.storySummaryTitle": "Cerita sejauh ini",

@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connecting Rooms — User Flow Chart: Master vs Player</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#07040e;color:#e9e4f5;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;line-height:1.45;font-size:14px}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 20px 70px}
+h1{font-size:27px;margin:0 0 6px;letter-spacing:.2px}
+h2{font-size:18px;margin:34px 0 10px;color:#f5d0fe}
+.sub{color:#a79fc0;font-size:13px;margin:0 0 14px;max-width:900px}
+.legend{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 20px}
+.lg{display:inline-flex;align-items:center;gap:6px;background:#0f0b1a;border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:4px 10px;font-size:12px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.map{background:#0f0b1a;border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:16px 18px;margin-bottom:22px}
+.maprow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+.mbox{border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:7px 11px;background:#151024;font-size:12.5px}
+.mbox.master{border-color:rgba(251,191,36,.55);background:rgba(251,191,36,.08)}
+.mbox.player{border-color:rgba(217,70,239,.55);background:rgba(217,70,239,.08)}
+.mbox.watch{border-color:rgba(129,140,248,.55);background:rgba(129,140,248,.08)}
+.marr{color:#a855f7;font-weight:700}
+.mlabel{font-size:11px;color:#a79fc0;text-transform:uppercase;letter-spacing:.1em;margin-right:2px}
+.flow{display:flex;flex-direction:column;align-items:center;gap:6px}
+.split{display:flex;gap:26px;align-items:flex-start;justify-content:center;flex-wrap:wrap;width:100%}
+.col{display:flex;flex-direction:column;align-items:center;gap:4px}
+.col-title{margin:16px 0 4px;font-size:14px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:6px 16px;border-radius:999px}
+.col-title.master{background:rgba(251,191,36,.14);color:#fde68a;border:1px solid rgba(251,191,36,.4)}
+.col-title.player{background:rgba(217,70,239,.14);color:#f5d0fe;border:1px solid rgba(217,70,239,.45)}
+.col-title.all{background:#151024;color:#cbd5e1;border:1px solid rgba(255,255,255,.15)}
+.arrow{color:#a855f7;font-size:18px;line-height:1;text-align:center;padding:3px 0}
+.arrow small{display:block;color:#8b84a3;font-size:10.5px;margin-top:1px}
+.node{width:452px;max-width:100%;background:#0f0b1a;border:1px solid rgba(255,255,255,.13);border-radius:18px;padding:12px;scroll-margin-top:12px}
+.node-head{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}
+.num{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#1c1430;border:1px solid rgba(255,255,255,.18);font-weight:800;font-size:12px;color:#f0e9ff}
+.node-titles{min-width:0}
+.badge{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.09em;padding:2px 8px;border-radius:999px;margin-bottom:3px}
+.b-master{background:rgba(251,191,36,.16);color:#fde68a;border:1px solid rgba(251,191,36,.45)}
+.b-player{background:rgba(217,70,239,.16);color:#f5d0fe;border:1px solid rgba(217,70,239,.45)}
+.b-all{background:#1a1428;color:#cbd5e1;border:1px solid rgba(255,255,255,.18)}
+.node h4{margin:0;font-size:14.5px;line-height:1.3;color:#fff}
+.screen{position:relative;background:radial-gradient(circle at 30% 0%,#1a1030,#0a0614 70%);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:12px 10px}
+.node-body{margin-top:10px;display:grid;gap:8px}
+.opts > b,.confuse > b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#c4b5fd;margin-bottom:3px}
+.opts ul{margin:0;padding-left:17px;font-size:12.5px;color:#ded7f0}
+.opts li{margin:3px 0}
+.confuse{background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.25);border-radius:10px;padding:8px 10px}
+.confuse > b{color:#fcd34d}
+.confuse p{margin:0;font-size:12.5px;color:#f3ecdc}
+.confuse .note{margin-top:5px;font-size:12px;color:#fdba74}
+
+/* phone mockup */
+.phone{position:relative;width:372px;max-width:100%;margin:0 auto;background:#090612;border:1px solid rgba(255,255,255,.14);border-radius:24px;overflow:hidden;font-size:11.5px;color:#f5f0e6;box-shadow:0 18px 40px -22px #000}
+.m-toparrow{position:absolute;left:50%;top:0;transform:translateX(-50%);width:46px;height:19px;border-radius:0 0 11px 11px;border:1px solid #fde68a;border-top:0;background:rgba(251,191,36,.42);display:grid;place-items:center;font-size:11px;color:#fff;z-index:5;box-shadow:0 0 12px rgba(251,191,36,.45)}
+.m-head{display:none;border-bottom:1px solid rgba(255,255,255,.1);background:#0b0714;padding-top:16px}
+.m-head.open{display:block}
+.m-headrow{display:flex;align-items:center;gap:5px;padding:5px 6px;flex-wrap:wrap}
+.m-ic{width:23px;height:23px;border-radius:50%;background:rgba(255,255,255,.07);display:grid;place-items:center;font-size:10.5px;flex:none}
+.m-ic.on{color:#6ee7b7}
+.m-title{flex:1;min-width:70px;font-size:10.5px;font-weight:700;line-height:1.2}
+.m-timer{background:#000;border-radius:6px;padding:2px 5px;font-family:ui-monospace,Consolas,monospace;font-size:9.5px;color:#fcd34d;flex:none}
+.m-timer.ended{color:#fda4af}
+.m-select{font-size:9px;color:#a5f3fc;border:1px solid rgba(34,211,238,.45);border-radius:6px;padding:2px 4px;background:#090612}
+.m-endrow{display:flex;justify-content:flex-end;padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.1);background:rgba(11,7,20,.85)}
+.m-btn-rose{border:1px solid rgba(251,113,133,.5);background:rgba(244,63,94,.12);color:#fecdd3;border-radius:7px;padding:3px 9px;font-size:10px;font-weight:700}
+.m-chat{padding:24px 9px 8px;display:flex;flex-direction:column;gap:8px;min-height:120px}
+.m-chat.small{min-height:54px}
+.m-chat.with-rail{padding-left:18px}
+.m-chat.railpush{padding-left:100px}
+.m-sys{text-align:center;font-size:10px;font-style:italic;color:rgba(232,121,249,.8)}
+.m-msg{display:flex;gap:6px;align-items:flex-start}
+.m-msg.me{flex-direction:row-reverse}
+.m-av{width:24px;height:24px;border-radius:50%;border:2px solid #888;display:grid;place-items:center;font-size:10px;font-weight:800;flex:none}
+.m-av.big{width:40px;height:40px;font-size:15px}
+.m-bubwrap{max-width:82%}
+.m-bubmeta{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:10px;font-weight:600;margin-bottom:2px}
+.m-msg.me .m-bubmeta{justify-content:flex-end}
+.m-roletag{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);border-radius:5px;padding:0 4px;font-size:8.5px;color:#f0abfc;font-weight:600}
+.m-time{color:#8b84a3;font-weight:500;font-size:9px}
+.m-bub{border-left:3px solid #888;border-radius:12px;padding:6px 8px;font-size:11px;line-height:1.4;background:#0f0b1a;border-top:1px solid rgba(255,255,255,.09);border-right:1px solid rgba(255,255,255,.09);border-bottom:1px solid rgba(255,255,255,.09)}
+.m-bub.ai{background:rgba(6,182,212,.13);border-top-color:rgba(34,211,238,.35);border-right-color:rgba(34,211,238,.35);border-bottom-color:rgba(34,211,238,.35);color:#cffafe}
+.m-bub.mine{background:rgba(217,70,239,.22);border-top-color:rgba(232,121,249,.4);border-right-color:rgba(232,121,249,.4);border-bottom-color:rgba(232,121,249,.4);color:#fff}
+.m-mood{display:flex;gap:4px;padding:5px 8px;border-top:1px solid rgba(255,255,255,.1);background:#0b0714;overflow:hidden}
+.m-moodchip{border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:3px 8px;font-size:9px;font-weight:700;color:#cbd5e1;background:rgba(255,255,255,.04);flex:none}
+.m-moodchip.active{background:linear-gradient(90deg,rgba(217,70,239,.45),rgba(99,102,241,.35));border-color:rgba(232,121,249,.8);color:#fff}
+.m-comp{display:flex;align-items:center;gap:6px;padding:7px 8px 9px;background:#0b0714;border-top:1px solid rgba(255,255,255,.08);min-height:38px}
+.m-attach{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.08);display:grid;place-items:center;font-size:11px;flex:none}
+.m-input{flex:1;border:1px solid rgba(255,255,255,.12);background:#090612;border-radius:10px;padding:6px 9px;color:#94a3b8;font-size:10.5px}
+.m-send{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#d946ef,#4f46e5);display:grid;place-items:center;font-size:11px;color:#fff;flex:none}
+.m-noinput{font-size:10px;color:#cbd5e1;padding:2px 4px;line-height:1.4}
+.m-bullet{display:none}
+.m-banner{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:7px 9px;background:rgba(49,46,129,.7);border-bottom:1px solid rgba(255,255,255,.1);font-size:10px;color:#e0e7ff}
+.m-banner.amber{background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.35);color:#fde68a}
+.m-banner.rose{background:rgba(244,63,94,.12);border-color:rgba(244,63,94,.4);color:#fecdd3}
+.m-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;border-radius:9px;padding:7px 10px;font-size:10.5px;font-weight:700;text-align:center}
+.m-btn.primary{background:linear-gradient(135deg,#d946ef,#6366f1);color:#fff}
+.m-btn.quiet{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.16);color:#f5f0e6}
+.m-btn.full{width:100%}
+.m-btn.fuchsia{background:#c026d3;color:#fff}
+.m-btn.ghost{background:transparent;border:1px solid rgba(255,255,255,.16);color:#e2e8f0;flex:1}
+.m-btn.greenbtn{background:rgba(16,185,129,.9);color:#fff;flex:1;padding:5px 4px;font-size:9.5px}
+.m-btn.rosebtn{background:rgba(244,63,94,.1);border:1px solid rgba(251,113,133,.45);color:#fecdd3;flex:1;padding:5px 4px;font-size:9.5px}
+.m-btn.cyanbtn{background:rgba(6,182,212,.12);border:1px solid rgba(34,211,238,.45);color:#cffafe;flex:1;padding:5px 4px;font-size:9.5px}
+.m-btn.amberbtn{background:rgba(245,158,11,.16);border:1px solid rgba(251,191,36,.45);color:#fde68a;padding:5px 10px}
+.m-hero{padding:14px 12px 10px;background:linear-gradient(160deg,#2a1240,#101226 70%);border-bottom:1px solid rgba(255,255,255,.1)}
+.m-hero-title{font-size:15px;font-weight:800;color:#fff}
+.m-badges{display:flex;gap:5px;margin:5px 0 8px;flex-wrap:wrap}
+.pill{border:1px solid rgba(255,255,255,.22);background:rgba(0,0,0,.35);border-radius:999px;padding:1px 7px;font-size:9px;color:#fff}
+.pill.amber{border-color:rgba(251,191,36,.45);background:rgba(245,158,11,.22);color:#fde68a;font-weight:700}
+.m-plot{display:flex;gap:6px;align-items:center;border:1px solid rgba(232,121,249,.35);background:rgba(0,0,0,.5);border-radius:10px;padding:6px 8px;font-size:10px;color:#f1e9ff}
+.m-plot small{font-size:8px;letter-spacing:.1em;color:#f0abfc;font-weight:700}
+.m-plot .chev{margin-left:auto;color:#cbd5e1}
+.m-body{padding:10px}
+.m-eyebrow{font-size:9.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#cbd5e1}
+.m-prompt{margin:5px 0 7px;font-size:10.5px;font-weight:700;color:#f5d0fe}
+.m-roles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.role{position:relative;border:1px solid rgba(255,255,255,.12);background:#120d20;border-radius:11px;padding:7px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.role.picked{border-color:rgba(52,211,153,.8);background:rgba(16,185,129,.1);box-shadow:0 0 0 1px rgba(52,211,153,.4)}
+.role.taken{opacity:.75}
+.role-av{position:relative;width:37px;height:37px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:color-mix(in srgb,var(--c) 30%,#1e1b33);border:2px solid var(--c);color:#fff}
+.role.taken .role-av{border-color:#fb7185}
+.role-dot{position:absolute;right:-2px;top:-2px;width:11px;height:11px;border-radius:50%;border:2px solid #0f0b1a}
+.role-check{position:absolute;right:-4px;bottom:-4px;width:15px;height:15px;border-radius:50%;background:#34d399;color:#0b0714;font-size:9px;display:grid;place-items:center;border:2px solid #0f0b1a}
+.role-name{font-size:9.5px;font-weight:700;line-height:1.15;color:#f5f0e6}
+.role-sel{font-size:7.5px;font-weight:800;color:#6ee7b7;letter-spacing:.06em}
+.m-mini{font-size:9.5px;color:#94a3b8;line-height:1.35}
+.m-divider{border-top:1px solid rgba(255,255,255,.1);margin:9px 0}
+.btn-row{display:flex;align-items:center;gap:8px}
+.grow{flex:1}
+.tag{display:inline-block;font-size:8.5px;font-weight:800;letter-spacing:.08em;padding:2px 6px;border-radius:6px;white-space:nowrap;flex:none}
+.tag.master{background:rgba(251,191,36,.16);color:#fde68a;border:1px solid rgba(251,191,36,.45)}
+.tag.player{background:rgba(217,70,239,.16);color:#f5d0fe;border:1px solid rgba(217,70,239,.5)}
+.m-hintline{font-size:9px;color:#94a3b8;margin-top:4px}
+.m-field{margin-bottom:7px}
+.m-field small{display:block;font-size:9px;color:#94a3b8;margin-bottom:2px}
+.m-inp{border:1px solid rgba(255,255,255,.13);background:#090612;border-radius:9px;padding:5px 8px;font-size:10.5px;color:#f5f0e6}
+.m-inp.muted{color:#94a3b8}
+.m-row3{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:6px}
+.m-chips{display:flex;gap:4px;flex-wrap:wrap}
+.m-chip{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);border-radius:8px;padding:4px 6px;font-size:9px;color:#cbd5e1;line-height:1.25}
+.m-chip.active{border-color:rgba(232,121,249,.7);background:rgba(217,70,239,.18);color:#fff}
+.m-toggle-row{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:700;color:#a5f3fc}
+.m-switch{width:26px;height:14px;border-radius:999px;background:#0e7490;position:relative;flex:none}
+.m-switch.on::after{content:'';position:absolute;right:2px;top:2px;width:10px;height:10px;border-radius:50%;background:#fff}
+.modal-bg{position:absolute;inset:0;background:rgba(0,0,0,.72);display:grid;place-items:center;padding:14px}
+.m-modal{width:100%;background:#0f0b1a;border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:12px}
+.m-modal-title{font-size:13px;font-weight:700;margin-bottom:8px;color:#fff}
+.m-google{border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:7px;text-align:center;font-size:11px;font-weight:700;background:rgba(255,255,255,.04)}
+.m-or{text-align:center;font-size:9px;color:#94a3b8;margin:7px 0}
+.m-google+.m-or{margin:7px 0}
+.m-modalbtns{display:flex;gap:8px;margin-top:10px}
+.m-facecard{display:flex;gap:9px;align-items:flex-start;margin-bottom:8px}
+.m-pilot{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);border-radius:10px;padding:8px;margin-top:7px}
+.m-pilot b{font-size:11px;display:block;margin-bottom:2px}
+.m-railview{position:relative;display:flex;min-height:290px}
+.m-rail{position:absolute;left:0;top:4px;bottom:4px;width:92px;background:rgba(11,7,20,.96);border-right:1px solid rgba(255,255,255,.14);border-radius:0 16px 16px 0;padding:5px 4px;display:flex;flex-direction:column;gap:5px;z-index:4}
+.m-railhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.1);padding:0 2px 4px;font-size:8px;letter-spacing:.08em;color:#94a3b8}
+.m-railclose{width:17px;height:17px;border-radius:50%;border:1px solid rgba(232,121,249,.6);background:rgba(217,70,239,.3);display:grid;place-items:center;color:#fff;font-size:10px}
+.railseat{display:flex;flex-direction:column;align-items:center;gap:2px}
+.railav{position:relative;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:12px;font-weight:800;background:#151024;border:2px solid var(--ring);box-shadow:0 0 12px 1px var(--glow);color:#fff}
+.railav.plus{border-style:dashed;color:#a7f3d0;background:rgba(16,185,129,.14);font-size:16px}
+.railname{font-size:8.5px;font-weight:700;color:#f5f0e6;text-align:center;line-height:1.1}
+.aidot{position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-radius:50%;border:2px solid #090612}
+.aidot.on{background:#34d399}
+.aidot.off{background:#f97316}
+.m-seatcard{position:absolute;left:98px;top:50%;transform:translateY(-50%);width:214px;background:rgba(20,13,36,.97);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:9px;z-index:6;box-shadow:0 18px 40px -14px #000}
+.m-seatcard b{font-size:11.5px;color:#fff}
+.sc-role{display:block;font-size:10px;color:#fde68a;margin-top:1px}
+.sc-tag{display:block;font-size:8px;letter-spacing:.09em;font-weight:700;color:#94a3b8;margin:2px 0 6px}
+.sc-toggle{display:flex;justify-content:space-between;align-items:center;border:1px solid rgba(52,211,153,.4);background:rgba(16,185,129,.14);color:#d1fae5;border-radius:8px;padding:5px 7px;font-size:9.5px;font-weight:700;margin-bottom:5px}
+.sc-pill{background:#34d399;color:#000;border-radius:999px;padding:1px 6px;font-size:8.5px;font-weight:800}
+.sc-btn{border-radius:8px;padding:5px 7px;font-size:9.5px;font-weight:700;text-align:center;margin-top:4px}
+.sc-btn.cyan{border:1px solid rgba(34,211,238,.45);background:rgba(6,182,212,.14);color:#cffafe}
+.sc-btn.fuchsia{border:1px solid rgba(232,121,249,.45);background:rgba(217,70,239,.14);color:#f5d0fe}
+.sc-btn.emerald{border:1px solid rgba(52,211,153,.5);background:rgba(16,185,129,.16);color:#a7f3d0}
+.m-reqpanel{padding:8px;background:linear-gradient(180deg,rgba(120,53,15,.4),#0b0714);border-bottom:1px solid rgba(245,158,11,.3);display:flex;flex-direction:column;gap:6px}
+.req-title{font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#fde68a}
+.m-req{border:1px solid rgba(251,191,36,.28);background:rgba(0,0,0,.38);border-radius:12px;padding:7px}
+.m-req-head{display:flex;gap:7px;align-items:center;font-size:10.5px;margin-bottom:6px}
+.m-req-head small{color:#fde68a;font-size:9.5px}
+.m-req-head b{color:#fff}
+.m-reqbtns{display:flex;gap:5px}
+.m-seatcard .m-reqbtns{display:flex}
+.m-poll{border:1px solid rgba(232,121,249,.3);background:linear-gradient(90deg,#170b2b,#121029,#0c162b);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:5px}
+.m-poll b{font-size:11px;color:#fff}
+.m-pollopt{display:flex;justify-content:space-between;border:1px solid rgba(255,255,255,.12);background:rgba(9,6,18,.75);border-radius:8px;padding:5px 7px;font-size:10px;color:#e2e8f0}
+.m-pollopt span{font-family:ui-monospace,Consolas,monospace;font-size:9px;color:#f0abfc}
+.m-castarrow{position:absolute;left:0;top:50%;transform:translateY(-50%);width:19px;height:38px;border-radius:0 11px 11px 0;border:1px solid #fde68a;border-left:0;background:rgba(251,191,36,.42);display:grid;place-items:center;font-size:10px;color:#fff;box-shadow:0 0 12px rgba(251,191,36,.45);z-index:6}
+.m-recap{border:1px solid rgba(217,70,239,.45);background:linear-gradient(135deg,rgba(74,4,78,.6),rgba(30,27,75,.7));border-radius:13px;padding:9px;display:flex;flex-direction:column;gap:6px}
+.m-recap p{margin:0;font-size:10.5px;color:#e2e8f0;line-height:1.4}
+.m-recap .m-cliff{background:rgba(0,0,0,.4);border-radius:8px;padding:6px;font-style:italic;color:#fde68a}
+.pin{display:block;width:fit-content;max-width:100%;margin:9px auto 2px;text-align:center;font-size:10px;font-weight:700;background:#fbbf24;color:#1a1200;border-radius:8px;padding:3px 9px;line-height:1.3}
+
+/* confusion table */
+table.conf{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px;background:#0f0b1a;border:1px solid rgba(255,255,255,.12);border-radius:12px;overflow:hidden}
+table.conf th{background:#171126;text-align:left;padding:8px 10px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#c4b5fd;border-bottom:1px solid rgba(255,255,255,.1)}
+table.conf td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:top;color:#e4ddf5}
+table.conf td:first-child{font-weight:700;color:#fff;white-space:nowrap}
+.ok,.warn{display:inline-block;font-size:9.5px;font-weight:800;padding:1px 6px;border-radius:6px;margin-left:4px}
+.ok{background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(52,211,153,.4)}
+.warn{background:rgba(251,191,36,.16);color:#fcd34d;border:1px solid rgba(251,191,36,.45)}
+.shots{font-size:12px;color:#a79fc0;margin-top:6px}
+.footer{margin-top:40px;color:#8b84a3;font-size:12px;text-align:center}
+@media (max-width:1000px){.node{width:100%}.split{gap:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Connecting Rooms — User Flow Chart: Master vs Player</h1>
+  <p class="sub">Who becomes Master, who becomes Player, and what each one can do on every screen. Each box is one screen (phone view) with its options and a confusion check. Built from the current code (RoomView.jsx, RoomChrome.jsx, App.jsx, en.json), 26 Dec 2026.</p>
+
+  <div class="legend">
+    <span class="lg"><span class="dot" style="background:#fbbf24"></span>Master (seat 1, starts the room)</span>
+    <span class="lg"><span class="dot" style="background:#d946ef"></span>Cast player (seats 2–6)</span>
+    <span class="lg"><span class="dot" style="background:#818cf8"></span>Watcher (spectator, no seat)</span>
+    <span class="lg"><span class="dot" style="background:#22d3ee"></span>AI character</span>
+    <span class="lg"><span class="dot" style="background:#34d399"></span>Green = free role</span>
+    <span class="lg"><span class="dot" style="background:#fb7185"></span>Red = taken by a player</span>
+  </div>
+
+  <div class="map">
+    <b style="font-size:13px">Role map (who divides into what)</b>
+    <div class="maprow"><span class="mlabel">Step</span><span class="mbox">Visitor opens a Story page</span><span class="marr">→</span><span class="mbox">Sign in</span><span class="marr">→</span><span class="mbox">Two buttons</span></div>
+    <div class="maprow"><span class="mlabel">Master</span><span class="mbox master">✨ Host with this Theme</span><span class="marr">→</span><span class="mbox master">Studio form</span><span class="marr">→</span><span class="mbox master">MASTER · seat 1 · lives in the room, End Room, requests, AI seats</span></div>
+    <div class="maprow"><span class="mlabel">Player</span><span class="mbox player">▶ Just watch the roleplay</span><span class="marr">→</span><span class="mbox watch">WATCHER · reads chat, no text box</span><span class="marr">→</span><span class="mbox watch">left ▶ Cast arrow</span><span class="marr">→</span><span class="mbox player">pick free seat (green)</span><span class="marr">→</span><span class="mbox player">PLAYER · seat 2–6 · speaks, changes mood, side chat</span></div>
+    <div class="maprow"><span class="mlabel">End</span><span class="mbox master">Master taps End Room</span><span class="marr">or</span><span class="mbox">timer ends</span><span class="marr">→</span><span class="mbox">ENDED · recap + cliffhanger · + Follow for Part 2</span></div>
+  </div>
+
+  <h2>Common entry (everyone)</h2>
+  <div class="flow">
+    
+<div class="node" data-shot="01-story-page" data-role="all" id="n-01-story-page">
+  <div class="node-head">
+    <span class="num">1</span>
+    <div class="node-titles">
+      <span class="badge b-all">EVERYONE</span>
+      <h4>Story page — pick your path: Master or Player</h4>
+    </div>
+  </div>
+  <div class="screen"><div class="phone">
+    <div class="m-hero">
+      <div class="m-hero-title">Midnight Train: 2nd AC Coupe</div>
+      <div class="m-badges"><span class="pill amber">Free preview</span><span class="pill">Mystery · Thriller</span></div>
+      <div class="m-plot"><span>💬</span><div><small>STORY PLOT</small><br>One night, one train, six strangers.</div><span class="chev">⌄</span></div>
+    </div>
+    <div class="m-body">
+      <div class="m-eyebrow">6 Unique Participant Roles</div>
+      <div class="m-prompt">Which role do you want to play?</div>
+      <div class="m-roles">
+        
+  <div class="role">
+    <span class="role-av" style="--c:#f472b6">TC
+      <span class="role-dot" style="background:#34d399"></span>
+      
+    </span>
+    <span class="role-name">Ticket Checker</span>
+    
+  </div>
+        
+  <div class="role">
+    <span class="role-av" style="--c:#fb923c">CS
+      <span class="role-dot" style="background:#34d399"></span>
+      
+    </span>
+    <span class="role-name">Chai Seller</span>
+    
+  </div>
+        
+  <div class="role picked">
+    <span class="role-av" style="--c:#38bdf8">CP
+      <span class="role-dot" style="background:#34d399"></span>
+      <span class="role-check">✓</span>
+    </span>
+    <span class="role-name">Co-Passenger</span>
+    <span class="role-sel">SELECTED</span>
+  </div>
+        
+  <div class="role taken">
+    <span class="role-av" style="--c:#a78bfa">MS
+      <span class="role-dot" style="background:#fb7185"></span>
+      
+    </span>
+    <span class="role-name">Mystery Stranger</span>
+    
+  </div>
+        
+  <div class="role">
+    <span class="role-av" style="--c:#34d399">RB
+      <span class="role-dot" style="background:#34d399"></span>
+      
+    </span>
+    <span class="role-name">Runaway Bride</span>
+    
+  </div>
+        
+  <div class="role">
+    <span class="role-av" style="--c:#fbbf24">DR
+      <span class="role-dot" style="background:#34d399"></span>
+      
+    </span>
+    <span class="role-name">Driver</span>
+    
+  </div>
+      </div>
+      <div class="m-mini">Green dot = open role · Red dot = taken by a player · Tap = choose (optional)</div>
+      <div class="m-divider"></div>
+      <div class="btn-row">
+        <span class="m-btn primary grow">▶ Just watch the roleplay</span>
+        <span class="tag player">PLAYER PATH</span>
+      </div>
+      <div class="m-hintline">Free to watch · a live cast is already playing this story</div>
+      <div class="btn-row" style="margin-top:10px">
+        <span class="m-btn quiet grow">✨ Host with this Theme</span>
+        <span class="tag master">MASTER PATH</span>
+      </div>
+      <div class="m-hintline">Free to host · 18+ Non-Explicit story · Your cast, your rules</div>
+    </div>
+  </div></div>
+  <div class="node-body">
+    <div class="opts"><b>What the user can do here</b><ul><li>Tap a <b>role card</b> to pick the character you want to play (optional). Green dot = open, red dot = taken by a player, red card = disabled.</li><li><b>Just watch the roleplay</b> → enters the live room as a <b>Watcher</b> (spectator). Shows only when a human is in the room.</li><li><b>Host with this Theme</b> → you become the <b>Story Master</b> and open the Studio form. Shows alone when no live room has humans.</li></ul></div>
+    <div class="confuse"><b>Confusion check</b><p>A visitor may think "Which role do you want to play?" must be answered before entering. It is optional. Picking a role only fills your seat later. "Just watch" = Player path (you can still take a seat inside). "Host with this Theme" = Master path.</p></div>
+  </div>
+</div>
+    <div class="arrow">▼<small>both buttons need sign-in</small></div>
+    
+<div class="node" data-shot="02-sign-in" data-role="all" id="n-02-sign-in">
+  <div class="node-head">
+    <span class="num">2</span>
+    <div class="node-titles">
+      <span class="badge b-all">EVERYONE</span>
+      <h4>Sign in first (same account for Master and Player)</h4>
+    </div>
+  </div>
+  <div class="screen"><div class="phone" style="min-height:230px">
+    <div class="modal-bg">
+      <div class="m-modal">
+        <div class="m-modal-title">Log in / Sign Up</div>
+        <div class="m-google">G &nbsp;Continue with Google</div>
+        <div class="m-or">or</div>
+        <div class="m-field"><small>Email</small><div class="m-inp">you@example.com</div></div>
+        <div class="m-btn primary full">Send code</div>
+        <div class="m-hintline" style="text-align:center">One account works for both roles.</div>
+      </div>
+    </div>
+  </div></div>
+  <div class="node-body">
+    <div class="opts"><b>What the user can do here</b><ul><li>Guest can only read the story page. <b>Watch</b>, <b>Host</b>, <b>Join a seat</b>, <b>vote</b> and <b>side chat</b> ask for sign-in first.</li><li>After sign-in you come back to the same place: room, or Studio.</li><li>Host upgrade is automatic (no extra page). The form opens at once.</li></ul></div>
+    <div class="confuse"><b>Confusion check</b><p>Host does not need to buy a separate account. The same login is a Player in one room and a Master in another.</p></div>
+  </div>
+</div>
+    <div class="arrow">▼<small>after sign-in: Host → Master path · Watch → Player path</small></div>
+  </div>
+
+  <div class="split">
+    <div class="col">
+      <div class="col-title master">Master path (started the room)</div>
+      
+<div class="node" data-shot="03-studio" data-role="master" id="n-03-studio">
+  <div class="node-head">
+    <span class="num">3</span>
+    <div class="node-titles">
+      <span class="badge b-master">MASTER</span>
+      <h4>Studio form — "Start a live room"</h4>
+    </div>
+  </div>
+  <div class="screen"><div class="phone">
+    <div class="m-head open"><div class="m-headrow"><span class="m-ic">←</span><span class="m-title">Start a live room</span></div></div>
+    <div class="m-body">
+      <div class="m-field"><small>Story Theme</small><div class="m-inp">Midnight Train: 2nd AC Coupe ▾</div></div>
+      <div class="m-field"><small>Custom Episode Title (optional)</small><div class="m-inp muted">Late-Night Cab: Highway Shortcut</div></div>
+      <div class="m-row3">
+        <div class="m-field"><small>Duration</small><div class="m-inp">30 min ▾</div></div>
+        <div class="m-field"><small>Cast ₹</small><div class="m-inp">49</div></div>
+        <div class="m-field"><small>Spectator ₹</small><div class="m-inp">29</div></div>
+      </div>
+      <div class="m-field"><small>Spectator Access</small>
+        <div class="m-chips"><span class="m-chip active">Open Preview (5-Min Free Spectator Trial)</span><span class="m-chip">Approval-Only Private Room</span></div>
+      </div>
+      <div class="m-field"><small>Episode language</small><div class="m-inp">Use the story's language ▾</div></div>
+      <div class="m-field"><small>Include AI cast</small>
+        <div class="m-toggle-row"><span class="m-switch on"></span><span>AI ON</span></div>
+        <div class="m-mini" style="margin-top:4px">Which roles play by AI?</div>
+        <div class="m-chips"><span class="m-chip active">All AI</span><span class="m-chip">No AI</span></div>
+      </div>
+      <div class="m-btn primary full">Launch Live Room</div>
+      <div class="m-hintline" style="text-align:center;margin-top:6px">You can host one room at a time. Up to 6 people: you and 5 cast.</div>
+    </div>
+  </div></div>
+  <div class="node-body">
+    <div class="opts"><b>What the user can do here</b><ul><li>Pick the <b>Story Theme</b> (or + Write a new story theme with AI cast), optional custom title, <b>Duration</b> 20–40 min.</li><li>Set money: <b>Cast ₹</b> (price a player pays for a seat) and <b>Spectator ₹</b> (price to unlock watching). 0 = free.</li><li><b>Spectator Access</b>: Open Preview (5-min free trial for watchers) or Approval-Only Private Room (you approve each watcher).</li><li><b>Include AI cast</b>: choose All AI, No AI, or tick single roles. Empty roles stay open for real players.</li><li><b>Launch Live Room</b> → you open seat 1 as Master.</li></ul></div>
+    <div class="confuse"><b>Confusion check</b><p>Cast ₹ and Spectator ₹ are two different things. Seat players pay Cast ₹. Watchers pay Spectator ₹. The Master pays nothing. "All AI" fills every role with AI; real players can still take an AI seat later.</p></div>
+  </div>
+</div>
+      <div class="arrow">▼<small>Launch Live Room → seat 1</small></div>
+      
+<div class="node" data-shot="04-master-room" data-role="master" id="n-04-master-room">
+  <div class="node-head">
+    <span class="num">4</span>
+    <div class="node-titles">
+      <span class="badge b-master">MASTER</span>
+      <h4>Room (Master, phone) — chat first, toolbar folded</h4>
+    </div>
+  </div>
+  <div class="screen"><div class="phone">
+    <div class="m-toparrow">▾</div>
+    <div class="m-chat">
+      <div class="m-sys">— Story started —</div>
+      
+  <div class="m-msg me">
+    <span class="m-av" style="background:#fbbf2422;border-color:#fbbf24">T</span>
+    <div class="m-bubwrap">
+      <div class="m-bubmeta">
+        <span style="color:#fbbf24">Ticket Checker</span>
+        <span class="m-roletag">Master</span>
+        <span class="m-time">23:41</span>
+      </div>
+      <div class="m-bub mine" style="border-left-color:#fbbf24">Tickets please. Show me your ID.</div>
+    </div>
+  </div>
+      
+  <div class="m-msg">
+    <span class="m-av" style="background:#22d3ee22;border-color:#22d3ee">C</span>
+    <div class="m-bubwrap">
+      <div class="m-bubmeta">
+        <span style="color:#22d3ee">Chai Seller · Ramesh</span>
+        <span class="m-roletag">AI</span>
+        <span class="m-time">23:41</span>
+      </div>
+      <div class="m-bub ai" style="border-left-color:#22d3ee">Chai garam! Koi chahiye?</div>
+    </div>
+  </div>
+      
+  <div class="m-msg">
+    <span class="m-av" style="background:#34d39922;border-color:#34d399">R</span>
+    <div class="m-bubwrap">
+      <div class="m-bubmeta">
+        <span style="color:#34d399">Runaway Bride</span>
+        <span class="m-roletag">Cast</span>
+        <span class="m-time">23:41</span>
+      </div>
+      <div class="m-bub" style="border-left-color:#34d399">I… I left it in the coach.</div>
+    </div>
+  </div>
+    </div>
+    
+  <div class="m-mood">
+    <span class="m-moodchip active">NORMAL</span><span class="m-moodchip">HORROR</span><span class="m-moodchip">ROMANTIC</span><span class="m-moodchip">NASTY</span><span class="m-moodchip">SERIOUS</span>
+  </div>
+    
+  <div class="m-comp">
+    <span class="m-attach">📎</span><span class="m-input">Speak as Ticket Checker...</span><span class="m-send">➤</span>
+  </div>
+  </div>
+  <div class="pin">Top ▾ opens the room menu</div></div>
+  <div class="node-body">
+    <div class="opts"><b>What the user can do here</b><ul><li>You are <b>seat 1</b> (amber). You play the first role and write in chat like a player.</li><li>The top toolbar is <b>folded</b> on phones so chat gets the height. A small <b>▾ arrow</b> at top center opens it.</li><li>You can type as your character, add attach (poll, photo, voice note), change <b>Mood</b>.</li><li>Left yellow <b>▶ Cast</b> arrow opens the cast list (roles and seats).</li></ul></div>
+    <div class="confuse"><b>Confusion check</b><p>The Master is also a character in the story. Master tools are not on screen at start: they sit behind the top ▾ arrow. This is the same room a player sees, with more buttons.</p></div>
+  </div>
+</div>
+      <div class="arrow">▼<small>tap top ▾</small></div>
+      
+<div class="node" data-shot="05-master-menu" data-role="master" id="n-05-master-menu">
+  <div class="node-head">
+    <span class="num">5</span>
+    <div class="node-titles">
+      <span class="badge b-master">MASTER</span>
+      <h4>Master taps the top ▾ — room menu + End Room</h4>
+    </div>
+  </div>
+  <div class="screen"><div class="phone">
+    
+  <div class="m-toparrow open">▴</div>
+  <div class="m-head open">
+    <div class="m-headrow">
+      <span class="m-ic">←</span>
+      <span class="m-title">Late-Night Cab: Highway Shortcut</span>
+      <span class="m-timer">🕒 23:41</span>
+      <span class="m-ic">📜</span>
+      <span class="m-ic">🔊</span>
+      <span class="m-ic">↗</span>
+      <span class="m-ic">🚩</span>
+      <span class="m-ic">💬</span>
+      
+      <span class="m-ic">🌐</span>
+      <span class="m-select">Main ▾</span>
+    </div>
+  </div>
+    <div class="m-endrow"><span class="m-btn-rose">End Room</span></div>
+    <div class="m-chat small">
+      
+  <div class="m-msg me">
+    <span class="m-av" style="background:#fbbf2422;border-color:#fbbf24">T</span>
+    <div class="m-bubwrap">
+      <div class="m-bubmeta">
+        <span style="color:#fbbf24">Ticket Checker</span>
+        <span class="m-roletag">Master</span>
+        <span class="m-time">23:41</span>
+      </div>
+      <div class="m-bub mine" style="border-left-color:#fbbf24">Tickets please. Show me your ID.</div>
+    </div>
+  </div>
+      
+  <div class="m-msg">
+    <span class="m-av" style="background:#34d39922;border-color:#34d399">R</span>
+    <div class="m-bubwrap">
+      <div class="m-bubmeta">
+        <span style="color:#34d399">Runaway Bride</span>
+        <span class="m-roletag">Cast</span>
+        <span class="m-time">23:41</span>
+      </div>
+      <div class="m-bub" style="border-left-color:#34d399">I… I left it in the coach.</div>
+    </div>
+  </div>
+    </div>
+    
+  <div class="m-mood">
+    <span class="m-moodchip active">NORMAL</span><span class="m-moodchip">HORROR</span><span class="m-moodchip">ROMANTIC</span><span class="m-moodchip">NASTY</span><span class="m-moodchip">SERIOUS</span>
+  </div>
+    
+  <div class="m-comp">
+    <span class="m-attach">📎</span><span class="m-input">Speak as Ticket Checker...</span><span class="m-send">➤</span>
+  </div>
+  </div>
+  <div class="pin">Tap ▾ again or wait 12 s → it folds back</div></div>
+  <div class="node-body">
+    <div class="opts"><b>What the user can do here</b><ul><li>← Back to lobby · <b>title</b> · <b>timer</b> (time left).</li><li>📜 Story so far (AI recap) · 🔊 Ambient sound · ↗ Share room · 🚩 Report room · 💬 Side chat · 🌐 Translate chat.</li><li><b>Story ▾</b> (only Master): switch the story variant before the story starts. It locks after the first cast line.</li><li><b>End Room</b> (Master only, live rooms): asks a confirm, then ends the room for everyone and shows the recap.</li></ul></div>
+    <div class="confuse"><b>Confusion check</b><p>A Master may look for End Room at the bottom. It is in the top menu row. No ✓ Follow button shows for the Master (you cannot follow yourself). On desktop this toolbar stays open all the time.</p></div>
+  </div>
+</div>
+      <div class="arrow">▼<small>tap left ▶</small></div>
+      
+<div class="node" data-shot="06-master-cast" data-role="master" id="n-06-master-cast">
+  <div class="node-head">
+    <span class="num">6</span>
+    <div class="node-titles">
+      <span class="badge b-master">MASTER</span>
+      <h4>Master opens the left ▶ Cast arrow — roles and seats</h4>
+    </div>
+  </div>
+  <div class="screen"><div class="phone" style="min-height:360px">
+    <div class="m-toparrow">▾</div>
+    <div class="m-railview">
+      <div class="m-rail">
+        <div class="m-railhead"><small>CAST</small><span class="m-railclose">‹</span></div>
+        
+  <div class="railseat">
+    <span class="railav" style="--ring:#fbbf24;--glow:rgba(251,191,36,.35)">M</span>
+    <span class="railname">Master</span>
+  </div>
+        
+  <div class="railseat">
+    <span class="railav" style="--ring:#22d3ee;--glow:rgba(34,211,238,.35)">A<span class="aidot on"></span></span>
+    <span class="railname">AI</span>
+  </div>
+        
+  <div class="railseat">
+    <span class="railav" style="--ring:#e879f9;--glow:rgba(232,121,249,.35)">B</span>
+    <span class="railname">Bride</span>
+  </div>
+        
+  <div class="railseat">
+    <span class="railav plus" style="--ring:#34d399;--glow:rgba(52,211,153,.35)">+</span>
+    <span class="railname">Available</span>
+  </div>
+        
+  <div class="railseat">
+    <span class="railav plus" style="--ring:#34d399;--glow:rgba(52,211,153,.35)">+</span>
+    <span class="railname">Available</span>
+  </div>
+      </div>
+      <div class="m-chat railpush">
+        
+  <div class="m-msg">
+    <span class="m-av" style="background:#22d3ee22;border-color:#22d3ee">C</span>
+    <div class="m-bubwrap">
+      <div class="m-bubmeta">
+        <span style="color:#22d3ee">Chai Seller · Ramesh</span>
+        <span class="m-roletag">AI</span>
+        <span class="m-time">23:41</span>
+      </div>
+      <div class="m-bub ai" style="border-left-color:#22d3ee">Chai garam!</div>
+    </div>
+  </div>
+        
+  <div class="m-msg">
+    <span class="m-av" style="background:#34d39922;border-color:#34d399">R</span>
+    <div class="m-bubwrap">
+      <div class="m-bubmeta">
+        <span style="color:#34d399">Runaway Bride</span>
+        <span class="m-roletag">Cast</span>
+        <span class="m-time">23:41</span>
+      </div>
+      <div class="m-bub" style="border-left-color:#34d399">I left it in the coach.</div>
+    </div>
+  </div>
+      </div>
+      <div class="m-seatcard">
+        <b>Ramesh</b>
+        <span class="sc-role">Chai Seller</span>
+        <span class="sc-tag">CAST · AI</span>
+        <div class="sc-toggle"><span>Switch off</span><span class="sc-pill on">AI ON</span></div>
+        <div class="sc-btn cyan">💬 Side chat with Ramesh</div>
+        <div class="sc-btn fuchsia">👥 Side chat with multiple</div>
+      </div>
+    </div>
+  </div>
+  <div class="pin">Amber = Master seat · Cyan = AI seat · Pink = human player</div></div>
+  <div class="node-body">
+    <div class="opts"><b>What the user can do here</b><ul><li>Tap a green <b>+ Available</b> seat → "Add {role}" dialog: you put an <b>AI character</b> in that seat (node 7).</li><li>Tap an <b>AI seat</b> → it turns AI off at once and the role becomes open again.</li><li>Tap any seat → card opens: <b>Switch off / AI ON</b> (reply switch), <b>Side chat with {name}</b>, <b>Side chat with multiple</b>.</li><li>Human player seat card adds <b>Remove from room</b> (kick, with confirm). Master seat card has no controls.</li><li>The white dot on an AI portrait is green when replies are on, orange when off (grey card = replies off).</li></ul></div>
+    <div class="confuse"><b>Confusion check</b><p>A Master may tap a green seat and wait for a real player. It adds an AI character. Real players come by themselves: they tap the seat and the Master gets a Join request (node 8). The seat card also has <b>Mute</b> (reversible: Mute / Unmute) and Remove from room.</p></div>
+  </div>
+</div>
+      <div class="arrow">▼<small>tap a green + seat</small></div>
+      
+<div class="node" data-shot="07-master-add-role" data-role="master" id="n-07-master-add-role">
+  <div class="node-head">
+    <span class="num">7</span>
+    <div class="node-titles">
+      <span class="badge b-master">MASTER</span>
+      <h4>Master taps a green seat — "Add {role}" (AI character)</h4>
+    </div>
+  </div>
+  <div class="screen"><div class="phone" style="min-height:250px">
+    <div class="modal-bg">
+      <div class="m-modal">
+        <div class="m-modal-title">Add Co-Passenger</div>
+        <div class="m-field"><small>Character name</small><div class="m-inp">Riya</div></div>
+        <div class="m-mini">Appears as <span style="color:#67e8f9">Co-Passenger · Riya</span></div>
+        <div class="m-modalbtns"><span class="m-btn ghost">Cancel</span><span class="m-btn cyanbtn">Add to Story</span></div>
+      </div>
+    </div>
+  </div></div>
+  <div class="node-body">
+    <div class="opts"><b>What the user can do here</b><ul><li>Type the AI character name. The line under shows how the name looks in chat: <b>Role · Name</b>.</li><li><b>Add to Story</b> → an AI character takes that seat and starts replying.</li><li>Cancel closes the dialog and the seat stays open.</li></ul></div>
+    <div class="confuse"><b>Confusion check</b><p>This dialog is for AI only. A real player never sees it.</p><p class="note">If AI cast is off, the room says "Open the AI button in the header, turn AI cast on, then add an AI character here." The Master sees the Bot (AI) button in the top toolbar. A tap opens the AI cast panel with the AI ON / OFF switch. AI is added by tapping a green seat.</p></div>
+  </div>
+</div>
+      <div class="arrow">▼<small>players ask to join / watch</small></div>
+      
+<div class="node" data-shot="08-master-requests" data-role="master" id="n-08-master-requests">
+  <div class="node-head">
+    <span class="num">8</span>
+    <div class="node-titles">
+      <span class="badge b-master">MASTER</span>
+      <h4>Master gets join and watch requests at the top</h4>
+    </div>
+  </div>
+  <div class="screen"><div class="phone">
+    
+  <div class="m-toparrow open">▴</div>
+  <div class="m-head open">
+    <div class="m-headrow">
+      <span class="m-ic">←</span>
+      <span class="m-title">Late-Night Cab: Highway Shortcut</span>
+      <span class="m-timer">🕒 23:41</span>
+      <span class="m-ic">📜</span>
+      <span class="m-ic">🔊</span>
+      <span class="m-ic">↗</span>
+      <span class="m-ic">🚩</span>
+      <span class="m-ic">💬</span>
+      
+      <span class="m-ic">🌐</span>
+      
+    </div>
+  </div>
+    <div class="m-reqpanel">
+      
+  <div class="req-title">👤 Join requests (1)</div>
+  <div class="m-req">
+    <div class="m-req-head"><span class="m-av" style="background:#fbbf2422;border-color:#fbbf24">A</span><div><b>Aarav</b><br><small>wants to join as Co-Passenger</small></div></div>
+    <div class="m-reqbtns"><span class="m-btn greenbtn">Allow</span><span class="m-btn rosebtn">Deny</span><span class="m-btn cyanbtn">Message</span></div>
+  </div>
+      
+  <div class="req-title">👁 Spectator Requests (1)</div>
+  <div class="m-req">
+    <div class="m-req-head"><span class="m-av" style="background:#fbbf2422;border-color:#fbbf24">M</span><div><b>meera</b><br><small>wants to watch this room</small></div></div>
+    <div class="m-reqbtns"><span class="m-btn greenbtn">Allow</span><span class="m-btn rosebtn">Deny</span><span class="m-btn cyanbtn">Message</span></div>
+  </div>
+    </div>
+    <div class="m-chat small">
+      
+  <div class="m-msg me">
+    <span class="m-av" style="background:#fbbf2422;border-color:#fbbf24">T</span>
+    <div class="m-bubwrap">
+      <div class="m-bubmeta">
+        <span style="color:#fbbf24">Ticket Checker</span>
+        <span class="m-roletag">Master</span>
+        <span class="m-time">23:41</span>
+      </div>
+      <div class="m-bub mine" style="border-left-color:#fbbf24">Tickets please.</div>
+    </div>
+  </div>
+    </div>
+    
+  <div class="m-mood">
+    <span class="m-moodchip active">NORMAL</span><span class="m-moodchip">HORROR</span><span class="m-moodchip">ROMANTIC</span><span class="m-moodchip">NASTY</span><span class="m-moodchip">SERIOUS</span>
+  </div>
+    
+  <div class="m-comp">
+    <span class="m-attach">📎</span><span class="m-input">Speak as Ticket Checker...</span><span class="m-send">➤</span>
+  </div>
+  </div></div>
+  <div class="node-body">
+    <div class="opts"><b>What the user can do here</b><ul><li><b>Join requests</b>: a person wants a cast seat. <b>Spectator Requests</b>: a person wants to watch a private room.</li><li><b>Allow</b> → the person enters (as cast player, or as watcher with access).</li><li><b>Deny</b> → the person sees "The Master declined your join request" (cast) or "Access Rejected / Removed".</li><li><b>Message</b> → opens a private side chat with that person before you decide.</li><li>The panel shows only while a request is waiting, and stays under the top menu.</li></ul></div>
+    <div class="confuse"><b>Confusion check</b><p>A request card is not a chat message. "Message" does not approve; it only opens side chat. Allow and Deny are the only answers. The other person's screen checks for your answer every 4 seconds.</p></div>
+  </div>
+</div>
+    </div>
+    <div class="col">
+      <div class="col-title player">Player path (joins a live room)</div>
+      
+<div class="node" data-shot="09-watcher-room" data-role="player" id="n-09-watcher-room">
+  <div class="node-head">
+    <span class="num">9</span>
+    <div class="node-titles">
+      <span class="badge b-player">WATCHER</span>
+      <h4>Watcher (spectator) room — no text box yet</h4>
+    </div>
+  </div>
+  <div class="screen"><div class="phone">
+    <div class="m-toparrow">▾</div>
+    <div class="m-banner">Spectator 5-Min Free Preview • 04:37 left <span class="m-btn fuchsia">Unlock Full Episode (₹29)</span></div>
+    <div class="m-chat with-rail">
+      
+  <div class="m-msg">
+    <span class="m-av" style="background:#fbbf2422;border-color:#fbbf24">T</span>
+    <div class="m-bubwrap">
+      <div class="m-bubmeta">
+        <span style="color:#fbbf24">Ticket Checker</span>
+        <span class="m-roletag">Master</span>
+        <span class="m-time">23:41</span>
+      </div>
+      <div class="m-bub" style="border-left-color:#fbbf24">Tickets please. Show me your ID.</div>
+    </div>
+  </div>
+      
+  <div class="m-msg">
+    <span class="m-av" style="background:#34d39922;border-color:#34d399">R</span>
+    <div class="m-bubwrap">
+      <div class="m-bubmeta">
+        <span style="color:#34d399">Runaway Bride</span>
+        <span class="m-roletag">Cast</span>
+        <span class="m-time">23:41</span>
+      </div>
+      <div class="m-bub" style="border-left-color:#34d399">I… I left it in the coach.</div>
+    </div>
+  </div>
+      <div class="m-poll">
+        <div class="m-eyebrow" style="color:#e879f9">🗳 STORY DECISION</div>
+        <b>Should Riya open the bag?</b>
+        <div class="m-pollopt">Open it <span>3 • 60%</span></div>
+        <div class="m-pollopt">Wait <span>2 • 40%</span></div>
+      </div>
+    </div>
+    <div class="m-castarrow">▶</div>
+    
+  <div class="m-comp">
+    <span class="m-noinput">Spectating mode — tap the cast arrow on the left, then pick a free green character to join the cast and speak in character.</span>
+  </div>
+  </div>
+  <div class="pin">Left ▶ Cast arrow</div></div>
+  <div class="node-body">
+    <div class="opts"><b>What the user can do here</b><ul><li>Watcher reads the chat and sees the poll. <b>No type box</b> until the person gets a seat or unlocks the episode.</li><li><b>Open Preview room</b>: banner shows the free time left + "Unlock Full Episode (₹)". After 5 min the chat locks with "5-Minute Free Preview Ended".</li><li><b>Private room</b>: banner shows "Private Room — Request Access from the Master…" + <b>Request Access</b> → "Waiting for Master Approval".</li><li>Tap the yellow <b>▶</b> on the left edge → cast list opens (node 10).</li><li>Tap the top <b>▾</b> → room menu: Story, ambient, share, report, side chat, ✓ Follow, translate.</li></ul></div>
+    <div class="confuse"><b>Confusion check</b><p>A watcher may ask "where is the text box?". A watcher cannot write. Vote in a poll works only after access. The bottom line says what to do: tap the left ▶ arrow and pick a free green role.</p></div>
+  </div>
+</div>
+      <div class="arrow">▼<small>tap left ▶</small></div>
+      
+<div class="node" data-shot="10-watcher-cast-rail" data-role="player" id="n-10-watcher-cast-rail">
+  <div class="node-head">
+    <span class="num">10</span>
+    <div class="node-titles">
+      <span class="badge b-player">WATCHER → PLAYER</span>
+      <h4>Watcher opens left ▶ — pick a free role</h4>
+    </div>
+  </div>
+  <div class="screen"><div class="phone" style="min-height:340px">
+    <div class="m-toparrow">▾</div>
+    <div class="m-railview">
+      <div class="m-rail">
+        <div class="m-railhead"><small>CAST</small><span class="m-railclose">‹</span></div>
+        
+  <div class="railseat">
+    <span class="railav" style="--ring:#fbbf24;--glow:rgba(251,191,36,.35)">M</span>
+    <span class="railname">Master</span>
+  </div>
+        
+  <div class="railseat">
+    <span class="railav" style="--ring:#fb7185;--glow:rgba(251,113,133,.4)">B</span>
+    <span class="railname">Bride</span>
+  </div>
+        
+  <div class="railseat">
+    <span class="railav" style="--ring:#34d399;--glow:rgba(52,211,153,.4)">C</span>
+    <span class="railname">Chai</span>
+  </div>
+        
+  <div class="railseat">
+    <span class="railav plus" style="--ring:#34d399;--glow:rgba(52,211,153,.5)">+</span>
+    <span class="railname">Available</span>
+  </div>
+        
+  <div class="railseat">
+    <span class="railav plus" style="--ring:#34d399;--glow:rgba(52,211,153,.5)">+</span>
+    <span class="railname">Available</span>
+  </div>
+      </div>
+      <div class="m-chat railpush">
+        
+  <div class="m-msg">
+    <span class="m-av" style="background:#34d39922;border-color:#34d399">R</span>
+    <div class="m-bubwrap">
+      <div class="m-bubmeta">
+        <span style="color:#34d399">Runaway Bride</span>
+        <span class="m-roletag">Cast</span>
+        <span class="m-time">23:41</span>
+      </div>
+      <div class="m-bub" style="border-left-color:#34d399">I left it in the coach.</div>
+    </div>
+  </div>
+      </div>
+      <div class="m-seatcard">
+        <b>Riya</b>
+        <span class="sc-role">Co-Passenger</span>
+        <span class="sc-tag">CAST · AI</span>
+        <div class="sc-btn emerald">Join as Co-Passenger</div>
+        <div class="sc-btn cyan">💬 Side chat with Riya</div>
+        <div class="sc-btn fuchsia">👥 Side chat with multiple</div>
+      </div>
+    </div>
+  </div>
+  <div class="pin">Green dashed + = free seat · Red ring = taken by a player · Green ring = AI (you can take it)</div></div>
+  <div class="node-body">
+    <div class="opts"><b>What the user can do here</b><ul><li>Tap <b>+ Available</b> (free empty seat) → join dialog opens at once (node 11). It asks for a name and character avatar.</li><li>Tap an <b>AI seat</b> → card shows <b>Join as {role}</b>. The same dialog opens.</li><li>Tap a <b>human player</b> seat → card shows only Side chat. The seat is not yours.</li><li>Tap <b>Side chat</b> → private talk with that person. Side chat is off-story.</li><li>Empty seats hide when you already hold a seat. Master sees every seat.</li></ul></div>
+    <div class="confuse"><b>Confusion check</b><p>A red ring is not a lock; it means a real person plays it. A green ring (AI) is open to you: the AI leaves when you take over. The Master seat (amber) is never open.</p></div>
+  </div>
+</div>
+      <div class="arrow">▼<small>tap free seat / Join as {role}</small></div>
+      
+<div class="node" data-shot="11-join-dialog" data-role="player" id="n-11-join-dialog">
+  <div class="node-head">
+    <span class="num">11</span>
+    <div class="node-titles">
+      <span class="badge b-player">WATCHER → PLAYER</span>
+      <h4>Join dialog — "Join as {role}"</h4>
+    </div>
+  </div>
+  <div class="screen"><div class="phone" style="min-height:250px">
+    <div class="modal-bg">
+      <div class="m-modal">
+        <div class="m-modal-title">Join as Co-Passenger</div>
+        <div class="m-field"><small>Your name in story</small><div class="m-inp">Riya</div></div>
+        <div class="m-field"><small>Character passport avatar</small><div class="m-inp">Riya — College Student ▾</div></div>
+        <div class="m-modalbtns"><span class="m-btn ghost">Cancel</span><span class="m-btn fuchsia">Start this story</span></div>
+      </div>
+    </div>
+  </div></div>
+  <div class="node-body">
+    <div class="opts"><b>What the user can do here</b><ul><li><b>Free seat or free cast price</b>: this dialog → name + character avatar → <b>Start this story</b> → you are seated as a player.</li><li><b>Paid seat (Cast ₹ above 0)</b>: the Checkout window opens ("Cast Unlock", role name, price; Verified Girls pay half). Pay → seat is yours.</li><li><b>Role gender fixed</b>: your profile gender must match. A wrong gender shows a clear red message and no dialog.</li><li><b>Private (Approval-Only) room</b>: no dialog. The join request goes to the Master. Banner: "Join request sent — waiting for Master approval to enter as {role}" (node 14).</li></ul></div>
+    <div class="confuse"><b>Confusion check</b><p>If a role is taken, the tap shows "This character role is already occupied." A red price message or "room is full" message tells the real reason. The chosen avatar name (Riya) can be different from the role name.</p></div>
+  </div>
+</div>
+      <div class="arrow">▼<small>free seat → you are in</small></div>
+      
+<div class="node" data-shot="12-player-room" data-role="player" id="n-12-player-room">
+  <div class="node-head">
+    <span class="num">12</span>
+    <div class="node-titles">
+      <span class="badge b-player">PLAYER</span>
+      <h4>Player room — you hold a seat</h4>
+    </div>
+  </div>
+  <div class="screen"><div class="phone">
+    <div class="m-toparrow">▾</div>
+    <div class="m-chat">
+      
+  <div class="m-msg">
+    <span class="m-av" style="background:#fbbf2422;border-color:#fbbf24">T</span>
+    <div class="m-bubwrap">
+      <div class="m-bubmeta">
+        <span style="color:#fbbf24">Ticket Checker</span>
+        <span class="m-roletag">Master</span>
+        <span class="m-time">23:41</span>
+      </div>
+      <div class="m-bub" style="border-left-color:#fbbf24">Tickets please. Show me your ID.</div>
+    </div>
+  </div>
+      
+  <div class="m-msg">
+    <span class="m-av" style="background:#34d39922;border-color:#34d399">R</span>
+    <div class="m-bubwrap">
+      <div class="m-bubmeta">
+        <span style="color:#34d399">Runaway Bride</span>
+        <span class="m-roletag">Cast</span>
+        <span class="m-time">23:41</span>
+      </div>
+      <div class="m-bub" style="border-left-color:#34d399">I… I left it in the coach.</div>
+    </div>
+  </div>
+      
+  <div class="m-msg me">
+    <span class="m-av" style="background:#38bdf822;border-color:#38bdf8">R</span>
+    <div class="m-bubwrap">
+      <div class="m-bubmeta">
+        <span style="color:#38bdf8">Riya</span>
+        <span class="m-roletag">Co-Passenger</span>
+        <span class="m-time">23:41</span>
+      </div>
+      <div class="m-bub mine" style="border-left-color:#38bdf8">Wait — the bag is moving!</div>
+    </div>
+  </div>
+    </div>
+    
+  <div class="m-mood">
+    <span class="m-moodchip">NORMAL</span><span class="m-moodchip">HORROR</span><span class="m-moodchip">ROMANTIC</span><span class="m-moodchip">NASTY</span><span class="m-moodchip active">SERIOUS</span>
+  </div>
+    
+  <div class="m-comp">
+    <span class="m-attach">📎</span><span class="m-input">Speak as Riya...</span><span class="m-send">➤</span>
+  </div>
+  </div></div>
+  <div class="node-body">
+    <div class="opts"><b>What the user can do here</b><ul><li>Type as your character: box says <b>Speak as {name}</b>. 📎 attach opens <b>Poll · Photo · Voice note</b>.</li><li><b>Mood</b> strip: change the chat mood for the whole room (Master and seated players only).</li><li>Left <b>▶</b> cast list: Side chat with other people, multiple side chat.</li><li>Top <b>▾</b> menu: Story recap, ambient, share, report, side chat, ✓ Follow the Master, translate.</li><li>Tap your face beside a chat line → your character card: <b>Auto-pilot</b> (node 13).</li><li>No End Room, no requests, no story switch: those belong to the Master.</li></ul></div>
+    <div class="confuse"><b>Confusion check</b><p>A player may look for "End Room" or the request cards seen in a friend's screenshot. Those are Master-only. The Master sees the same room plus those tools. If the Master removes you, your seat is freed and you go back to the watcher view.</p></div>
+  </div>
+</div>
+      <div class="arrow">▼<small>tap a face in chat</small></div>
+      
+<div class="node" data-shot="13-player-face-card" data-role="player" id="n-13-player-face-card">
+  <div class="node-head">
+    <span class="num">13</span>
+    <div class="node-titles">
+      <span class="badge b-player">PLAYER</span>
+      <h4>Player taps a face in chat — character card + Auto-pilot</h4>
+    </div>
+  </div>
+  <div class="screen"><div class="phone" style="min-height:338px">
+    <div class="modal-bg">
+      <div class="m-modal">
+        <div class="m-facecard">
+          <span class="m-av big" style="background:#38bdf822;border-color:#38bdf8">R</span>
+          <div>
+            <b style="font-size:14px">Riya</b>
+            <div style="color:#fde68a;font-size:12px">Co-Passenger</div>
+            <div class="m-mini">You play this character.</div>
+          </div>
+        </div>
+        <div class="m-pilot">
+          <b>🤖 Auto-pilot</b>
+          <div class="m-mini">The AI plays your character while you are away. Your name shows a * until you send a line or turn it off.</div>
+          <div class="btn-row" style="margin-top:6px"><span class="m-btn amberbtn">On</span><span class="m-mini">off state</span></div>
+        </div>
+        <div class="m-pilot">
+          <b>🤖 Auto-pilot <span style="color:#fbbf24">*</span></b>
+          <div class="m-mini">Auto-pilot is on. The AI writes this character's lines until the player takes over.</div>
+          <div class="btn-row" style="margin-top:6px"><span class="m-btn amberbtn">Take over</span><span class="m-mini">on state</span></div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+  <div class="node-body">
+    <div class="opts"><b>What the user can do here</b><ul><li>Your own face → <b>Auto-pilot On</b> / <b>Take over</b>. While on, AI writes your lines and your name carries a <b>*</b>.</li><li>An AI face → card says "Played by the story (AI)".</li><li>Another human face → card says "Played by @username".</li><li>Seated players also see their own role tag next to their name in every chat line.</li></ul></div>
+    <div class="confuse"><b>Confusion check</b><p>A name with * is not a different player. It is that character on auto-pilot. A cyan bubble = AI cast line. An amber bubble = Master line in a group talk. A fuchsia bubble = your own line.</p></div>
+  </div>
+</div>
+      <div class="arrow">▼<small>private room / approval needed</small></div>
+      
+<div class="node" data-shot="14-request-waiting" data-role="player" id="n-14-request-waiting">
+  <div class="node-head">
+    <span class="num">14</span>
+    <div class="node-titles">
+      <span class="badge b-player">WATCHER → PLAYER</span>
+      <h4>Private room only — waiting for the Master</h4>
+    </div>
+  </div>
+  <div class="screen"><div class="phone">
+    <div class="m-toparrow">▾</div>
+    <div class="m-banner amber"><span>Join request sent — waiting for Master approval to enter as Co-Passenger.</span><b>IF WAITING</b></div>
+    <div class="m-banner rose"><span>The Master declined your join request.</span><b>IF DECLINED</b></div>
+    <div class="m-chat small">
+      
+  <div class="m-msg">
+    <span class="m-av" style="background:#fbbf2422;border-color:#fbbf24">T</span>
+    <div class="m-bubwrap">
+      <div class="m-bubmeta">
+        <span style="color:#fbbf24">Ticket Checker</span>
+        <span class="m-roletag">Master</span>
+        <span class="m-time">23:41</span>
+      </div>
+      <div class="m-bub" style="border-left-color:#fbbf24">Tickets please.</div>
+    </div>
+  </div>
+    </div>
+    
+  <div class="m-comp">
+    <span class="m-noinput">Spectating mode — tap the cast arrow on the left, then pick a free green character to join the cast and speak in character.</span>
+  </div>
+  </div></div>
+  <div class="node-body">
+    <div class="opts"><b>What the user can do here</b><ul><li><b>Amber banner</b> = request is with the Master. The screen checks for the answer every 4 seconds; no reload needed.</li><li>Master taps <b>Allow</b> → the banner goes away and your seat + type box appear.</li><li>Master taps <b>Deny</b> → <b>rose banner</b>: "The Master declined your join request." You can pick another free seat.</li><li>Watchers in a private room also see "Waiting for Master Approval" or "Access Rejected / Removed".</li></ul></div>
+    <div class="confuse"><b>Confusion check</b><p>The join dialog does not open in a private room. The request itself is the join. Do not tap the seat again and again: only one request per person is kept.</p></div>
+  </div>
+</div>
+    </div>
+  </div>
+
+  <div class="flow" style="margin-top:22px">
+    <div class="arrow">▼<small>both roles · timer ends or End Room</small></div>
+    
+<div class="node" data-shot="15-room-ended" data-role="all" id="n-15-room-ended">
+  <div class="node-head">
+    <span class="num">15</span>
+    <div class="node-titles">
+      <span class="badge b-all">MASTER + PLAYER</span>
+      <h4>Room ended — recap for everyone</h4>
+    </div>
+  </div>
+  <div class="screen"><div class="phone">
+    <div class="m-head open">
+      <div class="m-headrow"><span class="m-ic">←</span><span class="m-title">Late-Night Cab: Highway Shortcut</span><span class="m-timer ended">ENDED</span></div>
+    </div>
+    <div class="m-chat">
+      <div class="m-recap">
+        <div class="m-eyebrow" style="color:#e879f9">✨ EPISODE RECAP &amp; CLIFFHANGER</div>
+        <p>Riya found the ticket under the seat. The stranger knew her name.</p>
+        <p class="m-cliff">Cliffhanger: Just as the truth was about to come out, a stranger knocked on the door… Part 2 coming soon!</p>
+        <div class="m-btn fuchsia" style="margin-top:8px">+ Follow for Part 2</div>
+      </div>
+      
+  <div class="m-msg me">
+    <span class="m-av" style="background:#38bdf822;border-color:#38bdf8">R</span>
+    <div class="m-bubwrap">
+      <div class="m-bubmeta">
+        <span style="color:#38bdf8">Riya</span>
+        <span class="m-roletag">Co-Passenger</span>
+        <span class="m-time">23:41</span>
+      </div>
+      <div class="m-bub mine" style="border-left-color:#38bdf8">Wait — the bag is moving!</div>
+    </div>
+  </div>
+    </div>
+  </div></div>
+  <div class="node-body">
+    <div class="opts"><b>What the user can do here</b><ul><li>Timer ends, or the Master taps <b>End Room</b> → room closes. It moves to <b>Ended rooms</b> and opens read-only.</li><li>Everyone sees the <b>Episode Recap</b> and the <b>Cliffhanger</b>.</li><li>Watchers and players see <b>+ Follow for Part 2</b>. The Master does not.</li><li>No type box, no cast join, no requests in an ended room.</li></ul></div>
+    <div class="confuse"><b>Confusion check</b><p>A player may think the room is broken because the input is gone. "ENDED" in the timer badge means the episode is over. To play again, open a live room or follow the Master.</p></div>
+  </div>
+</div>
+  </div>
+
+  <h2>Confusion check — screen by screen</h2>
+  <table class="conf">
+    <thead><tr><th>Screen</th><th>What a user may think / ask</th><th>What really happens</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td>Story page</td><td>"Which role do I pick? Do I have to pick one?"</td><td>Optional. Green dot = open, red = taken. Pick a role only sets your seat for later. "Just watch" enters as watcher. "Host with this Theme" makes you Master (free).</td><td><span class="ok">CLEAR</span></td></tr>
+      <tr><td>Story page</td><td>"Where is Host button when a room is live?"</td><td>Both buttons show when a live room has humans: "Just watch the roleplay" + "Host with this Theme". With no live room, only the Host button shows.</td><td><span class="ok">CLEAR</span></td></tr>
+      <tr><td>Studio</td><td>"Do I pay to host? What are Cast ₹ and Spectator ₹?"</td><td>Hosting is free. Cast ₹ = price a player pays for a seat. Spectator ₹ = price to unlock watching. Master pays nothing.</td><td><span class="ok">CLEAR</span></td></tr>
+      <tr><td>Room (phone)</td><td>"Where are the toolbar and End Room?"</td><td>Folded on phones. Tap the small ▾ at top center. It closes by itself after 12 s or on ▾ again. Desktop keeps it open.</td><td><span class="ok">CLEAR</span></td></tr>
+      <tr><td>Room (left arrow)</td><td>"What is the yellow ▶ on the left?"</td><td>Cast list (roles and seats). Top ▾ = room menu. Left ▶ = cast. Both auto-hide after 12 s.</td><td><span class="ok">CLEAR</span></td></tr>
+      <tr><td>Watcher</td><td>"Where is my text box?"</td><td>Watcher has none. Bottom line says: tap left ▶ and pick a free green character. Or unlock the episode in a paid room.</td><td><span class="ok">CLEAR</span></td></tr>
+      <tr><td>Watcher → seat</td><td>"Why can I not take this role?"</td><td>Red ring = a human plays it. Amber ring = Master seat (never open). Green dashed + or green ring (AI) = open to you. Gender-fixed role needs matching profile gender.</td><td><span class="ok">CLEAR</span></td></tr>
+      <tr><td>Join</td><td>"I tapped Join, nothing happened."</td><td>Free room: name dialog opens. Paid room: Checkout opens. Private room: request goes to Master, amber banner shows and screen checks every 4 s.</td><td><span class="ok">CLEAR</span></td></tr>
+      <tr><td>Join denied</td><td>"Did the Master miss my request?"</td><td>Rose banner: "The Master declined your join request." Pick another free seat.</td><td><span class="ok">CLEAR</span></td></tr>
+      <tr><td>Master · green seat</td><td>"I tapped an open seat to invite a player."</td><td>It opens "Add {role}" and seats an AI character. Real players join by themselves and appear as Join requests with Allow / Deny / Message.</td><td><span class="warn">NOTE</span></td></tr>
+      <tr><td>Master · AI seat</td><td>"Why did the AI disappear?"</td><td>One tap on an AI seat switches its replies off and frees the role. Use the seat card "Switch off / AI ON" or the rail tap.</td><td><span class="ok">CLEAR</span></td></tr>
+      <tr><td>Master · AI hint</td><td>"Where is the AI ON switch in the header?"</td><td>Fixed (v257). The Master toolbar has a Bot (AI) button. A tap opens the AI cast panel with the AI ON / OFF switch. The hint text now says "Open the AI button in the header…".</td><td><span class="ok">FIXED</span></td></tr>
+      <tr><td>Master · human seat</td><td>"Where is Mute?"</td><td>Fixed (v257). The human seat card has Mute (calls the mute route, no confirm) and Remove from room. A muted player sees the muted notice and the text box is locked. The button then reads Unmute.</td><td><span class="ok">FIXED</span></td></tr>
+      <tr><td>Master · requests</td><td>"Does Message mean Allow?"</td><td>No. Message opens a private side chat. Allow and Deny are the only answers.</td><td><span class="ok">CLEAR</span></td></tr>
+      <tr><td>Master · story</td><td>"Why can I not switch the story?"</td><td>Story ▾ shows only for the Master, only when the story has variants, and locks after the first cast line.</td><td><span class="ok">CLEAR</span></td></tr>
+      <tr><td>Player</td><td>"Why does my friend have End Room and I do not?"</td><td>End Room, request cards, story switch and AI seats are Master-only. Players speak, attach media, change mood and side chat.</td><td><span class="ok">CLEAR</span></td></tr>
+      <tr><td>Player · face card</td><td>"What is the * after a name?"</td><td>Auto-pilot: the AI writes that character's lines until the player taps Take over or sends a line.</td><td><span class="ok">CLEAR</span></td></tr>
+      <tr><td>Watcher · banner</td><td>"The top ▾ arrow sits on the banner text."</td><td>True on phones. The arrow is fixed at top center and the banner is the first row under it, so the middle of the banner line is under the arrow. Text still reads around it. Tap ▾ to open the menu.</td><td><span class="warn">MINOR</span></td></tr>
+      <tr><td>Watcher · poll</td><td>"Why can I not vote?"</td><td>Vote needs a cast seat or an unlocked episode. Message: "Join a cast seat or unlock the episode to vote."</td><td><span class="ok">CLEAR</span></td></tr>
+      <tr><td>Ended room</td><td>"Where did the input go? Is it broken?"</td><td>Episode ended. Recap + cliffhanger show. "+ Follow for Part 2" shows for watchers and players, not for the Master.</td><td><span class="ok">CLEAR</span></td></tr>
+    </tbody>
+  </table>
+  <p class="shots">Screenshots of every node (one PNG per numbered screen) are in <b>docs/screenshots/userflow/</b>.</p>
+  <p class="footer">Connecting Rooms · User flow chart Master vs Player · 26 Dec 2026 · based on RoomView.jsx, RoomChrome.jsx, App.jsx, en.json</p>
+</div>
+</body>
+</html>

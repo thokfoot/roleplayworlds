@@ -2198,4 +2198,8 @@
   .rw-room-top-head.rw-open {
     padding-top: 1.15rem;
   }
+  /* Keep the banner text below the top arrow, so the arrow does not cover it. */
+  .rw-room-banner {
+    padding-top: 1.75rem;
+  }
 }

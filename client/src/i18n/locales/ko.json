@@ -1023,7 +1023,7 @@
   "room.aiCastOn": "AI는",
   "room.aiCastOff": "난 꺼졌어",
   "room.aiCastToggleTitle": "AI 캐스트: 빈 캐스트 자리를 AI 캐릭터가 연기합니다. 끄면 자리가 비워지고 AI가 멈춥니다.",
-  "room.aiCastOffHint": "AI 캐스트가 꺼져 있습니다. 상단의 AI ON 스위치를 켜면 여기에 AI 캐릭터를 추가할 수 있습니다.",
+  "room.aiCastOffHint": "AI 캐스트가 꺼져 있습니다. 상단의 AI 버튼을 열어 AI 캐스트를 켜면 여기에 AI 캐릭터를 추가할 수 있습니다.",
   "room.verifiedGirlHalfPrice": "· 인증된 여성 50%",
   "room.storySummaryBtn": "요약",
   "room.storySummaryTitle": "지금까지의 이야기",

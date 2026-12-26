@@ -1023,7 +1023,7 @@
   "room.aiCastOn": "IA ON",
   "room.aiCastOff": "IA OFF",
   "room.aiCastToggleTitle": "Distribution IA : les personnages IA occupent les sièges libres. Désactivez pour les vider et arrêter l'IA.",
-  "room.aiCastOffHint": "La distribution IA est désactivée. Activez l'interrupteur IA ON dans l'en-tête pour ajouter un personnage IA ici.",
+  "room.aiCastOffHint": "La distribution IA est désactivée. Ouvrez le bouton IA dans l'en-tête, activez la distribution IA, puis ajoutez un personnage IA ici.",
   "room.verifiedGirlHalfPrice": "· Fille vérifiée 50 %",
   "room.storySummaryBtn": "Résumé",
   "room.storySummaryTitle": "L'histoire jusqu'ici",

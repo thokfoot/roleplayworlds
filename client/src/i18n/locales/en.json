@@ -311,7 +311,7 @@
   "room.aiCastOn": "AI ON",
   "room.aiCastOff": "AI OFF",
   "room.aiCastToggleTitle": "AI cast: AI characters play the empty cast seats. Switch off to clear them and stop the AI.",
-  "room.aiCastOffHint": "AI cast is off. Turn the AI ON switch in the header to add an AI character here.",
+  "room.aiCastOffHint": "AI cast is off. Open the AI button in the header, turn AI cast on, then add an AI character here.",
   "room.verifiedGirlHalfPrice": "· Verified Girl 50%",
   "room.unmute": "Unmute",
   "room.kick": "Kick",

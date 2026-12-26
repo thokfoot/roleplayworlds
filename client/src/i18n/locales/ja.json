@@ -1023,7 +1023,7 @@
   "room.aiCastOn": "AIは",
   "room.aiCastOff": "オフです",
   "room.aiCastToggleTitle": "AIキャスト：空いているキャスト席をAIキャラクターが演じます。オフにすると席を空けてAIを停止します。",
-  "room.aiCastOffHint": "AIキャストはオフです。ヘッダーのAI ONスイッチを入れると、ここにAIキャラクターを追加できます。",
+  "room.aiCastOffHint": "AIキャストはオフです。ヘッダーのAIボタンを開いてAIキャストをオンにすると、ここにAIキャラクターを追加できます。",
   "room.verifiedGirlHalfPrice": "· 認証済み女性 50%",
   "room.storySummaryBtn": "あらすじ",
   "room.storySummaryTitle": "これまでのストーリー",

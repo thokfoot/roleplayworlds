@@ -1023,7 +1023,7 @@
   "room.aiCastOn": "KI AN",
   "room.aiCastOff": "KI AUS",
   "room.aiCastToggleTitle": "KI-Besetzung: KI-Figuren übernehmen die freien Besetzungssitze. Ausschalten leert sie und stoppt die KI.",
-  "room.aiCastOffHint": "Die KI-Besetzung ist aus. Schalte den Schalter KI AN in der Kopfzeile ein, um hier eine KI-Figur hinzuzufügen.",
+  "room.aiCastOffHint": "Die KI-Besetzung ist aus. Öffne die KI-Schaltfläche in der Kopfzeile, schalte die KI-Besetzung ein und füge hier eine KI-Figur hinzu.",
   "room.verifiedGirlHalfPrice": "· Verifizierte Frau 50 %",
   "room.storySummaryBtn": "Zusammenfassung",
   "room.storySummaryTitle": "Die Geschichte bisher",

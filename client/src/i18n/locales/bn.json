@@ -1023,7 +1023,7 @@
   "room.aiCastOn": "এআই আইএস",
   "room.aiCastOff": "আমি বন্ধ",
   "room.aiCastToggleTitle": "AI কাস্ট: খালি কাস্ট আসনগুলো AI চরিত্ররা অভিনয় করে। বন্ধ করলে আসন খালি হবে এবং AI থামবে।",
-  "room.aiCastOffHint": "AI কাস্ট বন্ধ আছে। উপরের AI ON সুইচ চালু করলে এখানে একটি AI চরিত্র যোগ করা যাবে।",
+  "room.aiCastOffHint": "AI কাস্ট বন্ধ আছে। উপরের AI বোতাম খুলে চালু করলে এখানে একটি AI চরিত্র যোগ করা যাবে।",
   "room.verifiedGirlHalfPrice": "· ভেরিফায়েড নারী ৫০%",
   "room.storySummaryBtn": "সারসংক্ষেপ",
   "room.storySummaryTitle": "এখন পর্যন্ত গল্প",

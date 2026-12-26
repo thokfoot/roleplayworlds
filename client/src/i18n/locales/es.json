@@ -1023,7 +1023,7 @@
   "room.aiCastOn": "IA ON",
   "room.aiCastOff": "IA OFF",
   "room.aiCastToggleTitle": "Reparto IA: los personajes IA ocupan las sillas de reparto vacías. Desactívalo para vaciarlas y detener la IA.",
-  "room.aiCastOffHint": "El reparto IA está desactivado. Activa el interruptor IA ON en la cabecera para añadir un personaje IA aquí.",
+  "room.aiCastOffHint": "El reparto IA está desactivado. Abre el botón IA en la cabecera, activa el reparto IA y añade un personaje IA aquí.",
   "room.verifiedGirlHalfPrice": "· Chica verificada 50 %",
   "room.storySummaryBtn": "Resumen",
   "room.storySummaryTitle": "La historia hasta ahora",

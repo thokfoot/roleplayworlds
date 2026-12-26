@@ -847,6 +847,19 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     }
   }
 
+  async function muteSeatUser(seat) {
+    if (!isMaster || !seat?.user_id) return;
+    try {
+      await apiFetch(`/api/rooms/${roomId}/moderation/mute`, {
+        method: 'POST',
+        body: JSON.stringify({ user_id: seat.user_id })
+      });
+      await fetchRoom();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   async function kickSeatUser(seat) {
     if (!isMaster || !seat?.user_id) return;
     const label = seat.character_name_snapshot || seat.role_title || seat.role_name || '';
@@ -1144,6 +1157,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         onOpenAiPanel={() => setShowAiPanel(true)}
         onSeatPress={(seat) => handleSeatClick(seat)}
         onSeatChat={(seat) => openSideChatWith(seat?.user_id || null, !seat?.user_id, seat?.user_id ? null : seat?.seat_number)}
+        onMuteSeat={(seat) => muteSeatUser(seat)}
         onKickSeat={(seat) => kickSeatUser(seat)}
         onToggleSeatReply={toggleSeatReply}
         replyBusySeat={replyBusySeat}
@@ -1166,7 +1180,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       {!isMaster && !mySeat && room.status === 'live'
         && mySpectator?.status !== 'paid'
         && (room.spectator_access === 'approval_only' || Number(room.spectator_price_inr) > 0) && (
-        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-indigo-950/70 px-4 py-2 text-xs">
+        <div className="rw-room-banner shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-indigo-950/70 px-4 py-2 text-xs">
           {mySpectator?.status === 'pending_approval' ? (
             <span className="text-amber-300">{t('room.waitingApproval')}</span>
           ) : mySpectator?.status === 'kicked' ? (

@@ -237,7 +237,7 @@
   "room.aiCastOn": "AI चालू",
   "room.aiCastOff": "AI बंद",
   "room.aiCastToggleTitle": "AI कास्ट: खाली कास्ट सीटों पर AI किरदार खेलते हैं। बंद करने पर वे हट जाते हैं और AI रुक जाता है।",
-  "room.aiCastOffHint": "AI कास्ट बंद है। इस सीट पर AI किरदार जोड़ने के लिए ऊपर AI चालू करें।",
+  "room.aiCastOffHint": "AI कास्ट बंद है। इस सीट पर AI किरदार जोड़ने के लिए ऊपर AI बटन खोलकर चालू करें।",
   "room.verifiedGirlHalfPrice": "· वेरिफाइड गर्ल 50%",
   "room.unmute": "अनम्यूट",
   "room.kick": "हटाएं",
