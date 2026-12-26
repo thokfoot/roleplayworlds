@@ -11,6 +11,7 @@ import { SideChatDrawer } from './SideChatDrawer';
 import { CheckoutModal } from './CheckoutModal';
 import { useDialogA11y } from '../hooks/useDialogA11y.js';
 import { roomDisplayTitle } from '../lib/roomTitle.js';
+import { imgUrl } from '../lib/art.js';
 import { MoodBar, RoomChrome } from './RoomChrome.jsx';
 import { useAmbientScene } from './AmbientSound.jsx';
 import { ChatAttachMenu, PollDialog } from './ChatAttachMenu.jsx';
@@ -135,7 +136,7 @@ function CastAvatar({ src, label, className = 'h-8 w-8', ring = '', style }) {
   }
   return (
     <img
-      src={src}
+      src={imgUrl(src, 160)}
       alt=""
       onError={() => setBroken(true)}
       style={style}
@@ -1668,7 +1669,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               <div className="flex items-center gap-2.5 pt-1" data-testid="ai-typing-indicator">
                 {aiTyping.role_avatar && (
                   <img
-                    src={aiTyping.role_avatar}
+                    src={imgUrl(aiTyping.role_avatar, 160)}
                     alt={aiTyping.role_name}
                     className="h-8 w-8 rounded-full bg-slate-800 object-cover ring-2"
                     style={{ '--tw-ring-color': castColorForSeat(aiTyping.seat_number) }}

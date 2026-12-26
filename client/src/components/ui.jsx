@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, Clock, Sparkles, Users } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
-import { getWorldArtUrl } from '../lib/art';
+import { getWorldArtUrl, imgUrl } from '../lib/art';
 
 export function SectionHeading({ index, eyebrow, title, subtitle, action, id, className = '' }) {
   return (
@@ -60,7 +60,7 @@ export function WorldCard({ world, live = false, onOpen }) {
       <span className="rw-sheen relative block aspect-[16/10] w-full overflow-hidden border-b border-line/70" style={{ background: world.backdrop_gradient }}>
         {world.slug ? (
           <img
-            src={world.thumbnail_url || getWorldArtUrl(world.slug)}
+            src={imgUrl(world.thumbnail_url || getWorldArtUrl(world.slug), 480)}
             alt=""
             loading="lazy"
             onError={(e) => { e.currentTarget.style.display = 'none'; }}

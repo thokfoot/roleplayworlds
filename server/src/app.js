@@ -233,6 +233,37 @@ export function createApp({
       return res.sendFile(path.join(clientDist, 'index.html'));
     });
 
+    // Small WebP copies of the artwork (scripts/build-image-variants.mjs).
+    // A picture asked for with ?w=<width> is answered with the nearest stored
+    // copy, so a phone gets a 6-30 KB file where the JPEG is 300 KB-1 MB.
+    // No copy on disk means the request falls through to the original file.
+    const VARIANT_WIDTHS = [160, 320, 480, 640, 720, 960];
+    app.get(/\.(?:jpe?g|png)$/i, (req, res, next) => {
+      const wanted = Number(req.query.w);
+      if (!Number.isFinite(wanted) || wanted <= 0) return next();
+      let pathname;
+      try { pathname = decodeURIComponent(req.path); } catch { return next(); }
+      const original = path.join(clientDist, pathname);
+      if (!original.startsWith(clientDist + path.sep)) return next();
+      const ext = path.extname(original);
+      const stem = original.slice(0, -ext.length);
+      // The smallest copy that is still at least as wide as asked, then any
+      // smaller copy, so a request never drops back to the huge original.
+      const order = [
+        ...VARIANT_WIDTHS.filter((w) => w >= wanted),
+        ...VARIANT_WIDTHS.filter((w) => w < wanted).reverse()
+      ];
+      for (const width of order) {
+        const variant = `${stem}.w${width}.webp`;
+        if (fs.existsSync(variant)) {
+          res.setHeader('Content-Type', 'image/webp');
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          return res.sendFile(variant);
+        }
+      }
+      return next();
+    });
+
     app.use(express.static(clientDist, {
       index: false,
       // The service worker decides which build a browser keeps, so a cached

@@ -14,7 +14,7 @@ import { STORY_LANGUAGES } from './lib/discoveryFilters';
 import { HomeView } from './components/HomeView';
 import { PageHeader } from './components/ui';
 import { DesktopTopNav, MobileTopBar } from './components/AppChrome';
-import { getWorldArtUrl } from './lib/art';
+import { getWorldArtUrl, imgUrl } from './lib/art';
 import { startVisitTracking } from './lib/visitTracking';
 import { GENRES, genreLabel } from './lib/genres.js';
 import { storyCopy, storyPlot } from './i18n/storyCopy.js';
@@ -1690,7 +1690,7 @@ export default function App() {
                 {selectedThemeRoute.slug ? (
                   <>
                     <img
-                      src={selectedThemeRoute.thumbnail_url || getWorldArtUrl(selectedThemeRoute.slug)}
+                      src={imgUrl(selectedThemeRoute.thumbnail_url || getWorldArtUrl(selectedThemeRoute.slug), 960)}
                       alt=""
                       onError={(e) => { e.currentTarget.style.display = 'none'; }}
                       className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90"
@@ -1782,7 +1782,7 @@ export default function App() {
                         >
                           <span className="relative inline-flex">
                             <img
-                              src={r.avatar}
+                              src={imgUrl(r.avatar, 160)}
                               alt=""
                               loading="eager"
                               decoding="async"

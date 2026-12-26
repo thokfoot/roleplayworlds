@@ -6,7 +6,7 @@ import {
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { storyCopy } from '../i18n/storyCopy.js';
 import { bookText } from '../i18n/catalogUi.js';
-import { getHeroArtUrl, getWorldArtUrl } from '../lib/art';
+import { getHeroArtUrl, getWorldArtUrl, imgUrl } from '../lib/art';
 import { genreLabel } from '../lib/genres.js';
 import { ALL_LANGUAGES, availableLanguages, filterWorlds, languageLabel } from '../lib/discoveryFilters';
 import { ChipRow, SectionHeading } from './ui';
@@ -175,11 +175,11 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick }) {
     const chosenCover = chosenTheme
       ? (chosenTheme.thumbnail_url || getWorldArtUrl(chosenTheme.slug))
       : '';
-    if (chosenCover) new Image().src = chosenCover;
+    if (chosenCover) new Image().src = imgUrl(chosenCover, 480);
     // The page turn always plays, also on phones that ask for reduced motion;
     // otherwise the story swaps in with no page turn at all.
     const pool = themes
-      .map((item) => item.thumbnail_url || getWorldArtUrl(item.slug))
+      .map((item) => imgUrl(item.thumbnail_url || getWorldArtUrl(item.slug), 480))
       .filter(Boolean);
     for (let i = pool.length - 1; i > 0; i -= 1) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -544,7 +544,7 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
     [page + 1, page + 2].forEach((step) => {
       const index = total ? step % total : 0;
       (leaves[index] || []).forEach(({ item }) => {
-        const src = item.thumbnail_url || getWorldArtUrl(item.slug);
+        const src = imgUrl(item.thumbnail_url || getWorldArtUrl(item.slug), 480);
         if (src) new Image().src = src;
       });
     });
@@ -554,7 +554,7 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
   // with the characters does not wait for six large images.
   useEffect(() => {
     (theme.roles || []).forEach((role) => {
-      if (role?.avatar) new Image().src = role.avatar;
+      if (role?.avatar) new Image().src = imgUrl(role.avatar, 160);
     });
   }, [theme]);
 
@@ -729,7 +729,7 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
     const itemCopy = storyCopy(item.slug, appLanguage);
     const chosen = item.id === theme.id;
     const isLive = Boolean(liveRoom) && item.slug === theme.slug;
-    const artSrc = item.thumbnail_url || getWorldArtUrl(item.slug);
+    const artSrc = imgUrl(item.thumbnail_url || getWorldArtUrl(item.slug), 480);
     return (
       <div className={`rw-book-page rw-book-page-${side}${chosen ? ' rw-book-page-chosen' : ''}`}>
         {/* A soft echo of the art fills the page around it, so the picture keeps
@@ -936,7 +936,7 @@ function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, 
   // art follows after a short pause, so the slide on screen wins the network.
   useEffect(() => {
     const urls = stories
-      .map((item) => item.thumbnail_url || getWorldArtUrl(item.slug))
+      .map((item) => imgUrl(item.thumbnail_url || getWorldArtUrl(item.slug), 480))
       .filter(Boolean);
     [index - 2, index - 1, index, index + 1, index + 2]
       .map((slot) => urls[slot])
@@ -946,7 +946,7 @@ function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, 
     // ready when the reader taps through.
     const roles = theme?.roles || stories[index]?.roles || [];
     roles.forEach((role) => {
-      if (role?.avatar) new Image().src = role.avatar;
+      if (role?.avatar) new Image().src = imgUrl(role.avatar, 160);
     });
     const timer = setTimeout(() => {
       urls.forEach((src) => { new Image().src = src; });
@@ -1039,11 +1039,11 @@ function StorySlider({ stories, startIndex, theme, liveSlugs, liveRoom, onOpen, 
                       soft echo of the art fills them instead of flat black. */}
                   <span
                     className="rw-book-page-art-blur"
-                    style={{ backgroundImage: `url("${item.thumbnail_url || getWorldArtUrl(item.slug)}")` }}
+                    style={{ backgroundImage: `url("${imgUrl(item.thumbnail_url || getWorldArtUrl(item.slug), 480)}")` }}
                     aria-hidden="true"
                   />
                   <img
-                    src={item.thumbnail_url || getWorldArtUrl(item.slug)}
+                    src={imgUrl(item.thumbnail_url || getWorldArtUrl(item.slug), 480)}
                     alt=""
                     loading={Math.abs(i - index) <= 2 ? 'eager' : 'lazy'}
                     decoding="async"
@@ -1195,8 +1195,12 @@ export function HomeView({
   const indexCardRef = useRef(null);
 
   const heroSlides = useMemo(() => {
-    const arts = themes.map((th) => th.slug).filter(Boolean).slice(0, 3).map(getHeroArtUrl);
-    return arts.length ? arts : [getHeroArtUrl(rooms[0]?.theme?.slug || 'midnight-train')];
+    // The hero is wide on desktop and phone-sized on a phone, so the phone gets
+    // the 720 copy and the desktop the 960 copy instead of the 860 KB JPEG.
+    const heroWidth = isNarrow ? 720 : 960;
+    const arts = themes.map((th) => th.slug).filter(Boolean).slice(0, 3)
+      .map((slug) => imgUrl(getHeroArtUrl(slug), heroWidth));
+    return arts.length ? arts : [imgUrl(getHeroArtUrl(rooms[0]?.theme?.slug || 'midnight-train'), heroWidth)];
   }, [themes, rooms]);
   // The hero art keeps moving on its own; picking a dot restarts the clock.
   useEffect(() => {
@@ -1652,7 +1656,7 @@ export function HomeView({
               <li key={step.id} className="rw-card rw-how-step">
                 <div className="rw-how-step-art">
                   <img
-                    src={step.image}
+                    src={imgUrl(step.image, 480)}
                     alt=""
                     loading="lazy"
                     onError={(event) => { event.currentTarget.style.display = 'none'; }}

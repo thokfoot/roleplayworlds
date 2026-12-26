@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { imgUrl } from '../lib/art.js';
 import {
   ArrowLeft, BellRing, Bot, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, Copy, Flag, Languages, MessagesSquare,
   Mic, MicOff, Plus, ScrollText, Share2, Users, Volume2, VolumeX, X
@@ -33,7 +34,7 @@ function RoundAvatar({ src, label, ring = 'ring-1 ring-white/25', className = 'h
   }
   return (
     <img
-      src={src}
+      src={imgUrl(src, 160)}
       alt=""
       onError={() => setBroken(true)}
       style={style}

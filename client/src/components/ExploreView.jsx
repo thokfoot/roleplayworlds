@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowRight, Clock, Languages, Search, SlidersHorizontal, Sparkles, Users } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { storyCopy } from '../i18n/storyCopy.js';
-import { getWorldArtUrl } from '../lib/art';
+import { getWorldArtUrl, imgUrl } from '../lib/art';
 import { genreLabel } from '../lib/genres.js';
 import {
   ALL_LANGUAGES, availableLanguages, filterWorlds, languageLabel
@@ -271,7 +271,7 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
                     <span className="rw-sheen relative block aspect-[16/10] w-full overflow-hidden" style={{ background: theme.backdrop_gradient }}>
                       {theme.slug ? (
                         <img
-                          src={theme.thumbnail_url || getWorldArtUrl(theme.slug)}
+                          src={imgUrl(theme.thumbnail_url || getWorldArtUrl(theme.slug), 480)}
                           alt=""
                           loading="lazy"
                           onError={(e) => { e.currentTarget.style.display = 'none'; }}

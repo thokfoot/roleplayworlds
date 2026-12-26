@@ -21,3 +21,15 @@ export function getHeroArtUrl(slug) {
   if (!slug || !HERO_SLUGS.has(slug)) return getWorldArtUrl(slug);
   return `/worlds/hero/${slug}.jpg?v=4`;
 }
+
+// Asks the server for a small WebP copy of a picture, sized for the place it
+// is shown (for example 160 for a portrait, 480 for a phone card, 960 for a
+// wide banner). The server answers with the nearest stored copy, and falls
+// back to the original file when there is none. Other URLs stay as they are.
+export function imgUrl(url, width) {
+  if (!url || !width) return url;
+  if (typeof url !== 'string' || !url.startsWith('/')) return url;
+  if (url.startsWith('/api/') || url.startsWith('/media/')) return url;
+  if (!/\.(?:jpe?g|png)(?:\?|$)/i.test(url)) return url;
+  return `${url}${url.includes('?') ? '&' : '?'}w=${width}`;
+}

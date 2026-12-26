@@ -1,7 +1,7 @@
 import { Crown, MessageSquareText, Sparkles, Users, X } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { storyCopy } from '../i18n/storyCopy.js';
-import { getWorldArtUrl } from '../lib/art';
+import { getWorldArtUrl, imgUrl } from '../lib/art';
 import { useDialogA11y } from '../hooks/useDialogA11y.js';
 import { AmbientSoundBadge } from './AmbientSound.jsx';
 
@@ -29,7 +29,7 @@ export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme
           {theme.slug && (
             <>
               <img
-                src={theme.thumbnail_url || getWorldArtUrl(theme.slug)}
+                src={imgUrl(theme.thumbnail_url || getWorldArtUrl(theme.slug), 960)}
                 alt=""
                 onError={(e) => { e.currentTarget.style.display = 'none'; }}
                 className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55"

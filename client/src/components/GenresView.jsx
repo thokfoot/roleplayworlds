@@ -3,11 +3,11 @@ import { ArrowLeft, ArrowRight, Clock, Languages, Search, Sparkles, Users } from
 import { genreLabel, GENRES } from '../lib/genres.js';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { ALL_LANGUAGES, availableLanguages, languageLabel } from '../lib/discoveryFilters';
-import { getWorldArtUrl } from '../lib/art';
+import { getWorldArtUrl, imgUrl } from '../lib/art';
 import { EmptyState } from './ui';
 
-function themeArt(theme) {
-  return theme?.thumbnail_url || getWorldArtUrl(theme?.slug);
+function themeArt(theme, width = 480) {
+  return imgUrl(theme?.thumbnail_url || getWorldArtUrl(theme?.slug), width);
 }
 
 function ThemeCard({ theme, live, onOpen, lang }) {
@@ -123,7 +123,7 @@ export function GenresView({ themes = [], rooms = [], onOpenWorld, onOpenStudio,
         <section className="relative mb-6 overflow-hidden rounded-[1.75rem] border border-white/10">
           <div className="absolute inset-0" style={{ background: heroTheme?.backdrop_gradient || '#151022' }} />
           {heroTheme ? (
-            <img src={themeArt(heroTheme)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-55" />
+            <img src={themeArt(heroTheme, 960)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-55" />
           ) : null}
           <div className="absolute inset-0 bg-gradient-to-t from-[#0b0814] via-[#0b0814]/70 to-[#0b0814]/20" />
           <div className="relative p-6 sm:p-9">
