@@ -720,7 +720,7 @@ table.conf td:first-child{font-weight:700;color:#fff;white-space:nowrap}
   </div>
   <div class="screen"><div class="phone">
     <div class="m-toparrow">▾</div>
-    <div class="m-banner">Spectator 5-Min Free Preview • 04:37 left <span class="m-btn fuchsia">Unlock Full Episode (₹29)</span></div>
+    <div class="m-banner">Watching live • free (no unlock, payments paused)</div>
     <div class="m-chat with-rail">
       
   <div class="m-msg">
@@ -761,7 +761,7 @@ table.conf td:first-child{font-weight:700;color:#fff;white-space:nowrap}
   </div>
   <div class="pin">Left ▶ Cast arrow</div></div>
   <div class="node-body">
-    <div class="opts"><b>What the user can do here</b><ul><li>Watcher reads the chat and sees the poll. <b>No type box</b> until the person gets a seat or unlocks the episode.</li><li><b>Open Preview room</b>: banner shows the free time left + "Unlock Full Episode (₹)". After 5 min the chat locks with "5-Minute Free Preview Ended".</li><li><b>Private room</b>: banner shows "Private Room — Request Access from the Master…" + <b>Request Access</b> → "Waiting for Master Approval".</li><li>Tap the yellow <b>▶</b> on the left edge → cast list opens (node 10).</li><li>Tap the top <b>▾</b> → room menu: Story, ambient, share, report, side chat, ✓ Follow, translate.</li></ul></div>
+    <div class="opts"><b>What the user can do here</b><ul><li>Watcher reads the chat and sees the poll. <b>No type box</b> until the person takes a character seat.</li><li><b>Open room</b>: watching is free (payments paused). No "Unlock Full Episode" line is shown. A guest sees no unlock banner.</li><li><b>Private room</b>: banner shows "Private Room — Request Access from the Master…" + <b>Request Access</b> → "Waiting for Master Approval".</li><li>Highlighted <b>Wanna join the chat?</b> button and a pulsing big circle on the left arrow invite a signed-in watcher to join. Tap either → <b>Choose any available character</b>. Only roles that match the gender chosen after sign-up are offered. Tap a role → join flow; no side chat or "send to multiple" options before joining.</li><li>After joining: story continues from the existing chat history. Side chat, "send to multiple" and the top <b>▾</b> arrow (Story, ambient, share, report, follow, translate, side chat) are available. Right-bottom mood arrow is Master-only.</li></ul></div>
     <div class="confuse"><b>Confusion check</b><p>A watcher may ask "where is the text box?". A watcher cannot write. Vote in a poll works only after access. The bottom line says what to do: tap the left ▶ arrow and pick a free green role.</p></div>
   </div>
 </div>
@@ -921,7 +921,7 @@ table.conf td:first-child{font-weight:700;color:#fff;white-space:nowrap}
   </div>
   </div></div>
   <div class="node-body">
-    <div class="opts"><b>What the user can do here</b><ul><li>Type as your character: box says <b>Speak as {name}</b>. 📎 attach opens <b>Poll · Photo · Voice note</b>.</li><li><b>Mood</b> strip: change the chat mood for the whole room (Master and seated players only).</li><li>Left <b>▶</b> cast list: Side chat with other people, multiple side chat.</li><li>Top <b>▾</b> menu: Story recap, ambient, share, report, side chat, ✓ Follow the Master, translate.</li><li>Tap your face beside a chat line → your character card: <b>Auto-pilot</b> (node 13).</li><li>No End Room, no requests, no story switch: those belong to the Master.</li></ul></div>
+    <div class="opts"><b>What the user can do here</b><ul><li>Type as your character: box says <b>Speak as {name}</b>. + attach opens <b>Poll · Voice note</b> (photo attach removed).</li><li><b>Mood</b>: right-bottom arrow, Master only.</li><li>Left <b>▶</b> cast list: Side chat with other people, multiple side chat (only after joining the chat).</li><li>Top <b>▾</b> menu: Story recap, ambient, share, report, side chat, ✓ Follow the Master, translate.</li><li>Tap your face beside a chat line → your character card: <b>Auto-pilot</b> (node 13).</li><li>No End Room, no requests, no story switch: those belong to the Master.</li></ul></div>
     <div class="confuse"><b>Confusion check</b><p>A player may look for "End Room" or the request cards seen in a friend's screenshot. Those are Master-only. The Master sees the same room plus those tools. If the Master removes you, your seat is freed and you go back to the watcher view.</p></div>
   </div>
 </div>
@@ -1067,7 +1067,7 @@ table.conf td:first-child{font-weight:700;color:#fff;white-space:nowrap}
       <tr><td>Master · human seat</td><td>"Where is Mute?"</td><td>Fixed (v257). The human seat card has Mute (calls the mute route, no confirm) and Remove from room. A muted player sees the muted notice and the text box is locked. The button then reads Unmute.</td><td><span class="ok">FIXED</span></td></tr>
       <tr><td>Master · requests</td><td>"Does Message mean Allow?"</td><td>No. Message opens a private side chat. Allow and Deny are the only answers.</td><td><span class="ok">CLEAR</span></td></tr>
       <tr><td>Master · story</td><td>"Why can I not switch the story?"</td><td>Story ▾ shows only for the Master, only when the story has variants, and locks after the first cast line.</td><td><span class="ok">CLEAR</span></td></tr>
-      <tr><td>Player</td><td>"Why does my friend have End Room and I do not?"</td><td>End Room, request cards, story switch and AI seats are Master-only. Players speak, attach media, change mood and side chat.</td><td><span class="ok">CLEAR</span></td></tr>
+      <tr><td>Player</td><td>"Why does my friend have End Room and I do not?"</td><td>End Room, request cards, story switch, AI seats, AI off switch and mood arrow are Master-only. Players speak, send poll/voice, and side chat after joining.</td><td><span class="ok">CLEAR</span></td></tr>
       <tr><td>Player · face card</td><td>"What is the * after a name?"</td><td>Auto-pilot: the AI writes that character's lines until the player taps Take over or sends a line.</td><td><span class="ok">CLEAR</span></td></tr>
       <tr><td>Watcher · banner</td><td>"The top ▾ arrow sits on the banner text."</td><td>True on phones. The arrow is fixed at top center and the banner is the first row under it, so the middle of the banner line is under the arrow. Text still reads around it. Tap ▾ to open the menu.</td><td><span class="warn">MINOR</span></td></tr>
       <tr><td>Watcher · poll</td><td>"Why can I not vote?"</td><td>Vote needs a cast seat or an unlocked episode. Message: "Join a cast seat or unlock the episode to vote."</td><td><span class="ok">CLEAR</span></td></tr>

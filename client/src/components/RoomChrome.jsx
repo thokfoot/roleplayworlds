@@ -115,6 +115,7 @@ export function RoomChrome({
   ambientOn = false,
   onToggleAmbient,
   viewerSeated = false,
+  joinPrompt = false,
   onBack,
   onOpenSummary,
   onToggleAutoPilot,
@@ -217,6 +218,20 @@ export function RoomChrome({
     if (!showMood) setMoodOpen(false);
   }, [showMood]);
   const currentMood = CHAT_MOODS.includes(mood) ? mood : 'normal';
+  // A visitor who has not taken a seat yet picks a free character first.
+  // Only roles whose gender matches the viewer's profile gender are offered.
+  const myGender = String(currentUser?.gender || '').toLowerCase();
+  const roleFitsGender = (seat) => {
+    const roleGender = String(seat?.role_gender || 'any').toLowerCase();
+    if (!['male', 'female'].includes(roleGender)) return true;
+    if (!currentUser) return true;
+    return roleGender === myGender;
+  };
+  const isOpenSeat = (seat) => seat.occupant_type === 'empty' || seat.occupant_type === 'ai_npc';
+  const visitorChoosing = !isMaster && !mySeat && isLive && !previewExpired;
+  const shownSeats = visitorChoosing
+    ? seats.filter((seat) => seat.seat_number > 1 && isOpenSeat(seat) && roleFitsGender(seat))
+    : seats;
   // Measure the chat area while the rail is open. The rail then stretches
   // from the top to the bottom of the chat, not as a small floating column.
   useEffect(() => {
@@ -347,7 +362,7 @@ export function RoomChrome({
                 <Flag className="h-4 w-4" aria-hidden="true" />
               </button>
             ) : null}
-          {currentUser && isLive && !previewExpired ? (
+          {currentUser && viewerSeated && isLive && !previewExpired ? (
             <button
               type="button"
               onClick={onOpenSideChat}
@@ -490,8 +505,9 @@ export function RoomChrome({
           onClick={() => setRailOpen(true)}
           aria-label={t('room.castPanelTitle')}
           title={t('room.castPanelTitle')}
-          className="rw-cast-arrow absolute left-0 top-1/2 z-20 grid h-10 w-5 -translate-y-1/2 place-items-center rounded-r-xl border border-l-0 border-yellow-200 bg-yellow-400/45 text-white backdrop-blur transition hover:bg-yellow-300/70"
+          className={`rw-cast-arrow ${joinPrompt ? 'rw-join-arrow' : ''} absolute left-0 top-1/2 z-20 grid h-10 w-5 -translate-y-1/2 place-items-center rounded-r-xl border border-l-0 border-yellow-200 bg-yellow-400/45 text-white backdrop-blur transition hover:bg-yellow-300/70`}
         >
+          {joinPrompt ? <span aria-hidden="true" className="rw-join-ring" /> : null}
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
           {sideChatBuzz ? (
             <span aria-hidden="true" className="pointer-events-none absolute -right-1.5 -top-1.5 grid h-4 w-4 animate-bounce place-items-center rounded-full bg-rose-500 text-white shadow-[0_0_10px_rgba(244,63,94,0.9)]">
@@ -504,7 +520,7 @@ export function RoomChrome({
         const openedSeat = seats.find((seat) => seat.id === openSeatId) || null;
         // Fit all cast cards in the rail height: shrink the portraits when the
         // chat area is short (for example with the mood bar open).
-        const shownCount = Math.max(1, seats.filter((seat) => !(seat.occupant_type === 'empty' && !isMaster && mySeat)).length);
+        const shownCount = Math.max(1, shownSeats.filter((seat) => !(seat.occupant_type === 'empty' && !isMaster && mySeat)).length);
         const panelH = railBox ? Math.max(160, railBox.height - 8) : 0;
         const listH = Math.max(120, panelH - 34 - 12 - 6 * (shownCount - 1));
         const avatarPx = Math.max(28, Math.min(56, Math.floor(listH / shownCount - 30)));
@@ -519,7 +535,7 @@ export function RoomChrome({
           className="rw-cast-rail absolute left-0 z-20 flex flex-col rounded-r-2xl border border-l-0 border-white/12 bg-[#0b0714]/95 pt-0 shadow-[8px_0_24px_-12px_rgba(0,0,0,0.9)] backdrop-blur-md"
         >
           <div className="flex shrink-0 items-center justify-between gap-1 border-b border-white/10 py-1 pl-2 pr-1">
-            <span className="min-w-0 truncate text-[8.5px] font-bold uppercase tracking-[0.1em] text-slate-400">{t('room.castPanelTitle')}</span>
+            <span className="min-w-0 truncate text-[8.5px] font-bold uppercase tracking-[0.1em] text-slate-400">{visitorChoosing ? t('room.chooseCharacter') : t('room.castPanelTitle')}</span>
             <button
               type="button"
               onClick={() => { closeRail(); }}
@@ -531,7 +547,10 @@ export function RoomChrome({
             </button>
           </div>
           <div className="flex min-h-0 flex-1 flex-col justify-around gap-1.5 overflow-y-auto overscroll-contain no-scrollbar px-1.5 py-1.5">
-          {seats.map((seat) => {
+          {shownSeats.length === 0 ? (
+            <p className="px-1 py-3 text-center text-[10px] leading-snug text-slate-400">{t('room.noMatchingCharacters')}</p>
+          ) : null}
+          {shownSeats.map((seat) => {
             const isAi = seat.occupant_type === 'ai_npc';
             const isSeatMaster = seat.occupant_type === 'master';
             const isEmpty = seat.occupant_type === 'empty';
@@ -553,7 +572,7 @@ export function RoomChrome({
                 <button
                   key={`rail-${seat.id}`}
                   type="button"
-                  onClick={() => onSeatPress?.(seat)}
+                  onClick={() => { closeRail(); onSeatPress?.(seat); }}
                   aria-label={t('room.roleAvailable')}
                   title={t('room.roleAvailable')}
                   className="flex w-full shrink-0 flex-col items-center gap-1 rounded-xl border border-dashed border-emerald-300/70 bg-emerald-500/10 px-1 py-1.5 text-center transition hover:bg-emerald-500/25"
@@ -577,7 +596,15 @@ export function RoomChrome({
               <button
                 key={`rail-${seat.id}`}
                 type="button"
-                onClick={() => setOpenSeatId((prev) => (prev === seat.id ? null : seat.id))}
+                onClick={() => {
+                  // A visitor without a seat goes straight to the join flow.
+                  if (!isMaster && !mySeat) {
+                    closeRail();
+                    onSeatPress?.(seat);
+                    return;
+                  }
+                  setOpenSeatId((prev) => (prev === seat.id ? null : seat.id));
+                }}
                 aria-label={name}
                 title={role && role !== name ? `${role} · ${name}` : name}
                 aria-expanded={open}
@@ -625,8 +652,7 @@ export function RoomChrome({
             const name = openedSeat.character_name_snapshot || role;
             const replyOn = Number(openedSeat.reply_enabled ?? 1) === 1;
             const canToggleReply = isMaster && !isSeatMaster;
-            const canSeatChat = Boolean(currentUser && isLive && !previewExpired && !isSelf);
-            const canJoinByTap = !isMaster && !mySeat && isAi;
+            const canSeatChat = Boolean(currentUser && viewerSeated && isLive && !previewExpired && !isSelf);
             const canKick = isMaster && !isSeatMaster && !isAi && Boolean(openedSeat.user_id);
             const canMute = canKick;
             const seatMuted = Boolean(Number(openedSeat.is_muted));
@@ -681,18 +707,6 @@ export function RoomChrome({
                     </button>
                   </>
                 ) : null}
-                {canJoinByTap ? (
-                  <button
-                    type="button"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onSeatPress?.(openedSeat);
-                    }}
-                    className="mt-2 flex min-h-8 w-full items-center justify-center rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-2 text-[10px] font-bold text-emerald-100 transition hover:bg-emerald-500/25"
-                  >
-                    {t('room.joinAsRole', { role: role || name })}
-                  </button>
-                ) : null}
                 {canMute ? (
                   <button
                     type="button"
@@ -732,6 +746,18 @@ export function RoomChrome({
         </div>
         );
       })() : null}
+
+      {/* Highlighted invite for a watching visitor: tap to open the cast rail
+          and pick an available character. */}
+      {joinPrompt && !railOpen ? (
+        <button
+          type="button"
+          onClick={() => setRailOpen(true)}
+          className="rw-join-cta absolute bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-full border border-amber-200/80 bg-gradient-to-r from-amber-300 via-amber-400 to-fuchsia-500 px-4 py-2 text-[12px] font-extrabold text-[#1a0d02]"
+        >
+          {t('room.wannaJoin')}
+        </button>
+      ) : null}
 
       {/* Chat mood: behind a right-bottom arrow, like the top and left arrows.
           The chat then keeps the height the mood bar used to take. A tap opens

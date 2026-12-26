@@ -2085,6 +2085,41 @@
   opacity: 1;
 }
 
+/* Join prompt: the left arrow turns emerald and a big ring pulses out and in,
+   so a watching visitor sees where to pick a character. */
+.rw-join-arrow {
+  background: rgba(16, 185, 129, 0.6) !important;
+  border-color: #6ee7b7 !important;
+  animation: none;
+}
+.rw-join-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2.4rem;
+  height: 2.4rem;
+  margin-left: -1.2rem;
+  margin-top: -1.2rem;
+  border-radius: 9999px;
+  border: 2px solid #34d399;
+  pointer-events: none;
+  animation: rw-join-ring 1.6s ease-in-out infinite;
+}
+@keyframes rw-join-ring {
+  0%, 100% { transform: scale(0.7); opacity: 0.95; }
+  50% { transform: scale(2.1); opacity: 0.1; }
+}
+.rw-join-cta {
+  animation: rw-join-cta-pulse 1.7s ease-in-out infinite;
+}
+@keyframes rw-join-cta-pulse {
+  0%, 100% { transform: translateX(-50%) scale(1); box-shadow: 0 0 18px rgba(251, 191, 36, 0.7); }
+  50% { transform: translateX(-50%) scale(1.06); box-shadow: 0 0 34px rgba(251, 191, 36, 0.95); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rw-join-ring, .rw-join-cta { animation: none; }
+}
+
 /* Story page role pick: asks which open role the visitor wants to play. */
 .rw-role-prompt {
   margin: -0.45rem 0 0.6rem;

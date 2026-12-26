@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft, Bot, CheckCircle2, Clock, Crown, Eye, Flag, ImagePlus,
+  ArrowLeft, Bot, CheckCircle2, Clock, Crown, Eye, Flag,
   Languages, LoaderCircle, Lock, MessagesSquare, MicOff, MoreVertical, RefreshCw, ScrollText, Send, ShieldBan, Sparkles, UserPlus, Users, Vote, X
 } from 'lucide-react';
 import { apiFetch, connectRoomSocket } from '../api';
@@ -663,15 +663,14 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     }
 
     const myCastPrice = castPriceForViewer(data.room, currentUser);
-    if (myCastPrice === 0 || hasCompCastPass) {
+    // Payments are paused: a cast seat is open to every viewer for now.
+    if (!paymentsEnabled || myCastPrice === 0 || hasCompCastPass) {
       const firstChar = characters[0];
       setSelectedSeatForFreeJoin(seat);
       setFreeJoinCharId(firstChar?.id || '');
       // The story's own character name is the default name. The passport is
       // only the face for the seat.
       setFreeJoinCharName(seat.role_name || seat.role_title || currentUser.display_name || '');
-    } else if (!paymentsEnabled) {
-      setError(t('room.paidCastDisabled'));
     } else {
       setCheckoutInfo({
         roomId,
@@ -831,13 +830,26 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   }
 
   async function confirmFreeJoin() {
-    if (!selectedSeatForFreeJoin || !freeJoinCharId) return;
+    if (!selectedSeatForFreeJoin) return;
     try {
+      let characterId = Number(freeJoinCharId);
+      // A brand new account has no Character Passport yet. Make one from the
+      // name so joining takes one tap.
+      if (!characterId) {
+        const rawName = (freeJoinCharName.trim() || currentUser?.display_name || 'Player').slice(0, 40);
+        const name = rawName.length >= 2 ? rawName : `${rawName}12`;
+        const created = await apiFetch('/api/characters', {
+          method: 'POST',
+          body: JSON.stringify({ name })
+        });
+        characterId = Number(created?.character?.id);
+      }
+      if (!characterId) return;
       await apiFetch(`/api/rooms/${roomId}/join-cast`, {
         method: 'POST',
         body: JSON.stringify({
           seat_number: selectedSeatForFreeJoin.seat_number,
-          character_id: Number(freeJoinCharId),
+          character_id: characterId,
           character_name: freeJoinCharName.trim() || undefined
         })
       });
@@ -1141,6 +1153,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         storyLocked={Boolean(room.story_locked)}
         isDiscussion={room.primary_genre === 'discussion'}
         viewerSeated={Boolean(mySeat) || isMaster}
+        joinPrompt={Boolean(currentUser) && !isMaster && !mySeat && room.status === 'live' && !previewExpired && !myCastRequest && mySpectator?.status !== 'pending_approval'}
         ambientLabel={room.theme?.ambient_label || ''}
         ambientOn={Boolean(ambient?.enabled)}
         onToggleAmbient={() => ambient?.toggle()}
@@ -1155,7 +1168,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         sideChatBuzz={!showSideChat ? sideBuzz : null}
         onToggleFollow={handleToggleFollow}
         isFollowing={Boolean(data.viewer_state.is_following_master)}
-        showMood={room.status === 'live' && Boolean(isMaster || mySeat) && (room.primary_genre || 'roleplay') !== 'discussion' && !previewExpired}
+        showMood={room.status === 'live' && Boolean(isMaster) && (room.primary_genre || 'roleplay') !== 'discussion' && !previewExpired}
         mood={room.chat_mood || 'normal'}
         moodBusy={moodBusy}
         onMoodChange={changeMood}
@@ -1182,7 +1195,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       />
       {/* Spectator / Private Access Banner. A viewer who already has access
           needs no banner; only a state that asks for an action is shown. */}
-      {!isMaster && !mySeat && room.status === 'live'
+      {currentUser && !isMaster && !mySeat && room.status === 'live'
         && mySpectator?.status !== 'paid'
         && (room.spectator_access === 'approval_only' || Number(room.spectator_price_inr) > 0) && (
         <div className="rw-room-banner shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-indigo-950/70 px-4 py-2 text-xs">
@@ -1212,11 +1225,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 >
                   {t('room.unlockFormattedEpisode', { price: formatCurrency(room.spectator_price_inr) })}
                 </button>
-              ) : (
-                <span className="rounded-lg border border-amber-400/30 bg-amber-500/15 px-2.5 py-1 text-[11px] font-medium text-amber-200">
-                  {t('room.paidPassesDisabledShort')}
-                </span>
-              )}
+              ) : null}
             </>
           )}
         </div>

@@ -29,7 +29,7 @@ function summaryTargetLanguage(value) {
   return TRANSLATABLE_LANGUAGES.includes(base) ? base : '';
 }
 
-export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, broadcastToRoom, broadcastToUsers = () => {} }) {
+export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, broadcastToRoom, broadcastToUsers = () => {}, monetizationEnabled = false }) {
   const router = express.Router();
 
   const messageAccountLimiter = createRateLimiter({
@@ -844,6 +844,12 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       blockedIds = new Set(blocks.map((b) => b.blocked_user_id));
       userSeat = summary.seats.find((s) => s.user_id === req.user.id) || null;
       userSpectator = db.prepare('SELECT * FROM room_spectators WHERE room_id = ? AND user_id = ?').get(roomId, req.user.id) || null;
+      // Payments are paused: a preview watcher becomes a full watcher at once.
+      if (!monetizationEnabled && userSpectator && userSpectator.status === 'preview') {
+        const paidAt = new Date().toISOString();
+        db.prepare("UPDATE room_spectators SET status = 'paid', paid_at = ? WHERE id = ?").run(paidAt, userSpectator.id);
+        userSpectator = { ...userSpectator, status: 'paid', paid_at: paidAt };
+      }
       activePass = getActiveRoomPass(db, req.user.id, roomId)
         || (hasFullAccessPass(req.user) ? { id: null, pass_type: 'all_access', room_id: null, note: 'Special Access Pass' } : null);
       if (activePass && userSpectator?.status !== 'kicked') {
@@ -1082,7 +1088,8 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       || Boolean(activePass && (activePass.pass_type === 'cast_seat' || activePass.pass_type === 'all_access'));
     // Verified Girls pay half of whatever the Master set for a cast seat.
     const myCastPrice = castPriceForUser(db, room.cast_price_inr, req.user.id);
-    if (myCastPrice > 0 && !hasCastCompPass) {
+    // Payments are paused: a cast seat is open to every viewer for now.
+    if (monetizationEnabled && myCastPrice > 0 && !hasCastCompPass) {
       const paid = db.prepare(`
         SELECT id FROM payments
         WHERE user_id = ? AND room_id = ? AND purchase_type = 'cast_seat' AND status = 'paid'
@@ -1377,20 +1384,22 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       if (existing.status === 'kicked') {
         return res.status(403).json({ error: 'You were removed from this room.' });
       }
-      if (activePass && existing.status !== 'paid') {
+      if ((activePass || !monetizationEnabled) && existing.status !== 'paid') {
         db.prepare('UPDATE room_spectators SET status = ?, paid_at = ? WHERE id = ?')
           .run('paid', new Date().toISOString(), existing.id);
         const updated = db.prepare('SELECT * FROM room_spectators WHERE id = ?').get(existing.id);
         broadcastToRoom(roomId, 'room_updated', { roomId });
-        return res.json({ spectator: { ...updated, comp_pass: true, pass_type: activePass.pass_type } });
+        return res.json({ spectator: { ...updated, ...(activePass ? { comp_pass: true, pass_type: activePass.pass_type } : {}) } });
       }
       return res.json({ spectator: activePass ? { ...existing, comp_pass: true, pass_type: activePass.pass_type } : existing });
     }
 
     // A room with no spectator price has nothing to unlock, so its viewers get
-    // full access straight away instead of a five-minute preview timer.
-    const freeSpectatorRoom = Number(room.spectator_price_inr || 0) <= 0 && room.spectator_access !== 'approval_only';
-    const status = (activePass || freeSpectatorRoom) ? 'paid' : (room.spectator_access === 'approval_only' ? 'pending_approval' : 'preview');
+    // full access straight away instead of a five-minute preview timer. While
+    // payments are paused, every open room is free to watch.
+    const approvalOnly = room.spectator_access === 'approval_only';
+    const freeSpectatorRoom = !monetizationEnabled || Number(room.spectator_price_inr || 0) <= 0;
+    const status = (activePass || (!approvalOnly && freeSpectatorRoom)) ? 'paid' : (approvalOnly ? 'pending_approval' : 'preview');
     db.prepare('INSERT INTO room_spectators (room_id, user_id, status, preview_started_at, paid_at) VALUES (?, ?, ?, ?, ?)')
       .run(roomId, req.user.id, status, new Date().toISOString(), activePass ? new Date().toISOString() : null);
 

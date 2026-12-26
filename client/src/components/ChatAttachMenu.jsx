@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { BarChart3, Check, ImagePlus, LoaderCircle, Mic, Plus, X } from 'lucide-react';
+import { BarChart3, Check, LoaderCircle, Mic, Plus, X } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 
 const RECORD_MIME_CANDIDATES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
-const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
 function extForMime(mime) {
   if (mime.includes('mp4')) return 'm4a';
@@ -131,7 +130,7 @@ export function PollDialog({ open, busy, onClose, onCreate }) {
 }
 
 /**
- * The "+" button beside the message box. It opens Poll, Photo and Voice note.
+ * The "+" button beside the message box. It opens Poll and Voice note.
  * The same control is used in the room chat and in side chats.
  */
 export function ChatAttachMenu({ onOpenPoll, onUpload }) {
@@ -141,7 +140,6 @@ export function ChatAttachMenu({ onOpenPoll, onUpload }) {
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState('');
-  const inputRef = useRef(null);
   const recorderRef = useRef(null);
   const streamRef = useRef(null);
   const chunksRef = useRef([]);
@@ -253,40 +251,10 @@ export function ChatAttachMenu({ onOpenPoll, onUpload }) {
     }
   }
 
-  async function handleFile(event) {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    if (!String(file.type || '').startsWith('image/')) {
-      setError(t('room.imageOnly'));
-      return;
-    }
-    if (file.size > MAX_ATTACHMENT_BYTES) {
-      setError(t('room.fileTooLarge'));
-      return;
-    }
-    setError('');
-    setBusy('image');
-    try {
-      await onUpload(file, 'image');
-    } catch (err) {
-      setError(err?.message || '');
-    } finally {
-      setBusy('');
-    }
-  }
-
   const clock = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 
   return (
     <div ref={menuRef} className="relative shrink-0">
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/png,image/jpeg,image/webp,image/gif"
-        onChange={handleFile}
-        className="hidden"
-      />
       {recording ? (
         <div className="absolute bottom-full left-0 z-40 mb-2 flex items-center gap-2 rounded-xl border border-rose-400/30 bg-[#1a0d14] px-2.5 py-2 shadow-2xl">
           <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-rose-500" aria-hidden="true" />
@@ -328,13 +296,6 @@ export function ChatAttachMenu({ onOpenPoll, onUpload }) {
             className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-semibold text-slate-100 hover:bg-white/10"
           >
             <BarChart3 className="h-4 w-4 text-amber-300" aria-hidden="true" /> {t('room.attachPoll')}
-          </button>
-          <button
-            type="button"
-            onClick={() => { setMenuOpen(false); inputRef.current?.click(); }}
-            className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-semibold text-slate-100 hover:bg-white/10"
-          >
-            <ImagePlus className="h-4 w-4 text-fuchsia-300" aria-hidden="true" /> {t('room.attachImage')}
           </button>
           <button
             type="button"

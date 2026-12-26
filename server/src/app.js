@@ -190,7 +190,7 @@ export function createApp({
   app.use('/api/telegram', createTelegramRoutes(db));
   app.use('/api/characters', createCharacterRoutes(db, { requireAuth }));
   app.use('/api/themes', createThemeRoutes(db, { requireAuth, requireRole, optionalAuth }));
-  app.use('/api/rooms', createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, broadcastToRoom, broadcastToUsers }));
+  app.use('/api/rooms', createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, broadcastToRoom, broadcastToUsers, monetizationEnabled: false }));
   app.use('/api/payments', createPaymentRoutes(db, { requireAuth, requireRole, broadcastToRoom }));
   app.use('/api', createSafetyRoutes(db, { requireAuth, optionalAuth, broadcastToRoom }));
   app.use('/api/communities', createCommunityRoutes(db, { requireAuth, optionalAuth, broadcastToSession }));

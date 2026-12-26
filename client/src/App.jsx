@@ -227,6 +227,11 @@ export default function App() {
   const roomReturnPendingRef = useRef(false);
   const previousRoomIdRef = useRef(null);
   const [authOpen, setAuthOpen] = useState(false);
+  // A visitor who signs in from a room returns to that same room.
+  const pendingAuthRoomRef = useRef(null);
+  // A new account picks its gender once after sign-up. The room then offers
+  // only the characters that match this choice.
+  const [genderPrompt, setGenderPrompt] = useState(null);
   const [legalDoc, setLegalDoc] = useState(() => legalDocFromPath(window.location.pathname));
   const [reportTarget, setReportTarget] = useState(null);
   const [communitiesCreateOpen, setCommunitiesCreateOpen] = useState(false);
@@ -498,7 +503,22 @@ export default function App() {
     setTimeout(() => setToast(''), 3500);
   }
 
-  const paymentsEnabled = systemStatus.payment_mode !== 'disabled';
+  async function saveGender(gender) {
+    if (!genderPrompt) return;
+    try {
+      const res = await apiFetch('/api/auth/profile', {
+        method: 'PATCH',
+        body: JSON.stringify({ gender })
+      });
+      if (res?.user) setCurrentUser(res.user);
+      setGenderPrompt(null);
+    } catch (err) {
+      flash(err.message);
+    }
+  }
+
+  // Monetization is off for now, so paid unlocks and tickets are not shown.
+  const paymentsEnabled = systemStatus.payment_mode !== 'disabled' && systemStatus.features?.monetization !== false;
   const mediaUploadsEnabled = Boolean(systemStatus.media_uploads_enabled);
   const mobileBottomNavVisible = !activeRoomId;
   // The discussion side wears a light, social shell; role play keeps the stage.
@@ -997,7 +1017,7 @@ export default function App() {
               loadPublic();
             }}
             onOpenReport={(target) => setReportTarget(target)}
-            onRequireAuth={() => setAuthOpen(true)}
+            onRequireAuth={() => { pendingAuthRoomRef.current = activeRoomId; setAuthOpen(true); }}
             onRoomScroll={setRoomTopBarHidden}
             initialRoleName={roomJoinRole}
             onInitialRoleConsumed={() => setRoomJoinRole('')}
@@ -2005,8 +2025,45 @@ export default function App() {
           setCurrentUser(user);
           loadAccount();
           loadPublic();
+          if (!user.gender) setGenderPrompt(user);
+          const pendingRoom = pendingAuthRoomRef.current;
+          pendingAuthRoomRef.current = null;
+          if (pendingRoom) {
+            roomReturnPendingRef.current = false;
+            setActiveRoomId(pendingRoom);
+          }
         }}
       />
+
+      {genderPrompt ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="gender-prompt-title"
+          className="fixed inset-0 z-[60] flex items-end justify-center bg-black/80 p-3 backdrop-blur-sm sm:items-center"
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-white/12 bg-[#0f0b1a]/95 p-5 shadow-2xl">
+            <h3 id="gender-prompt-title" className="text-sm font-bold text-white">{t('genderPrompt.title')}</h3>
+            <p className="mt-1 text-[12px] leading-relaxed text-slate-300">{t('genderPrompt.body')}</p>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => saveGender('male')}
+                className="min-h-11 rounded-xl border border-cyan-400/40 bg-cyan-500/15 px-3 text-sm font-bold text-cyan-100 transition hover:bg-cyan-500/25"
+              >
+                {t('genderPrompt.male')}
+              </button>
+              <button
+                type="button"
+                onClick={() => saveGender('female')}
+                className="min-h-11 rounded-xl border border-fuchsia-400/40 bg-fuchsia-500/15 px-3 text-sm font-bold text-fuchsia-100 transition hover:bg-fuchsia-500/25"
+              >
+                {t('genderPrompt.female')}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <ReportModal
         target={reportTarget}
