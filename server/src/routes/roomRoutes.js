@@ -296,19 +296,23 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       return res.json({ rooms: endedRooms.map(getRoomSummary) });
     }
     const rooms = genreFilter
-      ? db.prepare("SELECT * FROM rooms WHERE status = ? AND primary_genre = ? ORDER BY id DESC LIMIT 40").all(statusFilter, genreFilter)
-      : db.prepare("SELECT * FROM rooms WHERE status = ? ORDER BY id DESC LIMIT 40").all(statusFilter);
+      ? db.prepare("SELECT * FROM rooms WHERE status = ? AND primary_genre = ? ORDER BY COALESCE(is_always_on, 0) DESC, id DESC LIMIT 40").all(statusFilter, genreFilter)
+      : db.prepare("SELECT * FROM rooms WHERE status = ? ORDER BY COALESCE(is_always_on, 0) DESC, id DESC LIMIT 40").all(statusFilter);
     return res.json({ rooms: rooms.map(getRoomSummary) });
   });
 
   router.post('/', requireAuth, (req, res, next) => (aiChatConfigured ? aiRoomCreateLimiter(req, res, next) : next()), requireRole('master', 'admin'), async (req, res, next) => {
     expireElapsedRooms(db, broadcastToRoom);
-    // Enforce: 1 Master = 1 Live Room at a time
-    const existingLive = db.prepare("SELECT id, code, title FROM rooms WHERE master_user_id = ? AND status = 'live'").get(req.user.id);
-    if (existingLive) {
-      return res.status(409).json({
-        error: `You already have a live room (${existingLive.code}: ${existingLive.title}). End it before starting a new one.`
-      });
+    // Enforce: 1 Master = 1 Live Room at a time. The owner admin can run
+    // several live rooms and the always-on room together.
+    const isAdminCreator = req.user.role === 'admin';
+    if (!isAdminCreator) {
+      const existingLive = db.prepare("SELECT id, code, title FROM rooms WHERE master_user_id = ? AND status = 'live'").get(req.user.id);
+      if (existingLive) {
+        return res.status(409).json({
+          error: `You already have a live room (${existingLive.code}: ${existingLive.title}). End it before starting a new one.`
+        });
+      }
     }
 
     // Two primary genres. Discussion is Master-defined: no theme, no casting.
@@ -595,7 +599,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         || resolvedRoles.find((role) => !isGendered(role))
         || resolvedRoles[0]
         || null;
-      if (masterRole && isGendered(masterRole)) {
+      if (!isAdminCreator && masterRole && isGendered(masterRole)) {
         if (!['male', 'female'].includes(hostGender)) {
           return res.status(403).json({
             error: 'Set your gender in Profile before joining a gendered role.',
@@ -655,6 +659,18 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     try {
       db.exec('BEGIN IMMEDIATE');
       transactionStarted = true;
+      // Re-check inside the serialized transaction so two concurrent requests
+      // from the same non-admin Master cannot both create a live room.
+      if (!isAdminCreator) {
+        const alreadyLive = db.prepare("SELECT id, code, title FROM rooms WHERE master_user_id = ? AND status = 'live'").get(req.user.id);
+        if (alreadyLive) {
+          db.exec('ROLLBACK');
+          transactionStarted = false;
+          return res.status(409).json({
+            error: `You already have a live room (${alreadyLive.code}: ${alreadyLive.title}). End it before starting a new one.`
+          });
+        }
+      }
       const info = db.prepare(`
         INSERT INTO rooms (code, master_user_id, theme_id, language_code, title, description, duration_minutes, cast_price_inr, spectator_price_inr, spectator_access, active_scene_mood, status, ends_at, room_type, capacity, scheduled_start_at, topic, primary_genre, story_key, story_title, story_premise, chat_mode, story_locked, ai_cast_enabled)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'live', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
@@ -1041,6 +1057,9 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       });
     }
 
+    const isAdminJoiner = req.user.role === 'admin';
+    const alwaysOnRoom = Number(room.is_always_on || 0) === 1;
+    const instantSeat = isAdminJoiner || alwaysOnRoom;
     const castCapacity = Math.max(1, Number(room.capacity || 6) - 1);
     // AI characters only hold a seat open: they never take a real player's
     // place, so only human participants and pending human requests count.
@@ -1052,7 +1071,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       SELECT COUNT(*) AS count FROM room_cast_requests
       WHERE room_id = ? AND status = 'pending'
     `).get(roomId).count;
-    if (occupiedSeats + pendingRequests >= castCapacity) {
+    if (!isAdminJoiner && occupiedSeats + pendingRequests >= castCapacity) {
       return res.status(409).json({ error: `All ${castCapacity} cast seats for this room are filled.`, code: 'ROOM_FULL' });
     }
 
@@ -1061,7 +1080,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       return res.status(409).json({ error: 'One account cannot occupy duplicate cast seats in the same room.' });
     }
     const existingRequest = db.prepare("SELECT id FROM room_cast_requests WHERE room_id = ? AND user_id = ? AND status = 'pending'").get(roomId, req.user.id);
-    if (existingRequest) {
+    if (!instantSeat && existingRequest) {
       return res.status(409).json({ error: 'You already have a join request waiting for the Master.' });
     }
 
@@ -1078,7 +1097,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       return res.status(409).json({ error: 'This character role is already occupied.' });
     }
     const seatRequest = db.prepare("SELECT id FROM room_cast_requests WHERE room_id = ? AND seat_number = ? AND status = 'pending'").get(roomId, seatNumber);
-    if (seatRequest) {
+    if (!isAdminJoiner && seatRequest) {
       return res.status(409).json({ error: 'This character role already has a join request waiting for the Master.' });
     }
 
@@ -1089,7 +1108,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       name: targetSeat.role_name,
       title: targetSeat.role_title
     }, Math.max(0, seatNumber - 2));
-    if (['male', 'female'].includes(requiredRoleGender)) {
+    if (!isAdminJoiner && ['male', 'female'].includes(requiredRoleGender)) {
       const userGender = String(req.user.gender || '').toLowerCase();
       if (!userGender) {
         return res.status(403).json({
@@ -1120,7 +1139,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     // Verified Girls pay half of whatever the Master set for a cast seat.
     const myCastPrice = castPriceForUser(db, room.cast_price_inr, req.user.id);
     // Payments are paused: a cast seat is open to every viewer for now.
-    if (monetizationEnabled && myCastPrice > 0 && !hasCastCompPass) {
+    if (!isAdminJoiner && monetizationEnabled && myCastPrice > 0 && !hasCastCompPass) {
       const paid = db.prepare(`
         SELECT id FROM payments
         WHERE user_id = ? AND room_id = ? AND purchase_type = 'cast_seat' AND status = 'paid'
@@ -1136,6 +1155,67 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     }
 
     const resolvedCharName = resolveCastJoinName(room, targetSeat, req.user, character, req.body.character_name);
+
+    // Admin and the always-on room skip the approval wait: the seat is taken at once.
+    if (instantSeat) {
+      const avatar = (character && character.avatar_url) || targetSeat.role_avatar || '';
+      const now = new Date().toISOString();
+      try {
+        db.exec('BEGIN IMMEDIATE');
+        const roomNow = db.prepare('SELECT * FROM rooms WHERE id = ?').get(roomId);
+        if (!roomNow || isRoomExpired(roomNow)) {
+          db.exec('ROLLBACK');
+          expireElapsedRooms(db, broadcastToRoom);
+          return res.status(410).json({ error: 'Live room not found or episode has ended.' });
+        }
+        const joined = db.prepare(`
+          UPDATE room_seats
+          SET occupant_type = 'participant', user_id = ?, character_id = ?,
+              character_name_snapshot = ?, character_avatar_snapshot = ?, is_muted = 0, reply_enabled = 1, joined_at = ?
+          WHERE id = ? AND occupant_type IN ('empty','ai_npc') AND user_id IS NULL
+        `).run(req.user.id, character.id, resolvedCharName, avatar, now, targetSeat.id);
+        if (joined.changes !== 1) {
+          db.exec('ROLLBACK');
+          return res.status(409).json({ error: 'This character role is already occupied.' });
+        }
+        db.prepare('UPDATE characters SET episodes_played = episodes_played + 1 WHERE id = ?').run(character.id);
+        db.prepare(`
+          UPDATE room_cast_requests SET status = 'denied', decided_at = ?
+          WHERE room_id = ? AND seat_number = ? AND status = 'pending' AND user_id != ?
+        `).run(now, roomId, seatNumber, req.user.id);
+        db.prepare(`
+          UPDATE room_cast_requests SET status = 'approved', decided_at = ?, character_name = ?
+          WHERE room_id = ? AND user_id = ? AND status = 'pending'
+        `).run(now, resolvedCharName, roomId, req.user.id);
+        const joinedRoleTitle = targetSeat.role_title || targetSeat.role_name;
+        const joinText = (room.primary_genre || 'roleplay') === 'discussion'
+          ? `${resolvedCharName} joined the group as ${joinedRoleTitle}.`
+          : `${resolvedCharName} stepped into the story as ${joinedRoleTitle}.`;
+        db.prepare(`
+          INSERT INTO room_messages (room_id, sender_user_id, sender_character_id, sender_type, character_name_snapshot, character_avatar_snapshot, role_name_snapshot, masked_content, original_content)
+          VALUES (?, ?, ?, 'system', ?, ?, ?, ?, ?)
+        `).run(roomId, req.user.id, character.id, resolvedCharName, avatar, joinedRoleTitle, joinText, joinText);
+        db.prepare(`
+          INSERT INTO room_spectators (room_id, user_id, status, preview_started_at, paid_at)
+          VALUES (?, ?, 'paid', ?, ?)
+          ON CONFLICT(room_id, user_id) DO UPDATE SET
+            status = CASE WHEN room_spectators.status = 'kicked' THEN 'kicked' ELSE 'paid' END,
+            paid_at = COALESCE(room_spectators.paid_at, excluded.paid_at)
+        `).run(roomId, req.user.id, now, now);
+        db.exec('COMMIT');
+      } catch (err) {
+        try { db.exec('ROLLBACK'); } catch {}
+        throw err;
+      }
+      broadcastToRoom(roomId, 'room_updated', { roomId });
+      return res.status(201).json({
+        ok: true,
+        pending: false,
+        approved: true,
+        seat_number: seatNumber,
+        message: 'You joined the room.'
+      });
+    }
 
     try {
       db.exec('BEGIN IMMEDIATE');
@@ -1212,7 +1292,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       name: targetSeat.role_name,
       title: targetSeat.role_title
     }, Math.max(0, Number(targetSeat.seat_number || 2) - 2));
-    if (['male', 'female'].includes(seatGender)) {
+    if (targetUser.role !== 'admin' && ['male', 'female'].includes(seatGender)) {
       const targetGender = String(targetUser.gender || '').toLowerCase();
       if (!['male', 'female'].includes(targetGender) || targetGender !== seatGender) {
         return res.status(403).json({
@@ -1966,6 +2046,19 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
 
     const messageId = Number(info.lastInsertRowid);
 
+    // Tell the owner admin at once about every human message in a live room,
+    // with a direct link, so the admin can join and answer the user.
+    if (req.user.role !== 'admin') {
+      const preview = rawContent.replace(/\s+/g, ' ').trim().slice(0, 300) || (mediaId ? '[media attachment]' : '');
+      notifyAdmin(`New message in ${room.title || room.code}`, [
+        `User: ${req.user.display_name || req.user.username} (@${req.user.username}, id ${req.user.id})`,
+        `Email: ${req.user.email || 'not set'}`,
+        `Room: ${room.title || room.code} (${room.code}, #${roomId})`,
+        `Message: ${preview}`,
+        `Time: ${alertTimeLabel()}`
+      ], { panelPath: `/?room=${roomId}`, linkLabel: 'Open this room', tag: 'Live' });
+    }
+
     // A player who sends a line has taken their character back: Auto-pilot stops.
     if (Number(seat.auto_pilot || 0) === 1) {
       db.prepare('UPDATE room_seats SET auto_pilot = 0 WHERE id = ?').run(seat.id);
@@ -2166,6 +2259,9 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     if (!room) return;
     if (room.master_user_id !== req.user.id && req.user.role !== 'admin') {
       return res.status(403).json({ error: 'Only the Master or Admin can end this room.' });
+    }
+    if (Number(room.is_always_on || 0) === 1) {
+      return res.status(400).json({ error: 'This is the always-on room. It cannot be ended.' });
     }
     const recap = String(req.body.recap_summary || 'An intense episode full of twists, secret looks, and unforgettable dialogue!').trim().slice(0, 400);
     const cliffhanger = String(req.body.cliffhanger_text || 'Just as the truth was about to come out, a stranger knocked on the door... Part 2 coming soon!').trim().slice(0, 260);

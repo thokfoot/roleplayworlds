@@ -662,16 +662,19 @@ export default function App() {
     return String(pickedThemeRole.themeId) === String(themeId) ? pickedThemeRole : null;
   }, [pickedThemeRole, selectedThemeRoute, selectedThemeId]);
 
-  // Only the story roles that match the viewer's profile gender are offered.
-  // A wildcard guest stays open to everyone.
+  // Every story character stays visible. Only a character that matches the
+  // viewer's profile gender gets the green open light and can be picked. A
+  // wildcard guest stays open to everyone, and an admin can play any role.
   const themeRoleOptions = useMemo(() => {
     const roles = selectedThemeRoute?.roles || [];
     const viewerGender = String(currentUser?.gender || '').toLowerCase();
-    const entries = roles.map((role, index) => ({ role, index }));
-    if (!['male', 'female'].includes(viewerGender)) return entries;
-    return entries.filter(({ role, index }) => {
+    const isAdmin = currentUser?.role === 'admin';
+    return roles.map((role, index) => {
       const gender = assignedRoleGender(role, index);
-      return !['male', 'female'].includes(gender) || gender === viewerGender;
+      const canPlay = isAdmin
+        || !['male', 'female'].includes(gender)
+        || (['male', 'female'].includes(viewerGender) && gender === viewerGender);
+      return { role, index, canPlay };
     });
   }, [selectedThemeRoute, currentUser]);
 
@@ -1792,21 +1795,22 @@ export default function App() {
                     <span className="rw-eyebrow-rule" aria-hidden="true" />
                     {t('theme.rolesTitle', { count: (selectedThemeRoute.roles || []).length })}
                   </h2>
-                  {themeRoleOptions.some(({ role: r, index: i }) => !roleTakenByHuman(r, i, selectedThemeLiveRoom)) ? (
+                  {themeRoleOptions.some(({ role: r, index: i, canPlay }) => canPlay && !roleTakenByHuman(r, i, selectedThemeLiveRoom)) ? (
                     <p className="rw-role-prompt">{t('theme.pickRolePrompt')}</p>
                   ) : null}
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-2.5">
-                    {themeRoleOptions.map(({ role: r, index: i }) => {
+                    {themeRoleOptions.map(({ role: r, index: i, canPlay }) => {
                       const taken = roleTakenByHuman(r, i, selectedThemeLiveRoom);
+                      const blocked = taken || !canPlay;
                       const isPicked = Boolean(pickedRole && Number(pickedRole.index) === i);
                       return (
                         <button
                           type="button"
                           key={`${r.role}-${i}`}
-                          disabled={taken}
-                          aria-pressed={taken ? undefined : isPicked}
+                          disabled={blocked}
+                          aria-pressed={blocked ? undefined : isPicked}
                           onClick={() => {
-                            if (taken) return;
+                            if (blocked) return;
                             setPickedThemeRole(isPicked ? null : {
                               themeId: selectedThemeRoute.id,
                               index: i,
@@ -1814,7 +1818,7 @@ export default function App() {
                               title: r.role
                             });
                           }}
-                          className={`theme-role-card rw-card-inset flex flex-col items-center justify-center gap-1.5 p-2.5 text-center transition sm:gap-2 sm:p-3.5 ${taken ? 'cursor-default' : 'cursor-pointer hover:border-emerald-400/40'} ${isPicked ? 'border-emerald-400/80 bg-emerald-500/10 ring-2 ring-emerald-400/50' : ''}`}
+                          className={`theme-role-card rw-card-inset flex flex-col items-center justify-center gap-1.5 p-2.5 text-center transition sm:gap-2 sm:p-3.5 ${blocked ? 'cursor-default' : 'cursor-pointer hover:border-emerald-400/40'} ${!canPlay && !taken ? 'opacity-55' : ''} ${isPicked ? 'border-emerald-400/80 bg-emerald-500/10 ring-2 ring-emerald-400/50' : ''}`}
                         >
                           <span className="relative inline-flex">
                             <img
@@ -1823,13 +1827,14 @@ export default function App() {
                               loading="eager"
                               decoding="async"
                               onError={(e) => { e.currentTarget.style.opacity = '0'; }}
-                              className={`h-[4.25rem] w-[4.25rem] rounded-full bg-slate-800 object-cover ring-2 sm:h-24 sm:w-24 ${taken ? 'ring-rose-400/70' : (isPicked ? 'ring-emerald-300' : 'ring-emerald-400/60')}`}
+                              className={`h-[4.25rem] w-[4.25rem] rounded-full bg-slate-800 object-cover ring-2 sm:h-24 sm:w-24 ${taken ? 'ring-rose-400/70' : (!canPlay ? 'ring-slate-500/40' : (isPicked ? 'ring-emerald-300' : 'ring-emerald-400/60'))}`}
                             />
-                            {/* Green means open, red means a person already plays it. */}
+                            {/* Green means open to this viewer, red means a person already plays it,
+                                and a muted dot is a character of another gender. */}
                             <span
                               aria-hidden="true"
-                              title={taken ? t('theme.roleTaken') : t('theme.roleFree')}
-                              className={`absolute right-0 top-0 h-3.5 w-3.5 rounded-full border-2 border-[#0f0b1a] ${taken ? 'bg-rose-400 shadow-[0_0_6px_rgba(251,113,133,0.95)]' : 'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.95)]'}`}
+                              title={taken ? t('theme.roleTaken') : (canPlay ? t('theme.roleFree') : '')}
+                              className={`absolute right-0 top-0 h-3.5 w-3.5 rounded-full border-2 border-[#0f0b1a] ${taken ? 'bg-rose-400 shadow-[0_0_6px_rgba(251,113,133,0.95)]' : (!canPlay ? 'bg-slate-500/80' : 'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.95)]')}`}
                             />
                             {isPicked ? (
                               <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full border-2 border-[#0f0b1a] bg-emerald-400 text-[#0b0714]">

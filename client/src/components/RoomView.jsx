@@ -658,7 +658,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       name: seat.role_name,
       title: seat.role_title
     }, Math.max(0, Number(seat.seat_number || 2) - 2));
-    if (['male', 'female'].includes(requiredRoleGender)) {
+    if (currentUser.role !== 'admin' && ['male', 'female'].includes(requiredRoleGender)) {
       const userGender = String(currentUser.gender || '').toLowerCase();
       if (!userGender) {
         setError(t('room.genderRequiredHint'));
@@ -1992,7 +1992,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             className="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-2xl border border-white/12 bg-[#0f0b1a]/85 p-4 space-y-3 backdrop-blur-2xl"
           >
             <h3 id="free-join-dialog-title" className="font-semibold text-white">{t('room.joinAsRole', { role: selectedSeatForFreeJoin.role_title || selectedSeatForFreeJoin.role_name })}</h3>
-            {['male', 'female'].includes(assignedRoleGender({
+            {currentUser?.role !== 'admin' && ['male', 'female'].includes(assignedRoleGender({
               gender: selectedSeatForFreeJoin.role_gender,
               name: selectedSeatForFreeJoin.role_name,
               title: selectedSeatForFreeJoin.role_title

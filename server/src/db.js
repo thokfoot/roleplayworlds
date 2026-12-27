@@ -789,9 +789,10 @@ export function initSchema(db) {
     db.exec('ALTER TABLE rooms ADD COLUMN language_code TEXT DEFAULT NULL');
   }
 
+  // The "one live room per Master" rule is enforced in the room API for
+  // non-admin Masters only. The owner admin can keep the always-on room and
+  // several live rooms at the same time, so there is no DB index for it.
   db.exec(`
-    CREATE UNIQUE INDEX IF NOT EXISTS idx_rooms_one_live_per_master
-      ON rooms(master_user_id) WHERE status = 'live';
     CREATE UNIQUE INDEX IF NOT EXISTS idx_room_seats_one_seat_per_user
       ON room_seats(room_id, user_id) WHERE user_id IS NOT NULL;
   `);

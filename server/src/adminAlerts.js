@@ -36,11 +36,11 @@ export function isAdminAlertConfigured(cfg = config) {
   return Boolean(cfg.resendApiKey && cfg.otpEmailFrom && adminAlertRecipients(cfg).length);
 }
 
-export function adminAlertText({ lines = [], panelPath = '' }) {
+export function adminAlertText({ lines = [], panelPath = '', linkLabel = 'Open the admin panel' }) {
   const out = [...lines];
   const origin = String(config.clientOrigin || '').replace(/\/$/, '');
   if (origin && origin !== '*') {
-    out.push('', `Open the admin panel: ${origin}${panelPath || ''}`);
+    out.push('', `${linkLabel}: ${origin}${panelPath || ''}`);
   }
   out.push('', 'Connecting Rooms · automatic admin alert');
   return out.join('\n');
@@ -56,7 +56,7 @@ function escapeHtml(value) {
 
 // A plain-text-only mail from a young domain reads like bulk mail to Yahoo and
 // Gmail. A small HTML part with the same words keeps it in the inbox.
-export function adminAlertHtml({ subject = '', lines = [], panelPath = '' }) {
+export function adminAlertHtml({ subject = '', lines = [], panelPath = '', linkLabel = 'Open the admin panel' }) {
   const origin = String(config.clientOrigin || '').replace(/\/$/, '');
   const link = origin && origin !== '*' ? `${origin}${panelPath || ''}` : '';
   const rows = lines.map((line) => {
@@ -71,12 +71,12 @@ export function adminAlertHtml({ subject = '', lines = [], panelPath = '' }) {
 <p style="margin:0 0 4px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#0f766e;font-weight:700">Connecting Rooms</p>
 <h1 style="margin:0 0 16px;font-size:19px;line-height:1.3;color:#0f172a">${escapeHtml(subject)}</h1>
 ${rows}
-${link ? `<p style="margin:18px 0 0"><a href="${escapeHtml(link)}" style="display:inline-block;background:#0f766e;color:#ffffff;text-decoration:none;font-weight:600;padding:10px 18px;border-radius:999px;font-size:14px">Open the admin panel</a></p>` : ''}
+${link ? `<p style="margin:18px 0 0"><a href="${escapeHtml(link)}" style="display:inline-block;background:#0f766e;color:#ffffff;text-decoration:none;font-weight:600;padding:10px 18px;border-radius:999px;font-size:14px">${escapeHtml(linkLabel)}</a></p>` : ''}
 <p style="margin:20px 0 0;border-top:1px solid #e2e8f0;padding-top:12px;font-size:11px;color:#94a3b8">Automatic alert from connecting-rooms.online</p>
 </div></body></html>`;
 }
 
-export async function sendAdminAlert({ subject, lines = [], panelPath = '', tag = '', cfg = config }) {
+export async function sendAdminAlert({ subject, lines = [], panelPath = '', linkLabel = 'Open the admin panel', tag = '', cfg = config }) {
   if (!isAdminAlertConfigured(cfg)) {
     console.warn('[admin-alert] skipped: RESEND_API_KEY / OTP_EMAIL_FROM / ADMIN_ALERT_EMAIL is not set');
     return { sent: false, reason: 'not_configured' };
@@ -93,8 +93,8 @@ export async function sendAdminAlert({ subject, lines = [], panelPath = '', tag 
       to: adminAlertRecipients(cfg),
       reply_to: adminAlertRecipients(cfg)[0],
       subject: adminAlertSubject(subject, tag),
-      text: adminAlertText({ lines, panelPath }),
-      html: adminAlertHtml({ subject, lines, panelPath })
+      text: adminAlertText({ lines, panelPath, linkLabel }),
+      html: adminAlertHtml({ subject, lines, panelPath, linkLabel })
     }),
     signal: AbortSignal.timeout(8000)
   });
@@ -109,8 +109,8 @@ export async function sendAdminAlert({ subject, lines = [], panelPath = '', tag 
  * Fire-and-forget alert. Safe to call from any route: it never throws and never
  * holds up the response.
  */
-export function notifyAdmin(subject, lines = [], { panelPath = '', tag = '', cfg = config } = {}) {
-  sendAdminAlert({ subject, lines, panelPath, tag, cfg }).catch((err) => {
+export function notifyAdmin(subject, lines = [], { panelPath = '', linkLabel = 'Open the admin panel', tag = '', cfg = config } = {}) {
+  sendAdminAlert({ subject, lines, panelPath, linkLabel, tag, cfg }).catch((err) => {
     console.error('[admin-alert]', subject, '->', err.message);
   });
 }

@@ -16,6 +16,7 @@ import { isOffsiteBackupConfigured, uploadEncryptedBackupToOffsite } from './off
 import { cleanupOrphanedTempFiles } from './mediaModeration.js';
 import { startSessionReminderScheduler } from './sessionReminders.js';
 import { sweepAiIdleRooms, sweepAutoPilotRooms } from './aiNpcResponder.js';
+import { ensureAlwaysOnRoom } from './alwaysOnRoom.js';
 
 try {
   assertProductionConfig();
@@ -40,12 +41,20 @@ hubRef = attachWsHub(server, db);
 
 const broadcast = (roomId, eventType, payload) => hubRef.broadcastToRoom(roomId, eventType, payload);
 
+// Keep the always-on open lounge alive even after a restart.
+try {
+  ensureAlwaysOnRoom(db);
+} catch (err) {
+  console.error('Always-on room setup error:', err.message);
+}
+
 // Sweep elapsed live rooms every 30-60s (idempotent)
 expireElapsedRooms(db, broadcast);
 const expiryIntervalMs = Math.max(30_000, Math.min(60_000, Number(config.roomExpiryCheckMs || 30_000)));
 const expiryTimer = setInterval(() => {
   try {
     expireElapsedRooms(db, broadcast);
+    ensureAlwaysOnRoom(db);
   } catch (err) {
     console.error('Room expiry sweep error:', err.message);
   }

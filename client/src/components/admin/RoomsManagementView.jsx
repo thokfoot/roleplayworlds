@@ -76,6 +76,9 @@ export function RoomsManagementView({ adminRooms, showEnded = false, onReload, o
                       <button type="button" onClick={() => openRoomDrawer(rm)} className="text-left group">
                         <span className="font-mono font-semibold text-fuchsia-300 mr-2">{rm.code}</span>
                         <span className="font-semibold text-white group-hover:underline">{rm.title}</span>
+                        {Number(rm.is_always_on || 0) === 1 ? (
+                          <span className="ml-2 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-emerald-300">Always on</span>
+                        ) : null}
                       </button>
                     </td>
                     <td className="py-2.5 pr-3 text-slate-300">@{rm.master_username}</td>
@@ -88,7 +91,15 @@ export function RoomsManagementView({ adminRooms, showEnded = false, onReload, o
                     </td>
                     <td className="py-2.5 pr-3 tabular-nums text-slate-200">{rm.occupied_seats}/5</td>
                     <td className="py-2.5 pr-3 tabular-nums text-slate-300">{rm.spectator_count}</td>
-                    <td className="py-2.5 text-right space-x-1.5">
+                    <td className="py-2.5 text-right space-x-1.5 whitespace-nowrap">
+                      {rm.status === 'live' ? (
+                        <a
+                          href={`/?room=${rm.id}`}
+                          className="min-h-10 inline-flex items-center gap-1 rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/20"
+                        >
+                          <DoorOpen className="h-3 w-3" /> Open room
+                        </a>
+                      ) : null}
                       <button
                         type="button"
                         onClick={() => openRoomDrawer(rm)}

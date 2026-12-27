@@ -6,6 +6,7 @@ import { clearAiTimersForRoom } from './aiNpcResponder.js';
 export function isRoomExpired(room, nowMs = Date.now()) {
   if (!room) return true;
   if (room.status !== 'live') return true;
+  if (Number(room.is_always_on || 0) === 1) return false;
   if (!room.ends_at) return false;
   const endsMs = new Date(room.ends_at).getTime();
   return !Number.isNaN(endsMs) && endsMs <= nowMs;
@@ -15,7 +16,7 @@ export function expireElapsedRooms(db, broadcastToRoom = () => {}) {
   const candidates = db.prepare(`
     SELECT id, code, title, recap_summary, cliffhanger_text
     FROM rooms
-    WHERE status = 'live' AND datetime(ends_at) <= datetime('now')
+    WHERE status = 'live' AND COALESCE(is_always_on, 0) = 0 AND datetime(ends_at) <= datetime('now')
   `).all();
 
   if (candidates.length === 0) return [];

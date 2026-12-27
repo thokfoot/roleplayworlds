@@ -419,6 +419,8 @@ export function scheduleAiNpcReply({
   try {
     room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(numericRoomId);
     if (!isRoomLogicallyActive(room)) return null;
+    // In the always-on room the AI cast stays silent until a human writes.
+    if (Number(room.is_always_on || 0) === 1 && mode !== 'reply') return null;
     // The Master can switch the whole AI cast off from inside the room.
     if (Number(room.ai_cast_enabled ?? 1) === 0) return null;
     theme = db.prepare('SELECT * FROM themes WHERE id = ?').get(room.theme_id);
@@ -976,7 +978,8 @@ export function sweepAutoPilotRooms({ db, broadcastToRoom = () => {}, cfg = {} }
     rooms = db.prepare(`
       SELECT DISTINCT r.id FROM rooms r
       JOIN room_seats s ON s.room_id = r.id
-      WHERE r.status = 'live' AND s.auto_pilot = 1 AND s.user_id IS NOT NULL
+      WHERE r.status = 'live' AND COALESCE(r.is_always_on, 0) = 0
+        AND s.auto_pilot = 1 AND s.user_id IS NOT NULL
         AND COALESCE(s.reply_enabled, 1) = 1
     `).all();
   } catch {
@@ -1018,6 +1021,8 @@ export function sweepAiIdleRooms({ db, broadcastToRoom = () => {}, cfg = {} } = 
     try {
       const room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(roomId);
       if (!isRoomLogicallyActive(room)) continue;
+      // The always-on room never speaks on its own; only a human message wakes it.
+      if (Number(room.is_always_on || 0) === 1) continue;
       if (Number(room.ai_cast_enabled ?? 1) === 0) continue;
       const aiSeats = db.prepare("SELECT id FROM room_seats WHERE room_id = ? AND occupant_type = 'ai_npc' AND COALESCE(reply_enabled, 1) = 1").all(roomId);
       // Only a seat the Master gave to an AI character takes a turn.

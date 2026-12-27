@@ -1423,6 +1423,21 @@ export const SCHEMA_MIGRATIONS = [
         ALTER TABLE room_side_messages_next RENAME TO room_side_messages;
       `);
     }
+  },
+  {
+    version: 37,
+    name: 'always-on-room-and-admin-multi-live',
+    up: (db) => {
+      // One room stays live forever (the Open Lounge). The owner admin can
+      // also run or join several live rooms at once, so the database-level
+      // one-live-room-per-master index is removed; the API still enforces it
+      // for every non-admin Master.
+      const columns = new Set(db.prepare('PRAGMA table_info(rooms)').all().map((col) => col.name));
+      if (!columns.has('is_always_on')) {
+        db.exec('ALTER TABLE rooms ADD COLUMN is_always_on INTEGER NOT NULL DEFAULT 0');
+      }
+      db.exec('DROP INDEX IF EXISTS idx_rooms_one_live_per_master');
+    }
   }
 ];
 

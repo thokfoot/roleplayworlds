@@ -1052,6 +1052,9 @@ export function createAdminRoutes(db, {
     const roomId = Number(req.params.id);
     const room = getLiveRoomOrRespond(roomId, res);
     if (!room) return;
+    if (Number(room.is_always_on || 0) === 1) {
+      return res.status(400).json({ error: 'The always-on room cannot be closed.' });
+    }
     const reason = String(req.body.reason || 'Closed by administrator').trim().slice(0, 200);
     db.prepare("UPDATE rooms SET status = 'closed_by_admin', ended_at = ? WHERE id = ?")
       .run(new Date().toISOString(), roomId);
