@@ -662,16 +662,19 @@ export default function App() {
     return String(pickedThemeRole.themeId) === String(themeId) ? pickedThemeRole : null;
   }, [pickedThemeRole, selectedThemeRoute, selectedThemeId]);
 
-  // Every story character stays visible. Only a character that matches the
-  // viewer's profile gender gets the green open light and can be picked. A
+  // Every story character stays visible. When logged out, every open slot
+  // gets the green light. After login, only a character that matches the
+  // viewer's profile gender gets the green light and can be picked. A
   // wildcard guest stays open to everyone, and an admin can play any role.
   const themeRoleOptions = useMemo(() => {
     const roles = selectedThemeRoute?.roles || [];
     const viewerGender = String(currentUser?.gender || '').toLowerCase();
     const isAdmin = currentUser?.role === 'admin';
+    const isLoggedOut = !currentUser;
     return roles.map((role, index) => {
       const gender = assignedRoleGender(role, index);
-      const canPlay = isAdmin
+      const canPlay = isLoggedOut
+        || isAdmin
         || !['male', 'female'].includes(gender)
         || (['male', 'female'].includes(viewerGender) && gender === viewerGender);
       return { role, index, canPlay };
