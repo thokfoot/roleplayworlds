@@ -1157,6 +1157,36 @@
     pointer-events: none;
   }
 
+  /* The paper starts at the top edge of the cover, so no empty band sits
+     above the page. The counter and the page arrows lie on the paper at
+     its top, and the page keeps a top margin so no text sits under them. */
+  .rw-index-book .rw-book-bar {
+    position: absolute;
+    top: 0;
+    left: 14px;
+    right: 14px;
+    z-index: 7;
+    padding: 8px 10px;
+    pointer-events: none;
+  }
+
+  .rw-index-book .rw-book-bar > * {
+    pointer-events: auto;
+  }
+
+  /* The quiet back arrow gets dark ink so it reads on the cream paper. */
+  .rw-index-book .rw-book-bar button:not(.rw-book-next) {
+    border-color: rgba(124, 92, 52, 0.42);
+    background-color: rgba(70, 48, 24, 0.12);
+    color: #5c4328;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .rw-index-book .rw-index-single.rw-index-sheet-front {
+    padding-top: 54px;
+  }
+
   .rw-index-book .rw-book-counter {
     display: inline-flex;
     align-items: center;
