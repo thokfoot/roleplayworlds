@@ -1090,6 +1090,21 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     setShowCastInfo(true);
   }
 
+  // Always-on story room: ask a new visitor which role they want to play.
+  // This hook must stay above the loading and error returns below, or the
+  // room crashes with a hook-order error when the room data arrives.
+  const alwaysOnRoom = Number(data?.room?.is_always_on || 0) === 1;
+  const rolePickerCastRequest = data?.viewer_state?.cast_request || null;
+  const rolePickerSpectator = data?.viewer_state?.spectator || null;
+  const rolePickerRoomStatus = data?.room?.status || '';
+  useEffect(() => {
+    if (!alwaysOnRoom || !currentUser || isMaster || mySeat || rolePickerRoomStatus !== 'live' || previewExpired) return;
+    if (rolePickerCastRequest || rolePickerSpectator?.status === 'pending_approval') return;
+    if (rolePickerAutoRef.current) return;
+    rolePickerAutoRef.current = true;
+    setRolePickerOpen(true);
+  }, [alwaysOnRoom, rolePickerRoomStatus, rolePickerCastRequest, rolePickerSpectator, currentUser, isMaster, mySeat, previewExpired]);
+
   if (loading) return <div className="p-8 text-center text-sm text-slate-300">{t('room.entering')}</div>;
   if (!data) return (
     <div className="flex flex-col items-center gap-3 p-8 text-center">
@@ -1111,15 +1126,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
   const { room, messages, polls, pending_spectators: pendingSpectators, pending_cast_requests: pendingCastRequests = [] } = data;
   const myCastRequest = data?.viewer_state?.cast_request || null;
-  const alwaysOnRoom = Number(room.is_always_on || 0) === 1;
   const joinPrompt = Boolean(currentUser) && !isMaster && !mySeat && room.status === 'live' && !previewExpired && !myCastRequest && mySpectator?.status !== 'pending_approval';
-  useEffect(() => {
-    if (!alwaysOnRoom || !currentUser || isMaster || mySeat || room.status !== 'live' || previewExpired) return;
-    if (myCastRequest || mySpectator?.status === 'pending_approval') return;
-    if (rolePickerAutoRef.current) return;
-    rolePickerAutoRef.current = true;
-    setRolePickerOpen(true);
-  }, [alwaysOnRoom, currentUser, isMaster, mySeat, room.status, previewExpired, myCastRequest, mySpectator]);
   const viewerCastPrice = castPriceForViewer(room, currentUser);
   const aiCastOn = Number(room.ai_cast_enabled ?? 1) === 1;
   const storyDescription = String(room.description || room.story_premise || room.topic || '').trim();
