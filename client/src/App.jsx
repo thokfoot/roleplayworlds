@@ -711,6 +711,15 @@ export default function App() {
     () => rooms.filter((room) => (room.primary_genre || 'roleplay') !== 'discussion'),
     [rooms]
   );
+  // The always-on Open Lounge shows in both experiences, so Role Play lists it too.
+  const alwaysOnRooms = useMemo(
+    () => rooms.filter((room) => Boolean(room.is_always_on)),
+    [rooms]
+  );
+  const roleplayLiveRooms = useMemo(() => {
+    const ids = new Set(roleplayRooms.map((room) => String(room.id)));
+    return [...alwaysOnRooms.filter((room) => !ids.has(String(room.id))), ...roleplayRooms];
+  }, [roleplayRooms, alwaysOnRooms]);
 
   // Talking is free by default: a discussion group opens at zero, and the Master
   // can still set a price. Story rooms keep the usual ticket defaults.
@@ -1066,7 +1075,7 @@ export default function App() {
         ) : nav === 'lobby' ? (
           <HomeView
             currentUser={currentUser}
-            rooms={roleplayRooms}
+            rooms={roleplayLiveRooms}
             discussionRooms={discussionRooms}
             themes={themes}
             onOpenRooms={() => { setActiveRoomId(null); setNav('rooms'); }}
@@ -1105,7 +1114,7 @@ export default function App() {
           />
         ) : nav === 'rooms' ? (
           <RoomsView
-            rooms={isDiscussion(experience) ? discussionRooms : roleplayRooms}
+            rooms={isDiscussion(experience) ? discussionRooms : roleplayLiveRooms}
             endedRooms={isDiscussion(experience)
               ? endedRooms.filter((room) => (room.primary_genre || 'roleplay') === 'discussion')
               : endedRooms.filter((room) => (room.primary_genre || 'roleplay') !== 'discussion')}
