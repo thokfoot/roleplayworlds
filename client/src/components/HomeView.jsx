@@ -1586,19 +1586,6 @@ export function HomeView({
                   onPick={pickStory}
                   onOpenStudio={onOpenStudio}
                 />
-              ) : isNarrow ? (
-                <StorySlider
-                  key={`slider-${filteredThemes[storyPageIndex]?.slug}-${appLanguage}`}
-                  stories={filteredThemes}
-                  startIndex={storyPageIndex}
-                  theme={filteredThemes[storyPageIndex]}
-                  liveSlugs={liveSlugs}
-                  liveRoom={liveRoomForPage}
-                  onOpen={onOpenWorld}
-                  onOpenRoom={onOpenRoom}
-                  onClose={closeBook}
-                  closing={closingBook}
-                />
               ) : (
                 <StoryBook
                   key={`${filteredThemes[storyPageIndex]?.slug}-${appLanguage}`}
@@ -1608,10 +1595,11 @@ export function HomeView({
                   onOpen={onOpenWorld}
                   onOpenRoom={onOpenRoom}
                   onClose={closeBook}
-                  /* The index already folds its pages away on the way here, so
-                     the old riffle must not turn a second set of pages.
-                     Restoring after a refresh skips the turn the same way. */
-                  skipIntro={restoredBook || !isNarrow}
+                  /* Phones use the same page-flip book as desktop now. The index
+                     already folds its pages away on the way here, so the old
+                     riffle must not turn a second set of pages. Restoring after
+                     a refresh skips the turn the same way. */
+                  skipIntro={restoredBook}
                   closing={closingBook}
                 />
               )}
