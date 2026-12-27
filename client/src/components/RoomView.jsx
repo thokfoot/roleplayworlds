@@ -179,8 +179,11 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const [sideChatCompose, setSideChatCompose] = useState(false);
   // True while the cast rail is open: the chat moves right so it stays clear.
   const [castRailOpen, setCastRailOpen] = useState(false);
-  // Phone top toolbar: closed at start so the chat gets the space.
-  const [topToolbarOpen, setTopToolbarOpen] = useState(false);
+  // Top toolbar: closed on phones so the chat gets the space, open on desktop.
+  const [topToolbarOpen, setTopToolbarOpen] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1024);
+  // Always-on story room: ask a new visitor which role they want to play.
+  const [rolePickerOpen, setRolePickerOpen] = useState(false);
+  const rolePickerAutoRef = useRef(false);
   // Buzz on the side chat button when another person sends a side chat message.
   const [sideBuzz, setSideBuzz] = useState(null);
   const [showSummary, setShowSummary] = useState(false);
@@ -837,6 +840,20 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     }
   }
 
+  async function handleTakeOverSeat(seat) {
+    if (!seat || !isMaster) return;
+    setError('');
+    try {
+      await apiFetch(`/api/rooms/${roomId}/seats/${seat.seat_number}/take-over`, {
+        method: 'POST',
+        body: JSON.stringify({})
+      });
+      await fetchRoom();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   async function confirmFreeJoin() {
     if (!selectedSeatForFreeJoin) return;
     try {
@@ -1094,7 +1111,15 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
   const { room, messages, polls, pending_spectators: pendingSpectators, pending_cast_requests: pendingCastRequests = [] } = data;
   const myCastRequest = data?.viewer_state?.cast_request || null;
+  const alwaysOnRoom = Number(room.is_always_on || 0) === 1;
   const joinPrompt = Boolean(currentUser) && !isMaster && !mySeat && room.status === 'live' && !previewExpired && !myCastRequest && mySpectator?.status !== 'pending_approval';
+  useEffect(() => {
+    if (!alwaysOnRoom || !currentUser || isMaster || mySeat || room.status !== 'live' || previewExpired) return;
+    if (myCastRequest || mySpectator?.status === 'pending_approval') return;
+    if (rolePickerAutoRef.current) return;
+    rolePickerAutoRef.current = true;
+    setRolePickerOpen(true);
+  }, [alwaysOnRoom, currentUser, isMaster, mySeat, room.status, previewExpired, myCastRequest, mySpectator]);
   const viewerCastPrice = castPriceForViewer(room, currentUser);
   const aiCastOn = Number(room.ai_cast_enabled ?? 1) === 1;
   const storyDescription = String(room.description || room.story_premise || room.topic || '').trim();
@@ -1144,7 +1169,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       <RoomChrome
         t={t}
         title={shownTitle}
-        timerLabel={timerLabel}
+        timerLabel={alwaysOnRoom ? (t('room.alwaysOnBadge') || 'Always on') : timerLabel}
         isLive={room.status === 'live'}
         isMaster={isMaster}
         mySeat={mySeat}
@@ -1177,12 +1202,13 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         sideChatBuzz={!showSideChat ? sideBuzz : null}
         onToggleFollow={handleToggleFollow}
         isFollowing={Boolean(data.viewer_state.is_following_master)}
-        showMood={room.status === 'live' && Boolean(isMaster) && (room.primary_genre || 'roleplay') !== 'discussion' && !previewExpired}
+        showMood={room.status === 'live' && Boolean(isMaster) && ((room.primary_genre || 'roleplay') !== 'discussion' || alwaysOnRoom) && !previewExpired}
         mood={room.chat_mood || 'normal'}
         moodBusy={moodBusy}
         onMoodChange={changeMood}
         onOpenAiPanel={() => setShowAiPanel(true)}
         onSeatPress={(seat) => handleSeatClick(seat)}
+        onTakeOverSeat={(seat) => handleTakeOverSeat(seat)}
         onSeatChat={(seat) => openSideChatWith(seat?.user_id || null, !seat?.user_id, seat?.user_id ? null : seat?.seat_number)}
         onMuteSeat={(seat) => muteSeatUser(seat)}
         onKickSeat={(seat) => kickSeatUser(seat)}
@@ -1410,7 +1436,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       })()}
 
       {/* The Master can close the room early instead of waiting for the timer. */}
-      {isMaster && room.status === 'live' && (
+      {isMaster && room.status === 'live' && !alwaysOnRoom && (
         <div className={`rw-room-head ${topToolbarOpen ? 'rw-open' : ''} flex shrink-0 items-center justify-end border-b border-white/10 bg-[#0b0714]/80 px-3 py-1.5`}>
           <button
             type="button"
@@ -1976,6 +2002,92 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 <X className="h-4 w-4" />
               </button>
             </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Always-on room: ask the visitor which story role they want to play. */}
+      {rolePickerOpen && alwaysOnRoom && currentUser && !isMaster && !mySeat ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-4"
+          onClick={() => setRolePickerOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="role-picker-title"
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-white/12 bg-[#0f0b1a]/95 p-4 shadow-2xl backdrop-blur-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 id="role-picker-title" className="text-sm font-bold text-white">
+                  {t('room.alwaysOnPickRole') || 'Which role do you want to play?'}
+                </h3>
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+                  {t('room.alwaysOnPickRoleHint') || 'Pick one character. AI plays the rest of the cast.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRolePickerOpen(false)}
+                aria-label={t('common.close')}
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {(room.seats || []).filter((seat) => {
+                if (Number(seat.seat_number) <= 1) return false;
+                if (seat.occupant_type !== 'empty' && seat.occupant_type !== 'ai_npc') return false;
+                if (currentUser.role === 'admin') return true;
+                const roleGender = assignedRoleGender({
+                  gender: seat.role_gender,
+                  name: seat.role_name,
+                  title: seat.role_title
+                }, Math.max(0, Number(seat.seat_number || 2) - 2));
+                if (!['male', 'female'].includes(roleGender)) return true;
+                const mine = String(currentUser.gender || '').toLowerCase();
+                return ['male', 'female'].includes(mine) && roleGender === mine;
+              }).map((seat) => (
+                <button
+                  key={`role-pick-${seat.id}`}
+                  type="button"
+                  onClick={() => {
+                    setRolePickerOpen(false);
+                    handleSeatClick(seat);
+                  }}
+                  className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] p-2 text-left transition hover:border-fuchsia-300/50 hover:bg-white/[0.08]"
+                >
+                  <CastAvatar
+                    src={seat.character_avatar_snapshot || seat.role_avatar}
+                    label={seat.character_name_snapshot || seat.role_name || seat.role_title}
+                    className="h-11 w-11 shrink-0 rounded-full"
+                    ring="ring-2 ring-emerald-400/60"
+                  />
+                  <span className="min-w-0">
+                    <span className="block truncate text-[12px] font-bold text-ivory">{seat.character_name_snapshot || seat.role_name}</span>
+                    <span className="block truncate text-[10.5px] text-slate-400">{seat.role_title || seat.role_name}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+            {(room.seats || []).filter((seat) => {
+              if (Number(seat.seat_number) <= 1) return false;
+              if (seat.occupant_type !== 'empty' && seat.occupant_type !== 'ai_npc') return false;
+              if (currentUser.role === 'admin') return true;
+              const roleGender = assignedRoleGender({
+                gender: seat.role_gender,
+                name: seat.role_name,
+                title: seat.role_title
+              }, Math.max(0, Number(seat.seat_number || 2) - 2));
+              if (!['male', 'female'].includes(roleGender)) return true;
+              const mine = String(currentUser.gender || '').toLowerCase();
+              return ['male', 'female'].includes(mine) && roleGender === mine;
+            }).length === 0 ? (
+              <p className="mt-3 text-center text-[11px] text-slate-400">{t('room.noMatchingCharacters') || 'No matching characters for your profile gender.'}</p>
+            ) : null}
           </div>
         </div>
       ) : null}

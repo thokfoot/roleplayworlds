@@ -1208,6 +1208,16 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         throw err;
       }
       broadcastToRoom(roomId, 'room_updated', { roomId });
+      // Tell the owner admin at once when a human enters the always-on room.
+      if (alwaysOnRoom && req.user.role !== 'admin') {
+        notifyAdmin(`Human entered ${room.title || 'the always-on room'}`, [
+          `User: ${req.user.display_name || req.user.username} (@${req.user.username}, id ${req.user.id})`,
+          `Email: ${req.user.email || 'not set'}`,
+          `Room: ${room.title || room.code} (${room.code}, #${roomId})`,
+          `Role: ${targetSeat.role_title || targetSeat.role_name} (${resolvedCharName})`,
+          `Time: ${alertTimeLabel()}`
+        ], { panelPath: `/?room=${roomId}`, linkLabel: 'Open this room', tag: 'Live' });
+      }
       return res.status(201).json({
         ok: true,
         pending: false,
@@ -1603,10 +1613,13 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         ai_cast_enabled: false
       });
     }
-    const isDiscussionRoom = (room.primary_genre || 'roleplay') === 'discussion';
+    const alwaysOnRoom = Number(room.is_always_on || 0) === 1;
+    const isDiscussionRoom = (room.primary_genre || 'roleplay') === 'discussion' && !alwaysOnRoom;
     const customAiName = String(req.body?.character_name || '').trim().slice(0, 40);
     const aiPersonaName = customAiName
-      || (isDiscussionRoom ? 'Co-Host' : getDefaultAiPersonaName(seat.role_name, seatNumber));
+      || (alwaysOnRoom
+        ? (seat.character_name_snapshot || seat.role_name || 'Guest')
+        : (isDiscussionRoom ? 'Co-Host' : getDefaultAiPersonaName(seat.role_name, seatNumber)));
 
     db.prepare(`
       UPDATE room_seats
@@ -1644,6 +1657,87 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     }
 
     return res.json({ ok: true });
+  });
+
+  // The room Master (admin) takes the place of an AI character: the Master
+  // seat swaps its persona with that AI seat, so the Master writes as that
+  // character and the AI keeps playing the role the Master left.
+  router.post('/:id/seats/:seatNumber/take-over', requireAuth, (req, res) => {
+    const roomId = Number(req.params.id);
+    const seatNumber = Number(req.params.seatNumber);
+    const room = getLiveRoomOrRespond(roomId, res);
+    if (!room) return;
+    if (Number(room.master_user_id) !== Number(req.user.id)) {
+      return res.status(403).json({ error: 'Only the room Master can take a character role.' });
+    }
+    if (!Number.isInteger(seatNumber) || seatNumber < 2 || seatNumber > 6) {
+      return res.status(400).json({ error: 'Invalid seat.' });
+    }
+    const targetSeat = db.prepare('SELECT * FROM room_seats WHERE room_id = ? AND seat_number = ?').get(roomId, seatNumber);
+    if (!targetSeat) return res.status(404).json({ error: 'Seat not found.' });
+    if (targetSeat.occupant_type === 'participant') {
+      return res.status(409).json({ error: 'A human player holds this role.' });
+    }
+    if (targetSeat.occupant_type === 'master') {
+      return res.status(400).json({ error: 'You already play this role.' });
+    }
+    const masterSeat = db.prepare('SELECT * FROM room_seats WHERE room_id = ? AND seat_number = 1').get(roomId);
+    if (!masterSeat || Number(masterSeat.user_id) !== Number(req.user.id)) {
+      return res.status(400).json({ error: 'The Master seat was not found.' });
+    }
+    const now = new Date().toISOString();
+    try {
+      db.exec('BEGIN IMMEDIATE');
+      // The Master seat takes the AI character.
+      db.prepare(`
+        UPDATE room_seats
+        SET role_name = ?, role_title = ?, role_avatar = ?, role_gender = ?,
+            character_name_snapshot = ?, character_avatar_snapshot = ?,
+            is_muted = 0, auto_pilot = 0, reply_enabled = 1
+        WHERE id = ?
+      `).run(
+        targetSeat.role_name,
+        targetSeat.role_title,
+        targetSeat.role_avatar,
+        targetSeat.role_gender,
+        targetSeat.character_name_snapshot || targetSeat.role_name,
+        targetSeat.character_avatar_snapshot || targetSeat.role_avatar || '',
+        masterSeat.id
+      );
+      // The AI seat keeps playing the role the Master left, now as an AI character.
+      db.prepare(`
+        UPDATE room_seats
+        SET role_name = ?, role_title = ?, role_avatar = ?, role_gender = ?,
+            occupant_type = 'ai_npc', user_id = NULL, character_id = NULL,
+            character_name_snapshot = ?, character_avatar_snapshot = ?,
+            is_muted = 0, auto_pilot = 0, reply_enabled = 1, joined_at = ?
+        WHERE id = ?
+      `).run(
+        masterSeat.role_name,
+        masterSeat.role_title,
+        masterSeat.role_avatar,
+        masterSeat.role_gender,
+        masterSeat.character_name_snapshot || masterSeat.role_name,
+        masterSeat.character_avatar_snapshot || masterSeat.role_avatar || '',
+        now,
+        targetSeat.id
+      );
+      const takenName = targetSeat.character_name_snapshot || targetSeat.role_name;
+      const takenTitle = targetSeat.role_title || targetSeat.role_name;
+      const note = `Platform Owner is now playing ${takenName} (${takenTitle}).`;
+      db.prepare(`
+        INSERT INTO room_messages (room_id, sender_user_id, sender_character_id, sender_type, character_name_snapshot, character_avatar_snapshot, role_name_snapshot, masked_content, original_content)
+        VALUES (?, NULL, NULL, 'system', ?, ?, 'Story', ?, ?)
+      `).run(roomId, takenName, targetSeat.character_avatar_snapshot || targetSeat.role_avatar || '', note, note);
+      db.exec('COMMIT');
+    } catch (err) {
+      try { db.exec('ROLLBACK'); } catch {}
+      throw err;
+    }
+    clearAiTimersForRoom(roomId, seatNumber);
+    broadcastToRoom(roomId, 'ai_typing', { roomId, seat_number: seatNumber, is_typing: false });
+    broadcastToRoom(roomId, 'room_updated', { roomId });
+    return res.json({ ok: true, seat_number: seatNumber });
   });
 
   // Master switches one character's replies on or off, whether an AI character
@@ -1711,7 +1805,8 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         WHERE room_id = ? AND seat_number > 1 AND occupant_type = 'empty'
         ORDER BY seat_number ASC LIMIT 1
       `).get(roomId);
-      const isDiscussionRoom = (room.primary_genre || 'roleplay') === 'discussion';
+      const alwaysOnRoom = Number(room.is_always_on || 0) === 1;
+      const isDiscussionRoom = (room.primary_genre || 'roleplay') === 'discussion' && !alwaysOnRoom;
       if (emptyCastSeat) {
         const seatedAi = db.prepare(`
           UPDATE room_seats

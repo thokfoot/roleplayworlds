@@ -126,6 +126,7 @@ export function RoomChrome({
   isFollowing,
   onOpenAiPanel,
   onSeatPress,
+  onTakeOverSeat,
   onSeatChat,
   onMuteSeat,
   onKickSeat,
@@ -292,7 +293,7 @@ export function RoomChrome({
         aria-label={t('room.toolbarToggle')}
         aria-expanded={topOpen}
         title={t('room.toolbarToggle')}
-        className="rw-cast-arrow rw-top-arrow absolute left-1/2 top-0 z-40 grid h-5 w-11 -translate-x-1/2 place-items-center rounded-b-xl border border-t-0 border-yellow-200 bg-yellow-400/45 text-white backdrop-blur transition hover:bg-yellow-300/70 lg:hidden"
+        className="rw-cast-arrow rw-top-arrow absolute left-1/2 top-0 z-40 grid h-5 w-11 -translate-x-1/2 place-items-center rounded-b-xl border border-t-0 border-yellow-200 bg-yellow-400/45 text-white backdrop-blur transition hover:bg-yellow-300/70"
       >
         {topOpen
           ? <ChevronUp className="h-4 w-4" aria-hidden="true" />
@@ -668,6 +669,19 @@ export function RoomChrome({
                 <p className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.1em] text-slate-400">
                   {isAi ? t('room.castAiTag') : isSeatMaster ? t('room.castMasterTag') : t('room.castHumanTag')}
                 </p>
+                {isMaster && isAi ? (
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      closeRail();
+                      onTakeOverSeat?.(openedSeat);
+                    }}
+                    className="mt-2 flex min-h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-2 text-[10px] font-bold text-cyan-100 transition hover:bg-cyan-500/25"
+                  >
+                    {t('room.playRole') || 'Play this role'}
+                  </button>
+                ) : null}
                 {canToggleReply ? (
                   <button
                     type="button"
