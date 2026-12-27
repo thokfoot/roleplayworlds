@@ -2026,7 +2026,8 @@ export default function App() {
           setExperienceState(picked);
           saveExperience(picked);
           setExperienceGateOpen(false);
-          setNav('lobby');
+          // Keep the page the visitor was already reading (for example a story
+          // opened from Home); sending them to the lobby lost that story.
         }}
         onClose={() => setExperienceGateOpen(false)}
       />

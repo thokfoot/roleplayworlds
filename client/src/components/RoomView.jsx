@@ -254,7 +254,9 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   // line is translated into it as soon as it arrives. The header button is the
   // way back to the original lines.
   const [autoTranslate, setAutoTranslate] = useState(() => localStorage.getItem('rw_chat_translate') !== '0');
-  const [translationStatus, setTranslationStatus] = useState('');
+  // null, 'preparing', or an error message. The preparing text is translated
+  // at render time so a language switch never leaves old-language text behind.
+  const [translationStatus, setTranslationStatus] = useState(null);
   // A preview spectator sees the poll but cannot vote. Say why instead of
   // leaving the tap without an answer.
   const [pollError, setPollError] = useState('');
@@ -278,6 +280,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const translationCacheRef = useRef(new Set());
   const translationRunRef = useRef(0);
   const targetLanguage = appLanguage.split('-')[0].toLowerCase();
+  const tRef = useRef(t);
+  tRef.current = t;
   // A room that already speaks the interface language needs no translation:
   // skip the provider call (and the privacy disclosure) in that case.
   const roomLanguageCode = String(data?.room?.language_code || '').split('-')[0].toLowerCase();
@@ -427,6 +431,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   useEffect(() => {
     if (!translationMatters || !autoTranslate || !mayTranslate || translationUnavailable || !data?.messages?.length) {
       setTranslationBusy(false);
+      setTranslationStatus(null);
       return undefined;
     }
 
@@ -436,14 +441,14 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     });
     if (!pending.length) {
       setTranslationBusy(false);
-      setTranslationStatus('');
+      setTranslationStatus(null);
       return undefined;
     }
 
     const runId = ++translationRunRef.current;
     let cancelled = false;
     setTranslationBusy(true);
-    setTranslationStatus(t('room.translationPreparing', { language: locale.label }));
+    setTranslationStatus('preparing');
 
     const translatePending = async () => {
       for (let index = 0; index < pending.length; index += 20) {
@@ -478,20 +483,18 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     translatePending()
       .then(() => {
         if (!cancelled && runId === translationRunRef.current) {
-          setTranslationStatus('');
+          setTranslationStatus(null);
           setTranslationBusy(false);
         }
       })
       .catch((translationError) => {
         if (!cancelled && runId === translationRunRef.current) {
-          const message = translationError.status === 503
-            ? t('room.translationNotConfigured')
-            : translationError.status === 502
-              ? t('room.translationFailed')
-              : translationError.message || t('room.translationFailed');
+          const message = translationError.status === 502
+            ? tRef.current('room.translationFailed')
+            : translationError.message || tRef.current('room.translationFailed');
           if (translationError.status === 502 || translationError.status === 503) {
             setTranslationUnavailable(true);
-            setTranslationStatus('');
+            setTranslationStatus(null);
           } else {
             setTranslationStatus(message);
           }
@@ -503,7 +506,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       cancelled = true;
       if (runId === translationRunRef.current) translationRunRef.current += 1;
     };
-  }, [autoTranslate, currentUser?.id, mayTranslate, data?.messages, locale.label, roomId, t, targetLanguage, translationMatters, translationUnavailable]);
+  }, [autoTranslate, currentUser?.id, mayTranslate, data?.messages, roomId, targetLanguage, translationMatters, translationUnavailable]);
 
   // Role titles and the scene label live in the database in English, so the room
   // page would read half-translated. Translate those short labels into the same
@@ -562,7 +565,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     if (autoTranslate) {
       localStorage.setItem('rw_chat_translate', '0');
       setAutoTranslate(false);
-      setTranslationStatus('');
+      setTranslationStatus(null);
       setTranslationBusy(false);
       return;
     }
@@ -1469,7 +1472,11 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         {(translationBusy || translationStatus) && (room.status === 'live' || room.status === 'ended') && !previewExpired && (
           <div className="mb-2 flex items-center gap-1.5 text-[10px] text-slate-300" role="status">
             {translationBusy && <LoaderCircle className="h-3 w-3 animate-spin" />}
-            <span>{translationStatus}</span>
+            <span>
+              {translationStatus === 'preparing'
+                ? t('room.translationPreparing', { language: locale.label })
+                : translationStatus}
+            </span>
           </div>
         )}
 

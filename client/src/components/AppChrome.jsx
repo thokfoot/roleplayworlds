@@ -158,7 +158,7 @@ function LanguageMenu({ compact = false, light = false }) {
         <div
           role="listbox"
           aria-label={t('nav.language')}
-          className="absolute right-0 top-full z-50 mt-2 max-h-[60vh] w-60 overflow-y-auto rounded-2xl border border-white/15 bg-[#0f0b18]/95 p-1.5 text-xs shadow-2xl backdrop-blur-md"
+          className="absolute end-0 top-full z-50 mt-2 max-h-[60vh] w-60 overflow-y-auto rounded-2xl border border-white/15 bg-[#0f0b18]/95 p-1.5 text-xs shadow-2xl backdrop-blur-md"
         >
           {registry.map((entry) => {
             const complete = isLocaleComplete(entry.code);
@@ -481,7 +481,7 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
               </button>
 
               {menuOpen ? (
-                <div className="rw-glass absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl p-1.5 text-xs">
+                <div className="rw-glass absolute end-0 top-full z-50 mt-2 w-60 rounded-2xl p-1.5 text-xs">
                   <button onClick={() => { setMenuOpen(false); onNavigate('myspace'); }} className={`${menuItem} font-semibold text-fuchsia-200 hover:bg-fuchsia-500/10`}>{t('nav.mySpace')}</button>
                   <button onClick={() => { setMenuOpen(false); onNavigate('profile'); }} className={`${menuItem} text-slate-200`}>{t('nav.profile')}</button>
                   <button onClick={() => { setMenuOpen(false); onNavigate('characters'); }} className={`${menuItem} text-slate-200`}>{t('menu.characters')}</button>
