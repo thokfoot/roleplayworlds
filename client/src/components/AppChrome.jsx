@@ -117,6 +117,7 @@ function RailItem({ icon: Icon, label, active, onClick, tone = 'default' }) {
 function LanguageMenu({ compact = false, light = false }) {
   const { t, appLanguage, setAppLanguage, registry, messages } = useI18n();
   const [open, setOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState({ top: 0, left: 8, width: 240 });
   const rootRef = useRef(null);
 
   useEffect(() => {
@@ -127,11 +128,14 @@ function LanguageMenu({ compact = false, light = false }) {
     const closeOnEscape = (event) => {
       if (event.key === 'Escape') setOpen(false);
     };
+    const closeOnResize = () => setOpen(false);
     document.addEventListener('pointerdown', closeOutside);
     document.addEventListener('keydown', closeOnEscape);
+    window.addEventListener('resize', closeOnResize);
     return () => {
       document.removeEventListener('pointerdown', closeOutside);
       document.removeEventListener('keydown', closeOnEscape);
+      window.removeEventListener('resize', closeOnResize);
     };
   }, [open]);
 
@@ -141,7 +145,19 @@ function LanguageMenu({ compact = false, light = false }) {
     <div className="relative shrink-0" ref={rootRef}>
       <button
         type="button"
-        onClick={() => setOpen((value) => !value)}
+        onClick={(event) => {
+          if (open) {
+            setOpen(false);
+            return;
+          }
+          // Place the list under the button but keep it inside the screen on
+          // narrow phones, whichever way the page reads (LTR or RTL).
+          const rect = event.currentTarget.getBoundingClientRect();
+          const width = Math.min(240, window.innerWidth - 16);
+          const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.left + rect.width / 2 - width / 2));
+          setMenuPos({ top: Math.round(rect.bottom + 8), left: Math.round(left), width });
+          setOpen(true);
+        }}
         data-tour="language"
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -158,7 +174,8 @@ function LanguageMenu({ compact = false, light = false }) {
         <div
           role="listbox"
           aria-label={t('nav.language')}
-          className="absolute end-0 top-full z-50 mt-2 max-h-[60vh] w-60 overflow-y-auto rounded-2xl border border-white/15 bg-[#0f0b18]/95 p-1.5 text-xs shadow-2xl backdrop-blur-md"
+          style={{ top: menuPos.top, left: menuPos.left, width: menuPos.width }}
+          className="fixed z-50 max-h-[60vh] overflow-y-auto rounded-2xl border border-white/15 bg-[#0f0b18]/95 p-1.5 text-xs shadow-2xl backdrop-blur-md"
         >
           {registry.map((entry) => {
             const complete = isLocaleComplete(entry.code);

@@ -31,7 +31,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // looks like a file, a dotfile, or an internal operational path is refused with 404
 // and never falls through to the shell or to disk.
 const SPA_SHELL_PREFIXES = [
-  '/genres', '/rooms', '/worlds', '/stories', '/story', '/communities', '/community',
+  '/genres', '/rooms', '/worlds', '/stories', '/story', '/communities', '/community', '/games',
   '/how-it-works', '/safety', '/privacy', '/terms', '/my-space', '/explore', '/admin'
 ];
 
