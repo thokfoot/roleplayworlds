@@ -423,18 +423,10 @@
        height to the window, so a wide, short window gets a wider book instead of
        a small one with wide empty sides. The 3.2 limit stops the pages turning
        into thin strips in a very short window. */
-    max-width: min(1180px, calc((100dvh - var(--book-chrome)) * 3.2 + 48px));
+    max-width: min(1180px, calc((100dvh - var(--book-chrome)) * 3.2 + 28px));
     margin-inline: auto;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 1.15rem;
-    padding: 10px;
-    background:
-      radial-gradient(120% 90% at 50% -10%, rgba(168, 85, 247, 0.16), transparent 62%),
-      linear-gradient(180deg, #1b1428 0%, #0d0916 55%, #140e20 100%);
-    box-shadow:
-      0 30px 70px -40px rgba(0, 0, 0, 0.95),
-      inset 0 1px 0 rgba(255, 255, 255, 0.08),
-      inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+    /* No frame around the book: the pages themselves are the book, so there is
+       only one shape on screen instead of a card inside a card. */
   }
 
   @media (max-width: 1023px) {
