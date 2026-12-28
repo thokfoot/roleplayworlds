@@ -117,6 +117,7 @@ export function RoomChrome({
   onToggleAmbient,
   viewerSeated = false,
   joinPrompt = false,
+  openRailNonce = 0,
   onBack,
   onOpenSummary,
   onToggleAutoPilot,
@@ -171,6 +172,9 @@ export function RoomChrome({
     setTimeout(() => setShareCopied(false), 2000);
   }
   const [railOpen, setRailOpen] = useState(false);
+  useEffect(() => {
+    if (openRailNonce > 0) setRailOpen(true);
+  }, [openRailNonce]);
   const railTimer = useRef(null);
   const railRef = useRef(null);
   const closeRail = () => { setRailOpen(false); setOpenSeatId(null); };

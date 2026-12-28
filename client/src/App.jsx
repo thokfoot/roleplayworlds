@@ -1018,7 +1018,7 @@ export default function App() {
 
   return (
     <div
-      className={`min-h-screen overflow-x-clip ${lightSocialShell ? 'rw-social text-[#221B3A]' : 'text-ivory'} ${mobileBottomNavVisible ? 'pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-0' : 'pb-0'}`}
+      className={`min-h-screen overflow-x-clip ${lightSocialShell ? 'rw-social text-[#221B3A]' : 'text-ivory'} ${mobileBottomNavVisible ? 'pb-[calc(132px+env(safe-area-inset-bottom))] lg:pb-0' : 'pb-0'}`}
       style={{
         '--rw-room-top': activeRoomId && roomTopBarHidden ? '0.5rem' : '4.5rem',
         '--rw-room-top-lg': activeRoomId && roomTopBarHidden ? '0.5rem' : '5rem'

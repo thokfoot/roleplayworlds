@@ -161,7 +161,7 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
       </div>
 
       {/* Phone controls */}
-      <div className="mb-5 space-y-3 lg:hidden">
+      <div className="rw-glass mb-5 space-y-3 rounded-2xl p-3 lg:hidden">
         {searchField}
         <ChipRow>
           <button type="button" aria-pressed={category === 'All'} onClick={() => setCategory('All')} className="rw-chip">
@@ -176,7 +176,7 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
             type="button"
             aria-pressed={liveOnly}
             onClick={() => setLiveOnly((v) => !v)}
-            className="rw-chip border-emerald-400/30 text-emerald-200"
+            className="rw-chip"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
             {t('explore.liveTag')}

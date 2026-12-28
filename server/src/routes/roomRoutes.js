@@ -90,9 +90,9 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     if (!spoken.length) return '';
     const picked = spoken.length > 4 ? [spoken[0], ...spoken.slice(-3)] : spoken;
     return picked
-      .map((m) => `${m.character_name_snapshot || 'Cast'}: ${String(m.masked_content || '').replace(/\s+/g, ' ').trim().slice(0, 140)}`)
+      .map((m) => `${m.character_name_snapshot || 'Cast'}: ${String(m.masked_content || '').replace(/\s+/g, ' ').trim().slice(0, 240)}`)
       .join('\n')
-      .slice(0, 900);
+      .slice(0, 1800);
   }
 
   // Storefront copy the app already translates for its own UI (chat lines, room
@@ -2117,7 +2117,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       return res.status(403).json({ error: 'The Master turned off replies for this character.' });
     }
 
-    const rawContent = String(req.body.content || '').trim().slice(0, 800);
+    const rawContent = String(req.body.content || '').trim().slice(0, 4000);
     const mediaId = req.body.media_id ? Number(req.body.media_id) : null;
     if (!rawContent && !mediaId) {
       return res.status(400).json({ error: 'Message text or approved media is required.' });

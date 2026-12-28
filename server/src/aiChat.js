@@ -43,7 +43,7 @@ function cleanReply(value, characterName) {
   // Keep exactly two short lines: each line on its own row, with no extra
   // bullets or blank rows between them. Cut long model lines to a short chat
   // length so a run-on answer still shows as two brief lines.
-  const shortLine = (line, maxWords = 10, maxChars = 80) => {
+  const shortLine = (line, maxWords = 120, maxChars = 420) => {
     const words = line.split(/\s+/).filter(Boolean);
     let out = words.slice(0, maxWords).join(' ');
     if (Array.from(out).length > maxChars) out = Array.from(out).slice(0, maxChars).join(' ');
@@ -57,7 +57,7 @@ function cleanReply(value, characterName) {
     .split(/\r?\n+/)
     .map((line) => line.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s*/, '').replace(/\s+/g, ' ').trim())
     .filter(Boolean)
-    .slice(0, 2)
+    .slice(0, 3)
     .map((line) => shortLine(line))
     .filter(Boolean)
     .join('\n');
@@ -159,7 +159,7 @@ function cleanSummary(value) {
     .map((line) => line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').replace(/\s+/g, ' ').trim())
     .filter(Boolean);
   const joined = lines.length ? lines.join('\n') : text.replace(/\s+/g, ' ').trim();
-  return joined.slice(0, 900);
+  return joined.slice(0, 2200);
 }
 
 /**

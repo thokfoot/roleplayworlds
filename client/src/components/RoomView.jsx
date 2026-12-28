@@ -183,6 +183,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const [topToolbarOpen, setTopToolbarOpen] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1024);
   // Always-on story room: ask a new visitor which role they want to play.
   const [rolePickerOpen, setRolePickerOpen] = useState(false);
+  const [railOpenNonce, setRailOpenNonce] = useState(0);
   const rolePickerAutoRef = useRef(false);
   // Buzz on the side chat button when another person sends a side chat message.
   const [sideBuzz, setSideBuzz] = useState(null);
@@ -438,6 +439,10 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
   const endedRoom = data?.room?.status === 'ended';
   const mayTranslate = Boolean(currentUser) || endedRoom;
+  const lastTranslatedMessageId = data?.messages?.length ? data.messages[data.messages.length - 1].id : 0;
+  const translationInFlightRef = useRef(new Map());
+  const translationLanguageRef = useRef(targetLanguage);
+  translationLanguageRef.current = targetLanguage;
 
   useEffect(() => {
     if (!translationMatters || !autoTranslate || !mayTranslate || translationUnavailable || !data?.messages?.length) {
@@ -448,7 +453,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
     const pending = data.messages.filter((message) => {
       const key = `${targetLanguage}:${message.id}:${message.content}`;
-      return !translationCacheRef.current.has(key);
+      return !translationCacheRef.current.has(key)
+        && !(Date.now() - (translationInFlightRef.current.get(key) || 0) < 30000);
     });
     if (!pending.length) {
       setTranslationBusy(false);
@@ -465,8 +471,13 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       for (let index = 0; index < pending.length; index += 20) {
         if (cancelled) return;
         const batch = pending.slice(index, index + 20);
+        const markedAt = Date.now();
+        for (const message of batch) {
+          translationInFlightRef.current.set(`${targetLanguage}:${message.id}:${message.content}`, markedAt);
+        }
         const response = await apiFetch(`/api/rooms/${roomId}/messages/translate`, {
           method: 'POST',
+          timeoutMs: 35000,
           body: JSON.stringify({
             message_ids: batch.map((message) => message.id),
             target_language: targetLanguage
@@ -508,16 +519,19 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             setTranslationStatus(null);
           } else {
             setTranslationStatus(message);
+          window.setTimeout(() => setTranslationStatus((current) => (current === message ? null : current)), 8000);
           }
           setTranslationBusy(false);
         }
       });
 
     return () => {
-      cancelled = true;
-      if (runId === translationRunRef.current) translationRunRef.current += 1;
+      if (translationLanguageRef.current !== targetLanguage) {
+        cancelled = true;
+        if (runId === translationRunRef.current) translationRunRef.current += 1;
+      }
     };
-  }, [autoTranslate, currentUser?.id, mayTranslate, data?.messages, roomId, targetLanguage, translationMatters, translationUnavailable]);
+  }, [autoTranslate, currentUser?.id, mayTranslate, data?.messages?.length, lastTranslatedMessageId, roomId, targetLanguage, translationMatters, translationUnavailable]);
 
   // Role titles and the scene label live in the database in English, so the room
   // page would read half-translated. Translate those short labels into the same
@@ -1216,6 +1230,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         isDiscussion={room.primary_genre === 'discussion'}
         viewerSeated={Boolean(mySeat) || isMaster}
         joinPrompt={joinPrompt}
+        openRailNonce={railOpenNonce}
         ambientLabel={room.theme?.ambient_label || ''}
         ambientOn={Boolean(ambient?.enabled)}
         onToggleAmbient={() => ambient?.toggle()}
@@ -1257,15 +1272,31 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         }).then(fetchRoom).catch((err) => setError(err.message))}
       />
       {/* A seated player can leave the character and keep watching the story. */}
-      {currentUser && !isMaster && mySeat && room.status === 'live' ? (
-        <div className="rw-room-banner shrink-0 flex items-center justify-end border-b border-white/10 bg-black/30 px-4 py-1.5 text-[11px]">
-          <button
-            type="button"
-            onClick={handleLeaveSeat}
-            className="rounded-lg border border-white/15 px-2.5 py-1 font-semibold text-slate-200 hover:bg-white/10"
-          >
-            {t('room.leaveSeatWatch')}
-          </button>
+      {currentUser && !isMaster && room.status === 'live' && (mySeat || (!spectatorsOff && !myCastRequest && mySpectator?.status !== 'pending_approval')) ? (
+        <div className="rw-room-banner shrink-0 flex items-center justify-between gap-2 border-b border-white/10 bg-black/30 px-4 py-1.5 text-[11px]">
+          <span className="min-w-0 truncate text-slate-200">
+            {mySeat ? t('room.playingBadge') : t('room.watchingBadge')}
+          </span>
+          {mySeat ? (
+            <button
+              type="button"
+              onClick={handleLeaveSeat}
+              className="shrink-0 rounded-lg border border-white/15 px-2.5 py-1 font-semibold text-slate-200 hover:bg-white/10"
+            >
+              {t('room.leaveSeatWatch')}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                if (alwaysOnRoom) setRolePickerOpen(true);
+                else setRailOpenNonce((n) => n + 1);
+              }}
+              className="shrink-0 rounded-lg border border-amber-200/60 bg-amber-400/20 px-2.5 py-1 font-semibold text-amber-100 hover:bg-amber-400/35"
+            >
+              {alwaysOnRoom ? t('room.playRole') : t('room.wannaJoin')}
+            </button>
+          )}
         </div>
       ) : null}
       {/* Spectator / Private Access Banner. A viewer who already has access

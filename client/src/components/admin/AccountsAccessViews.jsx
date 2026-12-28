@@ -550,18 +550,22 @@ export function BypassLinksSection({
 }
 
 export function RoomPassesSection({ users, adminRooms, roomPasses, onReload, onError, onNotice }) {
-  const [passUserId, setPassUserId] = useState(users[0]?.id ? String(users[0].id) : '');
+  const [passUserId, setPassUserId] = useState('');
   const [passRoomId, setPassRoomId] = useState('');
   const [passType, setPassType] = useState('spectator_pass');
   const [passHours, setPassHours] = useState('168');
   const [passNote, setPassNote] = useState('VIP complimentary access');
   const [query, setQuery] = useState('');
 
-  const selectedPassUserId = passUserId || (users[0]?.id ? String(users[0].id) : '');
+  const selectedPassUserId = passUserId;
 
   async function handleGrantPass(e) {
     e.preventDefault();
     onError('');
+    if (!selectedPassUserId) {
+      onError(tStatic('admin.acc.select-user-first'));
+      return;
+    }
     try {
       await apiFetch('/api/admin/room-passes', {
         method: 'POST',
@@ -599,6 +603,7 @@ export function RoomPassesSection({ users, adminRooms, roomPasses, onReload, onE
         </div>
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           <select value={selectedPassUserId} onChange={(e) => setPassUserId(e.target.value)} className="rounded-xl border border-white/10 bg-[#090612] p-2 text-white">
+            <option value="">{tStatic('admin.acc.select-user')}</option>
             {users.map((u) => (
               <option key={u.id} value={u.id}>@{u.username} ({u.role})</option>
             ))}
@@ -623,7 +628,7 @@ export function RoomPassesSection({ users, adminRooms, roomPasses, onReload, onE
         </div>
         <div className="flex flex-wrap gap-2">
           <input value={passNote} onChange={(e) => setPassNote(e.target.value)} placeholder={tStatic('admin.acc.reason-note')} className="flex-1 min-w-[200px] rounded-xl border border-white/10 bg-[#090612] px-3 py-2 text-white" />
-          <button type="submit" className="rounded-xl bg-fuchsia-600 px-5 py-2 font-semibold text-white hover:bg-fuchsia-500">
+          <button type="submit" disabled={!selectedPassUserId} className="rounded-xl bg-fuchsia-600 px-5 py-2 font-semibold text-white hover:bg-fuchsia-500 disabled:cursor-not-allowed disabled:opacity-45">
             {tStatic('admin.acc.grant-pass')}
           </button>
         </div>

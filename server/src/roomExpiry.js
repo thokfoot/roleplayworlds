@@ -39,10 +39,10 @@ export function buildEpisodeRecap(db, roomId, title = '') {
     : '';
   const recap = (cleanTitle
     ? `In "${cleanTitle}", ${who} played out the story until the final scene.`
-    : `${who} played out the story until the final scene.`).slice(0, 400);
+    : `${who} played out the story until the final scene.`).slice(0, 1000);
   const cliffhanger = (lastLine
-    ? `The episode stopped at: "${lastLine.slice(0, 160)}" Find out what happens next in Part 2.`
-    : 'The story paused before the final answer. Find out what happens next in Part 2.').slice(0, 260);
+    ? `The episode stopped at: "${lastLine.slice(0, 400)}" Find out what happens next in Part 2.`
+    : 'The story paused before the final answer. Find out what happens next in Part 2.').slice(0, 700);
   return { recap, cliffhanger };
 }
 

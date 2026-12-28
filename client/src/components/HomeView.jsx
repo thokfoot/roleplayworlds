@@ -1664,12 +1664,12 @@ export function HomeView({
         <div className="grid grid-cols-2 gap-x-6 gap-y-7 lg:grid-cols-[1.5fr_1fr_1fr]">
           <div className="col-span-2 lg:col-span-1">
             <div className="rw-brand-name rw-display text-xl text-ivory">{t('app.name')}</div>
-            <p className="mt-2 max-w-xs text-[13.5px] leading-relaxed text-slate-400">{t('footer.disclaimer')}</p>
+            <p className="mt-2 max-w-xs text-[13.5px] leading-relaxed text-slate-200">{t('footer.disclaimer')}</p>
           </div>
 
           <div>
             <p className="rw-label">{t('footer.product')}</p>
-            <ul className="mt-2 space-y-1 text-[14px] text-slate-300">
+            <ul className="mt-2 space-y-1 text-[14px] text-slate-100">
               <li><button type="button" onClick={onExploreAll} className="inline-flex min-h-9 items-center text-left transition hover:text-white">{t('nav.storyWorlds')}</button></li>
               <li><button type="button" onClick={goLive} className="inline-flex min-h-9 items-center text-left transition hover:text-white">{t('nav.liveRooms')}</button></li>
               <li><a href="#how" className="inline-flex min-h-9 items-center transition hover:text-white">{t('nav.howItWorks')}</a></li>
@@ -1678,7 +1678,7 @@ export function HomeView({
 
           <div>
             <p className="rw-label">{t('footer.safetyHelp')}</p>
-            <ul className="mt-2 space-y-1.5 text-[14px] text-slate-300">
+            <ul className="mt-2 space-y-1.5 text-[14px] text-slate-100">
               <li><button type="button" onClick={onOpenSafety} className="inline-flex min-h-9 items-center text-left transition hover:text-white">{t('footer.safetyGuidelines')}</button></li>
               <li><button type="button" onClick={() => onOpenLegal('privacy')} className="inline-flex min-h-9 items-center text-left transition hover:text-white">{t('footer.privacy')}</button></li>
               <li><button type="button" onClick={() => onOpenLegal('terms')} className="inline-flex min-h-9 items-center text-left transition hover:text-white">{t('footer.terms')}</button></li>
@@ -1686,7 +1686,7 @@ export function HomeView({
           </div>
         </div>
 
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-slate-300">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-slate-100">
           <span>{t('trust.nonExplicit')}</span>
           <span aria-hidden="true">·</span>
           <span>{t('trust.moderated')}</span>
@@ -1694,7 +1694,7 @@ export function HomeView({
           <span>{t('trust.reportBlock')}</span>
         </p>
 
-        <p className="mt-6 text-[11px] uppercase tracking-[0.18em] text-slate-500">
+        <p className="mt-6 text-[11px] uppercase tracking-[0.18em] text-slate-300">
           © {new Date().getFullYear()} {t('app.name')}
         </p>
       </footer>

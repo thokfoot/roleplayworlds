@@ -570,7 +570,7 @@ function scheduleSeatReply({
 
       // A generated line follows the whole conversation; the scripted line is
       // only a fallback when the provider is off or unreachable.
-      let finalText = String(generatedText || '').trim().slice(0, 500) || replyText;
+      let finalText = String(generatedText || '').trim().slice(0, 1600) || replyText;
       // Five AI seats answer one turn together, so the room may already hold
       // this exact line. Use another scripted line, or stay silent this turn.
       const usedLines = recentSpokenLines(db, numericRoomId, 15);
@@ -884,7 +884,7 @@ export function scheduleAutoPilotReply({
         broadcastToRoom(numericRoomId, 'ai_typing', { roomId: numericRoomId, seat_number: seat.seat_number, is_typing: false });
         return;
       }
-      let finalText = String(generatedText || '').trim().slice(0, 500) || fallback;
+      let finalText = String(generatedText || '').trim().slice(0, 1600) || fallback;
       const usedLines = recentSpokenLines(db, numericRoomId, 15);
       if (usedLines.some((line) => sameLine(line, finalText))) {
         const retryLine = generateAiNpcLine({

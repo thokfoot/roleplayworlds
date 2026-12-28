@@ -408,8 +408,10 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
               required
               max={new Date().toISOString().slice(0, 10)}
               onChange={(e) => setDob(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 text-white"
+              style={{ colorScheme: 'dark' }}
+              className="rw-date-input w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 text-white"
             />
+            <p className="mt-1 text-[10px] text-slate-300">{t('authm.dobHint')}</p>
           </div>
         </div>
       ) : null}
