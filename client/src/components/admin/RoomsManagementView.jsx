@@ -29,7 +29,8 @@ export function RoomsManagementView({ adminRooms, showEnded = false, onReload, o
     setDraft({
       cast_price_inr: rm.cast_price_inr,
       spectator_price_inr: rm.spectator_price_inr,
-      spectator_access: rm.spectator_access
+      spectator_access: rm.spectator_access,
+      spectators_enabled: Number(rm.spectators_enabled ?? 1)
     });
   }
 
@@ -170,12 +171,17 @@ export function RoomsManagementView({ adminRooms, showEnded = false, onReload, o
               <div>
                 <label className="block text-[10px] text-slate-300 mb-1">{tStatic('admin.roo.access-mode')}</label>
                 <select
-                  value={draft.spectator_access}
-                  onChange={(e) => setDraft((d) => ({ ...d, spectator_access: e.target.value }))}
+                  value={Number(draft.spectators_enabled ?? 1) === 0 ? 'off' : draft.spectator_access}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (value === 'off') setDraft((d) => ({ ...d, spectators_enabled: 0 }));
+                    else setDraft((d) => ({ ...d, spectators_enabled: 1, spectator_access: value }));
+                  }}
                   className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2 text-white"
                 >
                   <option value="open_preview">5-Min Free Preview</option>
                   <option value="approval_only">{tStatic('admin.roo.approval-only')}</option>
+                  <option value="off">Spectators off</option>
                 </select>
               </div>
               <button

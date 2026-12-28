@@ -91,7 +91,7 @@ export function LiveRoomRow({ room, isSample, appLanguage, onOpen }) {
 
 // A full room says so in the middle of the screen, offers a new room, and goes
 // away on its own.
-export function RoomFullNotice({ onClose, onOpenStudio }) {
+export function RoomFullNotice({ onClose, onOpenStudio, onWatch }) {
   const { t } = useI18n();
   return (
     <div
@@ -118,6 +118,15 @@ export function RoomFullNotice({ onClose, onOpenStudio }) {
         </span>
         <p className="mt-4 text-[14px] font-semibold text-ivory">{t('liveNow.roomFullNotice')}</p>
         <div className="mt-5 flex flex-col gap-2">
+          {onWatch ? (
+            <button
+              type="button"
+              onClick={() => { onClose(); onWatch(); }}
+              className="rw-btn rw-btn-primary min-h-11 w-full justify-center text-[13px]"
+            >
+              {t('room.watchFullRoom')}
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => { onClose(); onOpenStudio?.(); }}

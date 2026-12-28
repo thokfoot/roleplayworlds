@@ -1958,6 +1958,17 @@
   background-image: linear-gradient(180deg, #fbf8ff 0%, #f6f2ff 45%, #f8f5fc 100%);
 }
 
+/* Chips inside the light social shell must read on the pale ground. */
+.rw-social .rw-chip {
+  background-color: rgba(109, 40, 217, 0.09);
+  color: #3b2a63;
+}
+
+.rw-social .rw-chip[aria-pressed="true"] {
+  background-color: #6d28d9;
+  color: #ffffff;
+}
+
 /* A topic slider keeps its scroll, but not the bar that crowds the tiles. */
 .rw-no-scrollbar {
   scrollbar-width: none;

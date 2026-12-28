@@ -31,7 +31,7 @@ export function ThemePreviewModal({ theme, currentUser, onClose, onHostWithTheme
               <img
                 src={imgUrl(theme.thumbnail_url || getWorldArtUrl(theme.slug), 960)}
                 alt=""
-                onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                onError={(e) => { const img = e.currentTarget; if (img.dataset.fb) return; img.dataset.fb = '1'; img.src = '/worlds/fallback.svg'; }}
                 className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55"
               />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0e091b]/95 via-[#0e091b]/45 to-black/25" />

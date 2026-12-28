@@ -1438,6 +1438,17 @@ export const SCHEMA_MIGRATIONS = [
       }
       db.exec('DROP INDEX IF EXISTS idx_rooms_one_live_per_master');
     }
+  },
+  {
+    version: 38,
+    name: 'room-spectators-enabled',
+    up: (db) => {
+      // Masters can switch spectators fully off for a room. Default stays on.
+      const columns = new Set(db.prepare('PRAGMA table_info(rooms)').all().map((col) => col.name));
+      if (!columns.has('spectators_enabled')) {
+        db.exec('ALTER TABLE rooms ADD COLUMN spectators_enabled INTEGER NOT NULL DEFAULT 1');
+      }
+    }
   }
 ];
 

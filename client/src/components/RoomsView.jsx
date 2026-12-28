@@ -134,17 +134,17 @@ export function RoomsView({ rooms = [], endedRooms = [], mode = 'roleplay', publ
   const [genre, setGenre] = useState('All');
   // The same two stand-in rooms as the home live list, with the same names.
   const sampleRooms = useSampleLiveRooms();
-  const [fullNoticeAt, setFullNoticeAt] = useState(0);
+  const [fullRoom, setFullRoom] = useState(null);
 
   // The room-full message goes away on its own after a short pause.
   useEffect(() => {
-    if (!fullNoticeAt) return undefined;
-    const timer = setTimeout(() => setFullNoticeAt(0), 6000);
+    if (!fullRoom) return undefined;
+    const timer = setTimeout(() => setFullRoom(null), 6000);
     return () => clearTimeout(timer);
-  }, [fullNoticeAt]);
+  }, [fullRoom]);
   const openLiveRoom = (room, full) => {
     if (full) {
-      setFullNoticeAt((value) => value + 1);
+      setFullRoom(room);
       return;
     }
     onOpenRoom(room.id);
@@ -422,7 +422,7 @@ export function RoomsView({ rooms = [], endedRooms = [], mode = 'roleplay', publ
                       src={room.theme.thumbnail_url}
                       alt=""
                       loading="lazy"
-                      onError={(event) => { event.currentTarget.style.display = 'none'; }}
+                      onError={(event) => { const img = event.currentTarget; if (img.dataset.fb) return; img.dataset.fb = '1'; img.src = '/worlds/fallback.svg'; }}
                       className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
                     />
                   ) : null}
@@ -484,8 +484,12 @@ export function RoomsView({ rooms = [], endedRooms = [], mode = 'roleplay', publ
 
       <EndedChatsSection rooms={endedRooms} mode={mode} onOpenRoom={onOpenRoom} t={t} appLanguage={appLanguage} formatDate={formatDate} />
 
-      {fullNoticeAt ? (
-        <RoomFullNotice onClose={() => setFullNoticeAt(0)} onOpenStudio={onOpenStudio} />
+      {fullRoom ? (
+        <RoomFullNotice
+          onClose={() => setFullRoom(null)}
+          onOpenStudio={onOpenStudio}
+          onWatch={!String(fullRoom.id).startsWith('sample-') ? () => { const id = fullRoom.id; setFullRoom(null); onOpenRoom(id); } : undefined}
+        />
       ) : null}
     </div>
   );

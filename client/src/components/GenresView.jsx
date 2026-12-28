@@ -23,7 +23,7 @@ function ThemeCard({ theme, live, onOpen, lang }) {
           src={themeArt(theme)}
           alt=""
           loading="lazy"
-          onError={(event) => { event.currentTarget.style.display = 'none'; }}
+          onError={(event) => { const img = event.currentTarget; if (img.dataset.fb) return; img.dataset.fb = '1'; img.src = '/worlds/fallback.svg'; }}
           className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
         />
         <span className="absolute inset-0 bg-gradient-to-t from-[#0f0b1a] via-transparent to-transparent" />
@@ -251,7 +251,7 @@ export function GenresView({ themes = [], rooms = [], onOpenWorld, onOpenStudio,
                   src={themeArt(hero)}
                   alt=""
                   loading="lazy"
-                  onError={(event) => { event.currentTarget.style.display = 'none'; }}
+                  onError={(event) => { const img = event.currentTarget; if (img.dataset.fb) return; img.dataset.fb = '1'; img.src = '/worlds/fallback.svg'; }}
                   className="absolute inset-0 h-full w-full object-cover opacity-55 transition duration-700 group-hover:scale-105 group-hover:opacity-70"
                 />
               ) : null}

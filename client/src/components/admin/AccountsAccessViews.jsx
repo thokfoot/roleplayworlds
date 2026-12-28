@@ -667,7 +667,7 @@ export function RoomPassesSection({ users, adminRooms, roomPasses, onReload, onE
                       <span className="rounded bg-fuchsia-500/20 px-2 py-0.5 text-[10px] font-medium text-fuchsia-200">{rp.pass_type}</span>
                     </td>
                     <td className="py-2 pr-3 text-slate-300">
-                      {rp.room_title ? `${rp.room_code}: ${rp.room_title}` : tStatic('admin.acc.all-rooms')}
+                      {rp.room_title || tStatic('admin.acc.all-rooms')}
                     </td>
                     <td className="py-2 pr-3 text-slate-300 truncate max-w-[180px]">{rp.note || 'VIP'}</td>
                     <td className="py-2 text-right">

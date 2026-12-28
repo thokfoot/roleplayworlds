@@ -435,6 +435,7 @@ export default function App() {
   const [castPrice, setCastPrice] = useState(49);
   const [spectatorPrice, setSpectatorPrice] = useState(19);
   const [spectatorAccess, setSpectatorAccess] = useState('open_preview');
+  const [spectatorsEnabled, setSpectatorsEnabled] = useState(true);
   const [roomTopic, setRoomTopic] = useState('');
   const [roomType, setRoomType] = useState('live');
   const [roomLaunching, setRoomLaunching] = useState(false);
@@ -789,6 +790,7 @@ export default function App() {
           ai_seat_numbers: [2, 3, 4, 5, 6],
           spectator_price_inr: Number(spectatorPrice),
           spectator_access: spectatorAccess,
+          spectators_enabled: spectatorsEnabled ? 1 : 0,
           room_type: 'live',
           capacity: Number(roomCapacity),
           language_code: roomLanguage || undefined
@@ -848,6 +850,7 @@ export default function App() {
           ai_seat_numbers: roomCategory === 'roleplay' ? [2, 3, 4, 5, 6] : [2],
           spectator_price_inr: Number(spectatorPrice),
           spectator_access: spectatorAccess,
+          spectators_enabled: spectatorsEnabled ? 1 : 0,
           room_type: roomType,
           capacity: Number(roomCapacity),
           scheduled_start_at: roomType === 'scheduled' ? new Date(scheduledStart).toISOString() : undefined,
@@ -1015,7 +1018,7 @@ export default function App() {
 
   return (
     <div
-      className={`min-h-screen overflow-x-clip text-ivory ${lightSocialShell ? 'rw-social' : ''} ${mobileBottomNavVisible ? 'pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-0' : 'pb-0'}`}
+      className={`min-h-screen overflow-x-clip ${lightSocialShell ? 'rw-social text-[#221B3A]' : 'text-ivory'} ${mobileBottomNavVisible ? 'pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-0' : 'pb-0'}`}
       style={{
         '--rw-room-top': activeRoomId && roomTopBarHidden ? '0.5rem' : '4.5rem',
         '--rw-room-top-lg': activeRoomId && roomTopBarHidden ? '0.5rem' : '5rem'
@@ -1585,12 +1588,21 @@ export default function App() {
                     <label className="rw-label" htmlFor="studio-access">{t('studio.spectatorAccessLabel')}</label>
                     <select
                       id="studio-access"
-                      value={spectatorAccess}
-                      onChange={(e) => setSpectatorAccess(e.target.value)}
+                      value={spectatorsEnabled ? spectatorAccess : 'off'}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        if (value === 'off') {
+                          setSpectatorsEnabled(false);
+                        } else {
+                          setSpectatorsEnabled(true);
+                          setSpectatorAccess(value);
+                        }
+                      }}
                       className="rw-field"
                     >
                       <option value="open_preview">{t('studio.accessOpenPreview')}</option>
                       <option value="approval_only">{t('studio.accessApprovalOnly')}</option>
+                      <option value="off">{t('studio.accessSpectatorsOff')}</option>
                     </select>
                   </div>
 
@@ -1619,9 +1631,41 @@ export default function App() {
                       <h3 className="flex items-center gap-2 text-sm font-bold text-ivory">
                         <Wallet className="h-4 w-4 text-emerald-400" aria-hidden="true" /> {t('studio.ledgerTitle')}
                       </h3>
-                      <span className="rw-badge border border-amber-400/30 bg-amber-500/10 text-amber-200">{t('money.wip')}</span>
                     </div>
-                    <p className="text-xs leading-relaxed text-slate-300">{t('money.studioEarnings')}</p>
+                    {ledger ? (
+                      <>
+                        <div className="grid grid-cols-3 gap-2">
+                          <div className="rw-card-inset p-2.5">
+                            <div className="text-[9px] font-bold uppercase tracking-[0.1em] text-slate-400">{t('wallet.balanceLabel')}</div>
+                            <div className="mt-1 text-sm font-bold tabular-nums text-emerald-300">{formatCurrency(Number(ledger.wallet_balance || 0), 'INR', 2)}</div>
+                          </div>
+                          <div className="rw-card-inset p-2.5">
+                            <div className="text-[9px] font-bold uppercase tracking-[0.1em] text-slate-400">{t('studio.earned')}</div>
+                            <div className="mt-1 text-sm font-bold tabular-nums text-ivory">{formatCurrency(Number(ledger.summary?.total_earned_inr || 0), 'INR', 2)}</div>
+                          </div>
+                          <div className="rw-card-inset p-2.5">
+                            <div className="text-[9px] font-bold uppercase tracking-[0.1em] text-slate-400">{t('studio.paidOut')}</div>
+                            <div className="mt-1 text-sm font-bold tabular-nums text-amber-200">{formatCurrency(Number(ledger.summary?.paid_out_inr || 0), 'INR', 2)}</div>
+                          </div>
+                        </div>
+                        <p className="text-[11px] leading-relaxed text-slate-400">{t('wallet.flowNote')}</p>
+                        {(ledger.payouts || []).length ? (
+                          <div>
+                            <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{t('wallet.payoutsTitle')}</div>
+                            <ul className="mt-1.5 max-h-32 space-y-1 overflow-y-auto pr-1">
+                              {ledger.payouts.slice(0, 8).map((payout) => (
+                                <li key={payout.id} className="rw-card-inset flex items-center justify-between gap-2 p-2 text-[11px]">
+                                  <span className="text-slate-300">{payout.status}</span>
+                                  <span className="font-bold tabular-nums text-amber-200">{formatCurrency(Number(payout.amount_inr || 0), 'INR', 2)}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ) : null}
+                      </>
+                    ) : (
+                      <p className="text-xs leading-relaxed text-slate-300">{t('wallet.noTransactions')}</p>
+                    )}
                   </div>
 
                   <div className="rw-card space-y-1.5 p-5">
@@ -1784,7 +1828,7 @@ export default function App() {
                     <img
                       src={imgUrl(selectedThemeRoute.thumbnail_url || getWorldArtUrl(selectedThemeRoute.slug), 960)}
                       alt=""
-                      onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                      onError={(e) => { const img = e.currentTarget; if (img.dataset.fb) return; img.dataset.fb = '1'; img.src = '/worlds/fallback.svg'; }}
                       className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90"
                     />
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b0714] via-[#0b0714]/40 to-transparent" />

@@ -20,6 +20,11 @@ export function getRoomContentAccess(db, room, userId, nowMs = Date.now()) {
   const seat = db.prepare('SELECT id FROM room_seats WHERE room_id = ? AND user_id = ?').get(room.id, userId);
   if (seat) return { allowed: true, reason: 'cast' };
 
+  // The Master turned spectators off: only the host and the cast may watch.
+  if (Number(room.spectators_enabled ?? 1) === 0) {
+    return { allowed: false, reason: 'spectators_off' };
+  }
+
   const spectator = db.prepare('SELECT status, preview_started_at FROM room_spectators WHERE room_id = ? AND user_id = ?')
     .get(room.id, userId);
   if (spectator?.status === 'kicked') return { allowed: false, reason: 'kicked' };

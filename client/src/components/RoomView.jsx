@@ -1146,7 +1146,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
   const { room, messages, polls, pending_spectators: pendingSpectators, pending_cast_requests: pendingCastRequests = [] } = data;
   const myCastRequest = data?.viewer_state?.cast_request || null;
-  const joinPrompt = Boolean(currentUser) && !isMaster && !mySeat && room.status === 'live' && !previewExpired && !myCastRequest && mySpectator?.status !== 'pending_approval';
+  const spectatorsOff = Number(room.spectators_enabled ?? 1) === 0;
+  const joinPrompt = Boolean(currentUser) && !isMaster && !mySeat && room.status === 'live' && !spectatorsOff && !previewExpired && !myCastRequest && mySpectator?.status !== 'pending_approval';
   const viewerCastPrice = castPriceForViewer(room, currentUser);
   const aiCastOn = Number(room.ai_cast_enabled ?? 1) === 1;
   const storyDescription = String(room.description || room.story_premise || room.topic || '').trim();
@@ -1270,6 +1271,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       {/* Spectator / Private Access Banner. A viewer who already has access
           needs no banner; only a state that asks for an action is shown. */}
       {currentUser && !isMaster && !mySeat && room.status === 'live'
+        && !spectatorsOff
         && mySpectator?.status !== 'paid'
         && (room.spectator_access === 'approval_only' || Number(room.spectator_price_inr) > 0) && (
         <div className="rw-room-banner shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-indigo-950/70 px-4 py-2 text-xs">
@@ -1578,7 +1580,12 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             )}
           </div>
         ) : messages.length === 0 ? (
-          !currentUser && room.status === 'live' && room.spectator_access === 'approval_only' ? (
+          spectatorsOff && !isMaster && !mySeat ? (
+            <div className="flex flex-col items-center justify-center gap-3 px-6 py-8 text-center">
+              <Lock className="h-8 w-8 text-fuchsia-400" aria-hidden="true" />
+              <p className="max-w-sm text-xs text-slate-300">{t('room.spectatorsOffNotice')}</p>
+            </div>
+          ) : !currentUser && room.status === 'live' && room.spectator_access === 'approval_only' ? (
             <div className="flex flex-col items-center justify-center gap-3 px-6 py-8 text-center">
               <Lock className="h-8 w-8 text-fuchsia-400" aria-hidden="true" />
               <p className="max-w-sm text-xs text-slate-300">

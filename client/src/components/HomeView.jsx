@@ -29,7 +29,7 @@ function HeroArt({ slides, index, imgClassName = '' }) {
       key={art}
       src={art}
       alt=""
-      onError={(e) => { e.currentTarget.style.display = 'none'; }}
+      onError={(e) => { const img = e.currentTarget; if (img.dataset.fb) return; img.dataset.fb = '1'; img.src = '/worlds/fallback.svg'; }}
       className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${imgClassName} ${
         slideIndex === index ? 'opacity-100' : 'opacity-0'
       }`}
@@ -1193,7 +1193,7 @@ export function HomeView({
   // The live list opens under the hero from the live button.
   const [liveOpen, setLiveOpen] = useState(false);
   // A full room opens the room-full message; each tap restarts its timer.
-  const [fullNoticeAt, setFullNoticeAt] = useState(0);
+  const [fullRoom, setFullRoom] = useState(null);
   const prevHomeNonceRef = useRef(homeNonce);
   const isNarrow = useIsNarrow();
 
@@ -1335,14 +1335,14 @@ export function HomeView({
 
   // The room-full message goes away on its own after a short pause.
   useEffect(() => {
-    if (!fullNoticeAt) return undefined;
-    const timer = setTimeout(() => setFullNoticeAt(0), 6000);
+    if (!fullRoom) return undefined;
+    const timer = setTimeout(() => setFullRoom(null), 6000);
     return () => clearTimeout(timer);
-  }, [fullNoticeAt]);
+  }, [fullRoom]);
 
   const openLiveRoom = (room, full) => {
     if (full) {
-      setFullNoticeAt((value) => value + 1);
+      setFullRoom(room);
       return;
     }
     onOpenRoom(room.id);
@@ -1634,7 +1634,7 @@ export function HomeView({
                     src={imgUrl(step.image, 480)}
                     alt=""
                     loading="lazy"
-                    onError={(event) => { event.currentTarget.style.display = 'none'; }}
+                    onError={(event) => { const img = event.currentTarget; if (img.dataset.fb) return; img.dataset.fb = '1'; img.src = '/worlds/fallback.svg'; }}
                   />
                   <span className="rw-how-step-shade" aria-hidden="true" />
                   <span className="rw-how-step-num">{String(stepIndex + 1).padStart(2, '0')}</span>
@@ -1651,8 +1651,12 @@ export function HomeView({
 
       {/* A full room says so in the middle of the screen, offers a new room,
           and goes away on its own. */}
-      {fullNoticeAt ? (
-        <RoomFullNotice onClose={() => setFullNoticeAt(0)} onOpenStudio={onOpenStudio} />
+      {fullRoom ? (
+        <RoomFullNotice
+          onClose={() => setFullRoom(null)}
+          onOpenStudio={onOpenStudio}
+          onWatch={!String(fullRoom.id).startsWith('sample-') ? () => { const id = fullRoom.id; setFullRoom(null); onOpenRoom(id); } : undefined}
+        />
       ) : null}
 
       {/* ── Footer ──────────────────────────────────────────── */}

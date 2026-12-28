@@ -120,7 +120,9 @@ export function mapPassRow(row) {
     id: row.id,
     pass_number: row.pass_number,
     pass_type: row.pass_type,
-    code_prefix: row.code_prefix,
+    // Never send the code back on a list read. Only the last two digits show,
+    // so the admin can tell two passes apart without seeing the full code.
+    code_hint: row.code_prefix ? `••••${String(row.code_prefix).slice(-2)}` : '',
     status,
     max_redemptions: Number(row.max_redemptions),
     redeemed_count: Number(row.redeemed_count),

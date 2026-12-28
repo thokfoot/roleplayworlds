@@ -376,6 +376,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     const aiCastEnabled = req.body.ai_cast_enabled === undefined ? true : Boolean(req.body.ai_cast_enabled);
     const spectatorPrice = Math.max(0, Math.min(499, Number(req.body.spectator_price_inr ?? 19)));
     const spectatorAccess = req.body.spectator_access === 'approval_only' ? 'approval_only' : 'open_preview';
+    const spectatorsEnabled = [false, 0, '0', 'false'].includes(req.body.spectators_enabled) ? 0 : 1;
     const roomType = req.body.room_type === 'scheduled' ? 'scheduled' : 'live';
     // One host + up to five cast seats: capacity counts the whole room, so 2 is
     // a private duet and 6 is the full six-seat stage.
@@ -672,8 +673,8 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         }
       }
       const info = db.prepare(`
-        INSERT INTO rooms (code, master_user_id, theme_id, language_code, title, description, duration_minutes, cast_price_inr, spectator_price_inr, spectator_access, active_scene_mood, status, ends_at, room_type, capacity, scheduled_start_at, topic, primary_genre, story_key, story_title, story_premise, chat_mode, story_locked, ai_cast_enabled)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'live', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+        INSERT INTO rooms (code, master_user_id, theme_id, language_code, title, description, duration_minutes, cast_price_inr, spectator_price_inr, spectator_access, active_scene_mood, status, ends_at, room_type, capacity, scheduled_start_at, topic, primary_genre, story_key, story_title, story_premise, chat_mode, story_locked, ai_cast_enabled, spectators_enabled)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'live', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
       `).run(
         code,
         req.user.id,
@@ -696,7 +697,8 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         story ? story.title : title,
         story ? story.premise : topic,
         chatMode,
-        aiCastEnabled ? 1 : 0
+        aiCastEnabled ? 1 : 0,
+        spectatorsEnabled
       );
       roomId = Number(info.lastInsertRowid);
       if (openingAiMs > 0) {
@@ -909,6 +911,7 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     // the Master's approval.
     const guestPreview = !req.user
       && room.status === 'live'
+      && Number(room.spectators_enabled ?? 1) !== 0
       && room.spectator_access !== 'approval_only'
       && !monetizationEnabled;
     const mayViewContent = room.status === 'ended' || guestPreview
@@ -1520,6 +1523,9 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     const roomId = Number(req.params.id);
     const room = getLiveRoomOrRespond(roomId, res);
     if (!room) return;
+    if (Number(room.spectators_enabled ?? 1) === 0) {
+      return res.status(403).json({ error: 'Spectators are turned off for this room.' });
+    }
 
     const activePass = getActiveRoomPass(db, req.user.id, roomId)
       || (hasFullAccessPass(req.user) ? { id: null, pass_type: 'all_access', room_id: null, note: 'Special Access Pass' } : null);

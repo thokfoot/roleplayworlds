@@ -281,21 +281,8 @@ export function SpecialAccessPassManager({
                   ) : null}
                 </td>
                 <td className="px-3 py-2">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-mono text-[11px] tracking-wider text-amber-100">
-                      {pass.code_prefix}{String(pass.code_prefix || '').length > 6 ? '…' : ''}
-                    </span>
-                    {String(pass.code_prefix || '').length <= 6 ? (
-                      <button
-                        type="button"
-                        onClick={() => copyPassCode(pass)}
-                        aria-label="Copy code"
-                        className="rounded-md border border-white/10 p-1 text-slate-400 hover:border-amber-300/40 hover:text-amber-100"
-                      >
-                        {copiedId === pass.id ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                      </button>
-                    ) : null}
-                  </div>
+                  <span className="font-mono text-[11px] tracking-wider text-amber-100">{pass.code_hint || '••••••'}</span>
+                  <div className="text-[9px] text-slate-500">Shown once when created</div>
                 </td>
                 <td className="px-3 py-2">
                   <span className={`rw-badge border ${statusStyle(pass.status)}`}>{pass.status.replace('_', ' ')}</span>

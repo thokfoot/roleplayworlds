@@ -63,7 +63,7 @@ export function WorldCard({ world, live = false, onOpen }) {
             src={imgUrl(world.thumbnail_url || getWorldArtUrl(world.slug), 480)}
             alt=""
             loading="lazy"
-            onError={(e) => { e.currentTarget.style.display = 'none'; }}
+            onError={(e) => { const img = e.currentTarget; if (img.dataset.fb) return; img.dataset.fb = '1'; img.src = '/worlds/fallback.svg'; }}
             className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
           />
         ) : null}

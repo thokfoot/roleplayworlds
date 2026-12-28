@@ -961,7 +961,7 @@ export function createAdminRoutes(db, {
       moderatorId: req.user.id,
       eventType: 'room_pass_granted',
       oldValue: targetUser.username,
-      newValue: `${passType}:${room ? room.code : 'ALL_ROOMS'}`,
+      newValue: `${passType}:${room ? room.title : 'ALL_ROOMS'}`,
       reason: note
     });
 
@@ -1032,16 +1032,19 @@ export function createAdminRoutes(db, {
     const nextSpec = req.body.spectator_price_inr !== undefined ? Math.max(0, Math.min(499, Number(req.body.spectator_price_inr))) : room.spectator_price_inr;
     const nextAccess = ['open_preview', 'approval_only'].includes(req.body.spectator_access) ? req.body.spectator_access : room.spectator_access;
     const nextTitle = req.body.title ? String(req.body.title).trim().slice(0, 80) : room.title;
+    const nextSpectators = req.body.spectators_enabled !== undefined
+      ? ([false, 0, '0', 'false'].includes(req.body.spectators_enabled) ? 0 : 1)
+      : Number(room.spectators_enabled ?? 1);
 
     db.prepare(`
-      UPDATE rooms SET title = ?, cast_price_inr = ?, spectator_price_inr = ?, spectator_access = ? WHERE id = ?
-    `).run(nextTitle, nextCast, nextSpec, nextAccess, roomId);
+      UPDATE rooms SET title = ?, cast_price_inr = ?, spectator_price_inr = ?, spectator_access = ?, spectators_enabled = ? WHERE id = ?
+    `).run(nextTitle, nextCast, nextSpec, nextAccess, nextSpectators, roomId);
 
     logAdminAudit(db, {
       moderatorId: req.user.id,
       eventType: 'room_updated',
-      oldValue: `${room.code}:₹${room.cast_price_inr}/₹${room.spectator_price_inr}/${room.spectator_access}`,
-      newValue: `${room.code}:₹${nextCast}/₹${nextSpec}/${nextAccess}`,
+      oldValue: `room #${room.id}:₹${room.cast_price_inr}/₹${room.spectator_price_inr}/${room.spectator_access}/spectators=${Number(room.spectators_enabled ?? 1) ? 'on' : 'off'}`,
+      newValue: `room #${room.id}:₹${nextCast}/₹${nextSpec}/${nextAccess}/spectators=${nextSpectators ? 'on' : 'off'}`,
       reason: String(req.body.reason || 'Admin updated room settings')
     });
     broadcastToRoom(roomId, 'room_updated', { roomId });
@@ -1514,7 +1517,11 @@ export function createAdminRoutes(db, {
   // Hide secret-looking values (pass codes, keys, tokens) in audit details.
   const redactSecrets = (value) => {
     if (!value) return value;
-    return String(value).replace(/\b(code|pass|password|key|secret|token)\b\s*[:=]?\s*[A-Za-z0-9_-]{3,}/gi, '$1 [hidden]');
+    return String(value)
+      .replace(/\b(code|pass|password|key|secret|token)\b\s*[:=]?\s*[A-Za-z0-9_-]{3,}/gi, '$1 [hidden]')
+      .replace(/\bRW-(?:MST|ADM)-[A-Z0-9-]{6,}\b/gi, '[hidden]')
+      .replace(/\bRM-[A-Z0-9]{4,}\b/g, '[hidden]')
+      .replace(/\b[A-Z0-9]{6}\b/g, (match) => (/\d/.test(match) ? '[hidden]' : match));
   };
 
   router.get('/audit-logs', (req, res) => {
