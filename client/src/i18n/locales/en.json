@@ -344,6 +344,7 @@
   "room.previewEndedDesc": "Unlock the full live episode + polls as a Spectator, or claim an empty Cast role above!",
   "room.unlockSpectatorPass": "Unlock Spectator Pass ({price})",
   "room.noMessages": "No messages yet. Start the scene!",
+  "room.guestWaiting": "The story is starting. Stay here to watch. Sign in when you want to join the cast.",
   "room.messageDeletedDemo": "Message deleted (demo state).",
   "room.aiTag": "*",
   "room.editedDemo": "edited (demo)",

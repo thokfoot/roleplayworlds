@@ -1578,7 +1578,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             )}
           </div>
         ) : messages.length === 0 ? (
-          !currentUser ? (
+          !currentUser && room.status === 'live' && room.spectator_access === 'approval_only' ? (
             <div className="flex flex-col items-center justify-center gap-3 px-6 py-8 text-center">
               <Lock className="h-8 w-8 text-fuchsia-400" aria-hidden="true" />
               <p className="max-w-sm text-xs text-slate-300">
@@ -1593,7 +1593,22 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               </button>
             </div>
           ) : (
-            <div className="py-8 text-center text-xs text-slate-300">{t('room.noMessages')}</div>
+            <div className="flex flex-col items-center justify-center gap-2 px-6 py-8 text-center">
+              <p className="max-w-sm text-xs text-slate-300">
+                {room.status === 'live'
+                  ? (t('room.guestWaiting') || 'The story is starting. Stay here to watch. Sign in when you want to join the cast.')
+                  : t('room.noMessages')}
+              </p>
+              {!currentUser && room.status === 'live' ? (
+                <button
+                  type="button"
+                  onClick={onRequireAuth}
+                  className="rw-btn rw-btn-quiet min-h-9 px-4 text-[11px]"
+                >
+                  {room.primary_genre === 'discussion' ? t('room.joinCtaDiscussion') : t('room.loginToWatchCta')}
+                </button>
+              ) : null}
+            </div>
           )
         ) : (
           <div className="space-y-3" style={{ marginTop: 'auto' }}>

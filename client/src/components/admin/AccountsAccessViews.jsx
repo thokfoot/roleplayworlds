@@ -610,15 +610,15 @@ export function RoomPassesSection({ users, adminRooms, roomPasses, onReload, onE
             ))}
           </select>
           <select value={passType} onChange={(e) => setPassType(e.target.value)} className="rounded-xl border border-white/10 bg-[#090612] p-2 text-white">
-            <option value="all_access">{tStatic('admin.acc.all-access-cast-spectator')}</option>
-            <option value="cast_seat">{tStatic('admin.acc.free-cast-seat-pass')}</option>
             <option value="spectator_pass">{tStatic('admin.acc.spectator-pass-only')}</option>
+            <option value="cast_seat">{tStatic('admin.acc.free-cast-seat-pass')}</option>
+            <option value="all_access">{tStatic('admin.acc.all-access-cast-spectator')}</option>
           </select>
           <select value={passHours} onChange={(e) => setPassHours(e.target.value)} className="rounded-xl border border-white/10 bg-[#090612] p-2 text-white">
-            <option value="0">{tStatic('admin.acc.permanent-until-revoked')}</option>
-            <option value="24">{tStatic('admin.acc.hours24')}</option>
             <option value="168">{tStatic('admin.acc.days7')}</option>
+            <option value="24">{tStatic('admin.acc.hours24')}</option>
             <option value="720">{tStatic('admin.acc.days30')}</option>
+            <option value="0">{tStatic('admin.acc.permanent-until-revoked')}</option>
           </select>
         </div>
         <div className="flex flex-wrap gap-2">

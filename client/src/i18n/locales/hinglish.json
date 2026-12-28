@@ -338,6 +338,7 @@
   "room.previewEndedDesc": "viewer ke roop mein poora live episode aur poll analok karein, ya oopar koi khaali cast seat chunein.",
   "room.unlockSpectatorPass": "spektetar paas analok karein ({price})",
   "room.noMessages": "abhi koi message nahi hai. sin ki shuruaat karein!",
+  "room.guestWaiting": "kahani shuru ho rahi hai. dekhane ke liye yahin rahen. cast mein shamil hona ho to sign in karein.",
   "room.messageDeletedDemo": "message hataaya gaya (demo status).",
   "room.aiTag": "*",
   "room.editedDemo": "sampaadit (demo)",
