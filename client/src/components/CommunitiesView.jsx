@@ -8,6 +8,7 @@ import {
   AGE_BAND_OPTIONS, ALL_CATEGORIES, ALL_LANGUAGES, ALL_VISIBILITIES,
   COMMUNITY_CATEGORIES, ageBandLabel, categoryLabel, membershipLabel
 } from '../lib/social';
+import { STORY_LANGUAGES } from '../lib/discoveryFilters';
 import { CreateCommunityWizard } from './CreateCommunityWizard';
 import { PageHeader } from './ui';
 
@@ -252,8 +253,8 @@ export function CommunitiesView({
               className="max-w-[9rem] bg-transparent text-[11px] font-semibold text-slate-300 outline-none"
             >
               <option value={ALL_LANGUAGES}>{t('communitiesPage.allLanguages')}</option>
-              {['en', 'hi', 'es', 'pt-BR', 'fr', 'de', 'ar', 'id', 'ja', 'ko', 'bn', 'ta'].map((code) => (
-                <option key={code} value={code}>{code.toUpperCase()}</option>
+              {STORY_LANGUAGES.map((lang) => (
+                <option key={lang.code} value={lang.code}>{lang.label}</option>
               ))}
             </select>
           </label>

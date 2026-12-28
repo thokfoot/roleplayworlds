@@ -12,6 +12,40 @@ export function isRoomExpired(room, nowMs = Date.now()) {
   return !Number.isNaN(endsMs) && endsMs <= nowMs;
 }
 
+// Build a room-specific recap and cliffhanger from the last chat lines, so an
+// ended episode does not show the same template text in every room.
+export function buildEpisodeRecap(db, roomId, title = '') {
+  let rows = [];
+  try {
+    rows = db.prepare(`
+      SELECT character_name_snapshot, masked_content
+      FROM room_messages
+      WHERE room_id = ? AND is_hidden = 0
+      ORDER BY id DESC LIMIT 24
+    `).all(roomId).reverse();
+  } catch {
+    rows = [];
+  }
+  const names = [];
+  for (const row of rows) {
+    const name = String(row.character_name_snapshot || '').trim();
+    if (name && !names.includes(name)) names.push(name);
+  }
+  const cleanTitle = String(title || '').trim();
+  const who = names.length >= 2 ? `${names[0]} and ${names[1]}` : (names[0] || 'The cast');
+  const lastRow = rows[rows.length - 1];
+  const lastLine = lastRow
+    ? (String(lastRow.masked_content || '').split('\n').map((line) => line.trim()).filter(Boolean)[0] || '')
+    : '';
+  const recap = (cleanTitle
+    ? `In "${cleanTitle}", ${who} played out the story until the final scene.`
+    : `${who} played out the story until the final scene.`).slice(0, 400);
+  const cliffhanger = (lastLine
+    ? `The episode stopped at: "${lastLine.slice(0, 160)}" Find out what happens next in Part 2.`
+    : 'The story paused before the final answer. Find out what happens next in Part 2.').slice(0, 260);
+  return { recap, cliffhanger };
+}
+
 export function expireElapsedRooms(db, broadcastToRoom = () => {}) {
   const candidates = db.prepare(`
     SELECT id, code, title, recap_summary, cliffhanger_text
@@ -33,8 +67,7 @@ export function expireElapsedRooms(db, broadcastToRoom = () => {}) {
 
   const expiredIds = [];
   for (const room of candidates) {
-    const recap = 'Episode time concluded automatically. Thanks for watching and playing!';
-    const cliffhanger = 'Story concluded as scheduled. Stay tuned for the next episode!';
+    const { recap, cliffhanger } = buildEpisodeRecap(db, room.id, room.title);
     const res = updateStmt.run(endedAt, recap, cliffhanger, room.id);
     if (res.changes > 0) {
       expiredIds.push(room.id);

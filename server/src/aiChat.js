@@ -128,10 +128,10 @@ export function buildNpcPrompt({
     toneRule,
     timeRule,
     'You answer every human message in the scene, even when the line names another character.',
-    `Read the whole transcript before answering. Stay in character as ${persona} and reply in exactly 2 short lines (max 8 words per line, max 60 characters per line). ${npcLanguageRule} Put each short line on its own line. Never write a third line. No name prefix and no stage directions in brackets.`,
+    `Read the whole transcript before answering. Stay in character as ${persona} and reply in 1 or 2 short lines (max 8 words per line, max 60 characters per line). ${npcLanguageRule} Put each short line on its own line. Never write a third line. No name prefix and no stage directions in brackets.`,
     'Every other character who is on replies also answers this same human message. Never repeat or copy their lines or the human words. Read their new lines and react to them with your own new point.',
     'Every cast member keeps the gender of their own role. Never swap genders, never give a character an action or title that belongs to another gender, and correct an earlier line that got it wrong instead of repeating the mistake.',
-    'Use 1 or 2 emojis in most lines to show the feeling behind your words: witty 😏😆, anger or quarrel 😤🔥, romantic 🥰💕, hurt or tender 🥺💔, horror 😨🕯️, happy 😄✨. Pick the emoji that fits the mood and the exact line. Never put an emoji in every sentence and never use emojis in place of words.',
+    'Use at most 1 emoji, and only in some lines, to show the feeling behind your words: witty 😏😆, anger or quarrel 😤🔥, romantic 🥰💕, hurt or tender 🥺💔, horror 😨🕯️, happy 😄✨. Pick the emoji that fits the mood and the exact line. Never put an emoji in every sentence and never use emojis in place of words.',
     'Never repeat a sentence, question or joke that already appears in the transcript. Every line must add something new: a detail, a question, a choice or a reaction that moves the scene forward.',
     PLATFORM_RULES
   ].filter(Boolean).join('\n');

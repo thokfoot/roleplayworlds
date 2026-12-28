@@ -6,7 +6,7 @@ import { CHAT_MOODS, normalizeChatMood } from '../chatMoods.js';
 import { getActiveRoomPass } from '../db.js';
 import { hasFullAccessPass } from '../accessPasses.js';
 import { createRateLimiter, getClientIp } from '../rateLimit.js';
-import { expireElapsedRooms, isRoomExpired } from '../roomExpiry.js';
+import { buildEpisodeRecap, expireElapsedRooms, isRoomExpired } from '../roomExpiry.js';
 import { applyWordMasking } from '../wordMasker.js';
 import { normalizeLanguageCode, TRANSLATABLE_LANGUAGES } from '../language.js';
 import { resolveThemeVisuals } from '../themeVisuals.js';
@@ -2365,8 +2365,9 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     if (Number(room.is_always_on || 0) === 1) {
       return res.status(400).json({ error: 'This is the always-on room. It cannot be ended.' });
     }
-    const recap = String(req.body.recap_summary || 'An intense episode full of twists, secret looks, and unforgettable dialogue!').trim().slice(0, 400);
-    const cliffhanger = String(req.body.cliffhanger_text || 'Just as the truth was about to come out, a stranger knocked on the door... Part 2 coming soon!').trim().slice(0, 260);
+    const fallback = buildEpisodeRecap(db, roomId, room.title || room.topic || '');
+    const recap = String(req.body.recap_summary || fallback.recap).trim().slice(0, 400);
+    const cliffhanger = String(req.body.cliffhanger_text || fallback.cliffhanger).trim().slice(0, 260);
     db.prepare("UPDATE rooms SET status = 'ended', ended_at = ?, recap_summary = ?, cliffhanger_text = ? WHERE id = ?")
       .run(new Date().toISOString(), recap, cliffhanger, roomId);
 

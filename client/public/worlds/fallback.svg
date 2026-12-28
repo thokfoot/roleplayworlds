@@ -1,21 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-label="Atmospheric placeholder artwork">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-label="Atmospheric story artwork">
   <defs>
-    <radialGradient id="glow" cx="50%" cy="35%" r="70%">
-      <stop offset="0%" stop-color="#4c1d95"/>
-      <stop offset="55%" stop-color="#1e1b4b"/>
-      <stop offset="100%" stop-color="#08060d"/>
-    </radialGradient>
-    <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#d946ef" stop-opacity="0.28"/>
-      <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0%" stop-color="#7c3aed"/>
+      <stop offset="45%" stop-color="#db2777"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
     </linearGradient>
+    <radialGradient id="sun" cx="68%" cy="38%" r="26%">
+      <stop offset="0%" stop-color="#fff7ed" stop-opacity="0.95"/>
+      <stop offset="65%" stop-color="#fdba74" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#fb7185" stop-opacity="0"/>
+    </radialGradient>
   </defs>
-  <rect width="1600" height="1000" fill="url(#glow)"/>
-  <rect width="1600" height="1000" fill="url(#haze)"/>
-  <g fill="none" stroke="#a78bfa" stroke-opacity="0.18">
-    <circle cx="800" cy="380" r="180"/>
-    <circle cx="800" cy="380" r="260"/>
-    <circle cx="800" cy="380" r="340"/>
+  <rect width="1600" height="1000" fill="url(#sky)"/>
+  <rect width="1600" height="1000" fill="url(#sun)"/>
+  <g fill="#ffffff" fill-opacity="0.7">
+    <circle cx="220" cy="170" r="3"/><circle cx="420" cy="110" r="2"/><circle cx="610" cy="210" r="2.5"/>
+    <circle cx="910" cy="130" r="2"/><circle cx="1180" cy="190" r="3"/><circle cx="1380" cy="120" r="2"/>
   </g>
-  <path d="M0 760 Q 400 690 800 750 T 1600 720 V 1000 H 0 Z" fill="#07050c" fill-opacity="0.85"/>
+  <path d="M0 780 Q 260 660 520 760 T 1050 740 T 1600 790 V 1000 H 0 Z" fill="#4c1d95" fill-opacity="0.85"/>
+  <path d="M0 850 Q 320 780 680 850 T 1320 840 T 1600 870 V 1000 H 0 Z" fill="#1e1b4b" fill-opacity="0.92"/>
 </svg>

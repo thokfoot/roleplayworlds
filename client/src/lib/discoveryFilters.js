@@ -7,11 +7,18 @@ export const ALL_LANGUAGES = 'all';
 export const STORY_LANGUAGES = [
   { code: 'en', short: 'EN', label: 'English' },
   { code: 'hi', short: 'HI', label: 'हिन्दी' },
+  { code: 'hinglish', short: 'HG', label: 'Hinglish' },
+  { code: 'ur', short: 'UR', label: 'اردو' },
   { code: 'es', short: 'ES', label: 'Español' },
+  { code: 'pt-BR', short: 'PT', label: 'Português (Brasil)' },
   { code: 'fr', short: 'FR', label: 'Français' },
   { code: 'de', short: 'DE', label: 'Deutsch' },
+  { code: 'ar', short: 'AR', label: 'العربية' },
+  { code: 'id', short: 'ID', label: 'Bahasa Indonesia' },
   { code: 'ja', short: 'JA', label: '日本語' },
-  { code: 'pt-BR', short: 'PT', label: 'Português' }
+  { code: 'ko', short: 'KO', label: '한국어' },
+  { code: 'bn', short: 'BN', label: 'বাংলা' },
+  { code: 'ta', short: 'TA', label: 'தமிழ்' }
 ];
 
 export const DURATION_BANDS = [

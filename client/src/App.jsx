@@ -993,10 +993,11 @@ export default function App() {
     saveExperience(picked);
     setExperienceGateOpen(false);
     setActiveRoomId(null);
-    setNav('lobby');
+    // Keep the Master Studio form open when the switch is made from there.
+    if (nav !== 'studio') setNav('lobby');
     setHomeNonce((n) => n + 1);
     flash(t(picked === 'discussion' ? 'experience.nowDiscussion' : 'experience.nowRoleplay'));
-  }, [t]);
+  }, [t, nav]);
 
   // "Start a group" from the discussion home opens the Studio already set to a
   // discussion room, with the picked topic filled in.
@@ -2029,7 +2030,7 @@ export default function App() {
           aria-modal="true"
           aria-label={t('createChoice.title')}
           onClick={() => setCreateChoiceOpen(false)}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 backdrop-blur-sm sm:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur-sm sm:items-center"
         >
           <div onClick={(event) => event.stopPropagation()} className="rw-glass w-full max-w-sm rounded-2xl p-4">
             <p className="rw-display text-[1.35rem] leading-tight text-ivory">{t('createChoice.title')}</p>

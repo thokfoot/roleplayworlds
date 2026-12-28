@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Check, Info, Plus, Users, X } from 'lucide-react
 import { apiFetch } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { AGE_BAND_OPTIONS, COMMUNITY_CATEGORIES } from '../lib/social';
+import { STORY_LANGUAGES } from '../lib/discoveryFilters';
 
 const STEPS = ['identity', 'audience', 'channels', 'review'];
 const DEFAULT_CHANNELS = ['general', 'introductions', 'announcements', 'questions', 'activities'];
@@ -131,8 +132,8 @@ export function CreateCommunityWizard({ currentUser, onClose, onCreated, onRequi
                   <label className="rw-label" htmlFor="cw-language">{t('communitiesPage.languageLabel')}</label>
                   <select id="cw-language" value={form.language_code} onChange={(e) => update({ language_code: e.target.value })} className="rw-field">
                     <option value="">{t('communitiesPage.anyLanguage')}</option>
-                    {['en', 'hi', 'es', 'pt-BR', 'fr', 'de', 'ar', 'id', 'ja', 'ko', 'bn', 'ta'].map((code) => (
-                      <option key={code} value={code}>{code.toUpperCase()}</option>
+                    {STORY_LANGUAGES.map((lang) => (
+                      <option key={lang.code} value={lang.code}>{lang.label}</option>
                     ))}
                   </select>
                 </div>

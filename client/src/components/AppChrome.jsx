@@ -166,7 +166,7 @@ function LanguageMenu({ compact = false, light = false }) {
         className={`flex min-h-9 items-center justify-center gap-1 rounded-full border font-bold transition ${light ? 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-800' : 'border-white/[0.08] bg-white/[0.03] text-slate-300 hover:bg-white/[0.07] hover:text-white'} ${compact ? 'px-2 text-[10px]' : 'px-2.5 text-[11px]'}`}
       >
         {/* The button shows the full language name in that language itself. */}
-        <span className="whitespace-nowrap">{current.label}</span>
+        <span className="whitespace-nowrap">{compact ? (current.code || appLanguage).split('-')[0].toUpperCase() : current.label}</span>
         <ChevronDown className={`h-3 w-3 shrink-0 text-slate-400 transition ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
 
@@ -600,7 +600,7 @@ export function MobileTopBar({ currentUser, onNavigate, onOpenAuth, involvedStor
     <header
       data-mobile-header
       style={{ maxHeight: collapsed ? 0 : 320, opacity: collapsed ? 0 : 1, overflow: collapsed ? 'hidden' : 'visible' }}
-      className={`sticky top-0 z-40 border-b backdrop-blur-xl transition-all duration-200 lg:hidden ${collapsed ? 'pointer-events-none' : ''} ${experience === 'discussion' ? 'border-slate-200 bg-white/90' : 'border-white/[0.07] bg-[#08060d]/65'}`}
+      className={`sticky top-0 z-40 border-b backdrop-blur-xl transition-all duration-200 lg:hidden ${collapsed ? 'pointer-events-none' : ''} ${experience === 'discussion' ? 'border-slate-200 bg-white' : 'border-white/[0.07] bg-[#08060d]'}`}
     >
       <div className="flex items-center justify-between gap-2 px-4 py-2.5">
         <Brand onClick={() => onNavigate('lobby')} compact social={experience === 'discussion'} />

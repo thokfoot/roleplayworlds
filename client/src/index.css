@@ -2298,6 +2298,12 @@
     --rw-rail-w: 144px;
   }
 }
+/* Narrow phones: a slimmer cast rail leaves more width for the chat. */
+@media (max-width: 420px) {
+  :root {
+    --rw-rail-w: 88px;
+  }
+}
 .rw-cast-rail {
   width: var(--rw-rail-w);
 }
