@@ -527,6 +527,10 @@ export default function App() {
   const mobileBottomNavVisible = !activeRoomId;
   // The discussion side wears a light, social shell; role play keeps the stage.
   const socialChrome = isDiscussion(experience);
+  // Only the discussion lobby and its room list are light pages. Other pages
+  // (communities, My Space, Safety, Studio) use the dark stage, so the light
+  // ground must not sit under their pale text.
+  const lightSocialShell = socialChrome && !activeRoomId && (nav === 'lobby' || nav === 'rooms');
 
   // A slow or stalled public call must not keep the lobby on its loading cards:
   // after 6 s, switch to the normal empty/error text. A later success still
@@ -1008,7 +1012,7 @@ export default function App() {
 
   return (
     <div
-      className={`min-h-screen overflow-x-clip text-ivory ${socialChrome && !activeRoomId ? 'rw-social' : ''} ${mobileBottomNavVisible ? 'pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-0' : 'pb-0'}`}
+      className={`min-h-screen overflow-x-clip text-ivory ${lightSocialShell ? 'rw-social' : ''} ${mobileBottomNavVisible ? 'pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-0' : 'pb-0'}`}
       style={{
         '--rw-room-top': activeRoomId && roomTopBarHidden ? '0.5rem' : '4.5rem',
         '--rw-room-top-lg': activeRoomId && roomTopBarHidden ? '0.5rem' : '5rem'

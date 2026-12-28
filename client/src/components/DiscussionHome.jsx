@@ -46,7 +46,9 @@ export function GroupCard({ room, onOpenRoom }) {
           {t('discuss.liveShort')}
         </span>
         <span className="ml-auto text-[11px] font-medium text-slate-500">
-          {t('discuss.peopleIn', { count: Math.max(occupied, 1) })}
+          {Math.max(occupied, 1) === 1
+            ? (t('discuss.peopleInOne') || '1 person')
+            : t('discuss.peopleIn', { count: Math.max(occupied, 1) })}
         </span>
       </div>
 
