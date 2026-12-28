@@ -2372,8 +2372,8 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       return res.status(400).json({ error: 'This is the always-on room. It cannot be ended.' });
     }
     const fallback = buildEpisodeRecap(db, roomId, room.title || room.topic || '');
-    const recap = String(req.body.recap_summary || fallback.recap).trim().slice(0, 400);
-    const cliffhanger = String(req.body.cliffhanger_text || fallback.cliffhanger).trim().slice(0, 260);
+    const recap = String(req.body.recap_summary || fallback.recap).trim().slice(0, 1200);
+    const cliffhanger = String(req.body.cliffhanger_text || fallback.cliffhanger).trim().slice(0, 800);
     db.prepare("UPDATE rooms SET status = 'ended', ended_at = ?, recap_summary = ?, cliffhanger_text = ? WHERE id = ?")
       .run(new Date().toISOString(), recap, cliffhanger, roomId);
 

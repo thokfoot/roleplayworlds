@@ -747,8 +747,8 @@ function StoryBook({ theme, covers = [], liveRoom, onOpen, onOpenRoom, onClose, 
         <img
           src={artSrc}
           alt=""
-          loading="lazy"
-          onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
+          loading="eager"
+          onError={(e) => { const img = e.currentTarget; if (img.dataset.fb) return; img.dataset.fb = '1'; img.src = '/worlds/fallback.svg'; }}
           className="rw-book-page-art"
         />
         <span className="rw-book-page-wash" aria-hidden="true" />

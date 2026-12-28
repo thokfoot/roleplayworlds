@@ -16,6 +16,7 @@
 
 @layer base {
   html {
+    color-scheme: dark;
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
   }
@@ -1305,6 +1306,7 @@
       repeating-linear-gradient(0deg, rgba(120, 91, 54, 0.035) 0 1px, transparent 1px 4px),
       radial-gradient(130% 100% at 50% -10%, rgba(255, 255, 255, 0.55), transparent 58%),
       linear-gradient(165deg, #f8f1e3 0%, #eddfca 62%, #e0cfb4 100%);
+    background-color: #efe2ca;
     box-shadow:
       inset 24px 0 34px -20px rgba(70, 48, 24, 0.7),
       inset -14px 0 26px -20px rgba(70, 48, 24, 0.55),
@@ -1738,12 +1740,12 @@
     min-height: 2.75rem;
     flex-shrink: 0;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    background-color: rgba(31, 22, 50, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background-color: #2a1f47;
     padding: 0.45rem 1rem;
     font-size: 0.75rem;
     font-weight: 600;
-    color: #f1eaff;
+    color: #ffffff;
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
     transition:
