@@ -234,8 +234,10 @@ export function MySpaceView({
       <div className="mb-5 grid gap-2 sm:grid-cols-3">
         {[
           { id: 'notifications', label: t('menu.notifications') },
+          { id: 'characters', label: t('menu.characters') },
           { id: 'safety', label: t('menu.safety') },
           { id: 'referrals', label: t('menu.referrals') },
+          { id: 'flow', label: t('nav.howItWorks') },
           ...(currentUser?.role === 'admin' ? [{ id: 'admin', label: t('menu.adminPanel') }] : [])
         ].map((item) => (
           <button
