@@ -24,7 +24,7 @@ function maskRoomText(db, text) {
 const pendingRoomTimers = new Map(); // "roomId:seatNumber" -> { readTimer, sendTimer, cancelled }
 // Time between two AI seats' replies in the same turn. A longer gap makes the
 // cast read like separate people, not one block of text.
-const AI_REPLY_STAGGER_MS = 4000;
+const AI_REPLY_STAGGER_MS = 6500;
 const idleCounts = new Map(); // roomId -> consecutive AI nudges with no human reply
 const MAX_IDLE_AI_TURNS = 3;
 

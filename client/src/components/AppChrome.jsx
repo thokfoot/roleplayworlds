@@ -369,7 +369,7 @@ export function DesktopSidebar({ nav, onNavigate, currentUser, rooms = [], onOpe
   );
 }
 
-export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = [], involvedStories = [], onOpenRoom, onOpenAuth, onLogout, onSwitchMode, primaryMode = 'audience', experience = 'roleplay', onSwitchExperience, collapsed = false }) {
+export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, authPending = false, rooms = [], involvedStories = [], onOpenRoom, onOpenAuth, onLogout, onSwitchMode, primaryMode = 'audience', experience = 'roleplay', onSwitchExperience, collapsed = false }) {
   const { t, appLanguage, setAppLanguage, registry, messages } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
@@ -527,7 +527,7 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, rooms = 
                 </div>
               ) : null}
             </div>
-          ) : (
+          ) : authPending ? null : (
             <div className="flex items-center gap-1.5">
               <button onClick={onOpenAuth} className={socialBar
                 ? 'inline-flex min-h-9 items-center justify-center whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-[11px] font-semibold text-slate-700 transition hover:border-violet-300 hover:text-violet-700'
@@ -593,7 +593,7 @@ export function DesktopTopBar({ nav, rooms = [], onNavigate }) {
   );
 }
 
-export function MobileTopBar({ currentUser, onNavigate, onOpenAuth, involvedStories = [], onOpenRoom, experience = 'roleplay', onSwitchExperience, collapsed = false }) {
+export function MobileTopBar({ currentUser, authPending = false, onNavigate, onOpenAuth, involvedStories = [], onOpenRoom, experience = 'roleplay', onSwitchExperience, collapsed = false }) {
   const { t, appLanguage, setAppLanguage, registry, messages } = useI18n();
   return (
     <>
@@ -615,7 +615,7 @@ export function MobileTopBar({ currentUser, onNavigate, onOpenAuth, involvedStor
                 className="h-8 w-8 rounded-full bg-slate-800 object-cover"
               />
             </button>
-          ) : (
+          ) : authPending ? null : (
             <button onClick={onOpenAuth} className="rw-btn rw-btn-primary min-h-9 shrink-0 whitespace-nowrap px-3 text-[11px] sm:px-3.5">
               {t('nav.join')}
             </button>

@@ -1041,6 +1041,7 @@ export default function App() {
         primaryMode={preferences?.primary_mode || 'audience'}
         experience={experience}
         onSwitchExperience={switchExperience}
+        authPending={!accountChecked}
       />
 
       <div>
@@ -1053,6 +1054,7 @@ export default function App() {
           onOpenRoom={openRoom}
           experience={experience}
           onSwitchExperience={switchExperience}
+          authPending={!accountChecked}
         />
 
 
