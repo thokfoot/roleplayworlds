@@ -52,7 +52,7 @@ export function SpecialAccessPassManager({
       });
       setCreated(res.pass);
       setCopied(false);
-      onNotice?.(`${res.pass.pass_type === 'admin' ? 'Admin' : 'Master'} pass created (${res.pass.pass_number}). Code: ${res.pass.code}`);
+      onNotice?.(`${res.pass.pass_type === 'admin' ? 'Admin' : 'Master'} pass created (${res.pass.pass_number}). Copy the code from the panel below.`);
       onReload?.();
     } catch (err) {
       onError?.(err.message);

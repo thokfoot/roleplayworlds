@@ -904,7 +904,14 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       isFollowingMaster = Boolean(db.prepare('SELECT 1 FROM master_follows WHERE follower_user_id = ? AND master_user_id = ?').get(req.user.id, room.master_user_id));
     }
 
-    const mayViewContent = room.status === 'ended'
+    // Payments are paused, so a signed-out visitor can read a live room that is
+    // open to preview. A private (approval only) room still needs sign-in and
+    // the Master's approval.
+    const guestPreview = !req.user
+      && room.status === 'live'
+      && room.spectator_access !== 'approval_only'
+      && !monetizationEnabled;
+    const mayViewContent = room.status === 'ended' || guestPreview
       || Boolean(req.user && getRoomContentAccess(db, room, req.user.id).allowed);
 
     // Fetch messages — STRICTLY omit original_content from normal room API

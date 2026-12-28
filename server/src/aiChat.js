@@ -112,6 +112,11 @@ export function buildNpcPrompt({
       ? `Only about ${minutesRemaining} minute(s) of this episode are left. Start steering the scene toward a real conclusion now, without inventing an epilogue.`
       : `About ${minutesRemaining} minute(s) of this episode remain. Keep escalating toward a conclusion so the story can close on time.`;
 
+  // The episode language is set on the room. When it is known, the cast writes
+  // in that language; otherwise it follows the language the cast is using.
+  const npcLanguageRule = languageWriteRule(room.language_code)
+    || 'Write in the same language the cast is using (Hinglish, Hindi or English).';
+
   const system = [
     `You are ${persona}, playing the role "${roleLabel}" in the live story room "${room.title || 'Connecting Rooms'}".`,
     `Your character name is ${persona}. Introduce yourself only as ${persona} and never answer to, or borrow, another cast member's name.`,
@@ -123,7 +128,7 @@ export function buildNpcPrompt({
     toneRule,
     timeRule,
     'You answer every human message in the scene, even when the line names another character.',
-    `Read the whole transcript before answering. Stay in character as ${persona} and reply in exactly 2 short lines (max 8 words per line, max 60 characters per line) in the same language the cast is using (Hinglish, Hindi or English). Put each short line on its own line. Never write a third line. No name prefix and no stage directions in brackets.`,
+    `Read the whole transcript before answering. Stay in character as ${persona} and reply in exactly 2 short lines (max 8 words per line, max 60 characters per line). ${npcLanguageRule} Put each short line on its own line. Never write a third line. No name prefix and no stage directions in brackets.`,
     'Every other character who is on replies also answers this same human message. Never repeat or copy their lines or the human words. Read their new lines and react to them with your own new point.',
     'Every cast member keeps the gender of their own role. Never swap genders, never give a character an action or title that belongs to another gender, and correct an earlier line that got it wrong instead of repeating the mistake.',
     'Use 1 or 2 emojis in most lines to show the feeling behind your words: witty 😏😆, anger or quarrel 😤🔥, romantic 🥰💕, hurt or tender 🥺💔, horror 😨🕯️, happy 😄✨. Pick the emoji that fits the mood and the exact line. Never put an emoji in every sentence and never use emojis in place of words.',

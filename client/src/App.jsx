@@ -437,6 +437,7 @@ export default function App() {
   const [spectatorAccess, setSpectatorAccess] = useState('open_preview');
   const [roomTopic, setRoomTopic] = useState('');
   const [roomType, setRoomType] = useState('live');
+  const [roomLaunching, setRoomLaunching] = useState(false);
   const [roomCapacity, setRoomCapacity] = useState(6);
   const [scheduledStart, setScheduledStart] = useState('');
   const [avatarStudioChar, setAvatarStudioChar] = useState(null);
@@ -802,11 +803,30 @@ export default function App() {
 
   async function handleCreateRoom(e) {
     e.preventDefault();
+    if (roomLaunching) return;
     // A group is its topic: the server refuses a discussion room without one.
     if (roomCategory === 'discussion' && !roomTopic.trim()) {
       flash(t('studio.topicRequiredDiscussion'));
       return;
     }
+    // A scheduled room needs a real future start time. Check it here so the
+    // Master reads a clear line instead of a browser "Invalid Date" error.
+    if (roomType === 'scheduled') {
+      const startMs = scheduledStart ? new Date(scheduledStart).getTime() : NaN;
+      if (!Number.isFinite(startMs)) {
+        flash(t('studio.scheduleTimeRequired'));
+        return;
+      }
+      if (startMs < Date.now() + 60 * 1000) {
+        flash(t('studio.scheduleTimeFuture'));
+        return;
+      }
+      if (startMs > Date.now() + 14 * 24 * 60 * 60 * 1000) {
+        flash(t('studio.scheduleTimeTooFar'));
+        return;
+      }
+    }
+    setRoomLaunching(true);
     try {
       const res = await apiFetch('/api/rooms', {
         method: 'POST',
@@ -845,6 +865,8 @@ export default function App() {
       openRoom(res.room.id);
     } catch (err) {
       flash(err.message);
+    } finally {
+      setRoomLaunching(false);
     }
   }
 
@@ -1502,7 +1524,17 @@ export default function App() {
                       <select
                         id="studio-room-type"
                         value={roomType}
-                        onChange={(e) => setRoomType(e.target.value)}
+                        onChange={(e) => {
+                          const next = e.target.value;
+                          setRoomType(next);
+                          if (next === 'scheduled' && !scheduledStart) {
+                            // Pre-fill the next half hour, so the field is never empty.
+                            const step = 30 * 60 * 1000;
+                            const when = new Date(Math.ceil((Date.now() + 60 * 1000) / step) * step);
+                            const pad = (n) => String(n).padStart(2, '0');
+                            setScheduledStart(`${when.getFullYear()}-${pad(when.getMonth() + 1)}-${pad(when.getDate())}T${pad(when.getHours())}:${pad(when.getMinutes())}`);
+                          }
+                        }}
                         className="rw-field px-2"
                       >
                         <option value="live">{t('studio.roomTypeLive')}</option>
@@ -1567,8 +1599,8 @@ export default function App() {
                     </p>
                   </div>
 
-                  <button type="submit" className="rw-btn rw-btn-primary w-full">
-                    {t('studio.launchRoomBtn')}
+                  <button type="submit" disabled={roomLaunching} className="rw-btn rw-btn-primary w-full disabled:opacity-60">
+                    {roomLaunching ? t('studio.launchingRoom') : t('studio.launchRoomBtn')}
                   </button>
                 </form>
 
@@ -1674,8 +1706,8 @@ export default function App() {
             <PageHeader
               eyebrow={t('notif.eyebrow')}
               title={t('menu.notifications')}
-              backLabel={t('safety.backToSafety')}
-              onBack={() => setNav('safety')}
+              backLabel={t('nav.mySpace')}
+              onBack={() => setNav('myspace')}
               action={notifications.some((n) => !n.is_read) ? (
                 <button
                   onClick={() => apiFetch('/api/auth/notifications/read-all', { method: 'POST' }).then(loadAccount).catch((err) => flash(err.message))}
@@ -1712,8 +1744,8 @@ export default function App() {
             <PageHeader
               eyebrow={t('ref.eyebrow')}
               title={t('menu.referrals')}
-              backLabel={t('safety.backToSafety')}
-              onBack={() => setNav('safety')}
+              backLabel={t('nav.mySpace')}
+              onBack={() => setNav('myspace')}
             />
             <ReferralAffiliate asPage user={currentUser} />
           </div>

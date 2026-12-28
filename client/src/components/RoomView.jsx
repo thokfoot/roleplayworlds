@@ -336,6 +336,14 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     fetchRoom();
   }, [fetchRoom]);
 
+  // A signed-out visitor can read an open live room. There is no socket for a
+  // guest, so the page refreshes the room on a short timer while it is live.
+  useEffect(() => {
+    if (currentUser || !data || data.room.status !== 'live') return undefined;
+    const timer = setInterval(() => fetchRoom(), 5000);
+    return () => clearInterval(timer);
+  }, [currentUser, data?.room?.status, fetchRoom]);
+
   useEffect(() => {
     if (!data || !currentUser) return;
     const vs = data.viewer_state;
@@ -1048,6 +1056,18 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     fetchRoom();
   }
 
+  // A seated player can give up the character and keep watching as a viewer.
+  async function handleLeaveSeat() {
+    if (!currentUser || isMaster || !mySeat) return;
+    try {
+      await apiFetch(`/api/rooms/${roomId}/seat`, { method: 'DELETE' });
+      await apiFetch(`/api/rooms/${roomId}/spectate`, { method: 'POST' }).catch(() => {});
+      await fetchRoom();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   async function handleBlockUser(userId) {
     if (!currentUser || !userId || userId === currentUser.id) return;
     await apiFetch(`/api/users/${userId}/block`, { method: 'POST' });
@@ -1235,6 +1255,18 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
           body: JSON.stringify({ story_key: key })
         }).then(fetchRoom).catch((err) => setError(err.message))}
       />
+      {/* A seated player can leave the character and keep watching the story. */}
+      {currentUser && !isMaster && mySeat && room.status === 'live' ? (
+        <div className="rw-room-banner shrink-0 flex items-center justify-end border-b border-white/10 bg-black/30 px-4 py-1.5 text-[11px]">
+          <button
+            type="button"
+            onClick={handleLeaveSeat}
+            className="rounded-lg border border-white/15 px-2.5 py-1 font-semibold text-slate-200 hover:bg-white/10"
+          >
+            {t('room.leaveSeatWatch')}
+          </button>
+        </div>
+      ) : null}
       {/* Spectator / Private Access Banner. A viewer who already has access
           needs no banner; only a state that asks for an action is shown. */}
       {currentUser && !isMaster && !mySeat && room.status === 'live'

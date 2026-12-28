@@ -174,10 +174,11 @@ export function RoomChrome({
   const railTimer = useRef(null);
   const railRef = useRef(null);
   const closeRail = () => { setRailOpen(false); setOpenSeatId(null); };
-  // The rail hides after 3 s without a tap inside it.
+  // The rail hides after 10 s without a tap inside it, so there is time to
+  // read a card and pick a seat while the AI cast keeps chatting.
   const keepRailOpen = () => {
     clearTimeout(railTimer.current);
-    railTimer.current = setTimeout(closeRail, 3000);
+    railTimer.current = setTimeout(closeRail, 10000);
   };
   useEffect(() => {
     if (!railOpen) { clearTimeout(railTimer.current); return undefined; }
@@ -195,13 +196,13 @@ export function RoomChrome({
   }, [railOpen]);
 
   // Mood panel: same idea as the two arrows. It opens from the right-bottom
-  // arrow, and hides after 3 s without a tap or on a tap outside.
+  // arrow, and hides after 10 s without a tap or on a tap outside.
   const [moodOpen, setMoodOpen] = useState(false);
   const moodPanelRef = useRef(null);
   const moodTimer = useRef(null);
   const keepMoodOpen = () => {
     clearTimeout(moodTimer.current);
-    moodTimer.current = setTimeout(() => setMoodOpen(false), 3000);
+    moodTimer.current = setTimeout(() => setMoodOpen(false), 10000);
   };
   useEffect(() => {
     if (!moodOpen) { clearTimeout(moodTimer.current); return undefined; }

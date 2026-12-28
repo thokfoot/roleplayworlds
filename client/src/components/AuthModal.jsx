@@ -67,7 +67,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
   const [showPassCode, setShowPassCode] = useState(false);
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
-  const [dob, setDob] = useState('1998-01-01');
+  const [dob, setDob] = useState('');
   const [guidelines] = useState(true);
   const [bypassCode, setBypassCode] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
@@ -115,6 +115,7 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
     setCode('');
     setDevCode('');
     setPassCode('');
+    setDob('');
     setError('');
     setNotice('');
     setSignedInUser(null);
@@ -404,6 +405,8 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
               id="auth-dob"
               type="date"
               value={dob}
+              required
+              max={new Date().toISOString().slice(0, 10)}
               onChange={(e) => setDob(e.target.value)}
               className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2.5 text-white"
             />

@@ -64,7 +64,7 @@ export function LiveRoomRow({ room, isSample, appLanguage, onOpen }) {
   return (
     <button
       type="button"
-      onClick={() => onOpen(room, full)}
+      onClick={() => onOpen(room, isSample)}
       className="rw-card rw-card-lift flex w-full min-w-0 items-center gap-3 p-3 text-left transition hover:border-fuchsia-300/40"
     >
       <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ring-1 ${full ? 'bg-rose-500/15 text-rose-200 ring-rose-400/25' : 'bg-emerald-500/15 text-emerald-200 ring-emerald-400/25'}`}>

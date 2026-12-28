@@ -235,7 +235,8 @@ export function MySpaceView({
         {[
           { id: 'notifications', label: t('menu.notifications') },
           { id: 'safety', label: t('menu.safety') },
-          { id: 'referrals', label: t('menu.referrals') }
+          { id: 'referrals', label: t('menu.referrals') },
+          ...(currentUser?.role === 'admin' ? [{ id: 'admin', label: t('menu.adminPanel') }] : [])
         ].map((item) => (
           <button
             key={item.id}

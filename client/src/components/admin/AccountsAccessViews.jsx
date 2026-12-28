@@ -552,8 +552,8 @@ export function BypassLinksSection({
 export function RoomPassesSection({ users, adminRooms, roomPasses, onReload, onError, onNotice }) {
   const [passUserId, setPassUserId] = useState(users[0]?.id ? String(users[0].id) : '');
   const [passRoomId, setPassRoomId] = useState('');
-  const [passType, setPassType] = useState('all_access');
-  const [passHours, setPassHours] = useState('0');
+  const [passType, setPassType] = useState('spectator_pass');
+  const [passHours, setPassHours] = useState('168');
   const [passNote, setPassNote] = useState('VIP complimentary access');
   const [query, setQuery] = useState('');
 

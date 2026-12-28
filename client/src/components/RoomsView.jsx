@@ -22,11 +22,10 @@ function localDayKey(value) {
 }
 
 function EndedChatsSection({ rooms = [], mode = 'roleplay', onOpenRoom, t, appLanguage, formatDate, light = false }) {
-  // By default only today's finished chats show. The user can pick another
-  // From / To date range or press Clear to come back to today.
-  const today = localDayKey(new Date());
-  const [from, setFrom] = useState(today);
-  const [to, setTo] = useState(today);
+  // By default every finished chat shows. The user can pick a From / To date
+  // range to narrow the list, and Clear removes the range again.
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const [fetched, setFetched] = useState(null);
   const [loading, setLoading] = useState(false);
   const filtered = Boolean(from || to);
@@ -89,7 +88,7 @@ function EndedChatsSection({ rooms = [], mode = 'roleplay', onOpenRoom, t, appLa
         {filtered ? (
           <button
             type="button"
-            onClick={() => { setFrom(today); setTo(today); }}
+            onClick={() => { setFrom(''); setTo(''); }}
             className={`h-9 rounded-lg border px-3 text-xs font-semibold ${light ? 'border-slate-300 bg-white text-violet-700' : 'border-white/15 bg-white/5 text-fuchsia-200'}`}
           >
             {t('rooms.endedClear')}
@@ -193,6 +192,10 @@ export function RoomsView({ rooms = [], endedRooms = [], mode = 'roleplay', publ
       return matchesGenre && (!term || haystack.includes(term));
     });
   }, [rooms, genre, query, appLanguage, discussing, t]);
+
+  // While a search or a genre chip is active the stand-in rooms are hidden:
+  // they are not real matches, so they must not sit next to the results.
+  const filtering = Boolean(query.trim()) || genre !== 'All';
 
   // The discussion side sits on the light social shell and wears the same
   // lounge look as the discussion home: a soft welcome card, one topic row,
@@ -362,17 +365,19 @@ export function RoomsView({ rooms = [], endedRooms = [], mode = 'roleplay', publ
         ))}
       </ChipRow>
 
-      <section className="mb-5 grid gap-2 sm:grid-cols-2" aria-label={t('liveNow.storyRooms')}>
-        {sampleRooms.map((room) => (
-          <LiveRoomRow
-            key={room.id}
-            room={room}
-            isSample
-            appLanguage={appLanguage}
-            onOpen={openLiveRoom}
-          />
-        ))}
-      </section>
+      {!filtering ? (
+        <section className="mb-5 grid gap-2 sm:grid-cols-2" aria-label={t('liveNow.storyRooms')}>
+          {sampleRooms.map((room) => (
+            <LiveRoomRow
+              key={room.id}
+              room={room}
+              isSample
+              appLanguage={appLanguage}
+              onOpen={openLiveRoom}
+            />
+          ))}
+        </section>
+      ) : null}
 
       {publicStatus === 'loading' ? (
         <p className="text-sm text-slate-300">{t('common.loading')}</p>

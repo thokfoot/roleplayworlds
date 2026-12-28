@@ -29,7 +29,7 @@ export const STORY_SLUGS = [
 // [title, tagline] in the same order as STORY_SLUGS.
 export const STORY_COPY = {
   en: [
-    ["Midnight Train: 2nd AC Coupe", "A rain-delayed overnight train, one sealed envelope, and five passengers who all claim they were asleep."],
+    ["Midnight Train: 2nd AC Coach", "A rain-delayed overnight train, one sealed envelope, and five passengers who all claim they were asleep."],
     ["Late-Night Cab: Highway Shortcut", "GPS dies outside the city, the driver takes a shortcut, and nobody in the car agrees on where they were going."],
     ["After Hours: The 14th Floor", "The lift locks at 11 PM between a corporate floor and a hotel suite level, and the night receptionist holds the only key card."],
     ["Big Fat Wedding: Terrace Afterparty", "The baraat is downstairs, the afterparty is on the terrace, and the uninvited ex arrived with a photograph."],
