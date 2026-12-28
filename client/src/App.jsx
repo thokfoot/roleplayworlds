@@ -929,6 +929,8 @@ export default function App() {
   }
 
   function logout() {
+    // Free any cast seat on live rooms before the token is cleared.
+    apiFetch('/api/me/leave-seats', { method: 'POST' }).catch(() => {});
     setStoredToken('');
     setCurrentUser(null);
     setCharacters([]);

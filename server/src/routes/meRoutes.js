@@ -432,5 +432,22 @@ export function createMeRoutes(db, { requireAuth }) {
     return res.json({ ok: true });
   });
 
+  // Release cast seats held by this user on live rooms. Called when the user
+  // signs out, so the next sign-in does not find an old seat still reserved.
+  router.post('/leave-seats', (req, res) => {
+    try {
+      db.prepare(`
+        UPDATE room_seats
+        SET occupant_type = 'empty', user_id = NULL, character_id = NULL, auto_pilot = 0, reply_enabled = 1,
+            character_name_snapshot = '', character_avatar_snapshot = '', joined_at = NULL
+        WHERE user_id = ? AND seat_number > 1 AND occupant_type = 'participant'
+          AND room_id IN (SELECT id FROM rooms WHERE status = 'live')
+      `).run(req.user.id);
+    } catch {
+      // A missing table or a closed database must not block sign-out.
+    }
+    return res.json({ ok: true });
+  });
+
   return router;
 }

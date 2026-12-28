@@ -1511,13 +1511,53 @@ export function createAdminRoutes(db, {
     });
   });
 
+  // Hide secret-looking values (pass codes, keys, tokens) in audit details.
+  const redactSecrets = (value) => {
+    if (!value) return value;
+    return String(value).replace(/\b(code|pass|password|key|secret|token)\b\s*[:=]?\s*[A-Za-z0-9_-]{3,}/gi, '$1 [hidden]');
+  };
+
   router.get('/audit-logs', (req, res) => {
-    const logs = db.prepare(`
+    const moderation = db.prepare(`
       SELECT l.*, u.username AS moderator_username
       FROM moderation_audit_logs l
       LEFT JOIN users u ON u.id = l.moderator_id
       ORDER BY l.id DESC LIMIT 100
     `).all();
+    let security = [];
+    try {
+      security = db.prepare(`
+        SELECT l.id, l.created_at, l.action AS event_type, l.scope AS old_value,
+               l.target AS new_value, l.reason, u.username AS moderator_username
+        FROM security_audit_logs l
+        LEFT JOIN users u ON u.id = l.actor_user_id
+        ORDER BY l.id DESC LIMIT 100
+      `).all();
+    } catch {
+      security = [];
+    }
+    let signins = [];
+    try {
+      signins = db.prepare(`
+        SELECT e.id, e.created_at, 'sign_in_' || e.method AS event_type,
+               e.email AS old_value, '' AS new_value,
+               'Signed in with ' || e.method AS reason,
+               u.username AS moderator_username
+        FROM login_events e
+        LEFT JOIN users u ON u.id = e.user_id
+        ORDER BY e.id DESC LIMIT 100
+      `).all();
+    } catch {
+      signins = [];
+    }
+    const logs = [...moderation, ...security, ...signins]
+      .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))
+      .slice(0, 200)
+      .map((row) => ({
+        ...row,
+        new_value: redactSecrets(row.new_value),
+        reason: redactSecrets(row.reason)
+      }));
     return res.json({ logs });
   });
 
