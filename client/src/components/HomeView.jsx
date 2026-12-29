@@ -374,8 +374,7 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick, onOpenStu
           >
             <div className="rw-index-stack">
               {stackIndexes.map((pageIndex) => {
-                const depth = pageIndex - current;
-                const right = frontRight - depth * INDEX_STACK_STEP;
+                const right = frontRight;
                 if (pageIndex !== current) {
                   return (
                     <button
