@@ -1449,6 +1449,38 @@ export const SCHEMA_MIGRATIONS = [
         db.exec('ALTER TABLE rooms ADD COLUMN spectators_enabled INTEGER NOT NULL DEFAULT 1');
       }
     }
+  },
+  {
+    version: 39,
+    name: 'trial-wallet',
+    up: (db) => {
+      // Virtual trial balance. Separate tables from the real wallet, payments
+      // and creator ledger, so real money can be added later without migration.
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS trial_wallets (
+          user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+          balance_inr REAL NOT NULL DEFAULT 0,
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE TABLE IF NOT EXISTS trial_transactions (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          kind TEXT NOT NULL CHECK(kind IN ('grant','spend','earning')),
+          amount_inr REAL NOT NULL,
+          balance_after_inr REAL NOT NULL DEFAULT 0,
+          note TEXT NOT NULL DEFAULT '',
+          ref TEXT NOT NULL DEFAULT '',
+          counterparty_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE INDEX IF NOT EXISTS idx_trial_transactions_user
+          ON trial_transactions(user_id, id);
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_trial_tx_one_grant
+          ON trial_transactions(user_id) WHERE kind = 'grant';
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_trial_tx_ref
+          ON trial_transactions(user_id, kind, ref) WHERE ref <> '';
+      `);
+    }
   }
 ];
 

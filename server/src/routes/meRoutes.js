@@ -4,6 +4,7 @@ import { createRateLimiter, getClientIp } from '../rateLimit.js';
 import { INTERESTS, SUPPORTED_LANGUAGES } from '../taxonomy.js';
 import { getNotificationPrefs, sanitizeNotificationPatch } from '../notificationPrefs.js';
 import { alertTimeLabel, notifyAdmin } from '../adminAlerts.js';
+import { trialBalance, trialTransactions } from '../trialWallet.js';
 
 const TEXT_SCALES = new Set(['normal', 'large', 'xlarge']);
 const PROFILE_VISIBILITIES = new Set(['public', 'members', 'private']);
@@ -299,6 +300,11 @@ export function createMeRoutes(db, { requireAuth }) {
         payouts,
         auto_withdraw_min_inr: 100,
         commission_percent: 5
+      },
+      trial: {
+        virtual: true,
+        balance_inr: trialBalance(db, req.user.id),
+        transactions: trialTransactions(db, req.user.id, 25)
       },
       hosted: {
         total: rooms.length,

@@ -8,6 +8,7 @@ import { createUserWithStarterCharacter, logAdminAudit } from '../db.js';
 import { isRootAdmin } from '../accessPasses.js';
 import { deleteMediaFiles, promoteToApprovedStorage } from '../mediaModeration.js';
 import { expireElapsedRooms, isRoomExpired } from '../roomExpiry.js';
+import { trialAdminTotals } from '../trialWallet.js';
 
 export function createAdminRoutes(db, {
   requireAuth,
@@ -136,6 +137,7 @@ export function createAdminRoutes(db, {
     const activeRoomPasses = db.prepare("SELECT COUNT(*) AS cnt FROM admin_room_passes WHERE revoked = 0 AND (expires_at IS NULL OR datetime(expires_at) > datetime('now'))").get().cnt;
     const grossRevenue = db.prepare("SELECT COALESCE(SUM(gross_inr), 0) AS total FROM payments WHERE status = 'paid'").get().total;
     const platformRevenue = db.prepare("SELECT COALESCE(SUM(platform_share_inr), 0) AS total FROM payments WHERE status = 'paid'").get().total;
+    const trialTotals = trialAdminTotals(db);
 
     return res.json({
       summary: {
@@ -149,7 +151,10 @@ export function createAdminRoutes(db, {
         active_bypass_tokens: activeBypassTokens,
         active_room_passes: activeRoomPasses,
         gross_revenue_inr: Number(grossRevenue.toFixed(2)),
-        platform_revenue_inr: Number(platformRevenue.toFixed(2))
+        platform_revenue_inr: Number(platformRevenue.toFixed(2)),
+        trial_issued_inr: trialTotals.issued_inr,
+        trial_spent_inr: trialTotals.spent_inr,
+        trial_earned_inr: trialTotals.earned_inr
       }
     });
   });
@@ -759,7 +764,7 @@ export function createAdminRoutes(db, {
       JOIN rooms r ON r.id = p.room_id
       ORDER BY p.id DESC LIMIT 100
     `).all();
-    return res.json({ payments });
+    return res.json({ payments, trial_totals: trialAdminTotals(db) });
   });
 
   // Update User Role (participant <-> master <-> admin)

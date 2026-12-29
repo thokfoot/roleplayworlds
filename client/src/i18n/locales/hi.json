@@ -2127,5 +2127,17 @@
   "money.pricing": "पेड टिकट और कीमतें जल्द जोड़ी जाएँगी।",
   "room.switchOffUser": "इस यूज़र को बंद करें",
   "room.switchOnUser": "इस यूज़र को चालू करें",
-  "room.sideChatMultiple": "कई कैरेक्टर्स को भेजें"
+  "room.sideChatMultiple": "कई कैरेक्टर्स को भेजें",
+  "wallet.trialBalance": "ट्रायल बैलेंस",
+  "wallet.trialVirtual": "वर्चुअल — असली पेमेंट जल्द आ रहे हैं",
+  "wallet.trialComingSoon": "असली पेमेंट और कमाई जल्द आ रहे हैं। ट्रायल बैलेंस वर्चुअल है और इसे निकाला नहीं जा सकता।",
+  "wallet.trialGrantedToast": "ट्रायल बैलेंस: {{amount}} जोड़ा गया (वर्चुअल)।",
+  "wallet.trialCredit": "ट्रायल क्रेडिट",
+  "wallet.trialSpend": "ट्रायल सीट भुगतान",
+  "wallet.trialEarning": "ट्रायल कमाई",
+  "wallet.trialPriceNote": "सीट की कीमत: {{price}}। ट्रायल बैलेंस: {{balance}} (वर्चुअल)।",
+  "studio.trialBalance": "ट्रायल बैलेंस",
+  "studio.trialEarnings": "ट्रायल कमाई",
+  "admin.fin.trial-issued": "ट्रायल जारी",
+  "admin.fin.trial-spent": "ट्रायल खर्च"
 }

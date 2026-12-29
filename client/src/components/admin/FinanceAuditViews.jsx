@@ -40,6 +40,21 @@ export function FinancesSection({ summary, payments }) {
         </div>
       </div>
 
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="rounded-2xl border border-white/10 bg-[#0f0b1a] p-4">
+          <div className="text-[11px] text-slate-300">{tStatic('admin.fin.trial-issued')}</div>
+          <div className="mt-1 text-xl font-bold text-emerald-300">
+            {formatCurrency(summary?.trial_issued_inr || 0, 'INR', 2)}
+          </div>
+        </div>
+        <div className="rounded-2xl border border-white/10 bg-[#0f0b1a] p-4">
+          <div className="text-[11px] text-slate-300">{tStatic('admin.fin.trial-spent')}</div>
+          <div className="mt-1 text-xl font-bold text-fuchsia-300">
+            {formatCurrency(summary?.trial_spent_inr || 0, 'INR', 2)}
+          </div>
+        </div>
+      </div>
+
       <div className="rounded-2xl border border-white/10 bg-[#0f0b1a] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 font-bold text-white text-sm">

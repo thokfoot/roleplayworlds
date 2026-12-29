@@ -3,6 +3,12 @@ import { config } from '../config.js';
 import { isRoomExpired, expireElapsedRooms } from '../roomExpiry.js';
 import { castPriceForUser } from '../verifiedGirls.js';
 import {
+  TRIAL_SIGNUP_CREDIT_INR,
+  trialBalance,
+  trialEarnings,
+  trialTransactions
+} from '../trialWallet.js';
+import {
   AUTO_WITHDRAW_MIN_INR,
   adjustWallet,
   autoWithdrawIfReady,
@@ -31,6 +37,7 @@ function walletPayload(db, userId) {
   return {
     balance_inr: walletBalance(db, userId),
     transactions: walletTransactions(db, userId, 50),
+    trial_balance_inr: trialBalance(db, userId),
     auto_withdraw_min_inr: AUTO_WITHDRAW_MIN_INR,
     commission_percent: ADMIN_COMMISSION_RATE * 100
   };
@@ -45,6 +52,16 @@ export function createPaymentRoutes(db, { requireAuth, requireRole, broadcastToR
 
   router.get('/wallet', requireAuth, (req, res) => {
     return res.json(walletPayload(db, req.user.id));
+  });
+
+  // Trial balance: virtual money only. Real payments stay separate.
+  router.get('/trial-wallet', requireAuth, (req, res) => {
+    return res.json({
+      virtual: true,
+      trial_balance_inr: trialBalance(db, req.user.id),
+      trial_transactions: trialTransactions(db, req.user.id, 50),
+      signup_credit_inr: TRIAL_SIGNUP_CREDIT_INR
+    });
   });
 
   router.post('/wallet/topup', requireAuth, (req, res) => {
@@ -250,6 +267,9 @@ export function createPaymentRoutes(db, { requireAuth, requireRole, broadcastToR
     return res.json({
       payout_kyc_status: req.user.payout_kyc_status,
       wallet_balance: walletBalance(db, req.user.id),
+      trial_balance_inr: trialBalance(db, req.user.id),
+      trial_earnings_inr: trialEarnings(db, req.user.id),
+      trial_transactions: trialTransactions(db, req.user.id, 25),
       auto_withdraw_min_inr: AUTO_WITHDRAW_MIN_INR,
       summary,
       entries,

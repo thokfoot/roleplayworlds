@@ -18,6 +18,7 @@ import { alertTimeLabel, notifyAdmin } from '../adminAlerts.js';
 import { aiChatEnabled, generateNpcDialogue, generateStoryIdea, generateStoryOpening, generateStorySummary } from '../aiChat.js';
 import { existingGeneratedAsset } from '../publicAssets.js';
 import { castPriceForUser, verifiedGirlCastPrice } from '../verifiedGirls.js';
+import { chargeTrialEntry, trialBalance } from '../trialWallet.js';
 import { assignedRoleGender, correctNameForRole, roleGenderFromText } from '../genderNames.js';
 
 // The recap follows the reader's interface language, not the transcript: a
@@ -1165,6 +1166,18 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     }
 
     const resolvedCharName = resolveCastJoinName(room, targetSeat, req.user, character, req.body.character_name);
+    // Virtual trial balance pays for a cast seat. Admin joiners and comp passes
+    // are exempt. This runs even while real payments are paused.
+    const trialCharge = !isAdminJoiner && myCastPrice > 0 && !hasCastCompPass;
+    const trialLowResponse = (userId) => {
+      const balance = trialBalance(db, userId);
+      return {
+        error: `Not enough trial balance. This seat costs ₹${myCastPrice}. Your trial balance is ₹${balance}.`,
+        code: 'TRIAL_BALANCE_LOW',
+        trial_balance_inr: balance,
+        price_inr: myCastPrice
+      };
+    };
 
     // Admin and the always-on room skip the approval wait: the seat is taken at once.
     if (instantSeat) {
@@ -1189,6 +1202,16 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
           return res.status(409).json({ error: 'This character role is already occupied.' });
         }
         db.prepare('UPDATE characters SET episodes_played = episodes_played + 1 WHERE id = ?').run(character.id);
+        if (trialCharge) {
+          chargeTrialEntry(db, {
+            roomId,
+            buyerId: req.user.id,
+            masterId: room.master_user_id,
+            seatNumber,
+            priceInr: myCastPrice,
+            note: `Cast seat: ${room.title || room.code || 'room'}`
+          });
+        }
         db.prepare(`
           UPDATE room_cast_requests SET status = 'denied', decided_at = ?
           WHERE room_id = ? AND seat_number = ? AND status = 'pending' AND user_id != ?
@@ -1215,6 +1238,9 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         db.exec('COMMIT');
       } catch (err) {
         try { db.exec('ROLLBACK'); } catch {}
+        if (err.code === 'INSUFFICIENT_TRIAL_BALANCE') {
+          return res.status(402).json(trialLowResponse(req.user.id));
+        }
         throw err;
       }
       broadcastToRoom(roomId, 'room_updated', { roomId });
@@ -1235,6 +1261,12 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         seat_number: seatNumber,
         message: 'You joined the room.'
       });
+    }
+
+    // A pending request is charged when the Master approves it. Check the
+    // balance now so the player knows before waiting.
+    if (trialCharge && trialBalance(db, req.user.id) < myCastPrice) {
+      return res.status(402).json(trialLowResponse(req.user.id));
     }
 
     try {
@@ -1329,6 +1361,13 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
     const resolvedCharName = resolveCastJoinName(room, targetSeat, targetUser, character, request.character_name);
     const avatar = (character && character.avatar_url) || targetSeat.role_avatar || '';
 
+    // Trial balance is charged when the Master approves the request.
+    const approvePass = getActiveRoomPass(db, targetUserId, roomId);
+    const approveHasComp = hasFullAccessPass(targetUser)
+      || Boolean(approvePass && (approvePass.pass_type === 'cast_seat' || approvePass.pass_type === 'all_access'));
+    const approvePrice = castPriceForUser(db, room.cast_price_inr, targetUserId);
+    const approveTrialCharge = targetUser.role !== 'admin' && approvePrice > 0 && !approveHasComp;
+
     try {
       db.exec('BEGIN IMMEDIATE');
       const joined = db.prepare(`
@@ -1345,6 +1384,16 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
         .run(now, resolvedCharName, request.id);
       if (character) {
         db.prepare('UPDATE characters SET episodes_played = episodes_played + 1 WHERE id = ?').run(character.id);
+      }
+      if (approveTrialCharge) {
+        chargeTrialEntry(db, {
+          roomId,
+          buyerId: targetUserId,
+          masterId: room.master_user_id,
+          seatNumber: request.seat_number,
+          priceInr: approvePrice,
+          note: `Cast seat: ${room.title || room.code || 'room'}`
+        });
       }
       const joinedRoleTitle = targetSeat.role_title || targetSeat.role_name;
       const joinText = (room.primary_genre || 'roleplay') === 'discussion'
@@ -1365,6 +1414,15 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
       db.exec('COMMIT');
     } catch (err) {
       try { db.exec('ROLLBACK'); } catch {}
+      if (err.code === 'INSUFFICIENT_TRIAL_BALANCE') {
+        const balance = trialBalance(db, targetUserId);
+        return res.status(402).json({
+          error: `Not enough trial balance. This seat costs ₹${approvePrice}. The player's trial balance is ₹${balance}.`,
+          code: 'TRIAL_BALANCE_LOW',
+          trial_balance_inr: balance,
+          price_inr: approvePrice
+        });
+      }
       throw err;
     }
     broadcastToRoom(roomId, 'room_updated', { roomId });

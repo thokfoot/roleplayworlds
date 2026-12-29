@@ -145,10 +145,10 @@ export function AuthModal({ open, inviteOnly = false, onClose, onSuccess }) {
       // pretending the role was granted.
       setSignedInUser(data.user);
       setNotice(t('authm.passNotApplied', { message: data.pass.message }));
-      onSuccess?.(data.user);
+      onSuccess?.(data.user, data.trial_credit);
       return;
     }
-    onSuccess?.(data.user);
+    onSuccess?.(data.user, data.trial_credit);
     onClose?.();
   }
 

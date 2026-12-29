@@ -18,6 +18,7 @@ import { sanitizeUser, signToken } from '../auth.js';
 import { autoLiftExpiredStatus, createUserWithStarterCharacter, logSecurityAudit } from '../db.js';
 import { createRateLimiter, getClientIp } from '../rateLimit.js';
 import { inspectAccessPass, redeemAccessPass } from '../accessPasses.js';
+import { grantTrialCreditOnce } from '../trialWallet.js';
 import {
   EMAIL_CODE_MAX_ATTEMPTS,
   EMAIL_CODE_TTL_MINUTES,
@@ -685,6 +686,7 @@ export function createIdentityRoutes(db, {
         ? db.prepare('SELECT * FROM users WHERE id = ?').get(googleIdentity.user_id)
         : null;
       let created = false;
+      let trialGrant = null;
 
       if (!user) {
         const byEmail = findUserByEmail(db, profile.email);
@@ -749,6 +751,8 @@ export function createIdentityRoutes(db, {
               subject: profile.subject,
               email: profile.email
             });
+            // New Google account: one-time virtual trial balance.
+            trialGrant = grantTrialCreditOnce(db, user.id);
             db.exec('COMMIT');
             notifyAdmin('New signup (Google)', [
               `Username: ${user.username}`,
@@ -798,6 +802,7 @@ export function createIdentityRoutes(db, {
       return res.json({
         ...accountPayload(db, finalUser, { method: LOGIN_METHODS.GOOGLE, req }),
         created,
+        trial_credit: trialGrant,
         pass: passResult
           ? { ok: passResult.status === 200, code: passResult.code, message: passResult.message, pass_type: passResult.pass_type }
           : null

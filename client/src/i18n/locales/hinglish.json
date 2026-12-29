@@ -2138,5 +2138,17 @@
   "theme.roleTaken": "player ne liya hai",
   "theme.pickRolePrompt": "aap kaun sa role khelna chahte ho?",
   "theme.roleChosen": "chuna gaya",
-  "studio.youWillPlay": "aap {role} khelenge"
+  "studio.youWillPlay": "aap {role} khelenge",
+  "wallet.trialBalance": "trial bailens",
+  "wallet.trialVirtual": "virtual — asli payment jald aa rahe hain",
+  "wallet.trialComingSoon": "Asli payment aur kamaai jald aa rahe hain. Trial balance virtual hai aur ise withdraw nahi kiya ja sakta.",
+  "wallet.trialGrantedToast": "Trial balance: {{amount}} joda gaya (virtual).",
+  "wallet.trialCredit": "trial credit",
+  "wallet.trialSpend": "trial seat payment",
+  "wallet.trialEarning": "trial kamaai",
+  "wallet.trialPriceNote": "Seat ki keemat: {{price}}. Trial balance: {{balance}} (virtual).",
+  "studio.trialBalance": "trial bailens",
+  "studio.trialEarnings": "trial kamaai",
+  "admin.fin.trial-issued": "trial jaari",
+  "admin.fin.trial-spent": "trial kharch"
 }

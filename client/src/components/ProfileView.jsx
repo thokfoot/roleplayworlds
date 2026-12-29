@@ -234,40 +234,24 @@ export function ProfileView({ currentUser, onUserUpdated, onBack, onToast, onLog
             <>
               <div className="rw-card-inset flex items-center justify-between gap-3 p-3">
                 <div>
-                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">{t('wallet.balanceLabel')}</div>
-                  <div className="rw-display mt-1 text-3xl text-emerald-300">{formatCurrency(Number(overview.wallet?.balance_inr || 0), 'INR', 2)}</div>
+                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">{t('wallet.trialBalance')}</div>
+                  <div className="rw-display mt-1 text-3xl text-emerald-300">{formatCurrency(Number(overview.trial?.balance_inr || 0), 'INR', 2)}</div>
+                  <div className="mt-1 text-[10px] text-slate-400">{t('wallet.trialVirtual')}</div>
                 </div>
                 <Wallet className="h-6 w-6 text-emerald-300" aria-hidden="true" />
               </div>
-              <form onSubmit={handleTopup} className="flex flex-wrap items-end gap-2">
-                <label className="min-w-0 flex-1 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
-                  {t('wallet.addMoney')}
-                  <input
-                    type="number"
-                    min={1}
-                    max={100000}
-                    step={1}
-                    value={topupAmount}
-                    onChange={(e) => setTopupAmount(e.target.value)}
-                    className="rw-field mt-1 text-sm"
-                  />
-                </label>
-                <button type="submit" disabled={toppingUp} className="rw-btn rw-btn-primary min-h-11 px-4 text-xs disabled:opacity-50">
-                  {toppingUp ? t('wallet.adding') : t('wallet.addMoney')}
-                </button>
-              </form>
               {error ? <p role="alert" className="text-[11px] text-rose-300">{error}</p> : null}
-              <p className="text-[11px] leading-relaxed text-slate-400">{t('wallet.flowNote')}</p>
+              <p className="text-[11px] leading-relaxed text-slate-400">{t('wallet.trialComingSoon')}</p>
               <div>
                 <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{t('wallet.recent')}</div>
-                {!(overview.wallet?.transactions || []).length ? (
+                {!(overview.trial?.transactions || []).length ? (
                   <p className="mt-1 text-[11px] text-slate-400">{t('wallet.noTransactions')}</p>
                 ) : (
                   <ul className="mt-1.5 max-h-44 space-y-1.5 overflow-y-auto pr-1">
-                    {overview.wallet.transactions.map((tx) => (
+                    {overview.trial.transactions.map((tx) => (
                       <li key={tx.id} className="rw-card-inset flex items-center justify-between gap-2 p-2 text-[11px]">
                         <span className="min-w-0">
-                          <span className="block truncate font-semibold text-ivory">{t(`wallet.kind_${tx.kind}`) || tx.kind}{tx.note ? ` · ${tx.note}` : ''}</span>
+                          <span className="block truncate font-semibold text-ivory">{t(tx.kind === 'grant' ? 'wallet.trialCredit' : tx.kind === 'spend' ? 'wallet.trialSpend' : 'wallet.trialEarning')}{tx.note ? ` · ${tx.note}` : ''}</span>
                           <span className="text-[10px] text-slate-500">{formatDateTime(tx.created_at)}</span>
                         </span>
                         <span className={`shrink-0 font-bold tabular-nums ${Number(tx.amount_inr) < 0 ? 'text-rose-300' : 'text-emerald-300'}`}>

@@ -1634,29 +1634,25 @@ export default function App() {
                     </div>
                     {ledger ? (
                       <>
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-2 gap-2">
                           <div className="rw-card-inset p-2.5">
-                            <div className="text-[9px] font-bold uppercase tracking-[0.1em] text-slate-400">{t('wallet.balanceLabel')}</div>
-                            <div className="mt-1 text-sm font-bold tabular-nums text-emerald-300">{formatCurrency(Number(ledger.wallet_balance || 0), 'INR', 2)}</div>
+                            <div className="text-[9px] font-bold uppercase tracking-[0.1em] text-slate-400">{t('studio.trialBalance')}</div>
+                            <div className="mt-1 text-sm font-bold tabular-nums text-emerald-300">{formatCurrency(Number(ledger.trial_balance_inr || 0), 'INR', 2)}</div>
                           </div>
                           <div className="rw-card-inset p-2.5">
-                            <div className="text-[9px] font-bold uppercase tracking-[0.1em] text-slate-400">{t('studio.earned')}</div>
-                            <div className="mt-1 text-sm font-bold tabular-nums text-ivory">{formatCurrency(Number(ledger.summary?.total_earned_inr || 0), 'INR', 2)}</div>
-                          </div>
-                          <div className="rw-card-inset p-2.5">
-                            <div className="text-[9px] font-bold uppercase tracking-[0.1em] text-slate-400">{t('studio.paidOut')}</div>
-                            <div className="mt-1 text-sm font-bold tabular-nums text-amber-200">{formatCurrency(Number(ledger.summary?.paid_out_inr || 0), 'INR', 2)}</div>
+                            <div className="text-[9px] font-bold uppercase tracking-[0.1em] text-slate-400">{t('studio.trialEarnings')}</div>
+                            <div className="mt-1 text-sm font-bold tabular-nums text-ivory">{formatCurrency(Number(ledger.trial_earnings_inr || 0), 'INR', 2)}</div>
                           </div>
                         </div>
-                        <p className="text-[11px] leading-relaxed text-slate-400">{t('wallet.flowNote')}</p>
-                        {(ledger.payouts || []).length ? (
+                        <p className="text-[11px] leading-relaxed text-slate-400">{t('wallet.trialComingSoon')}</p>
+                        {(ledger.trial_transactions || []).length ? (
                           <div>
-                            <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{t('wallet.payoutsTitle')}</div>
+                            <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{t('wallet.recent')}</div>
                             <ul className="mt-1.5 max-h-32 space-y-1 overflow-y-auto pr-1">
-                              {ledger.payouts.slice(0, 8).map((payout) => (
-                                <li key={payout.id} className="rw-card-inset flex items-center justify-between gap-2 p-2 text-[11px]">
-                                  <span className="text-slate-300">{payout.status}</span>
-                                  <span className="font-bold tabular-nums text-amber-200">{formatCurrency(Number(payout.amount_inr || 0), 'INR', 2)}</span>
+                              {ledger.trial_transactions.slice(0, 8).map((tx) => (
+                                <li key={tx.id} className="rw-card-inset flex items-center justify-between gap-2 p-2 text-[11px]">
+                                  <span className="min-w-0 truncate text-slate-300">{t(tx.kind === 'grant' ? 'wallet.trialCredit' : tx.kind === 'spend' ? 'wallet.trialSpend' : 'wallet.trialEarning')}</span>
+                                  <span className="font-bold tabular-nums text-emerald-200">{formatCurrency(Number(tx.amount_inr || 0), 'INR', 2)}</span>
                                 </li>
                               ))}
                             </ul>
@@ -2140,10 +2136,13 @@ export default function App() {
         open={authOpen}
         inviteOnly={Boolean(systemStatus.invite_only)}
         onClose={() => setAuthOpen(false)}
-        onSuccess={(user) => {
+        onSuccess={(user, trialCredit) => {
           setCurrentUser(user);
           loadAccount();
           loadPublic();
+          if (trialCredit?.granted && Number(trialCredit.amount_inr || 0) > 0) {
+            flash(t('wallet.trialGrantedToast', { amount: formatCurrency(Number(trialCredit.amount_inr), 'INR', 0) }));
+          }
           if (!user.gender) setGenderPrompt(user);
           const pendingRoom = pendingAuthRoomRef.current;
           pendingAuthRoomRef.current = null;

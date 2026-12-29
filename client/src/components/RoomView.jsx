@@ -250,6 +250,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   const [selectedSeatForFreeJoin, setSelectedSeatForFreeJoin] = useState(null);
   const [freeJoinCharId, setFreeJoinCharId] = useState('');
   const [freeJoinCharName, setFreeJoinCharName] = useState('');
+  const [trialWallet, setTrialWallet] = useState(null);
+  const [freeJoinError, setFreeJoinError] = useState('');
   const [selectedSeatForAiFill, setSelectedSeatForAiFill] = useState(null);
   const [aiFillName, setAiFillName] = useState('');
   const [aiTyping, setAiTyping] = useState(null);
@@ -700,6 +702,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     if (!paymentsEnabled || myCastPrice === 0 || hasCompCastPass) {
       const firstChar = characters[0];
       setSelectedSeatForFreeJoin(seat);
+      setFreeJoinError('');
+      apiFetch('/api/payments/trial-wallet').then(setTrialWallet).catch(() => {});
       setFreeJoinCharId(firstChar?.id || '');
       // The story's own character name is the default name. The passport is
       // only the face for the seat.
@@ -878,6 +882,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
 
   async function confirmFreeJoin() {
     if (!selectedSeatForFreeJoin) return;
+    setFreeJoinError('');
     try {
       let characterId = Number(freeJoinCharId);
       // A brand new account has no Character Passport yet. Make one from the
@@ -901,9 +906,12 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
         })
       });
       setSelectedSeatForFreeJoin(null);
+      apiFetch('/api/payments/trial-wallet').then(setTrialWallet).catch(() => {});
       fetchRoom();
     } catch (err) {
       setError(err.message);
+      setFreeJoinError(err.message);
+      apiFetch('/api/payments/trial-wallet').then(setTrialWallet).catch(() => {});
     }
   }
 
@@ -2209,6 +2217,15 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 }, Math.max(0, Number(selectedSeatForFreeJoin.seat_number || 2) - 2)) })}
               </p>
             ) : null}
+            {Number(castPriceForViewer(data.room, currentUser)) > 0 && currentUser?.role !== 'admin' ? (
+              <p className="text-[11px] text-amber-200/90">
+                {t('wallet.trialPriceNote', {
+                  price: formatCurrency(castPriceForViewer(data.room, currentUser), 'INR', 0),
+                  balance: formatCurrency(Number(trialWallet?.trial_balance_inr ?? 0), 'INR', 0)
+                })}
+              </p>
+            ) : null}
+            {freeJoinError ? <p role="alert" className="text-[11px] text-rose-300">{freeJoinError}</p> : null}
             <div>
               <label htmlFor="free-join-character-name" className="mb-1 block text-xs text-slate-300">
                 {room.primary_genre === 'discussion' ? t('room.yourNameInGroup') : t('room.yourNameInStory')}
