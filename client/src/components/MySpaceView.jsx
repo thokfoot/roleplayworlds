@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   ALargeSmall, ArrowRight, Check, Download, Eye, Globe2, Languages, Lock,
-  LogOut, Save, Trash2, User, UserCheck, Users, X
+  LogOut, Save, Trash2, User, UserCheck, Users, Wallet, X
 } from 'lucide-react';
 import { apiFetch, resolveMediaUrl } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
@@ -26,7 +26,8 @@ export function MySpaceView({
   onLogout,
   onBack
 }) {
-  const { t, registry, setAppLanguage, messages } = useI18n();
+  const { t, registry, setAppLanguage, messages, formatCurrency } = useI18n();
+  const [trialWallet, setTrialWallet] = useState(null);
   const [prefs, setPrefs] = useState(preferences || {
     interface_language: '', community_language: '', profile_visibility: 'public',
     age_visibility: 'hidden', text_scale: 'normal', primary_mode: 'audience'
@@ -65,6 +66,15 @@ export function MySpaceView({
   }, []);
 
   useEffect(() => { loadMine(); }, [loadMine]);
+
+  useEffect(() => {
+    if (!currentUser) return undefined;
+    let alive = true;
+    apiFetch('/api/payments/trial-wallet')
+      .then((res) => { if (alive) setTrialWallet(res); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [currentUser]);
 
   async function savePrefs(patch) {
     const next = { ...prefs, ...patch };
@@ -229,6 +239,28 @@ export function MySpaceView({
           <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
           {t('menu.signOut')}
         </button>
+      </section>
+
+      <section className="rw-card mb-5 flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30">
+            <Wallet className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">{t('wallet.trialBalance')}</div>
+            <div className="rw-display mt-0.5 text-2xl leading-none text-emerald-300 tabular-nums">
+              {trialWallet ? formatCurrency(Number(trialWallet.trial_balance_inr || 0), 'INR', 2) : '…'}
+            </div>
+            <div className="mt-1 text-[10px] text-slate-400">{t('wallet.trialVirtual')}</div>
+          </div>
+        </div>
+        <div className="flex flex-col items-end gap-1">
+          <button type="button" onClick={onNavigateProfile} className="rw-btn rw-btn-quiet min-h-9 shrink-0 px-3 text-[11px]">
+            {t('myspace.photoAndProfile')}
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+          <span className="max-w-[14rem] text-right text-[10px] leading-snug text-slate-500">{t('wallet.trialComingSoon')}</span>
+        </div>
       </section>
 
       <div className="mb-5 grid gap-2 sm:grid-cols-3">

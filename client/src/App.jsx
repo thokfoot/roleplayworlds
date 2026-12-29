@@ -1057,11 +1057,13 @@ export default function App() {
         experience={experience}
         onSwitchExperience={switchExperience}
         authPending={!accountChecked}
+        light={lightSocialShell}
       />
 
       <div>
         <MobileTopBar
           collapsed={Boolean(activeRoomId) && roomTopBarHidden}
+          light={lightSocialShell}
           currentUser={currentUser}
           onNavigate={(id) => { setActiveRoomId(null); setNav(id); if (id === 'lobby') setHomeNonce((n) => n + 1); }}
           onOpenAuth={() => setAuthOpen(true)}
@@ -1070,6 +1072,7 @@ export default function App() {
           experience={experience}
           onSwitchExperience={switchExperience}
           authPending={!accountChecked}
+          light={lightSocialShell}
         />
 
 
@@ -1080,7 +1083,7 @@ export default function App() {
       )}
 
       {/* Main Container */}
-      <main className={`mx-auto w-full min-w-0 max-w-[1280px] px-4 sm:px-6 lg:px-8 ${activeRoomId ? 'pt-2 pb-0' : 'pb-28 pt-3 lg:pb-12 lg:pt-8'}`}>
+      <main className={`mx-auto w-full min-w-0 max-w-[1280px] px-4 sm:px-6 lg:px-8 ${activeRoomId ? 'pt-2 pb-0' : 'pb-[calc(8.5rem+env(safe-area-inset-bottom))] pt-3 lg:pb-12 lg:pt-8'}`}>
         <Suspense fallback={<div className="flex min-h-[45vh] items-center justify-center"><span className="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-fuchsia-400" /></div>}>
         {activeRoomId ? (
           <RoomView
@@ -1969,19 +1972,32 @@ export default function App() {
                       if (!currentUser) { setAuthOpen(true); return; }
                       hostThemeRoom(selectedThemeRoute);
                     };
+                    const pickedIndex = pickedRole ? Number(pickedRole.index) : -1;
+                    const pickedTaken = pickedRole
+                      ? roleTakenByHuman((selectedThemeRoute.roles || [])[pickedIndex], pickedIndex, liveRoom)
+                      : true;
+                    // A picked open role on a live room turns the main action
+                    // into a join button for that role.
+                    const joinReady = Boolean(liveRoom && pickedRole && !pickedTaken);
                     // Entering a live room with a picked role takes that open
                     // seat through the normal join flow.
                     const enterLive = () => {
-                      const pickedIndex = pickedRole ? Number(pickedRole.index) : -1;
-                      const pickedTaken = pickedRole
-                        ? roleTakenByHuman((selectedThemeRoute.roles || [])[pickedIndex], pickedIndex, liveRoom)
-                        : true;
                       setRoomJoinRole(pickedRole && !pickedTaken ? (pickedRole.name || pickedRole.title) : '');
                       openRoom(liveRoom.id);
                     };
                     return (
                       <>
-                        {canWatch ? (
+                        {joinReady ? (
+                          <div className="flex flex-col gap-2 sm:flex-row">
+                            <button onClick={enterLive} className="rw-btn rw-btn-primary min-h-11 w-full justify-center px-5 text-[13px] sm:min-h-12 sm:w-auto">
+                              <Play className="h-4 w-4" aria-hidden="true" />
+                              {t('room.joinAsRole', { role: pickedRole.title || pickedRole.name })}
+                            </button>
+                            <button onClick={hostRoom} disabled={hostLaunching} className="rw-btn rw-btn-quiet min-h-11 w-full justify-center px-4 text-[13px] disabled:opacity-60 sm:min-h-12 sm:w-auto">
+                              {t('theme.hostWithTheme')}
+                            </button>
+                          </div>
+                        ) : canWatch ? (
                           <div className="flex flex-col gap-2 sm:flex-row">
                             <button onClick={enterLive} className="rw-btn rw-btn-primary min-h-11 w-full justify-center px-5 text-[13px] sm:min-h-12 sm:w-auto">
                               <Play className="h-4 w-4" aria-hidden="true" />
@@ -1994,11 +2010,15 @@ export default function App() {
                         ) : (
                           <button onClick={hostRoom} disabled={hostLaunching} className="rw-btn rw-btn-primary min-h-11 w-full justify-center px-5 text-[13px] disabled:opacity-60 sm:min-h-12 sm:w-auto">
                             <Sparkles className="h-4 w-4" aria-hidden="true" />
-                            {t('theme.hostWithTheme')}
+                            {pickedRole
+                              ? t('theme.startAsRole', { role: pickedRole.title || pickedRole.name })
+                              : t('theme.hostWithTheme')}
                           </button>
                         )}
                         <p className="mt-2 hidden text-center text-[11px] text-slate-400 sm:block sm:text-left">
-                          {canWatch ? t('theme.watchHint') : t('theme.hostHint')}
+                          {joinReady || canWatch
+                            ? t('theme.watchHint')
+                            : pickedRole ? t('theme.roleStartHint') : t('theme.hostHint')}
                         </p>
                       </>
                     );
@@ -2017,24 +2037,16 @@ export default function App() {
       {mobileBottomNavVisible && (
         <nav aria-label={t('nav.home')} data-mobile-nav className="fixed inset-x-0 bottom-0 z-30 lg:hidden">
           <div className="mx-auto max-w-md pb-[calc(4px+env(safe-area-inset-bottom))]">
-            <div className={`relative flex h-[72px] items-center justify-between overflow-visible rounded-[1.4rem] border px-1.5 backdrop-blur-xl ${socialChrome
+            <div className={`relative flex h-[72px] items-center justify-between overflow-visible rounded-[1.4rem] border px-1.5 backdrop-blur-xl ${lightSocialShell
               ? 'border-slate-200 bg-white shadow-[0_-10px_40px_-18px_rgba(49,26,94,0.35)]'
               : 'border-white/10 bg-[#0c0916] shadow-[0_-10px_40px_-14px_rgba(0,0,0,0.95)]'}`}>
-              {(socialChrome
-                ? [
-                  { id: 'lobby', label: t('nav.home'), Icon: Home },
-                  { id: 'communities', label: t('nav.communities'), Icon: Users },
-                  { id: 'studio', label: t('nav.startGroupShort'), Icon: Plus, center: true, auth: true },
-                  { id: 'rooms', label: t('nav.liveRooms'), Icon: Radio },
-                  { id: 'myspace', label: t('nav.mySpace'), Icon: User, auth: true }
-                ]
-                : [
-                  { id: 'lobby', label: t('nav.home'), Icon: Home },
-                  { id: 'explore', label: t('nav.explore'), Icon: Compass },
-                  { id: 'studio', label: t('nav.create'), Icon: Plus, center: true, choose: true },
-                  { id: 'rooms', label: t('nav.liveRooms'), Icon: Radio },
-                  { id: 'myspace', label: t('nav.mySpace'), Icon: User, auth: true }
-                ]).map((item) => (
+              {[
+                { id: 'lobby', label: t('nav.home'), Icon: Home },
+                { id: 'explore', label: t('nav.explore'), Icon: Compass },
+                { id: 'studio', label: t('nav.create'), Icon: Plus, center: true, choose: true },
+                { id: 'rooms', label: t('nav.liveRooms'), Icon: Radio },
+                { id: 'myspace', label: t('nav.mySpace'), Icon: User, auth: true }
+              ].map((item) => (
                 <button
                   key={item.id}
                   onClick={() => {
@@ -2059,7 +2071,7 @@ export default function App() {
                   aria-current={nav === item.id && !item.center ? 'page' : undefined}
                   className={`flex h-full flex-1 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium transition ${item.center
                     ? ''
-                    : socialChrome
+                    : lightSocialShell
                       ? (nav === item.id ? 'text-violet-700' : 'text-slate-500')
                       : (nav === item.id ? 'bg-white/[0.06] text-fuchsia-300' : 'text-slate-300')}`}
                 >
@@ -2068,7 +2080,7 @@ export default function App() {
                       <span className="-mt-5 grid h-12 w-12 place-items-center rounded-full bg-violet-600 text-white shadow-[0_10px_20px_-8px_rgba(124,58,237,0.9)]">
                         <item.Icon className="h-5 w-5" aria-hidden="true" />
                       </span>
-                      <span className={`text-[10px] font-semibold ${socialChrome ? 'text-violet-700' : 'text-fuchsia-200'}`}>{item.label}</span>
+                      <span className={`text-[10px] font-semibold ${lightSocialShell ? 'text-violet-700' : 'text-fuchsia-200'}`}>{item.label}</span>
                     </>
                   ) : (
                     <>

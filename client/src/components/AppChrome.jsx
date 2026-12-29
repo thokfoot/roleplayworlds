@@ -383,7 +383,7 @@ export function DesktopSidebar({ nav, onNavigate, currentUser, rooms = [], onOpe
   );
 }
 
-export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, authPending = false, rooms = [], involvedStories = [], onOpenRoom, onOpenAuth, onLogout, onSwitchMode, primaryMode = 'audience', experience = 'roleplay', onSwitchExperience, collapsed = false }) {
+export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, authPending = false, rooms = [], involvedStories = [], onOpenRoom, onOpenAuth, onLogout, onSwitchMode, primaryMode = 'audience', experience = 'roleplay', onSwitchExperience, collapsed = false, light = null }) {
   const { t, appLanguage, setAppLanguage, registry, messages } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
@@ -410,25 +410,20 @@ export function DesktopTopNav({ nav, onNavigate, onGoLive, currentUser, authPend
     setMenuOpen(false);
   }, [nav]);
 
-  // The discussion side has no story index, so its top bar carries the group
-  // links instead of the story links.
-  const links = experience === 'discussion'
-    ? [
-      { id: 'lobby', label: t('nav.home'), action: () => onNavigate('lobby') },
-      { id: 'communities', label: t('nav.communities'), action: () => onNavigate('communities') },
-      { id: 'rooms', label: t('nav.liveRooms'), action: () => onNavigate('rooms') },
-      { id: 'flow', label: t('nav.howItWorks'), action: () => onNavigate('flow') }
-    ]
-    : [
-      { id: 'lobby', label: t('nav.home'), action: () => onNavigate('lobby') },
-      { id: 'genres', label: t('nav.genres'), action: () => onNavigate('genres') },
-      { id: 'rooms', label: t('nav.exploreRooms'), action: () => onNavigate('rooms') },
-      { id: 'explore', label: t('nav.storyWorlds'), action: () => onNavigate('explore') },
-      { id: 'flow', label: t('nav.howItWorks'), action: () => onNavigate('flow') }
-    ];
+  // One set of top links for both sides, so the labels never change when the
+  // mode switch is used. Only the home page content follows the mode.
+  const links = [
+    { id: 'lobby', label: t('nav.home'), action: () => onNavigate('lobby') },
+    { id: 'explore', label: t('nav.exploreWorlds'), action: () => onNavigate('explore') },
+    { id: 'rooms', label: t('nav.liveRooms'), action: () => onNavigate('rooms') },
+    { id: 'communities', label: t('nav.communities'), action: () => onNavigate('communities') },
+    { id: 'flow', label: t('nav.howItWorks'), action: () => onNavigate('flow') }
+  ];
 
   const menuItem = 'min-h-10 w-full rounded-lg px-3 py-2 text-left transition hover:bg-white/[0.06]';
-  const socialBar = experience === 'discussion';
+  // Light chrome only on light pages. A dark page in discussion mode keeps a
+  // dark header so its pale heading never sits on a white bar.
+  const socialBar = light ?? (experience === 'discussion');
 
   return (
     <header
@@ -607,20 +602,21 @@ export function DesktopTopBar({ nav, rooms = [], onNavigate }) {
   );
 }
 
-export function MobileTopBar({ currentUser, authPending = false, onNavigate, onOpenAuth, involvedStories = [], onOpenRoom, experience = 'roleplay', onSwitchExperience, collapsed = false }) {
+export function MobileTopBar({ currentUser, authPending = false, onNavigate, onOpenAuth, involvedStories = [], onOpenRoom, experience = 'roleplay', onSwitchExperience, collapsed = false, light = null }) {
   const { t, appLanguage, setAppLanguage, registry, messages } = useI18n();
+  const lightBar = light ?? (experience === 'discussion');
   return (
     <>
     <header
       data-mobile-header
       style={{ maxHeight: collapsed ? 0 : 320, opacity: collapsed ? 0 : 1, overflow: collapsed ? 'hidden' : 'visible' }}
-      className={`sticky top-0 z-40 border-b backdrop-blur-xl transition-all duration-200 lg:hidden ${collapsed ? 'pointer-events-none' : ''} ${experience === 'discussion' ? 'border-slate-200 bg-white' : 'border-white/[0.07] bg-[#08060d]'}`}
+      className={`sticky top-0 z-40 border-b backdrop-blur-xl transition-all duration-200 lg:hidden ${collapsed ? 'pointer-events-none' : ''} ${lightBar ? 'border-slate-200 bg-white' : 'border-white/[0.07] bg-[#08060d]'}`}
     >
       <div className="flex items-center justify-between gap-2 px-4 py-2.5">
-        <Brand onClick={() => onNavigate('lobby')} compact social={experience === 'discussion'} />
+        <Brand onClick={() => onNavigate('lobby')} compact social={lightBar} />
         <div className="flex shrink-0 items-center gap-1.5">
           <ExperienceSwitch experience={experience} onChange={onSwitchExperience} compact />
-          <LanguageMenu compact light={experience === 'discussion'} />
+          <LanguageMenu compact light={lightBar} />
           {currentUser ? (
             <button onClick={() => onNavigate('profile')} className="rounded-full p-0.5 ring-1 ring-white/15">
               <img

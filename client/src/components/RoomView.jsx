@@ -2227,7 +2227,9 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                   balance: formatCurrency(Number(trialWallet?.trial_balance_inr ?? 0), 'INR', 0)
                 })}
               </p>
-            ) : null}
+            ) : (
+              <p className="text-[11px] font-semibold text-emerald-200/90">{t('wallet.freeSeatNote')}</p>
+            )}
             {freeJoinError ? <p role="alert" className="text-[11px] text-rose-300">{friendlyError(freeJoinError)}</p> : null}
             <div>
               <label htmlFor="free-join-character-name" className="mb-1 block text-xs text-slate-300">
