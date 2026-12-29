@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Clock, Languages, Plus, Radio, Search, Users } from 'lucide-react';
+import { ArrowRight, Clock, Eye, Languages, Plus, Radio, Search, Users } from 'lucide-react';
 import { apiFetch } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { DISCUSSION_TOPICS, roomMatchesTopic } from '../lib/experience.js';
@@ -8,7 +8,7 @@ import { languageLabel } from '../lib/discoveryFilters.js';
 import { roomDisplayTitle } from '../lib/roomTitle.js';
 import { ChipRow, EmptyState, PageHeader } from './ui';
 import { GroupCard } from './DiscussionHome';
-import { LiveRoomRow, RoomFullNotice, useSampleLiveRooms } from './LiveRoomRow.jsx';
+import { LiveRoomRow, RoomFullNotice, isRoomFull, useSampleLiveRooms } from './LiveRoomRow.jsx';
 
 // Finished episodes stay open to every viewer, so the room list also shows
 // them. Opening one shows the full chat, translated to the reader's language.
@@ -436,6 +436,7 @@ export function RoomsView({ rooms = [], endedRooms = [], mode = 'roleplay', publ
             // The Master's own room opens with full controls, so "Preview Room"
             // would misdescribe the action.
             const isOwnRoom = Boolean(currentUser?.id) && Number(room.master_user_id) === Number(currentUser.id);
+            const isFullLive = room.room_type !== 'scheduled' && room.has_started !== false && isRoomFull(room);
             return (
               <article key={room.id} className="rw-card rw-card-lift group flex flex-col overflow-hidden">
                 <button
@@ -499,8 +500,8 @@ export function RoomsView({ rooms = [], endedRooms = [], mode = 'roleplay', publ
                       onClick={() => onOpenRoom(room.id)}
                       className="rw-btn rw-btn-quiet min-h-9 shrink-0 px-3 text-[11px]"
                     >
-                      {isOwnRoom ? t('room.openRoom') : t('rooms.previewBtn')}
-                      <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                      {isOwnRoom ? t('room.openRoom') : isFullLive ? t('room.watchFullRoom') : t('rooms.previewBtn')}
+                      {isFullLive && !isOwnRoom ? <Eye className="h-3 w-3" aria-hidden="true" /> : <ArrowRight className="h-3 w-3" aria-hidden="true" />}
                     </button>
                   </div>
                 </div>

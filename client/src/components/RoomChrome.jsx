@@ -315,10 +315,12 @@ export function RoomChrome({
           <button
             type="button"
             onClick={onBack}
-            aria-label={t('common.back')}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-white/80 hover:bg-white/10"
+            aria-label={t('room.leaveRoom')}
+            title={t('room.leaveRoom')}
+            className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-semibold text-white/85 hover:bg-white/10"
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{t('room.leaveRoom')}</span>
           </button>
           <h2 className="min-w-0 flex-1 basis-24 line-clamp-2 text-[13px] font-bold leading-snug text-white" title={title}>
             {title}

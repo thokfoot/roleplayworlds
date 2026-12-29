@@ -635,6 +635,7 @@
   "room.cancel": "Cancel",
   "room.report": "Report",
   "room.leave": "Leave",
+  "room.leaveRoom": "Leave room",
   "room.loginToWatch": "Log in to watch this room. The story stays hidden until you sign in.",
   "room.leaveSeatWatch": "Stop playing (keep watching)",
   "room.playRole": "Play this role",

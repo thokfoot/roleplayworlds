@@ -480,7 +480,8 @@ export default function App() {
       if (!saved) return;
       if (saved.selectedThemeId) setSelectedThemeId(String(saved.selectedThemeId));
       if (saved.roomTopic) setRoomTopic(saved.roomTopic);
-      if (saved.roomLanguage) setRoomLanguage(saved.roomLanguage);
+      // The room language always starts from the current UI language, so an old
+      // draft saved in another language can never silently pick e.g. Español.
       if (saved.roomDuration) setRoomDuration(Number(saved.roomDuration));
       if (saved.roomType) setRoomType(saved.roomType);
       if (saved.roomCapacity) setRoomCapacity(Number(saved.roomCapacity));
@@ -497,7 +498,6 @@ export default function App() {
       window.localStorage.setItem(studioDraftKey, JSON.stringify({
         selectedThemeId,
         roomTopic,
-        roomLanguage,
         roomDuration,
         roomType,
         roomCapacity,
@@ -508,7 +508,7 @@ export default function App() {
     } catch {
       // Private mode: the draft is simply not kept.
     }
-  }, [studioDraftKey, selectedThemeId, roomTopic, roomLanguage, roomDuration, roomType, roomCapacity, scheduledStart, spectatorAccess, showAdvancedForm]);
+  }, [studioDraftKey, selectedThemeId, roomTopic, roomDuration, roomType, roomCapacity, scheduledStart, spectatorAccess, showAdvancedForm]);
 
   // Master KYC form
   const [kycPan, setKycPan] = useState('');
