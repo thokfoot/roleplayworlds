@@ -148,6 +148,14 @@ export function createApp({
     next();
   });
 
+  // A visitor who opens the site with ?rwfresh=1 asks the browser to drop its
+  // HTTP cache for this origin. It helps a phone that kept an old page from a
+  // proxy or a long-lived cache. It does not touch cookies or sign-in.
+  app.use((req, res, next) => {
+    if (req.query && req.query.rwfresh) res.setHeader('Clear-Site-Data', '"cache"');
+    next();
+  });
+
   app.use(cors({ origin: config.clientOrigin === '*' ? true : config.clientOrigin }));
   app.use(express.json({ limit: '2mb' }));
 

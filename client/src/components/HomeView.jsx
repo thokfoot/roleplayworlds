@@ -6,6 +6,7 @@ import {
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { storyCopy } from '../i18n/storyCopy.js';
 import { bookText } from '../i18n/catalogUi.js';
+import { BUILD } from '../lib/build.js';
 import { getHeroArtUrl, getWorldArtUrl, imgUrl } from '../lib/art';
 import { genreLabel } from '../lib/genres.js';
 import { ALL_LANGUAGES, availableLanguages, filterWorlds, languageLabel } from '../lib/discoveryFilters';
@@ -1691,6 +1692,8 @@ export function HomeView({
           <span>{t('trust.moderated')}</span>
           <span aria-hidden="true">·</span>
           <span>{t('trust.reportBlock')}</span>
+          <span aria-hidden="true">·</span>
+          <span>Build {BUILD}</span>
         </p>
 
         <p className="mt-6 text-[11px] uppercase tracking-[0.18em] text-slate-300">

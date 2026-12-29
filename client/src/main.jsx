@@ -6,6 +6,7 @@ import { PageErrorBoundary } from './components/PageErrorBoundary.jsx';
 import { I18nProvider } from './i18n/I18nProvider.jsx';
 import { AmbientSoundProvider } from './components/AmbientSound.jsx';
 import { preloadSavedLocale } from './i18n/index.js';
+import { BUILD } from './lib/build.js';
 
 // A reload of the front page should start at the top, not at the scroll
 // position the browser remembers from the last visit.
@@ -57,7 +58,37 @@ function reloadOnceForNewBuild() {
 // missing or does not match this build, clear every cache, drop the service
 // worker and reload once with a fresh URL. A short timer stops a reload loop
 // if the stylesheet still does not arrive.
-const CSS_BUILD = '300';
+const CSS_BUILD = BUILD;
+document.documentElement.dataset.rwBuild = CSS_BUILD;
+
+// When the fresh page still gets the wrong stylesheet, a silent reload did not
+// help. Show a clear banner so the visitor knows the page is old and can tap to
+// load it again.
+function showStaleBanner() {
+  if (document.getElementById('rw-stale-banner')) return;
+  const el = document.createElement('button');
+  el.id = 'rw-stale-banner';
+  el.type = 'button';
+  el.textContent = 'New version available. Tap to refresh.';
+  el.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483647;padding:12px 18px;border-radius:999px;border:0;background:#7c3aed;color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer;max-width:90vw;';
+  el.addEventListener('click', async () => {
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((key) => caches.delete(key)));
+      }
+    } catch { /* keep going */ }
+    try {
+      const regs = await navigator.serviceWorker?.getRegistrations?.() || [];
+      await Promise.all(regs.map((reg) => reg.unregister()));
+    } catch { /* keep going */ }
+    const url = new URL(window.location.href);
+    url.searchParams.set('v', String(Date.now()));
+    window.location.replace(url.toString());
+  });
+  document.body.appendChild(el);
+}
+
 function healStaleStylesheet() {
   try {
     const probe = document.createElement('div');
@@ -72,7 +103,7 @@ function healStaleStylesheet() {
     }
     try {
       const last = Number(sessionStorage.getItem('rw_css_heal') || 0);
-      if (Date.now() - last < 20000) return;
+      if (Date.now() - last < 20000) { showStaleBanner(); return; }
       sessionStorage.setItem('rw_css_heal', String(Date.now()));
     } catch {
       return;
@@ -122,6 +153,10 @@ function boot() {
 // Check the loaded stylesheet before anything is fetched. A stalled locale
 // request must not delay this check, or an old cached page would never heal.
 healStaleStylesheet();
+// A page kept in the back-forward cache, or a tab opened from the background,
+// can be an old build. Check it again when it becomes visible.
+window.addEventListener('pageshow', (event) => { if (event.persisted) healStaleStylesheet(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') healStaleStylesheet(); });
 
 // A saved language is its own file. Load it before the first render, so the
 // page does not show English first. The saved file can be missing after a

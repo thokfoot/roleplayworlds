@@ -14,19 +14,20 @@
   --color-ember: #f5b544;
 }
 
+/* Build check: the boot script reads this value. It sits outside a cascade
+   layer so it works in every browser. If an old stylesheet is still loaded
+   from a stale cache, the value is missing or different and the page clears
+   the caches and reloads once with a fresh URL. Bump it in lib/build.js with
+   every deploy that changes styles. */
+.rw-build-check {
+  --rw-build: 301;
+}
+
 @layer base {
   html {
     color-scheme: dark;
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
-  }
-
-  /* Build check: the boot script reads this value. If an old stylesheet is
-     still loaded from a stale cache, the value is empty and the page clears
-     the caches and reloads once with a fresh URL. Bump it with the service
-     worker cache name on every deploy that changes styles. */
-  .rw-build-check {
-    --rw-build: 300;
   }
 
   body {
