@@ -22,7 +22,7 @@ function ThemeCard({ theme, live, onOpen, lang }) {
         <img
           src={themeArt(theme)}
           alt=""
-          loading="lazy"
+          decoding="async"
           onError={(event) => { const img = event.currentTarget; if (img.dataset.fb) return; img.dataset.fb = '1'; img.src = '/worlds/fallback.svg'; }}
           className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
         />
@@ -250,7 +250,7 @@ export function GenresView({ themes = [], rooms = [], onOpenWorld, onOpenStudio,
                 <img
                   src={themeArt(hero)}
                   alt=""
-                  loading="lazy"
+                  decoding="async"
                   onError={(event) => { const img = event.currentTarget; if (img.dataset.fb) return; img.dataset.fb = '1'; img.src = '/worlds/fallback.svg'; }}
                   className="absolute inset-0 h-full w-full object-cover opacity-55 transition duration-700 group-hover:scale-105 group-hover:opacity-70"
                 />

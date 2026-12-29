@@ -273,7 +273,7 @@ export function ExploreView({ rooms = [], themes = [], publicStatus = 'ready', o
                         <img
                           src={imgUrl(theme.thumbnail_url || getWorldArtUrl(theme.slug), 480)}
                           alt=""
-                          loading="lazy"
+                          decoding="async"
                           onError={(e) => { const img = e.currentTarget; if (img.dataset.fb) return; img.dataset.fb = '1'; img.src = '/worlds/fallback.svg'; }}
                           className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
                         />

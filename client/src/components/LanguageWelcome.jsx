@@ -71,9 +71,10 @@ function Spotlight({ selector, children }) {
     ? { left: rect.left - pad, top: rect.top - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 }
     : null;
 
-  // Four panels leave the marked control clear; everything else is dimmed and
-  // blurred, so the eye lands on the one control the tip is about.
-  const panel = 'fixed z-[90] bg-[#05030a]/72 backdrop-blur-[3px]';
+  // Four panels leave the marked control clear. The dim is light and has no
+  // blur, so the page (index paper, story covers, chips) stays readable
+  // behind the tip and iOS Safari cannot paint the panels black.
+  const panel = 'fixed z-[90] bg-[#05030a]/40';
 
   return (
     <>
@@ -90,7 +91,7 @@ function Spotlight({ selector, children }) {
           />
         </>
       ) : (
-        <div className="fixed inset-0 z-[90] bg-[#05030a]/75 backdrop-blur-[3px]" />
+        <div className="fixed inset-0 z-[90] bg-[#05030a]/45" />
       )}
       {children}
     </>
@@ -134,7 +135,7 @@ export function LanguageWelcome({ open = false, onDone }) {
 
   if (step === 'language') {
     return (
-      <div className="fixed inset-0 z-[95] flex items-end justify-center bg-black/80 p-2 backdrop-blur-sm sm:items-center sm:p-4">
+      <div className="fixed inset-0 z-[95] flex items-end justify-center bg-black/65 p-2 sm:items-center sm:p-4">
         <div
           ref={dialogRef}
           role="dialog"
