@@ -54,19 +54,29 @@ function reloadOnceForNewBuild() {
 
 // A phone that kept an old stylesheet from a stale cache shows dark ink on a
 // dark page and black chips. The loaded CSS carries a build value; when it is
-// missing, clear every cache, drop the service worker and reload once with a
-// fresh URL. A session flag stops a reload loop if the stylesheet never loads.
+// missing or does not match this build, clear every cache, drop the service
+// worker and reload once with a fresh URL. A short timer stops a reload loop
+// if the stylesheet still does not arrive.
+const CSS_BUILD = '300';
 function healStaleStylesheet() {
   try {
-    if (sessionStorage.getItem('rw_css_heal') === '1') return;
     const probe = document.createElement('div');
     probe.className = 'rw-build-check';
     probe.style.cssText = 'position:absolute;width:0;height:0;visibility:hidden';
     document.body.appendChild(probe);
     const build = getComputedStyle(probe).getPropertyValue('--rw-build').trim();
     probe.remove();
-    if (build) return;
-    sessionStorage.setItem('rw_css_heal', '1');
+    if (build === CSS_BUILD) {
+      try { sessionStorage.removeItem('rw_css_heal'); } catch { /* ignore */ }
+      return;
+    }
+    try {
+      const last = Number(sessionStorage.getItem('rw_css_heal') || 0);
+      if (Date.now() - last < 20000) return;
+      sessionStorage.setItem('rw_css_heal', String(Date.now()));
+    } catch {
+      return;
+    }
     (async () => {
       try {
         if ('caches' in window) {
