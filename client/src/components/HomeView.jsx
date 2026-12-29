@@ -1693,7 +1693,18 @@ export function HomeView({
           <span aria-hidden="true">·</span>
           <span>{t('trust.reportBlock')}</span>
           <span aria-hidden="true">·</span>
-          <span>Build {BUILD}</span>
+          <button
+            type="button"
+            onClick={() => {
+              const url = new URL(window.location.href);
+              url.searchParams.set('rwdiag', '1');
+              window.location.href = url.toString();
+            }}
+            className="underline decoration-dotted underline-offset-2"
+            title="Show display details for support"
+          >
+            Build {BUILD} · Check display
+          </button>
         </p>
 
         <p className="mt-6 text-[11px] uppercase tracking-[0.18em] text-slate-300">

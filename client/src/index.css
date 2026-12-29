@@ -20,7 +20,7 @@
    the caches and reloads once with a fresh URL. Bump it in lib/build.js with
    every deploy that changes styles. */
 .rw-build-check {
-  --rw-build: 301;
+  --rw-build: 302;
 }
 
 @layer base {
@@ -1141,7 +1141,8 @@
   /* ---------- Index: book pages of the same size as a story page ---------- */
   /* A bound cover in deep plum with a warm gilt rim, cream paper inside. */
   .rw-index-book {
-    background:
+    background-color: #120c19;
+    background-image:
       radial-gradient(120% 90% at 50% -10%, rgba(255, 208, 158, 0.16), transparent 62%),
       linear-gradient(180deg, #251730 0%, #120c19 58%, #1b1022 100%);
     border-color: rgba(226, 181, 118, 0.24);
@@ -1182,10 +1183,20 @@
   }
 
   /* The quiet back arrow gets dark ink so it reads on the cream paper. */
+  .rw-index-book .rw-book-bar button {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
   .rw-index-book .rw-book-bar button:not(.rw-book-next) {
     border-color: rgba(124, 92, 52, 0.42);
     background-color: rgba(70, 48, 24, 0.12);
     color: #5c4328;
+  }
+
+  /* iOS Safari can paint a book black when a blur sits over the page art.
+     The book arrows keep their plain dark fill, with no backdrop blur. */
+  .rw-book .rw-btn-quiet {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -1310,15 +1321,17 @@
     padding: 16px 15px 12px;
     /* Dark ink on the cream sheet, whatever colour the page uses around it. */
     color: #120c05;
+    /* The solid cream stays even if a browser rejects the gradient list, so
+       the index never turns into ink on a dark cover. */
+    background-color: #efe2ca;
     /* Cream paper with faint fibre lines and a warm light from the top. */
-    background:
+    background-image:
       /* Shade near the spine and the outer edge reads as a curved sheet. */
       linear-gradient(90deg, rgba(70, 48, 24, 0.32) 0%, rgba(70, 48, 24, 0.1) 5%, transparent 11%, transparent 90%, rgba(70, 48, 24, 0.12) 100%),
       linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, transparent 14%, transparent 86%, rgba(110, 80, 44, 0.14) 100%),
       repeating-linear-gradient(0deg, rgba(120, 91, 54, 0.035) 0 1px, transparent 1px 4px),
       radial-gradient(130% 100% at 50% -10%, rgba(255, 255, 255, 0.55), transparent 58%),
       linear-gradient(165deg, #f8f1e3 0%, #eddfca 62%, #e0cfb4 100%);
-    background-color: #efe2ca;
     box-shadow:
       inset 24px 0 34px -20px rgba(70, 48, 24, 0.7),
       inset -14px 0 26px -20px rgba(70, 48, 24, 0.55),

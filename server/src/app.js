@@ -249,6 +249,9 @@ export function createApp({
     app.get(/\.(?:jpe?g|png)$/i, (req, res, next) => {
       const wanted = Number(req.query.w);
       if (!Number.isFinite(wanted) || wanted <= 0) return next();
+      // Older browsers cannot decode WebP, so they get the original JPEG/PNG.
+      const accept = String(req.headers.accept || '');
+      if (!accept.includes('image/webp')) return next();
       let pathname;
       try { pathname = decodeURIComponent(req.path); } catch { return next(); }
       const original = path.join(clientDist, pathname);
