@@ -2036,5 +2036,13 @@
   "money.pricing": "유료 티켓과 가격은 곧 추가됩니다.",
   "room.switchOffUser": "이 사용자 끄기",
   "room.switchOnUser": "이 사용자 켜기",
-  "room.sideChatMultiple": "여러 캐릭터에게 보내기"
+  "room.sideChatMultiple": "여러 캐릭터에게 보내기",
+  "home.indexHint": "라이브 룸이 초록색이면 선택하고, 아니면 새 스토리를 시작하세요.",
+  "landing.howStepsHeading": "세 단계, 하나의 이야기.",
+  "landing.howChooseTitle": "세계를 고르세요",
+  "landing.howChooseCopy": "스토리 세계를 둘러보고 마음에 드는 것을 여세요.",
+  "landing.howCharacterTitle": "캐릭터가 되세요",
+  "landing.howCharacterCopy": "캐스트에서 역할을 골라 장면에 들어가세요.",
+  "landing.howTogetherTitle": "함께 이야기를 만드세요",
+  "landing.howTogetherCopy": "캐스트와 다른 플레이어와 이야기하세요. 당신의 선택이 줄거리를 움직입니다."
 }

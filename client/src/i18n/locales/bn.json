@@ -2036,5 +2036,13 @@
   "money.pricing": "পেইড টিকিট এবং মূল্য শীঘ্রই যোগ হবে।",
   "room.switchOffUser": "এই ব্যবহারকারী বন্ধ করুন",
   "room.switchOnUser": "এই ব্যবহারকারী চালু করুন",
-  "room.sideChatMultiple": "একাধিক চরিত্রে পাঠান"
+  "room.sideChatMultiple": "একাধিক চরিত্রে পাঠান",
+  "home.indexHint": "লাইভ রুম সবুজ হলে সেটি বেছে নিন, নাহলে নতুন গল্প শুরু করুন।",
+  "landing.howStepsHeading": "তিন ধাপ। একটি গল্প।",
+  "landing.howChooseTitle": "তোমার দুনিয়া বেছে নাও",
+  "landing.howChooseCopy": "গল্পের দুনিয়াগুলো দেখো এবং তোমার পছন্দেরটি খোলো।",
+  "landing.howCharacterTitle": "একটি চরিত্র হও",
+  "landing.howCharacterCopy": "কাস্ট থেকে একটি ভূমিকা বেছে নাও এবং দৃশ্যে ঢুকে পড়ো।",
+  "landing.howTogetherTitle": "একসাথে গল্প գড়ো",
+  "landing.howTogetherCopy": "কাস্ট ও অন্য খেলোয়াড়দের সাথে কথা বলো। তোমার সিদ্ধান্তই গল্প এগিয়ে নেয়।"
 }

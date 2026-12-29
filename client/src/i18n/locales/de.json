@@ -2036,5 +2036,13 @@
   "money.pricing": "Bezahlte Tickets und Preise kommen bald.",
   "room.switchOffUser": "Diesen Spieler ausschalten",
   "room.switchOnUser": "Diesen Spieler einschalten",
-  "room.sideChatMultiple": "An mehrere Charaktere senden"
+  "room.sideChatMultiple": "An mehrere Charaktere senden",
+  "home.indexHint": "Wähle den Live-Raum, wenn er grün ist, sonst starte eine neue Geschichte.",
+  "landing.howStepsHeading": "Drei Schritte. Eine Geschichte.",
+  "landing.howChooseTitle": "Wähle deine Welt",
+  "landing.howChooseCopy": "Stöbere durch die Story-Welten und öffne die, die dir gefällt.",
+  "landing.howCharacterTitle": "Werde eine Figur",
+  "landing.howCharacterCopy": "Wähle eine Rolle aus der Besetzung und betritt die Szene.",
+  "landing.howTogetherTitle": "Gestaltet die Geschichte gemeinsam",
+  "landing.howTogetherCopy": "Sprich mit der Besetzung und anderen Spielern. Deine Entscheidungen bewegen die Handlung."
 }

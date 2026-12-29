@@ -2036,5 +2036,13 @@
   "money.pricing": "Tiket berbayar dan harga akan ditambahkan segera.",
   "room.switchOffUser": "Matikan pengguna ini",
   "room.switchOnUser": "Nyalakan pengguna ini",
-  "room.sideChatMultiple": "Kirim ke beberapa karakter"
+  "room.sideChatMultiple": "Kirim ke beberapa karakter",
+  "home.indexHint": "Pilih ruang langsung jika berwarna hijau, jika tidak mulai cerita baru.",
+  "landing.howStepsHeading": "Tiga langkah. Satu cerita.",
+  "landing.howChooseTitle": "Pilih duniamu",
+  "landing.howChooseCopy": "Jelajahi dunia cerita dan buka yang kamu suka.",
+  "landing.howCharacterTitle": "Jadi karakter",
+  "landing.howCharacterCopy": "Pilih peran dari para pemain dan masuk ke adegan.",
+  "landing.howTogetherTitle": "Bentuk cerita bersama",
+  "landing.howTogetherCopy": "Bicaralah dengan para pemain dan pemain lain. Pilihanmu menggerakkan plot."
 }

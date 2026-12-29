@@ -2036,5 +2036,13 @@
   "money.pricing": "Les billets payants et les prix seront ajoutés bientôt.",
   "room.switchOffUser": "Désactiver cet utilisateur",
   "room.switchOnUser": "Activer cet utilisateur",
-  "room.sideChatMultiple": "Envoyer à plusieurs personnages"
+  "room.sideChatMultiple": "Envoyer à plusieurs personnages",
+  "home.indexHint": "Choisissez la salle en direct si elle est verte, sinon lancez une nouvelle histoire.",
+  "landing.howStepsHeading": "Trois étapes. Une histoire.",
+  "landing.howChooseTitle": "Choisissez votre monde",
+  "landing.howChooseCopy": "Parcourez les mondes d'histoires et ouvrez celui qui vous plaît.",
+  "landing.howCharacterTitle": "Devenez un personnage",
+  "landing.howCharacterCopy": "Choisissez un rôle dans la distribution et entrez dans la scène.",
+  "landing.howTogetherTitle": "Construisez l'histoire ensemble",
+  "landing.howTogetherCopy": "Parlez avec la distribution et les autres joueurs. Vos choix font avancer l'intrigue."
 }

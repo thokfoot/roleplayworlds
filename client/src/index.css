@@ -20,7 +20,7 @@
    the caches and reloads once with a fresh URL. Bump it in lib/build.js with
    every deploy that changes styles. */
 .rw-build-check {
-  --rw-build: 302;
+  --rw-build: 303;
 }
 
 @layer base {

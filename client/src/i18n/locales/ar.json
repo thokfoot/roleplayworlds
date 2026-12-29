@@ -2036,5 +2036,13 @@
   "money.pricing": "التذاكر المدفوعة والأسعار ستُضاف قريبًا.",
   "room.switchOffUser": "إيقاف هذا المستخدم",
   "room.switchOnUser": "تشغيل هذا المستخدم",
-  "room.sideChatMultiple": "إرسال إلى عدة شخصيات"
+  "room.sideChatMultiple": "إرسال إلى عدة شخصيات",
+  "home.indexHint": "اختر الغرفة المباشرة إذا كانت خضراء، وإلا ابدأ قصة جديدة.",
+  "landing.howStepsHeading": "ثلاث خطوات. قصة واحدة.",
+  "landing.howChooseTitle": "اختر عالمك",
+  "landing.howChooseCopy": "تصفّح عوالم القصص وافتح العالم الذي يعجبك.",
+  "landing.howCharacterTitle": "كن شخصية",
+  "landing.howCharacterCopy": "اختر دورًا من الطاقم وادخل المشهد.",
+  "landing.howTogetherTitle": "اصنع القصة معًا",
+  "landing.howTogetherCopy": "تحدّث مع الطاقم واللاعبين الآخرين. اختياراتك تحرّك الحبكة."
 }

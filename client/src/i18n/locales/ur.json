@@ -2036,5 +2036,13 @@
   "money.pricing": "ادائیگی والے ٹکٹ اور قیمتیں جلد شامل ہوں گی۔",
   "room.switchOffUser": "اس صارف کو بند کریں",
   "room.switchOnUser": "اس صارف کو آن کریں",
-  "room.sideChatMultiple": "کئی کرداروں کو بھیجیں"
+  "room.sideChatMultiple": "کئی کرداروں کو بھیجیں",
+  "home.indexHint": "لائیو روم سبز ہو تو اسے منتخب کریں، ورنہ نئی کہانی شروع کریں۔",
+  "landing.howStepsHeading": "تین قدم۔ ایک کہانی۔",
+  "landing.howChooseTitle": "اپنی دنیا چنیں",
+  "landing.howChooseCopy": "کہانی کی دنیائیں دیکھیں اور اپنی پسند کی کھولیں۔",
+  "landing.howCharacterTitle": "ایک کردار بنیں",
+  "landing.howCharacterCopy": "کاسٹ میں سے ایک کردار چنیں اور منظر میں اتریں۔",
+  "landing.howTogetherTitle": "مل کر کہانی بنائیں",
+  "landing.howTogetherCopy": "کاسٹ اور دوسرے کھلاڑیوں سے بات کریں۔ آپ کے فیصلے کہانی کو آگے بڑھاتے ہیں۔"
 }

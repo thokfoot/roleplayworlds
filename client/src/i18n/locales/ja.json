@@ -2036,5 +2036,13 @@
   "money.pricing": "有料チケットと価格は近日追加されます。",
   "room.switchOffUser": "このユーザーをオフにする",
   "room.switchOnUser": "このユーザーをオンにする",
-  "room.sideChatMultiple": "複数のキャラクターに送る"
+  "room.sideChatMultiple": "複数のキャラクターに送る",
+  "home.indexHint": "ライブルームが緑色ならそれを選び、そうでなければ新しいストーリーを始めてください。",
+  "landing.howStepsHeading": "3つのステップ。1つの物語。",
+  "landing.howChooseTitle": "世界を選ぶ",
+  "landing.howChooseCopy": "ストーリーワールドを見て、気に入ったものを開きます。",
+  "landing.howCharacterTitle": "キャラクターになる",
+  "landing.howCharacterCopy": "キャストから役を選んでシーンに入ります。",
+  "landing.howTogetherTitle": "一緒に物語を作る",
+  "landing.howTogetherCopy": "キャストや他のプレイヤーと話します。あなたの選択が物語を進めます。"
 }

@@ -2146,5 +2146,6 @@
   "studio.trialBalance": "ट्रायल बैलेंस",
   "studio.trialEarnings": "ट्रायल कमाई",
   "admin.fin.trial-issued": "ट्रायल जारी",
-  "admin.fin.trial-spent": "ट्रायल खर्च"
+  "admin.fin.trial-spent": "ट्रायल खर्च",
+  "home.indexHint": "लाइव रूम हरा हो तो उसे चुनें, वरना नई कहानी शुरू करें।"
 }

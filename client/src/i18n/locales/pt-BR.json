@@ -2036,5 +2036,13 @@
   "money.pricing": "Ingressos pagos e preços serão adicionados em breve.",
   "room.switchOffUser": "Desligar este usuário",
   "room.switchOnUser": "Ligar este usuário",
-  "room.sideChatMultiple": "Enviar para vários personagens"
+  "room.sideChatMultiple": "Enviar para vários personagens",
+  "home.indexHint": "Escolha a sala ao vivo se estiver verde; caso contrário, inicie uma nova história.",
+  "landing.howStepsHeading": "Três passos. Uma história.",
+  "landing.howChooseTitle": "Escolha seu mundo",
+  "landing.howChooseCopy": "Explore os mundos de histórias e abra o que você gostar.",
+  "landing.howCharacterTitle": "Torne-se um personagem",
+  "landing.howCharacterCopy": "Escolha um papel do elenco e entre na cena.",
+  "landing.howTogetherTitle": "Construam a história juntos",
+  "landing.howTogetherCopy": "Converse com o elenco e outros jogadores. Suas escolhas movem o enredo."
 }
