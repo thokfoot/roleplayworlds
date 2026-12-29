@@ -1613,6 +1613,17 @@ export function createRoomRoutes(db, { requireAuth, optionalAuth, requireRole, b
 
     const created = db.prepare('SELECT * FROM room_spectators WHERE room_id = ? AND user_id = ?').get(roomId, req.user.id);
     broadcastToRoom(roomId, 'room_updated', { roomId });
+    // Tell the owner when a new visitor enters an always-on room, whether they
+    // take a seat or just watch. Only the first entry sends a mail.
+    if (Number(room.is_always_on || 0) === 1 && req.user.role !== 'admin' && Number(room.master_user_id) !== Number(req.user.id)) {
+      notifyAdmin(`Visitor entered ${room.title || 'the always-on room'}`, [
+        `User: ${req.user.display_name || req.user.username} (@${req.user.username}, id ${req.user.id})`,
+        `Email: ${req.user.email || 'not set'}`,
+        `Room: ${room.title || room.code} (${room.code}, #${roomId})`,
+        `Entry: watching as spectator (${status})`,
+        `Time: ${alertTimeLabel()}`
+      ], { panelPath: `/?room=${roomId}`, linkLabel: 'Open this room', tag: 'Live' });
+    }
     return res.json({ spectator: created });
   });
 

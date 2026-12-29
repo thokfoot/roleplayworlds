@@ -1950,6 +1950,10 @@ export default function App() {
                           <span className="text-[11.5px] font-bold leading-tight text-ivory sm:text-[12.5px]">{r.role}</span>
                           {isPicked ? (
                             <span className="text-[9.5px] font-semibold uppercase tracking-[0.08em] text-emerald-300">{t('theme.roleChosen')}</span>
+                          ) : blocked ? (
+                            <span className={`text-[8.5px] font-semibold uppercase tracking-[0.06em] ${taken ? 'text-rose-300' : 'text-slate-400'}`}>
+                              {taken ? t('theme.roleTaken') : t('theme.roleUnavailable')}
+                            </span>
                           ) : null}
                         </button>
                       );

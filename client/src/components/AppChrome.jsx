@@ -117,6 +117,7 @@ function RailItem({ icon: Icon, label, active, onClick, tone = 'default' }) {
 function LanguageMenu({ compact = false, light = false }) {
   const { t, appLanguage, setAppLanguage, registry, messages } = useI18n();
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const [menuPos, setMenuPos] = useState({ top: 0, left: 8, width: 240 });
   const rootRef = useRef(null);
 
@@ -156,6 +157,7 @@ function LanguageMenu({ compact = false, light = false }) {
           const width = Math.min(240, window.innerWidth - 16);
           const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.left + rect.width / 2 - width / 2));
           setMenuPos({ top: Math.round(rect.bottom + 8), left: Math.round(left), width });
+          setQuery('');
           setOpen(true);
         }}
         data-tour="language"
@@ -175,9 +177,21 @@ function LanguageMenu({ compact = false, light = false }) {
           role="listbox"
           aria-label={t('nav.language')}
           style={{ top: menuPos.top, left: menuPos.left, width: menuPos.width }}
-          className="fixed z-50 max-h-[60vh] overflow-y-auto rounded-2xl border border-white/15 bg-[#0f0b18]/95 p-1.5 text-xs shadow-2xl backdrop-blur-md"
+          className="fixed z-50 max-h-[60vh] overflow-y-auto rounded-2xl border border-white/15 bg-[#0f0b18] p-1.5 text-xs shadow-2xl"
         >
-          {registry.map((entry) => {
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t('nav.languageSearch')}
+            aria-label={t('nav.languageSearch')}
+            className="mb-1.5 w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:border-fuchsia-400 focus:outline-none"
+          />
+          {registry.filter((entry) => {
+            const term = query.trim().toLowerCase();
+            if (!term) return true;
+            return entry.label.toLowerCase().includes(term) || entry.code.toLowerCase().includes(term);
+          }).map((entry) => {
             const complete = isLocaleComplete(entry.code);
             const selected = entry.code === appLanguage;
             return (

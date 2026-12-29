@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft, Bot, CheckCircle2, Clock, Crown, Eye, Flag,
-  Languages, LoaderCircle, Lock, MessagesSquare, MicOff, MoreVertical, RefreshCw, ScrollText, Send, ShieldBan, Sparkles, UserPlus, Users, Vote, X
+  Languages, LoaderCircle, Lock, MessagesSquare, MicOff, RefreshCw, ScrollText, Send, ShieldBan, Sparkles, UserPlus, Users, Vote, X
 } from 'lucide-react';
 import { apiFetch, connectRoomSocket } from '../api';
 import { useI18n } from '../i18n/I18nProvider.jsx';
@@ -148,6 +148,9 @@ function CastAvatar({ src, label, className = 'h-8 w-8', ring = '', style }) {
 
 export function RoomView({ roomId, currentUser, characters, paymentsEnabled = false, mediaUploadsEnabled = false, onBack, onOpenReport, onRequireAuth, onRoomScroll, initialRoleName = '', onInitialRoleConsumed }) {
   const { t, formatCurrency, formatNumber, appLanguage, locale } = useI18n();
+  // Server messages arrive in English; show them in the reader's language when
+  // a known message fits, so an error reads as help and not a raw code.
+  const friendlyError = useCallback((message) => localizeServerMessage(message, appLanguage) || message, [appLanguage]);
   const [data, setData] = useState(null);
   // The room row and the world card show the localized story title; the room
   // header must show the same name.
@@ -883,6 +886,11 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   async function confirmFreeJoin() {
     if (!selectedSeatForFreeJoin) return;
     setFreeJoinError('');
+    // A saved character needs no name. A new name must be readable.
+    if (!Number(freeJoinCharId) && freeJoinCharName.trim().length < 2) {
+      setFreeJoinError(t('room.nameTooShort'));
+      return;
+    }
     try {
       let characterId = Number(freeJoinCharId);
       // A brand new account has no Character Passport yet. Make one from the
@@ -1081,6 +1089,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   // A seated player can give up the character and keep watching as a viewer.
   async function handleLeaveSeat() {
     if (!currentUser || isMaster || !mySeat) return;
+    if (typeof window !== 'undefined' && !window.confirm(t('room.leaveSeatConfirm'))) return;
     try {
       await apiFetch(`/api/rooms/${roomId}/seat`, { method: 'DELETE' });
       await apiFetch(`/api/rooms/${roomId}/spectate`, { method: 'POST' }).catch(() => {});
@@ -1153,7 +1162,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
     const goneForGood = /not found|ended|404|410/i.test(String(error || ''));
     return (
       <div className="flex flex-col items-center gap-3 p-8 text-center">
-        <p className="text-sm text-rose-300">{error || t('room.unavailable')}</p>
+        <p className="text-sm text-rose-300">{friendlyError(error) || t('room.unavailable')}</p>
         {onBack ? (
           <button
             type="button"
@@ -1303,18 +1312,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             >
               {t('room.leaveSeatWatch')}
             </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                if (alwaysOnRoom) setRolePickerOpen(true);
-                else setRailOpenNonce((n) => n + 1);
-              }}
-              className="shrink-0 rounded-lg border border-amber-200/60 bg-amber-400/20 px-2.5 py-1 font-semibold text-amber-100 hover:bg-amber-400/35"
-            >
-              {alwaysOnRoom ? t('room.playRole') : t('room.wannaJoin')}
-            </button>
-          )}
+          ) : null}
         </div>
       ) : null}
       {/* Spectator / Private Access Banner. A viewer who already has access
@@ -1855,7 +1853,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
       {/* Bottom Chat Input Bar */}
       {room.status === 'live' && (
         <div className="rw-glass-bar shrink-0 p-2 pb-[max(0.375rem,env(safe-area-inset-bottom))] sm:p-3">
-          {error && <div className="mb-2 text-xs text-rose-400">{error}</div>}
+          {error && <div role="alert" className="mb-2 text-xs text-rose-400">{friendlyError(error)}</div>}
           {mySeat?.is_muted ? (
             <div className="mb-2 flex items-center gap-2 rounded-lg border border-amber-400/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-100">
               <MicOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -1913,7 +1911,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             aria-modal="true"
             aria-labelledby="ai-cast-panel-title"
             onClick={(event) => event.stopPropagation()}
-            className="max-h-[85dvh] w-full overflow-y-auto rounded-t-3xl border border-white/12 bg-[#0f0b1a]/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-2xl sm:max-w-md sm:rounded-2xl sm:pb-4"
+            className="max-h-[85dvh] w-full overflow-y-auto rounded-t-3xl border border-white/12 bg-[#0f0b1a] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:max-w-md sm:rounded-2xl sm:pb-4"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
@@ -2035,7 +2033,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             aria-modal="true"
             aria-labelledby="cast-info-title"
             onClick={(event) => event.stopPropagation()}
-            className="w-full rounded-t-3xl border border-white/12 bg-[#0f0b1a]/95 p-5 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-2xl sm:max-w-sm sm:rounded-2xl sm:pb-5"
+            className="w-full rounded-t-3xl border border-white/12 bg-[#0f0b1a] p-5 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:max-w-sm sm:rounded-2xl sm:pb-5"
           >
             <div className="flex items-start gap-3">
               <CastAvatar
@@ -2126,7 +2124,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             role="dialog"
             aria-modal="true"
             aria-labelledby="role-picker-title"
-            className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-white/12 bg-[#0f0b1a]/95 p-4 shadow-2xl backdrop-blur-2xl"
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-white/12 bg-[#0f0b1a] p-4 shadow-2xl"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-2">
@@ -2148,56 +2146,51 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
               </button>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
-              {(room.seats || []).filter((seat) => {
-                if (Number(seat.seat_number) <= 1) return false;
-                if (seat.occupant_type !== 'empty' && seat.occupant_type !== 'ai_npc') return false;
-                if (currentUser.role === 'admin') return true;
+              {(room.seats || []).filter((seat) => Number(seat.seat_number) > 1).map((seat) => {
                 const roleGender = assignedRoleGender({
                   gender: seat.role_gender,
                   name: seat.role_name,
                   title: seat.role_title
                 }, Math.max(0, Number(seat.seat_number || 2) - 2));
-                if (!['male', 'female'].includes(roleGender)) return true;
                 const mine = String(currentUser.gender || '').toLowerCase();
-                return ['male', 'female'].includes(mine) && roleGender === mine;
-              }).map((seat) => (
-                <button
-                  key={`role-pick-${seat.id}`}
-                  type="button"
-                  onClick={() => {
-                    setRolePickerOpen(false);
-                    handleSeatClick(seat);
-                  }}
-                  className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] p-2 text-left transition hover:border-fuchsia-300/50 hover:bg-white/[0.08]"
-                >
-                  <CastAvatar
-                    src={seat.character_avatar_snapshot || seat.role_avatar}
-                    label={seat.character_name_snapshot || seat.role_name || seat.role_title}
-                    className="h-11 w-11 shrink-0 rounded-full"
-                    ring="ring-2 ring-emerald-400/60"
-                  />
-                  <span className="min-w-0">
-                    <span className="block truncate text-[12px] font-bold text-ivory">{seat.character_name_snapshot || seat.role_name}</span>
-                    <span className="block truncate text-[10.5px] text-slate-400">{seat.role_title || seat.role_name}</span>
-                  </span>
-                </button>
-              ))}
+                const gendered = ['male', 'female'].includes(roleGender);
+                const genderBlocked = currentUser.role !== 'admin' && gendered
+                  && (!['male', 'female'].includes(mine) || roleGender !== mine);
+                const taken = seat.occupant_type !== 'empty' && seat.occupant_type !== 'ai_npc';
+                const blocked = taken || genderBlocked;
+                const status = taken
+                  ? t('room.roleTaken')
+                  : genderBlocked
+                    ? t('room.roleForOtherGender', { gender: roleGender === 'male' ? t('room.genderMale') : t('room.genderFemale') })
+                    : t('room.roleAvailable');
+                return (
+                  <button
+                    key={`role-pick-${seat.id}`}
+                    type="button"
+                    disabled={blocked}
+                    onClick={() => {
+                      setRolePickerOpen(false);
+                      handleSeatClick(seat);
+                    }}
+                    className={`flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] p-2 text-left transition ${
+                      blocked ? 'cursor-not-allowed opacity-70' : 'hover:border-fuchsia-300/50 hover:bg-white/[0.08]'
+                    }`}
+                  >
+                    <CastAvatar
+                      src={seat.character_avatar_snapshot || seat.role_avatar}
+                      label={seat.character_name_snapshot || seat.role_name || seat.role_title}
+                      className="h-11 w-11 shrink-0 rounded-full"
+                      ring={`ring-2 ${taken ? 'ring-rose-400/60' : genderBlocked ? 'ring-slate-500/50' : 'ring-emerald-400/60'}`}
+                    />
+                    <span className="min-w-0">
+                      <span className="block truncate text-[12px] font-bold text-ivory">{seat.character_name_snapshot || seat.role_name}</span>
+                      <span className="block truncate text-[10.5px] text-slate-400">{seat.role_title || seat.role_name}</span>
+                      <span className={`block truncate text-[9px] font-semibold uppercase tracking-wide ${taken ? 'text-rose-300' : genderBlocked ? 'text-slate-400' : 'text-emerald-300'}`}>{status}</span>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
-            {(room.seats || []).filter((seat) => {
-              if (Number(seat.seat_number) <= 1) return false;
-              if (seat.occupant_type !== 'empty' && seat.occupant_type !== 'ai_npc') return false;
-              if (currentUser.role === 'admin') return true;
-              const roleGender = assignedRoleGender({
-                gender: seat.role_gender,
-                name: seat.role_name,
-                title: seat.role_title
-              }, Math.max(0, Number(seat.seat_number || 2) - 2));
-              if (!['male', 'female'].includes(roleGender)) return true;
-              const mine = String(currentUser.gender || '').toLowerCase();
-              return ['male', 'female'].includes(mine) && roleGender === mine;
-            }).length === 0 ? (
-              <p className="mt-3 text-center text-[11px] text-slate-400">{t('room.noMatchingCharacters') || 'No matching characters for your profile gender.'}</p>
-            ) : null}
           </div>
         </div>
       ) : null}
@@ -2211,7 +2204,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             aria-modal="true"
             aria-labelledby="free-join-dialog-title"
             tabIndex={-1}
-            className="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-2xl border border-white/12 bg-[#0f0b1a]/85 p-4 space-y-3 backdrop-blur-2xl"
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-white/12 bg-[#0f0b1a] p-4 space-y-3"
           >
             <h3 id="free-join-dialog-title" className="font-semibold text-white">{t('room.joinAsRole', { role: selectedSeatForFreeJoin.role_title || selectedSeatForFreeJoin.role_name })}</h3>
             {currentUser?.role !== 'admin' && ['male', 'female'].includes(assignedRoleGender({
@@ -2235,7 +2228,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 })}
               </p>
             ) : null}
-            {freeJoinError ? <p role="alert" className="text-[11px] text-rose-300">{freeJoinError}</p> : null}
+            {freeJoinError ? <p role="alert" className="text-[11px] text-rose-300">{friendlyError(freeJoinError)}</p> : null}
             <div>
               <label htmlFor="free-join-character-name" className="mb-1 block text-xs text-slate-300">
                 {room.primary_genre === 'discussion' ? t('room.yourNameInGroup') : t('room.yourNameInStory')}
@@ -2246,6 +2239,8 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 value={freeJoinCharName}
                 onChange={(e) => setFreeJoinCharName(e.target.value)}
                 maxLength={40}
+                minLength={2}
+                required
                 placeholder={t('room.yourNameExample')}
                 className="w-full rounded-xl border border-white/10 bg-[#090612] px-3 py-2 text-sm text-white"
               />
@@ -2272,7 +2267,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 {t('common.cancel')}
               </button>
               <button onClick={confirmFreeJoin} className="flex-1 rounded-xl bg-fuchsia-600 py-2 text-xs font-semibold text-white">
-                {t('theme.enterRoom')}
+                {t('room.joinCta')}
               </button>
             </div>
           </div>
@@ -2288,7 +2283,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             aria-modal="true"
             aria-labelledby="ai-fill-dialog-title"
             tabIndex={-1}
-            className="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-2xl border border-white/12 bg-[#0f0b1a]/85 p-4 space-y-3 backdrop-blur-2xl"
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-white/12 bg-[#0f0b1a] p-4 space-y-3"
           >
             <h3 id="ai-fill-dialog-title" className="font-semibold text-white">{t('room.addRoleTitle', { role: selectedSeatForAiFill.role_title || selectedSeatForAiFill.role_name })}</h3>
             <div>
@@ -2336,7 +2331,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
             aria-labelledby="story-summary-title"
             tabIndex={-1}
             onClick={(event) => event.stopPropagation()}
-            className="max-h-[80dvh] w-full overflow-y-auto rounded-t-3xl border border-white/12 bg-[#0f0b1a]/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-2xl sm:max-w-lg sm:rounded-2xl sm:pb-4"
+            className="max-h-[80dvh] w-full overflow-y-auto rounded-t-3xl border border-white/12 bg-[#0f0b1a] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:max-w-lg sm:rounded-2xl sm:pb-4"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">

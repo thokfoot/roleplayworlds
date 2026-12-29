@@ -240,8 +240,10 @@ export function RoomChrome({
   };
   const isOpenSeat = (seat) => seat.occupant_type === 'empty' || seat.occupant_type === 'ai_npc';
   const visitorChoosing = !isMaster && !mySeat && isLive && !previewExpired;
+  // A watching visitor sees every character role, with a clear Available or
+  // Taken label, so the whole cast is visible and no role looks missing.
   const shownSeats = visitorChoosing
-    ? seats.filter((seat) => seat.seat_number > 1 && isOpenSeat(seat) && roleFitsGender(seat))
+    ? seats.filter((seat) => seat.seat_number > 1)
     : seats;
   // Measure the chat area while the rail is open. The rail then stretches
   // from the top to the bottom of the chat, not as a small floating column.
@@ -458,7 +460,7 @@ export function RoomChrome({
             role="dialog"
             aria-modal="true"
             aria-label={t('room.shareTitle')}
-            className="w-full max-w-sm rounded-2xl border border-white/12 bg-[#0f0b1a]/95 p-4 shadow-[0_40px_100px_-40px_rgba(0,0,0,0.95)]"
+            className="w-full max-w-sm rounded-2xl border border-white/12 bg-[#0f0b1a] p-4 shadow-[0_40px_100px_-40px_rgba(0,0,0,0.95)]"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-2">
@@ -543,7 +545,7 @@ export function RoomChrome({
           onPointerMove={keepRailOpen}
           aria-label={t('room.castPanelTitle')}
           style={railBox ? { top: railBox.top + 4, height: Math.max(160, railBox.height - 8) } : { display: 'none' }}
-          className="rw-cast-rail absolute left-0 z-20 flex flex-col rounded-r-2xl border border-l-0 border-white/12 bg-[#0b0714]/95 pt-0 shadow-[8px_0_24px_-12px_rgba(0,0,0,0.9)] backdrop-blur-md"
+          className="rw-cast-rail absolute left-0 z-20 flex flex-col rounded-r-2xl border border-l-0 border-white/12 bg-[#0b0714] pt-0 shadow-[8px_0_24px_-12px_rgba(0,0,0,0.9)] backdrop-blur-md"
         >
           <div className="flex shrink-0 items-center justify-between gap-1 border-b border-white/10 py-1 pl-2 pr-1">
             <span className="min-w-0 truncate text-[8.5px] font-bold uppercase tracking-[0.1em] text-slate-400">{visitorChoosing ? t('room.chooseCharacter') : t('room.castPanelTitle')}</span>
@@ -591,7 +593,8 @@ export function RoomChrome({
                   <span style={avatarStyle} className="grid shrink-0 place-items-center rounded-2xl border border-dashed border-emerald-300 bg-emerald-500/15 text-emerald-100">
                     <Plus className="h-4 w-4" aria-hidden="true" />
                   </span>
-                  <span className="w-full break-words text-[9.5px] font-bold leading-[1.15] text-emerald-100">{t('room.roleAvailable')}</span>
+                  <span className="w-full break-words text-[9.5px] font-bold leading-[1.15] text-ivory">{seat.role_title || seat.role_name || t('room.roleAvailable')}</span>
+                  <span className="text-[8px] font-semibold uppercase tracking-wide text-emerald-300">{t('room.roleAvailable')}</span>
                 </button>
               );
             }
@@ -651,6 +654,11 @@ export function RoomChrome({
                   ) : null}
                 </span>
                 <span className="w-full break-words text-[9.5px] font-bold leading-[1.15] text-ivory">{role || name}</span>
+                {visitorChoosing ? (
+                  <span className={`text-[8px] font-semibold uppercase tracking-wide ${isAi ? 'text-emerald-300' : 'text-rose-300'}`}>
+                    {isAi ? t('room.roleAvailable') : t('room.roleTaken')}
+                  </span>
+                ) : null}
               </button>
             );
           })}
@@ -803,7 +811,7 @@ export function RoomChrome({
           onPointerDown={keepMoodOpen}
           onPointerMove={keepMoodOpen}
           aria-label={t('room.moodLabel')}
-          className="rw-mood-panel absolute bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-0 z-20 w-48 rounded-l-2xl border border-r-0 border-white/12 bg-[#0b0714]/95 p-2 shadow-[-8px_0_24px_-12px_rgba(0,0,0,0.9)] backdrop-blur-md"
+          className="rw-mood-panel absolute bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-0 z-20 w-48 rounded-l-2xl border border-r-0 border-white/12 bg-[#0b0714] p-2 shadow-[-8px_0_24px_-12px_rgba(0,0,0,0.9)] backdrop-blur-md"
         >
           <div className="flex items-center justify-between gap-1 pb-1 pl-1">
             <span className="min-w-0 truncate text-[9px] font-bold uppercase tracking-[0.1em] text-slate-400">{t('room.moodLabel')}</span>

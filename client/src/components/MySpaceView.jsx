@@ -462,7 +462,17 @@ export function MySpaceView({
             <span className="text-[11px] text-slate-500">{myCommunities.length}</span>
           </div>
           {myCommunities.length === 0 ? (
-            <p className="text-[11px] text-slate-400">{t('myspace.noCommunities')}</p>
+            <div className="space-y-2">
+              <p className="text-[11px] text-slate-400">{t('myspace.noCommunities')}</p>
+              <button
+                type="button"
+                onClick={() => onNavigate?.('communities')}
+                className="rw-btn rw-btn-quiet min-h-9 px-3 text-[11px]"
+              >
+                {t('nav.communities')}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
           ) : (
             <div className="space-y-1.5">
               {myCommunities.map((community) => (
@@ -496,7 +506,17 @@ export function MySpaceView({
           </div>
           <p className="text-[11px] leading-relaxed text-slate-400">{t('myspace.followingNote')}</p>
           {followedHosts.length === 0 ? (
-            <p className="text-[11px] text-slate-400">{t('myspace.followingEmpty')}</p>
+            <div className="space-y-2">
+              <p className="text-[11px] text-slate-400">{t('myspace.followingEmpty')}</p>
+              <button
+                type="button"
+                onClick={() => onNavigate?.('rooms')}
+                className="rw-btn rw-btn-quiet min-h-9 px-3 text-[11px]"
+              >
+                {t('nav.liveRooms')}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
           ) : (
             <div className="space-y-1.5">
               {followedHosts.map((host) => (

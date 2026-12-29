@@ -22,10 +22,11 @@ function localDayKey(value) {
 }
 
 function EndedChatsSection({ rooms = [], mode = 'roleplay', onOpenRoom, t, appLanguage, formatDate, light = false }) {
-  // By default every finished chat shows. The user can pick a From / To date
-  // range to narrow the list, and Clear removes the range again.
+  // By default every finished chat shows. The user can search by title or host,
+  // pick a From / To date range to narrow the list, and Clear removes it again.
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [search, setSearch] = useState('');
   const [fetched, setFetched] = useState(null);
   const [loading, setLoading] = useState(false);
   const filtered = Boolean(from || to);
@@ -56,7 +57,7 @@ function EndedChatsSection({ rooms = [], mode = 'roleplay', onOpenRoom, t, appLa
     return () => { alive = false; };
   }, [from, to, mode, filtered]);
 
-  const shown = fetched !== null
+  const shown = (fetched !== null
     ? fetched
     : rooms.filter((room) => {
       if (!filtered) return true;
@@ -65,7 +66,13 @@ function EndedChatsSection({ rooms = [], mode = 'roleplay', onOpenRoom, t, appLa
       if (from && day < from) return false;
       if (to && day > to) return false;
       return true;
-    });
+    })).filter((room) => {
+    const term = search.trim().toLowerCase();
+    if (!term) return true;
+    const title = roomDisplayTitle(room, appLanguage).toLowerCase();
+    const host = `${room.master?.display_name || ''} ${room.master?.username || ''}`.toLowerCase();
+    return title.includes(term) || host.includes(term);
+  });
 
   if (!rooms.length && !filtered) return null;
 
@@ -77,6 +84,16 @@ function EndedChatsSection({ rooms = [], mode = 'roleplay', onOpenRoom, t, appLa
         <p className={`text-xs ${light ? 'text-[#4B4563]' : 'text-slate-300'}`}>{t('rooms.endedSubtitle')}</p>
       </div>
       <div className="flex flex-wrap items-end gap-2" role="group" aria-label={t('rooms.endedFilterAria')}>
+        <label className="flex flex-col gap-1">
+          <span className={`text-[11px] font-medium ${light ? 'text-[#4B4563]' : 'text-slate-300'}`}>{t('common.search')}</span>
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={t('roomsPage.searchAria')}
+            className={inputClass}
+          />
+        </label>
         <label className="flex flex-col gap-1">
           <span className={`text-[11px] font-medium ${light ? 'text-[#4B4563]' : 'text-slate-300'}`}>{t('rooms.endedFrom')}</span>
           <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className={inputClass} />
@@ -482,7 +499,7 @@ export function RoomsView({ rooms = [], endedRooms = [], mode = 'roleplay', publ
                       onClick={() => onOpenRoom(room.id)}
                       className="rw-btn rw-btn-quiet min-h-9 shrink-0 px-3 text-[11px]"
                     >
-                      {isOwnRoom ? t('theme.enterRoom') : t('rooms.previewBtn')}
+                      {isOwnRoom ? t('room.openRoom') : t('rooms.previewBtn')}
                       <ArrowRight className="h-3 w-3" aria-hidden="true" />
                     </button>
                   </div>

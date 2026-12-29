@@ -275,7 +275,7 @@ export function SecuritySettings({ currentUser, onUserUpdated, onToast }) {
             <span className="flex items-center gap-1.5 font-semibold text-white">
               <Mail className="h-3.5 w-3.5 text-cyan-300" /> {t('security.email')}
             </span>
-            {methodBadge(Boolean(methods?.email_linked), methods?.email_linked ? t('security.linked') : t('security.notLinked'))}
+            {methodBadge(Boolean(methods?.email_linked), methods?.email_linked ? t('security.linked') : (methods?.email ? t('security.notVerified') : t('security.notLinked')))}
           </div>
           <div className="truncate text-slate-300">
             {methods?.email || (methods?.legacy_phone_linked ? t('security.legacyPhone') : t('security.noEmail'))}
