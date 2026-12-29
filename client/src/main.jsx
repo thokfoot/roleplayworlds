@@ -13,32 +13,21 @@ if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
   window.history.scrollRestoration = 'manual';
 }
 
+// The site no longer uses a service worker. Earlier builds registered one, and
+// on some phones it kept an old page alive for days. Remove any worker and
+// cache left behind, so every load comes from the network. /sw.js is now a
+// cleanup script that deletes itself.
 if ('serviceWorker' in navigator) {
-  // A tab opened before a deploy keeps running the old files until it is
-  // reloaded. When a new service worker takes over, reload once so every open
-  // tab lands on the new build. A first visit has no old controller, so it is
-  // left alone.
-  const hadController = Boolean(navigator.serviceWorker.controller);
-  let reloadedForSw = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!hadController || reloadedForSw) return;
-    reloadedForSw = true;
-    window.location.reload();
-  });
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
-      .then((reg) => {
-        const checkForUpdate = () => reg.update().catch(() => {});
-        checkForUpdate();
-        // An open tab or a home-screen app can stay on an old build for days.
-        // Check again when the page comes back to the front and once a minute,
-        // so a new deploy lands without the reader clearing site data.
-        document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') checkForUpdate();
-        });
-        window.addEventListener('focus', checkForUpdate);
-        window.setInterval(checkForUpdate, 60000);
-      })
+    navigator.serviceWorker.getRegistrations?.()
+      .then((regs) => Promise.all(regs.map((reg) => reg.unregister())))
+      .catch(() => {});
+  });
+}
+if (typeof caches !== 'undefined') {
+  window.addEventListener('load', () => {
+    caches.keys()
+      .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
       .catch(() => {});
   });
 }
@@ -98,7 +87,6 @@ function healStaleStylesheet() {
 }
 
 function boot() {
-  healStaleStylesheet();
   // Set before the first render, so the loading screen in index.html hides at
   // once and never covers a page that is already drawn.
   window.__rwBooted = true;
@@ -120,6 +108,10 @@ function boot() {
   if ('requestIdleCallback' in window) window.requestIdleCallback(warm, { timeout: 5000 });
   else setTimeout(warm, 2500);
 }
+
+// Check the loaded stylesheet before anything is fetched. A stalled locale
+// request must not delay this check, or an old cached page would never heal.
+healStaleStylesheet();
 
 // A saved language is its own file. Load it before the first render, so the
 // page does not show English first. The saved file can be missing after a
