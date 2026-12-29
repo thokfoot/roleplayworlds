@@ -2159,10 +2159,10 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                 const taken = seat.occupant_type !== 'empty' && seat.occupant_type !== 'ai_npc';
                 const blocked = taken || genderBlocked;
                 const status = taken
-                  ? t('room.roleTaken')
+                  ? t('room.roleTakenShort')
                   : genderBlocked
-                    ? t('room.roleForOtherGender', { gender: roleGender === 'male' ? t('room.genderMale') : t('room.genderFemale') })
-                    : t('room.roleAvailable');
+                    ? t('room.roleGenderOnlyShort', { gender: roleGender === 'male' ? t('room.genderMale') : t('room.genderFemale') })
+                    : t('room.roleOpen');
                 return (
                   <button
                     key={`role-pick-${seat.id}`}
@@ -2185,7 +2185,7 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
                     <span className="min-w-0">
                       <span className="block truncate text-[12px] font-bold text-ivory">{seat.character_name_snapshot || seat.role_name}</span>
                       <span className="block truncate text-[10.5px] text-slate-400">{seat.role_title || seat.role_name}</span>
-                      <span className={`block truncate text-[9px] font-semibold uppercase tracking-wide ${taken ? 'text-rose-300' : genderBlocked ? 'text-slate-400' : 'text-emerald-300'}`}>{status}</span>
+                      <span className={`mt-0.5 block text-[10px] font-bold uppercase leading-tight tracking-[0.04em] ${taken ? 'text-rose-300' : genderBlocked ? 'text-slate-300' : 'text-emerald-300'}`}>{status}</span>
                     </span>
                   </button>
                 );

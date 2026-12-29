@@ -168,8 +168,7 @@
     border: 1px solid rgba(255, 255, 255, 0.14);
     background-color: #151021;
     background-image: linear-gradient(150deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02) 38%, rgba(255, 255, 255, 0.04));
-    -webkit-backdrop-filter: blur(22px) saturate(150%);
-    backdrop-filter: blur(22px) saturate(150%);
+    /* No backdrop blur: on iOS Safari it can turn the contents black. */
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.14),
       inset 0 -1px 0 rgba(0, 0, 0, 0.3),
@@ -211,9 +210,9 @@
     border: 1px solid rgba(255, 255, 255, 0.09);
     background:
       linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015) 46%),
-      rgba(16, 11, 28, 0.68);
-    -webkit-backdrop-filter: blur(16px) saturate(135%);
-    backdrop-filter: blur(16px) saturate(135%);
+      #100b1c;
+    /* Opaque and no backdrop blur: on iOS Safari the blur made child covers
+       (story cards) render black. */
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.09),
       inset 0 -1px 0 rgba(0, 0, 0, 0.22),
@@ -224,9 +223,7 @@
     position: relative;
     border-radius: 1.1rem;
     border: 1px solid rgba(255, 255, 255, 0.07);
-    background-color: rgba(7, 5, 13, 0.62);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
+    background-color: rgba(12, 8, 20, 0.9);
   }
 
   .rw-card-lift {
@@ -1279,7 +1276,11 @@
     overflow: hidden;
   }
 
+  /* The old stacked page edges on the right hid part of the paper on some
+     screens. The index is now one full-width sheet; keep this rule so a stale
+     cached sheet can never show. */
   .rw-index-single.rw-index-sheet-back {
+    display: none !important;
     cursor: pointer;
     padding: 0;
     box-shadow:
@@ -1382,7 +1383,7 @@
     font-weight: 700;
     letter-spacing: 0.22em;
     text-transform: uppercase;
-    color: #4a3520;
+    color: #2b1d0c;
   }
 
   /* One plain line tells a new reader what the green dot means. */
@@ -1391,11 +1392,11 @@
     font-size: 10.5px;
     line-height: 1.3;
     font-weight: 600;
-    color: #3d2c19;
+    color: #2b1d0c;
   }
 
   @media (prefers-color-scheme: dark) {
-    .rw-index-hint { color: #3d2c19; }
+    .rw-index-hint { color: #2b1d0c; }
   }
 
   .rw-index-list {
@@ -1574,7 +1575,7 @@
     font-size: 11px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    color: #4a3520;
+    color: #3b2a17;
   }
 
   .rw-index-live {
@@ -1594,7 +1595,7 @@
     font-size: 14.5px;
     line-height: 1.3;
     font-weight: 500;
-    color: #1f1509;
+    color: #120c05;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1611,7 +1612,7 @@
     width: 14px;
     height: 14px;
     flex: none;
-    color: rgba(92, 67, 40, 0.5);
+    color: rgba(59, 42, 23, 0.85);
   }
 
   .rw-index-row-chosen .rw-index-row-go { color: rgba(120, 78, 18, 0.9); }
@@ -1740,14 +1741,13 @@
     min-height: 2.75rem;
     flex-shrink: 0;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.38);
-    background-color: #3a2c5e;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    background-color: #3b2c62;
     padding: 0.45rem 1rem;
     font-size: 0.75rem;
     font-weight: 600;
     color: #ffffff;
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+    /* No backdrop blur: on iOS Safari it can turn the chips black. */
     transition:
       background-color 0.2s ease,
       color 0.2s ease,

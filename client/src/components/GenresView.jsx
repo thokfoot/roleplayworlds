@@ -18,7 +18,7 @@ function ThemeCard({ theme, live, onOpen, lang }) {
       onClick={() => onOpen(theme.id)}
       className="rw-card rw-card-lift group flex w-full flex-col overflow-hidden text-left"
     >
-      <span className="rw-sheen relative block aspect-[16/10] w-full overflow-hidden" style={{ background: theme.backdrop_gradient }}>
+      <span className="rw-sheen relative block aspect-[16/10] w-full overflow-hidden" style={{ background: theme.backdrop_gradient || 'linear-gradient(135deg,#3b1c63,#0f0b1a)' }}>
         <img
           src={themeArt(theme)}
           alt=""

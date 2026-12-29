@@ -261,15 +261,11 @@ function IndexBook({ themes, liveSlugs, appLanguage, selected, onPick, onOpenStu
   const current = Math.min(page, pages.length - 1);
   // Every story fits this sheet, so the rows may share the full paper height.
   const fillSheet = pages.length === 1 && perPage >= themes.length;
-  // Up to four pages sit in one stack. Only their right edges show: the front
-  // page is the shortest, and each page behind it reaches a step further right.
-  // A tap on a page edge turns to that page.
-  const INDEX_STACK_STEP = 7;
-  const stackIndexes = [];
-  for (let step = Math.min(3, pages.length - 1 - current); step >= 0; step -= 1) {
-    stackIndexes.push(current + step);
-  }
-  const frontRight = pages.length > 1 ? 3 * INDEX_STACK_STEP : 0;
+  // Only the front sheet is drawn. The old stack of page edges on the right
+  // covered part of the paper on some screens. The arrows, the counter and a
+  // swipe turn the pages without that graphic.
+  const stackIndexes = [current];
+  const frontRight = 0;
 
   // The paper is as tall as the window allows, so the row count is measured,
   // not guessed: find how many rows fit the real page and show that many.
@@ -1318,7 +1314,10 @@ export function HomeView({
 
   // The same two stand-in rooms show on the Live Rooms page too.
   const defaultLiveRooms = useSampleLiveRooms();
-  const liveRoomCount = defaultLiveRooms.length + rooms.length;
+  // Stand-in rooms only fill an empty list. With real rooms on air they are
+  // hidden, so a visitor never opens a fake full room with no one to watch.
+  const showSampleRooms = rooms.length === 0;
+  const liveRoomCount = showSampleRooms ? defaultLiveRooms.length : rooms.length;
   // The live light turns green as soon as one real room has a free seat.
   const anyFreeLiveRoom = rooms.some((room) => !isRoomFull(room));
 
@@ -1509,7 +1508,7 @@ export function HomeView({
       {/* ── Live rooms list: two stand-in rooms plus every real live room */}
       {liveOpen ? (
         <section className="mt-4 grid gap-2 sm:grid-cols-2" aria-label={t('liveNow.storyRooms')}>
-          {defaultLiveRooms.map((room) => (
+          {showSampleRooms ? defaultLiveRooms.map((room) => (
             <LiveRoomRow
               key={room.id}
               room={room}
@@ -1517,7 +1516,7 @@ export function HomeView({
               appLanguage={appLanguage}
               onOpen={openLiveRoom}
             />
-          ))}
+          )) : null}
           {rooms.map((room) => (
             <LiveRoomRow
               key={`live-${room.id}`}

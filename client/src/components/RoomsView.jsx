@@ -382,7 +382,7 @@ export function RoomsView({ rooms = [], endedRooms = [], mode = 'roleplay', publ
         ))}
       </ChipRow>
 
-      {!filtering ? (
+      {!filtering && rooms.length === 0 ? (
         <section className="mb-5 grid gap-2 sm:grid-cols-2" aria-label={t('liveNow.storyRooms')}>
           {sampleRooms.map((room) => (
             <LiveRoomRow

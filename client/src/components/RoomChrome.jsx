@@ -588,15 +588,15 @@ export function RoomChrome({
                   key={`rail-${seat.id}`}
                   type="button"
                   onClick={() => { closeRail(); onSeatPress?.(seat); }}
-                  aria-label={t('room.roleAvailable')}
-                  title={t('room.roleAvailable')}
+                  aria-label={t('room.roleOpen')}
+                  title={t('room.roleOpen')}
                   className="flex w-full shrink-0 flex-col items-center gap-1 rounded-xl border border-dashed border-emerald-300/70 bg-emerald-500/10 px-1 py-1.5 text-center transition hover:bg-emerald-500/25"
                 >
                   <span style={avatarStyle} className="grid shrink-0 place-items-center rounded-2xl border border-dashed border-emerald-300 bg-emerald-500/15 text-emerald-100">
                     <Plus className="h-4 w-4" aria-hidden="true" />
                   </span>
-                  <span className="w-full break-words text-[9.5px] font-bold leading-[1.15] text-ivory">{seat.role_title || seat.role_name || t('room.roleAvailable')}</span>
-                  <span className="text-[8px] font-semibold uppercase tracking-wide text-emerald-300">{t('room.roleAvailable')}</span>
+                  <span className="w-full break-words text-[9.5px] font-bold leading-[1.15] text-ivory">{seat.role_title || seat.role_name || t('room.roleOpen')}</span>
+                  <span className="whitespace-nowrap text-[9px] font-bold uppercase tracking-wide text-emerald-300">{t('room.roleOpen')}</span>
                 </button>
               );
             }
@@ -657,8 +657,8 @@ export function RoomChrome({
                 </span>
                 <span className="w-full break-words text-[9.5px] font-bold leading-[1.15] text-ivory">{role || name}</span>
                 {visitorChoosing ? (
-                  <span className={`text-[8px] font-semibold uppercase tracking-wide ${isAi ? 'text-emerald-300' : 'text-rose-300'}`}>
-                    {isAi ? t('room.roleAvailable') : t('room.roleTaken')}
+                  <span className={`whitespace-nowrap text-[9px] font-bold uppercase tracking-wide ${isAi ? 'text-emerald-300' : 'text-rose-300'}`}>
+                    {isAi ? t('room.roleOpen') : t('room.roleTakenShort')}
                   </span>
                 ) : null}
               </button>
