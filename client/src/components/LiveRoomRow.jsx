@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Eye, Play, Plus, Users, X } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { storyCopy } from '../i18n/storyCopy.js';
+import { roomDisplayTitle } from '../lib/roomTitle.js';
 import { imgUrl } from '../lib/art.js';
 
 // Two stand-in rooms always sit in the live list, so the home page never looks
@@ -60,8 +61,15 @@ export function useSampleLiveRooms() {
 export function LiveRoomRow({ room, isSample, appLanguage, onOpen, onWatch }) {
   const { t } = useI18n();
   const full = isSample || isRoomFull(room);
-  const title = room.story_title || storyCopy(room.theme?.slug, appLanguage)?.title || room.title || room.theme?.title;
-  const world = room.theme?.title || '';
+  // Live rows follow the same rule as room headers: a curated story shows the
+  // reader's language name, and a Master's own name stays as written.
+  const localized = isSample ? '' : (storyCopy(room.theme?.slug, appLanguage)?.title || '');
+  const title = isSample
+    ? (room.story_title || room.theme?.title || '')
+    : (roomDisplayTitle(room, appLanguage) || room.story_title || room.title || room.theme?.title || '');
+  const rawWorld = room.theme?.title || '';
+  const worldLabel = isSample ? rawWorld : (localized || rawWorld);
+  const world = worldLabel === title ? '' : worldLabel;
   const cover = room.theme?.thumbnail_url ? imgUrl(room.theme.thumbnail_url, 160) : '';
   const spectators = Number(room.spectator_count || 0);
   const seats = Math.max(1, Number(room.cast_capacity || room.seat_capacity || 6));
