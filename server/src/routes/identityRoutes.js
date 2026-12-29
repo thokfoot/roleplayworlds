@@ -19,6 +19,24 @@ import { autoLiftExpiredStatus, createUserWithStarterCharacter, logSecurityAudit
 import { createRateLimiter, getClientIp } from '../rateLimit.js';
 import { inspectAccessPass, redeemAccessPass } from '../accessPasses.js';
 import { grantTrialCreditOnce } from '../trialWallet.js';
+
+// Give the one-time trial credit to any account that does not have it yet.
+// Safe to call on every sign-in: the grant row is unique per user.
+function grantTrialOnSignIn(db, userId) {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const result = grantTrialCreditOnce(db, userId);
+    db.exec('COMMIT');
+    return result;
+  } catch (err) {
+    try {
+      db.exec('ROLLBACK');
+    } catch {
+      // ignore
+    }
+    throw err;
+  }
+}
 import {
   EMAIL_CODE_MAX_ATTEMPTS,
   EMAIL_CODE_TTL_MINUTES,
@@ -373,6 +391,8 @@ export function createIdentityRoutes(db, {
     }
 
     signedIn = autoLiftExpiredStatus(db, db.prepare('SELECT * FROM users WHERE id = ?').get(user.id));
+    // One-time virtual trial balance for any account that has none yet.
+    const trialGrant = grantTrialOnSignIn(db, signedIn.id);
     logSecurityAudit(db, {
       actorUserId: signedIn.id,
       scope: 'auth',
@@ -390,6 +410,7 @@ export function createIdentityRoutes(db, {
         req
       }),
       created: false,
+      trial_credit: trialGrant,
       pass: null,
       remember
     });
@@ -626,6 +647,8 @@ export function createIdentityRoutes(db, {
       }
 
       user = autoLiftExpiredStatus(db, user);
+      // New signup or first login after launch: one-time virtual trial balance.
+      const trialGrant = grantTrialOnSignIn(db, user.id);
       const payload = accountPayload(db, user);
       let passResult = null;
       if (req.body?.pass_code) {
@@ -655,6 +678,7 @@ export function createIdentityRoutes(db, {
           req
         }),
         created,
+        trial_credit: trialGrant,
         pass: passResult
           ? { ok: passResult.status === 200, code: passResult.code, message: passResult.message, pass_type: passResult.pass_type }
           : null
@@ -751,8 +775,6 @@ export function createIdentityRoutes(db, {
               subject: profile.subject,
               email: profile.email
             });
-            // New Google account: one-time virtual trial balance.
-            trialGrant = grantTrialCreditOnce(db, user.id);
             db.exec('COMMIT');
             notifyAdmin('New signup (Google)', [
               `Username: ${user.username}`,
@@ -787,6 +809,8 @@ export function createIdentityRoutes(db, {
       }
 
       user = autoLiftExpiredStatus(db, user);
+      // New signup or first login after launch: one-time virtual trial balance.
+      trialGrant = grantTrialOnSignIn(db, user.id);
       let passResult = null;
       if (req.body?.pass_code) {
         passResult = redeemAccessPass(db, {
