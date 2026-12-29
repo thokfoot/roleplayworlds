@@ -21,6 +21,14 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Build check: the boot script reads this value. If an old stylesheet is
+     still loaded from a stale cache, the value is empty and the page clears
+     the caches and reloads once with a fresh URL. Bump it with the service
+     worker cache name on every deploy that changes styles. */
+  .rw-build-check {
+    --rw-build: 298;
+  }
+
   body {
     background-color: #08060d;
     background-image:

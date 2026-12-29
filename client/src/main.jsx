@@ -63,7 +63,42 @@ function reloadOnceForNewBuild() {
   return true;
 }
 
+// A phone that kept an old stylesheet from a stale cache shows dark ink on a
+// dark page and black chips. The loaded CSS carries a build value; when it is
+// missing, clear every cache, drop the service worker and reload once with a
+// fresh URL. A session flag stops a reload loop if the stylesheet never loads.
+function healStaleStylesheet() {
+  try {
+    if (sessionStorage.getItem('rw_css_heal') === '1') return;
+    const probe = document.createElement('div');
+    probe.className = 'rw-build-check';
+    probe.style.cssText = 'position:absolute;width:0;height:0;visibility:hidden';
+    document.body.appendChild(probe);
+    const build = getComputedStyle(probe).getPropertyValue('--rw-build').trim();
+    probe.remove();
+    if (build) return;
+    sessionStorage.setItem('rw_css_heal', '1');
+    (async () => {
+      try {
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((key) => caches.delete(key)));
+        }
+      } catch { /* keep going */ }
+      try {
+        const regs = await navigator.serviceWorker?.getRegistrations?.() || [];
+        await Promise.all(regs.map((reg) => reg.unregister()));
+      } catch { /* keep going */ }
+    })().finally(() => {
+      const url = new URL(window.location.href);
+      url.searchParams.set('v', String(Date.now()));
+      window.location.replace(url.toString());
+    });
+  } catch { /* never block the app for this check */ }
+}
+
 function boot() {
+  healStaleStylesheet();
   // Set before the first render, so the loading screen in index.html hides at
   // once and never covers a page that is already drawn.
   window.__rwBooted = true;
