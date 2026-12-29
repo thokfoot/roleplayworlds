@@ -27,7 +27,18 @@ if ('serviceWorker' in navigator) {
   });
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
-      .then((reg) => reg.update().catch(() => {}))
+      .then((reg) => {
+        const checkForUpdate = () => reg.update().catch(() => {});
+        checkForUpdate();
+        // An open tab or a home-screen app can stay on an old build for days.
+        // Check again when the page comes back to the front and once a minute,
+        // so a new deploy lands without the reader clearing site data.
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') checkForUpdate();
+        });
+        window.addEventListener('focus', checkForUpdate);
+        window.setInterval(checkForUpdate, 60000);
+      })
       .catch(() => {});
   });
 }
