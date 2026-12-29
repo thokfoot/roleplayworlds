@@ -123,7 +123,7 @@ export function GenresView({ themes = [], rooms = [], onOpenWorld, onOpenStudio,
         <section className="relative mb-6 overflow-hidden rounded-[1.75rem] border border-white/10">
           <div className="absolute inset-0" style={{ background: heroTheme?.backdrop_gradient || '#151022' }} />
           {heroTheme ? (
-            <img src={themeArt(heroTheme, 960)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-55" />
+            <img src={themeArt(heroTheme, 960)} alt="" onError={(event) => { const img = event.currentTarget; if (img.dataset.fb) return; img.dataset.fb = '1'; img.src = '/worlds/fallback.svg'; }} className="absolute inset-0 h-full w-full object-cover opacity-55" />
           ) : null}
           <div className="absolute inset-0 bg-gradient-to-t from-[#0b0814] via-[#0b0814]/70 to-[#0b0814]/20" />
           <div className="relative p-6 sm:p-9">

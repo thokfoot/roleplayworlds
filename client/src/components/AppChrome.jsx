@@ -77,7 +77,7 @@ export function ExperienceSwitch({ experience = 'roleplay', onChange, compact = 
             }`}
           >
             <Icon className={compact ? 'h-3.5 w-3.5' : 'h-3.5 w-3.5'} aria-hidden="true" />
-            <span className={compact ? 'hidden sm:inline' : ''}>{t(labelKey)}</span>
+            <span>{t(labelKey)}</span>
           </button>
         );
       })}

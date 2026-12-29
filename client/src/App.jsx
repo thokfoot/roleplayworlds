@@ -452,6 +452,18 @@ export default function App() {
     const codes = STORY_LANGUAGES.map((lang) => lang.code);
     return codes.includes(appLanguage) ? appLanguage : 'en';
   });
+  // Keep the studio language in step with the UI language until the Master
+  // picks a different language on purpose.
+  const prevUiLanguageRef = useRef(appLanguage);
+  useEffect(() => {
+    const prev = prevUiLanguageRef.current;
+    prevUiLanguageRef.current = appLanguage;
+    if (prev === appLanguage) return;
+    const codes = STORY_LANGUAGES.map((lang) => lang.code);
+    const next = codes.includes(appLanguage) ? appLanguage : 'en';
+    if (prev === appLanguage) return;
+    setRoomLanguage((current) => (current === '' || current === prev || current === 'en' ? next : current));
+  }, [appLanguage]);
   const [customThemeGenre, setCustomThemeGenre] = useState('fantasy');
   const [customThemeDesc, setCustomThemeDesc] = useState('');
   const [creatingTheme, setCreatingTheme] = useState(false);

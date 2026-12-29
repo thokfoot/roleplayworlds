@@ -1524,6 +1524,7 @@ export function HomeView({
               room={room}
               appLanguage={appLanguage}
               onOpen={openLiveRoom}
+              onWatch={() => onOpenRoom(room.id)}
             />
           ))}
         </section>

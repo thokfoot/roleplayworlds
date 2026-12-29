@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Play, Plus, Users, X } from 'lucide-react';
+import { ArrowRight, Eye, Play, Plus, Users, X } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { storyCopy } from '../i18n/storyCopy.js';
+import { imgUrl } from '../lib/art.js';
 
 // Two stand-in rooms always sit in the live list, so the home page never looks
 // empty. A real room joins them and raises the count by one.
@@ -56,19 +57,39 @@ export function useSampleLiveRooms() {
 }
 
 // One live room row: a red light means full, a green light means free to join.
-export function LiveRoomRow({ room, isSample, appLanguage, onOpen }) {
+export function LiveRoomRow({ room, isSample, appLanguage, onOpen, onWatch }) {
   const { t } = useI18n();
   const full = isSample || isRoomFull(room);
   const title = room.story_title || storyCopy(room.theme?.slug, appLanguage)?.title || room.title || room.theme?.title;
   const world = room.theme?.title || '';
+  const cover = room.theme?.thumbnail_url ? imgUrl(room.theme.thumbnail_url, 160) : '';
+  const spectators = Number(room.spectator_count || 0);
+  const seats = Math.max(1, Number(room.cast_capacity || room.seat_capacity || 6));
+  const occupied = room.seats?.length
+    ? room.seats.filter((seat) => seat.occupant_type === 'master' || seat.occupant_type === 'participant').length
+    : Math.min(seats, Number(room.occupied_participant_seats || 0) + 1);
   return (
     <button
       type="button"
       onClick={() => onOpen(room, isSample)}
-      className="rw-card rw-card-lift flex w-full min-w-0 items-center gap-3 p-3 text-left transition hover:border-fuchsia-300/40"
+      className="rw-card rw-card-lift flex w-full min-w-0 items-center gap-3 p-2.5 pr-3 text-left transition hover:border-fuchsia-300/40"
     >
-      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ring-1 ${full ? 'bg-rose-500/15 text-rose-200 ring-rose-400/25' : 'bg-emerald-500/15 text-emerald-200 ring-emerald-400/25'}`}>
-        <Play className="h-4 w-4" aria-hidden="true" />
+      <span
+        className="relative block h-14 w-20 shrink-0 overflow-hidden rounded-xl ring-1 ring-white/15"
+        style={{ background: room.theme?.backdrop_gradient || 'linear-gradient(135deg,#3b1c63,#0f0b1a)' }}
+      >
+        {cover ? (
+          <img
+            src={cover}
+            alt=""
+            loading="lazy"
+            onError={(event) => { const img = event.currentTarget; if (img.dataset.fb) return; img.dataset.fb = '1'; img.style.display = 'none'; }}
+            className="h-full w-full object-cover"
+          />
+        ) : null}
+        <span className={`absolute inset-0 grid place-items-center ${full ? 'bg-rose-950/35 text-rose-100' : 'bg-emerald-950/30 text-emerald-100'}`}>
+          <Play className="h-4 w-4" aria-hidden="true" />
+        </span>
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
@@ -78,13 +99,35 @@ export function LiveRoomRow({ room, isSample, appLanguage, onOpen }) {
           />
           <span className="truncate text-[13.5px] font-semibold text-ivory">{title}</span>
         </span>
-        {world ? <span className="mt-0.5 block truncate text-[11.5px] text-slate-400">{world}</span> : null}
+        {world ? <span className="mt-0.5 block truncate text-[11.5px] text-slate-300">{world}</span> : null}
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10.5px] text-slate-300">
+          <span className="inline-flex items-center gap-1">
+            <Users className="h-3 w-3" aria-hidden="true" />
+            {occupied}/{seats}
+          </span>
+          {spectators > 0 ? (
+            <span className="inline-flex items-center gap-1">
+              <Eye className="h-3 w-3" aria-hidden="true" />
+              {spectators}
+            </span>
+          ) : null}
+          <span className={full ? 'text-rose-200' : 'text-emerald-200'}>{full ? t('discuss.full') : t('liveNow.free')}</span>
+        </span>
       </span>
-      <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${full ? 'border-rose-300/30 bg-rose-500/10 text-rose-100' : 'border-emerald-300/25 bg-emerald-500/10 text-emerald-100'}`}>
-        <Users className="h-3 w-3" aria-hidden="true" />
-        {full ? t('discuss.full') : t('liveNow.free')}
-      </span>
-      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
+      {full && !isSample && onWatch ? (
+        <span
+          role="button"
+          tabIndex={0}
+          onClick={(event) => { event.stopPropagation(); onWatch(); }}
+          onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); onWatch(); } }}
+          className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-fuchsia-500 px-3 text-[11px] font-bold text-white"
+        >
+          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+          {t('room.watchFullRoom')}
+        </span>
+      ) : (
+        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+      )}
     </button>
   );
 }

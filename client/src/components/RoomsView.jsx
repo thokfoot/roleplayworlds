@@ -219,8 +219,8 @@ export function RoomsView({ rooms = [], endedRooms = [], mode = 'roleplay', publ
             }}
           />
           <div className="relative flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-xl">
-              <p className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-white/80 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-violet-700">
+            <div className="max-w-xl rounded-2xl bg-white/90 p-4 sm:p-5">
+              <p className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-violet-700">
                 <span className="h-1.5 w-1.5 rounded-full bg-violet-500" aria-hidden="true" />
                 {t('discuss.eyebrow')}
               </p>
@@ -350,7 +350,7 @@ export function RoomsView({ rooms = [], endedRooms = [], mode = 'roleplay', publ
         </label>
         <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-200">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-          {t('roomsPage.liveCount', { count: rooms.length + sampleRooms.length })}
+          {t('roomsPage.liveCount', { count: rooms.length })}
         </span>
       </div>
 
@@ -388,13 +388,24 @@ export function RoomsView({ rooms = [], endedRooms = [], mode = 'roleplay', publ
           title={t('rooms.emptyFilteredTitle')}
           description={t('rooms.emptyFilteredBody')}
           action={(
-            <button
-              type="button"
-              onClick={onExploreThemes}
-              className="rw-btn rw-btn-primary min-h-11 px-5 text-xs"
-            >
-              {t('roomsPage.exploreThemes')}
-            </button>
+            <div className="flex flex-wrap justify-center gap-2">
+              {filtering ? (
+                <button
+                  type="button"
+                  onClick={() => { setQuery(''); setGenre('All'); }}
+                  className="rw-btn rw-btn-primary min-h-11 px-5 text-xs"
+                >
+                  {t('rooms.clearFilters')}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={onExploreThemes}
+                className={`rw-btn min-h-11 px-5 text-xs ${filtering ? 'rw-btn-quiet' : 'rw-btn-primary'}`}
+              >
+                {t('roomsPage.exploreThemes')}
+              </button>
+            </div>
           )}
         />
         </div>

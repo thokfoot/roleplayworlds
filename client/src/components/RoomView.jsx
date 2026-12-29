@@ -1148,23 +1148,33 @@ export function RoomView({ roomId, currentUser, characters, paymentsEnabled = fa
   }, [alwaysOnRoom, rolePickerRoomStatus, rolePickerCastRequest, rolePickerSpectator, currentUser, isMaster, mySeat, previewExpired]);
 
   if (loading) return <div className="p-8 text-center text-sm text-slate-300">{t('room.entering')}</div>;
-  if (!data) return (
-    <div className="flex flex-col items-center gap-3 p-8 text-center">
-      <p className="text-sm text-rose-400">{error || t('room.unavailable')}</p>
-      <button
-        type="button"
-        onClick={() => { setLoading(true); fetchRoom(); }}
-        className="rounded-lg border border-fuchsia-500/40 bg-fuchsia-500/10 px-3 py-1.5 text-xs font-semibold text-fuchsia-200 hover:bg-fuchsia-500/20"
-      >
-        {t('common.retry')}
-      </button>
-      {onBack && (
-        <button type="button" onClick={onBack} className="text-xs text-slate-400 underline">
-          {t('common.back')}
-        </button>
-      )}
-    </div>
-  );
+  if (!data) {
+    // A missing or ended room will not appear on retry. Offer a way out instead.
+    const goneForGood = /not found|ended|404|410/i.test(String(error || ''));
+    return (
+      <div className="flex flex-col items-center gap-3 p-8 text-center">
+        <p className="text-sm text-rose-300">{error || t('room.unavailable')}</p>
+        {onBack ? (
+          <button
+            type="button"
+            onClick={onBack}
+            className="rw-btn rw-btn-primary min-h-11 px-5 text-xs"
+          >
+            {goneForGood ? t('roomsPage.exploreThemes') : t('common.back')}
+          </button>
+        ) : null}
+        {goneForGood ? null : (
+          <button
+            type="button"
+            onClick={() => { setLoading(true); fetchRoom(); }}
+            className="rounded-lg border border-fuchsia-500/40 bg-fuchsia-500/10 px-3 py-1.5 text-xs font-semibold text-fuchsia-200 hover:bg-fuchsia-500/20"
+          >
+            {t('common.retry')}
+          </button>
+        )}
+      </div>
+    );
+  }
 
   const { room, messages, polls, pending_spectators: pendingSpectators, pending_cast_requests: pendingCastRequests = [] } = data;
   const myCastRequest = data?.viewer_state?.cast_request || null;

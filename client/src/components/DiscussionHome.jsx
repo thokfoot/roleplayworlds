@@ -149,8 +149,8 @@ export function DiscussionHome({
               'radial-gradient(90% 120% at 88% -10%, rgba(196,181,253,0.55) 0%, transparent 60%), radial-gradient(80% 110% at 0% 110%, rgba(253,186,196,0.42) 0%, transparent 62%), radial-gradient(60% 90% at 60% 110%, rgba(167,243,208,0.35) 0%, transparent 60%)'
           }}
         />
-        <div className="relative max-w-xl">
-          <p className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-white/80 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-violet-700">
+        <div className="relative max-w-xl rounded-2xl bg-white/90 p-4 shadow-[0_10px_30px_-24px_rgba(49,26,94,0.45)] sm:p-5">
+          <p className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-violet-700">
             <span className="h-1.5 w-1.5 rounded-full bg-violet-500" aria-hidden="true" />
             {t('discuss.eyebrow')}
           </p>
